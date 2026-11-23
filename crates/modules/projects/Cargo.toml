@@ -8,6 +8,9 @@ publish.workspace = true
 
 [dependencies]
 kemxtri-kernel = { path = "../../kernel" }
+rusqlite.workspace = true
+serde.workspace = true
+specta.workspace = true
 thiserror.workspace = true
 
 [lints]
