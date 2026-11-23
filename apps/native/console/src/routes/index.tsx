@@ -5,7 +5,10 @@ import { DataTable } from "@/components/data-table"
 import { SectionCards } from "@/components/section-cards"
 import sampleData from "@/features/dashboard/sample-data.json"
 
-export const Route = createFileRoute("/")({ component: DashboardPage })
+export const Route = createFileRoute("/")({
+  loader: () => ({ crumb: "Dashboard" }),
+  component: DashboardPage,
+})
 
 /** Dashboard overview. Still on dashboard-01 sample data until M1. */
 function DashboardPage() {

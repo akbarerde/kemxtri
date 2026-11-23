@@ -66,11 +66,16 @@ export function useCreateProject() {
 }
 
 export function useUpdateProject() {
-  const onSuccess = useInvalidateAffected()
+  const queryClient = useQueryClient()
+  const invalidate = useInvalidateAffected()
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: ProjectInput }) =>
       commands.updateProject(id, input),
-    onSuccess,
+    onSuccess: (project) => {
+      // Seed the detail so route loaders (breadcrumbs) read the new name.
+      queryClient.setQueryData(projectQuery(project.id).queryKey, project)
+      invalidate()
+    },
   })
 }
 
@@ -97,11 +102,15 @@ export function useAddWristband() {
 }
 
 export function useUpdateWristband() {
-  const onSuccess = useInvalidateAffected()
+  const queryClient = useQueryClient()
+  const invalidate = useInvalidateAffected()
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: WristbandInput }) =>
       commands.updateWristband(id, input),
-    onSuccess,
+    onSuccess: (wristband) => {
+      queryClient.setQueryData(wristbandQuery(wristband.id).queryKey, wristband)
+      invalidate()
+    },
   })
 }
 
