@@ -52,35 +52,3 @@ pub fn app_info_from(state: &AppState) -> Result<AppInfo, CommandError> {
 pub fn app_info(state: tauri::State<'_, AppState>) -> Result<AppInfo, CommandError> {
     app_info_from(&state)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::sync::Mutex;
-
-    use kemxtri_kernel::clock::FixedClock;
-
-    use crate::db::{all_migrations, migrate, open_database};
-    use crate::state::AppState;
-
-    #[test]
-    fn app_info_reports_version_data_dir_and_schema() {
-        let tmp = tempfile::tempdir().unwrap();
-        let mut conn = open_database(&tmp.path().join("kemxtri.db")).unwrap();
-        migrate(&mut conn, &all_migrations(), &FixedClock(1)).unwrap();
-        let state = AppState {
-            db: Mutex::new(conn),
-            data_dir: tmp.path().to_path_buf(),
-        };
-        let info = app_info_from(&state).unwrap();
-        assert_eq!(info.version, "0.0.1");
-        assert_eq!(info.data_dir, tmp.path().display().to_string());
-        assert_eq!(
-            info.schema,
-            vec![SchemaVersion {
-                module: "system".into(),
-                version: 1
-            }]
-        );
-    }
-}

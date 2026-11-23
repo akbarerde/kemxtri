@@ -56,18 +56,13 @@ Run from the repository root. Turborepo runs the JavaScript tasks across all wor
 | `pnpm typecheck` | Type-check all workspaces with `tsc --noEmit`           |
 | `pnpm lint`      | Lint all workspaces with ESLint                         |
 | `pnpm format`    | Format `.ts`/`.tsx` files with Prettier                 |
-| `pnpm rust:test` | Run every Rust test (`cargo test --workspace`)          |
 | `pnpm rust:lint` | Run Clippy with warnings as errors and check rustfmt    |
 
 To run a script in a single workspace, use a filter, e.g. `pnpm --filter console dev` or `pnpm --filter @workspace/ui typecheck`.
 
 ### Typed IPC bindings
 
-`apps/native/console/src/lib/ipc/bindings.ts` is generated from the Rust commands. Debug builds rewrite it on startup, and a test fails when it is stale. To regenerate it after changing a command:
-
-```bash
-UPDATE_BINDINGS=1 cargo test -p kemxtri-console bindings_are_up_to_date
-```
+`apps/native/console/src/lib/ipc/bindings.ts` is generated from the Rust commands. Never edit it by hand: after changing a command, run `pnpm tauri dev` once (debug builds rewrite the file on startup) and commit the updated file.
 
 ## Project structure
 
@@ -85,11 +80,11 @@ kemxtri/
 │           │   └── lib/ipc/      # Generated bindings + TanStack Query options
 │           └── src-tauri/        # Crate kemxtri-console: commands, SQLite, migrations
 ├── crates/
-│   ├── kernel/                   # Pure shared types (units, geometry, color, ids, clock)
-│   └── architecture-tests/       # Enforces clean-architecture and module rules
+│   └── kernel/                   # Pure shared types (units, geometry, color, ids, clock)
 ├── packages/
 │   └── ui/                       # Shared design system, imported as @workspace/ui
 │       └── src/
+│           ├── brand/            # KemxtriLogo and KemxtriMark (the only source of the brand)
 │           ├── components/       # shadcn/ui components
 │           ├── hooks/            # Shared React hooks
 │           ├── lib/              # Utilities
@@ -97,7 +92,7 @@ kemxtri/
 │               └── globals.css   # Design tokens (source of truth)
 ├── docs/
 │   ├── DESIGN.md                 # Design system documentation
-│   ├── reference/                # Reference PDFs (spec and test fixtures)
+│   ├── reference/                # Reference PDFs (spec and verification reference)
 │   └── superpowers/              # Product spec and implementation plans
 ├── turbo.json
 └── pnpm-workspace.yaml
@@ -107,7 +102,9 @@ kemxtri/
 
 - `crates/kernel` and each module's `domain` layer must stay pure: no IO, serialization, database, or framework crates.
 - Module crates never depend on each other; the composition root (`src-tauri`) wires them together.
-- `pnpm rust:test` runs `crates/architecture-tests`, which fails the build when either rule is broken.
+- These rules are checked in code review.
+
+The repository intentionally contains no test files, test crates, or test runners. Precision is verified with throwaway scripts outside the repo; see "Verification" in the [design spec](docs/superpowers/specs/2026-11-23-wristband-vdp-design.md).
 
 ## Design system
 
@@ -157,8 +154,9 @@ Contributions are limited to authorized team members and collaborators.
 1. Create a feature branch from the default branch.
 2. Follow [docs/DESIGN.md](docs/DESIGN.md) for any UI work.
 3. Run `pnpm typecheck`, `pnpm lint`, and `pnpm build` before opening a pull request.
-4. Also run `pnpm rust:lint` and `pnpm rust:test`.
-5. Write commit messages using [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, …).
+4. Also run `pnpm rust:lint`.
+5. Don't add test files or test tooling; keep the monorepo clean.
+6. Write commit messages using [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, …).
 
 ## Security
 

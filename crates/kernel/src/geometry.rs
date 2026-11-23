@@ -55,23 +55,3 @@ impl Rect {
             && other.bottom().0 <= self.bottom().0 + tol.0
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::units::Mm;
-
-    #[test]
-    fn rect_edges() {
-        let slot = Rect::new(2.5, 7.565, 225.0, 20.0);
-        assert!(slot.right().approx_eq(Mm(227.5), Mm(1e-9)));
-        assert!(slot.bottom().approx_eq(Mm(27.565), Mm(1e-9)));
-    }
-
-    #[test]
-    fn contains_rect_with_tolerance() {
-        let sheet = Rect::new(0.0, 0.0, 455.0, 315.0);
-        assert!(sheet.contains_rect(&Rect::new(227.5, 287.565, 225.0, 20.0), Mm(0.0)));
-        assert!(!sheet.contains_rect(&Rect::new(231.0, 0.0, 225.0, 20.0), Mm(0.001)));
-    }
-}

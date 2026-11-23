@@ -4,6 +4,8 @@
 
 > **Note (2026-11-23, after M0):** the apps were later moved and renamed: `apps/desktop` → `apps/native/console` (package `console`, crate `kemxtri-console`, product "Kemxtri Console") and `apps/web` → `apps/web/main` (package `main`). Paths below are as executed.
 
+> **Note (2026-11-23):** all tests and test tooling described below were later removed at the user's request (the monorepo keeps no test files); verification now uses throwaway scripts outside the repo.
+
 **Goal:** Turn the TanStack Start web starter into a Tauri 2 Windows desktop app.
 At the end, the shadcn `dashboard-01` shell runs inside a native window, backed
 by a Rust workspace (`kernel`, architecture tests, composition root with SQLite

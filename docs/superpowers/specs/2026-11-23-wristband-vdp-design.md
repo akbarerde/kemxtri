@@ -40,7 +40,7 @@ There are no licenses, accounts, or multi-tenancy.
 1. Run the user's flow end to end: Project, then Wristband, then Artwork, then
    Data, then Merge, then Export, producing a print-ready PDF without Adobe.
 2. **Pixel-exact imposition** matching the reference samples. Every position is
-   given below to 0.001 mm and enforced by tests.
+   given below to 0.001 mm and checked against the reference PDFs.
 3. Generate (or import) QR codes and sequential numbers, with configurable
    formats and **globally unique** random codes.
 4. Make what is on screen exactly what prints: preview and export share one Rust
@@ -178,9 +178,10 @@ artwork, at y 0–20.
   180° when the column calls for it. Artwork whose trim box is not
   225 × 20 ± 0.01 mm is **rejected** with a clear message.
 
-**Font weights.** Weights are presumed **Bold** and must be pinned by the golden
-test: the engine's glyph outline bounding boxes must match the sample glyphs
-within 0.02 mm. If Bold does not match, the test tells us which weight does.
+**Font weights.** Weights are presumed **Bold** and must be confirmed against
+the samples: the engine's glyph outline bounding boxes must match the sample
+glyphs within 0.02 mm. If Bold does not match, the comparison shows which weight
+does.
 
 ### Code formats (configurable per wristband)
 
@@ -256,7 +257,7 @@ UI sketch of the merge step (English UI copy):
 | Template source | PDF + fields · full design editor · IDML import | **Import artwork, then place standard add-ons on one master canvas.** The user first chose a full editor, then simplified it to one master canvas; the references fix the positions. |
 | Imposition | Auto N-up grid · **fixed sheet template** | **Fixed template measured from the references.** It is data-driven, so new templates can be added later. |
 | Preview/render | **A. One engine in Rust** · B. Web canvas draws the preview and Rust draws the PDF | **A.** The preview is a raster of the very PDF that export writes, so screen and print are identical. Accepted trade-off: field contents refresh after a re-render (tens of ms). |
-| Backend structure | **X. One crate per module** · Y. one crate per layer per module · single crate | **X.** About 8 crates. The compiler enforces module boundaries, and an architecture test enforces layer direction. |
+| Backend structure | **X. One crate per module** · Y. one crate per layer per module · single crate | **X.** About 8 crates. The compiler enforces module boundaries; layer direction is a reviewed convention. |
 | Frontend | **TanStack Router SPA** · TanStack Start in SPA mode | **Router SPA**, because Tauri serves static files and Start's SSR and server functions would go unused. |
 | Shell / storage | Tauri 2 · Electron · pure-Rust GUI; local SQLite · shared DB | **Tauri 2 + local SQLite**, because the app runs on one PC. |
 | UI base | Hand-built layout · **shadcn block `dashboard-01`** | **`dashboard-01`** (user decision): a ready sidebar, header, KPI, chart, and table shell on the existing design system. |
@@ -276,7 +277,7 @@ kemxtri/
 │  ├─ kernel/                       # IDs, Mm/Pt, geometry, Cmyk, errors, Clock
 │  ├─ engine/                       # print engine + bundled fonts + sheet-frame.pdf
 │  └─ modules/{projects,artwork,dataset,merge,imposition,export}/
-├─ docs/reference/                  # committed: the 12 reference PDFs (spec + test fixtures)
+├─ docs/reference/                  # committed: the 12 reference PDFs (spec + verification reference)
 └─ packages/ui/                     # design system (adds Geist Mono + Bricolage Grotesque)
 ```
 
@@ -311,9 +312,8 @@ kemxtri/
 - **Each module owns its tables** (prefixed with the module name). Modules
   refer to each other only by ID: no cross-module joins or foreign keys.
   Cascades run as workflows in the composition root.
-- **The architecture test crate fails** if a `domain` file imports a forbidden
-  crate, or if a module depends on another module (checked via
-  `cargo metadata`).
+- **These rules are checked in code review.** The repo has no automated
+  architecture tests (see "Verification").
 
 ### IPC & frontend
 
@@ -390,47 +390,48 @@ depends on another.
 - Codes and settings are stored at creation or import, so reprints are
   byte-identical in content.
 
-## Precision verification (the core quality gate)
+## Verification
 
-1. **Spec unit tests (`imposition`, `merge`).**
-   - Slot assignment for records 1, 15, 16, 30, 31, and 10,000 under both
-     security cuts must give the expected sheet, column, row, and rotation.
-   - Panel rectangles for all 8 variants must equal the table above exactly.
-2. **Reference geometry tests (`engine`, golden).**
-   - A small Rust PDF inspector (`lopdf` or `hayro-syntax`) extracts filled and
-     stroked path bounding boxes, the same way they were measured for this
-     design.
-   - For each of the **8 sample variants**, generate a 30-record sheet with the
-     sample codes. Then assert that slots, panels, the QR square, ticks, and
-     "PAGE. 1" equal the reference within **0.005 mm**, and that text glyph boxes
-     match within **0.02 mm**.
-   - The QR placeholder is compared as the 16 × 16 symbol bounding box.
-3. **Order test.** Decode the sequential and QR strings placed per slot from the
-   engine's display list, and compare them with the reference order
+**No test files are committed** (user decision, 2026-11-23): the monorepo
+holds no `*.test.*` files, test crates, `#[cfg(test)]` modules, or test
+runners. Precision is still verified on every milestone, with **throwaway
+scripts kept outside the repo** (in the session scratchpad), and the results
+are reported when the milestone is handed over.
+
+What those checks cover:
+
+1. **Spec values.** Slot assignment for records 1, 15, 16, 30, 31, and 10,000
+   under both security cuts gives the expected sheet, column, row, and
+   rotation. Panel rectangles for all 8 variants equal the table above.
+2. **Reference geometry.** Extract filled and stroked path bounding boxes from
+   generated PDFs the same way they were measured for this design. For each of
+   the **8 sample variants**, a 30-record sheet with the sample codes must match
+   the reference within **0.005 mm** (slots, panels, QR square, ticks,
+   "PAGE. 1"), and text glyph boxes within **0.02 mm**.
+3. **Order.** The sequential and QR strings per slot match the reference order
    (VVIP-000001 … 000030 at the measured slots).
-4. **QR scan test.** Decode every generated QR from a rasterized sheet (`rqrr`)
-   and check it equals the printed text. Also do a manual scan with a phone and
-   the gate scanner, because the 1 mm quiet zone is below the 4-module standard.
-   If the scanner struggles, add a "QR inset" option.
-5. **Visual diff.** Rasterize ours and the reference at 300 dpi with the
-   variable content masked, and require ≤ 0.1% differing pixels.
-6. **Repo checks:** `cargo test --workspace`,
-   `cargo clippy -- -D warnings`, `cargo fmt --check`, `pnpm typecheck`,
-   `pnpm lint`, and Vitest for mm↔px mapping.
+4. **QR scan.** Every generated QR decodes to the printed text, plus a manual
+   scan with a phone and the gate scanner, because the 1 mm quiet zone is
+   below the 4-module standard. If the scanner struggles, add a "QR inset"
+   option.
+5. **Visual diff.** Rasterize ours and the reference at 300 dpi with variable
+   content masked: at most 0.1% differing pixels.
+6. **Repo checks:** `pnpm rust:lint` (Clippy with `-D warnings`, rustfmt),
+   `pnpm typecheck`, `pnpm lint`, `pnpm build`, and running the app.
 
 ## Milestones
 
-Each milestone gets its own `superpowers:writing-plans` plan and is built
-test-first.
+Each milestone gets its own `superpowers:writing-plans` plan and is verified
+as described in "Verification" (no committed tests).
 
 | # | Milestone | Done when |
 |---|---|---|
-| M0 | **Foundation.** Convert `apps/web/main` → `apps/native/console` (Router SPA) and add Tauri 2; Cargo workspace, `kernel`, SQLite and migrations, tauri-specta, architecture test, scripts. Commit `docs/reference/`. Add UI fonts. **Install the `dashboard-01` block as the app shell** (sidebar, header, routes), still on its sample data. | The Tauri window shows the dashboard-01 shell; a typed ping round-trips; all checks pass. |
+| M0 | **Foundation.** Convert the TanStack Start starter into the Router SPA now at `apps/native/console` and add Tauri 2; Cargo workspace, `kernel`, SQLite and migrations, tauri-specta, scripts. Commit `docs/reference/`. Add UI fonts. **Install the `dashboard-01` block as the app shell** (sidebar, header, routes), still on its sample data. | The Tauri window shows the dashboard-01 shell; a typed ping round-trips; all checks pass. |
 | M1 | **Projects & Wristbands.** CRUD plus wristband settings (security cut, add-ons). Wire the dashboard to real data: KPI cards, recent projects, the wristband `DataTable`, and the New Project quick-create. | Data survives a restart; the dashboard shows live counts. |
-| M2 | **Engine core + Artwork.** Bundled fonts, artwork import and validation, a single-wristband render with panels, QR, and text, and the rasterized preview. Pin the font weights. | Golden tests pass for one wristband in all 4 add-on × 2 security-cut variants. |
+| M2 | **Engine core + Artwork.** Bundled fonts, artwork import and validation, a single-wristband render with panels, QR, and text, and the rasterized preview. Pin the font weights. | One wristband matches the references in all 4 add-on × 2 security-cut variants. |
 | M3 | **Dataset.** Formats, generators, registry, import/manual entry, lock, codes CSV. | 10k unique codes, no cross-project duplicates. |
 | M4 | **Merge UI.** Master canvas, record navigator, nudges and reset. | The preview of record N equals the export of record N. |
-| M5 | **Imposition & Export.** Frame asset, slot assignment, "PAGE. n", streaming export, sheet ranges, preflight, export log. | All 8 reference-sheet tests pass; 10k export ≤ 60 s; QR decode test passes. |
+| M5 | **Imposition & Export.** Frame asset, slot assignment, "PAGE. n", streaming export, sheet ranges, preflight, export log. | All 8 reference sheets match; 10k export ≤ 60 s; every QR decodes to its text. |
 | M6 | **Polish.** Project export/import, backup, NSIS installer, performance. | Clean-PC install; full flow completes. |
 
 ## Calls made by Claude (please check while reading)
@@ -458,7 +459,7 @@ test-first.
 - Crate versions and the threading model.
 - The exact krilla API used for rotation and clipping.
 - Preparation of `sheet-frame.pdf` (stripping the "PAGE. 1" paths, then
-  verifying by test).
+  checking it against `Template.pdf`).
 - Export file naming.
 - Wizard styling within `docs/DESIGN.md`.
 

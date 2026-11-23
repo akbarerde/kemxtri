@@ -40,28 +40,3 @@ macro_rules! define_id {
         }
     };
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::error::KernelError;
-
-    crate::define_id!(TestId);
-
-    #[test]
-    fn new_ids_are_v7_and_time_ordered() {
-        let a = TestId::new();
-        let b = TestId::new();
-        assert_eq!(a.as_uuid().get_version_num(), 7);
-        assert!(a < b);
-    }
-
-    #[test]
-    fn id_round_trips_through_string() {
-        let id = TestId::new();
-        assert_eq!(id.to_string().parse::<TestId>().unwrap(), id);
-        assert!(matches!(
-            "not-a-uuid".parse::<TestId>(),
-            Err(KernelError::InvalidId(_))
-        ));
-    }
-}

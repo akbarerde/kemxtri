@@ -43,27 +43,3 @@ impl Cmyk {
         [self.c, self.m, self.y, self.k]
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::error::KernelError;
-
-    #[test]
-    fn cmyk_accepts_unit_range_and_rejects_outside() {
-        assert_eq!(
-            Cmyk::new(0.2, 0.0, 0.0, 0.6).unwrap().components(),
-            [0.2, 0.0, 0.0, 0.6]
-        );
-        assert_eq!(
-            Cmyk::new(1.2, 0.0, 0.0, 0.0),
-            Err(KernelError::ColorOutOfRange {
-                channel: 'c',
-                value: 1.2
-            })
-        );
-        assert!(Cmyk::new(0.0, 0.0, f32::NAN, 0.0).is_err());
-        assert_eq!(Cmyk::WHITE.components(), [0.0, 0.0, 0.0, 0.0]);
-        assert_eq!(Cmyk::K100.components(), [0.0, 0.0, 0.0, 1.0]);
-    }
-}
