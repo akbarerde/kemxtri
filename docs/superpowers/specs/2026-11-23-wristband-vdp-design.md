@@ -57,6 +57,15 @@ There are no licenses, accounts, or multi-tenancy.
 - Cut & stack ordering, duplex printing, or direct printing to a printer or RIP.
 - Multi-PC use, accounts, spot colors, or macOS/Linux builds.
 
+### Related: organizer web app (planned)
+
+`apps/web` (**Kemxtri for Organizers**) is a separate web app where event
+organizers will order wristbands. As of 2026-11-23 it is only a TanStack
+Start starter page ("Coming soon") on port 3001, sharing `packages/ui`.
+Ordering, accounts, and the server it needs get their own design later; that
+work will revisit the "one PC, local SQLite" decision above, because orders
+must reach the production PC.
+
 ### Anti-goals
 
 - A misprint of any kind:

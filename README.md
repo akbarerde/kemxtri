@@ -2,6 +2,8 @@
 
 A Windows desktop app for wristband variable data merge and imposition: import artwork, generate or import QR codes and sequential numbers, and export print-ready PDF sheets. It is built with [Tauri 2](https://tauri.app), a [TanStack Router](https://tanstack.com/router) frontend, and a Rust backend organized as a modular monolith, in a pnpm + Turborepo monorepo.
 
+The monorepo also holds **Kemxtri for Organizers** (`apps/web`), a web app where event organizers will order wristbands. It is a [TanStack Start](https://tanstack.com/start) starter page for now; ordering comes later.
+
 ![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?logo=tauri&logoColor=white)
 ![Rust](https://img.shields.io/badge/Rust-2024-000000?logo=rust&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
@@ -40,22 +42,22 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri dev` starts the Vite dev server on port 3000 and opens the Kemxtri window. App data (the SQLite database and assets) lives in `%APPDATA%\Kemxtri`.
+`pnpm tauri dev` starts the Vite dev server on port 3000 and opens the Kemxtri window. Run the organizer web app with `pnpm --filter web dev` at [http://localhost:3001](http://localhost:3001). App data (the SQLite database and assets) lives in `%APPDATA%\Kemxtri`.
 
 ## Scripts
 
 Run from the repository root. Turborepo runs the JavaScript tasks across all workspaces.
 
-| Command          | Description                                          |
-| ---------------- | ---------------------------------------------------- |
-| `pnpm tauri dev` | Run the desktop app in development mode              |
-| `pnpm dev`       | Start only the Vite dev server (port 3000)           |
-| `pnpm build`     | Build all workspaces for production                  |
-| `pnpm typecheck` | Type-check all workspaces with `tsc --noEmit`        |
-| `pnpm lint`      | Lint all workspaces with ESLint                      |
-| `pnpm format`    | Format `.ts`/`.tsx` files with Prettier              |
-| `pnpm rust:test` | Run every Rust test (`cargo test --workspace`)       |
-| `pnpm rust:lint` | Run Clippy with warnings as errors and check rustfmt |
+| Command          | Description                                             |
+| ---------------- | ------------------------------------------------------- |
+| `pnpm tauri dev` | Run the desktop app in development mode                 |
+| `pnpm dev`       | Start the dev servers (desktop UI on 3000, web on 3001) |
+| `pnpm build`     | Build all workspaces for production                     |
+| `pnpm typecheck` | Type-check all workspaces with `tsc --noEmit`           |
+| `pnpm lint`      | Lint all workspaces with ESLint                         |
+| `pnpm format`    | Format `.ts`/`.tsx` files with Prettier                 |
+| `pnpm rust:test` | Run every Rust test (`cargo test --workspace`)          |
+| `pnpm rust:lint` | Run Clippy with warnings as errors and check rustfmt    |
 
 To run a script in a single workspace, use a filter, e.g. `pnpm --filter desktop dev` or `pnpm --filter @workspace/ui typecheck`.
 
@@ -73,6 +75,7 @@ UPDATE_BINDINGS=1 cargo test -p kemxtri-desktop bindings_are_up_to_date
 kemxtri/
 ├── Cargo.toml                    # Rust workspace
 ├── apps/
+│   ├── web/                      # Organizer web app (TanStack Start, port 3001)
 │   └── desktop/                  # Tauri app
 │       ├── src/                  # React frontend (TanStack Router SPA, port 3000)
 │       │   ├── routes/           # File-based routes

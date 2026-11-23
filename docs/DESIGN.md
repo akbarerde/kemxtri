@@ -2,14 +2,14 @@
 
 > The Kemxtri design system is based on the **shadcn/ui preset `balE`** (style **Nova**, **Neutral** palette, **Geist** font, **Tabler** icons), built on **Base UI** + **Tailwind CSS v4**.
 
-| Item                 | Value                                                                                                                          |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Preset               | `balE` → [ui.shadcn.com/create?preset=balE](https://ui.shadcn.com/create?preset=balE)                                          |
-| Component style      | `base-nova` (Base UI primitives + Nova style)                                                                                  |
-| Source of truth      | [packages/ui/src/styles/globals.css](../packages/ui/src/styles/globals.css)                                                    |
-| shadcn config        | [packages/ui/components.json](../packages/ui/components.json), [apps/desktop/components.json](../apps/desktop/components.json) |
-| Component location   | [packages/ui/src/components/](../packages/ui/src/components/) → `@workspace/ui/components/*`                                   |
-| Verified CLI version | `shadcn@4.23.0` (`shadcn preset resolve` → `balE`)                                                                             |
+| Item                 | Value                                                                                                                                                                                   |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Preset               | `balE` → [ui.shadcn.com/create?preset=balE](https://ui.shadcn.com/create?preset=balE)                                                                                                   |
+| Component style      | `base-nova` (Base UI primitives + Nova style)                                                                                                                                           |
+| Source of truth      | [packages/ui/src/styles/globals.css](../packages/ui/src/styles/globals.css)                                                                                                             |
+| shadcn config        | [packages/ui/components.json](../packages/ui/components.json), [apps/desktop/components.json](../apps/desktop/components.json), [apps/web/components.json](../apps/web/components.json) |
+| Component location   | [packages/ui/src/components/](../packages/ui/src/components/) → `@workspace/ui/components/*`                                                                                            |
+| Verified CLI version | `shadcn@4.23.0` (`shadcn preset resolve` → `balE`)                                                                                                                                      |
 
 If this document and `globals.css` disagree, **`globals.css` wins**. Update this document to match.
 
