@@ -8,3 +8,6 @@ node_modules/
 coverage/
 pnpm-lock.yaml
 .pnpm-store/target/
+apps/desktop/src/routeTree.gen.ts
+apps/desktop/src/lib/ipc/bindings.ts
+apps/desktop/src-tauri/gen/

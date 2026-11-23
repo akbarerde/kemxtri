@@ -1,14 +1,14 @@
 {
-  "name": "web",
+  "name": "desktop",
   "version": "0.0.1",
   "type": "module",
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-    "dev": "vite dev --port 3000",
+    "dev": "vite --port 3000 --strictPort",
     "generate-routes": "tsr generate",
     "build": "vite build",
-    "preview": "vite preview",
+    "preview": "vite preview --port 3000",
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit"
@@ -16,19 +16,17 @@
   "dependencies": {
     "@tabler/icons-react": "^3.52.0",
     "@tailwindcss/vite": "^4",
-    "@tanstack/react-devtools": "latest",
+    "@tanstack/react-query": "^5",
     "@tanstack/react-router": "latest",
-    "@tanstack/react-router-devtools": "latest",
-    "@tanstack/react-start": "latest",
     "@workspace/ui": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4"
   },
   "devDependencies": {
-    "@tanstack/devtools-vite": "latest",
     "@tanstack/eslint-config": "latest",
     "@tanstack/router-cli": "^1.168.0",
+    "@tanstack/router-plugin": "^1.169.0",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
