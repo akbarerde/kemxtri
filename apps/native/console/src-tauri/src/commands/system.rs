@@ -28,10 +28,7 @@ pub struct SchemaVersion {
 
 /// Builds [`AppInfo`] from the shared state.
 pub fn app_info_from(state: &AppState) -> Result<AppInfo, CommandError> {
-    let conn = state
-        .db
-        .lock()
-        .map_err(|_| CommandError::Database("database lock poisoned".into()))?;
+    let conn = state.lock_db()?;
     let schema = applied_migrations(&conn)?
         .into_iter()
         .map(|m| SchemaVersion {

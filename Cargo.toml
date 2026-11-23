@@ -24,6 +24,7 @@ uuid = { version = "1", features = ["v7"] }
 rusqlite = { version = "0.43", features = ["bundled"] }
 tauri = "2"
 tauri-build = "2"
+tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
 specta = { version = "=2.0.0-rc.28", features = ["derive"] }
 tauri-specta = { version = "=2.0.0-rc.29", features = ["typescript"] }

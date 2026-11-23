@@ -47,7 +47,13 @@ pub const SYSTEM_MIGRATIONS: ModuleMigrations = ModuleMigrations {
 
 /// Every module's migrations, in the order they are applied.
 pub fn all_migrations() -> Vec<ModuleMigrations> {
-    vec![SYSTEM_MIGRATIONS]
+    vec![
+        SYSTEM_MIGRATIONS,
+        ModuleMigrations {
+            module: kemxtri_projects::MODULE,
+            steps: kemxtri_projects::migrations(),
+        },
+    ]
 }
 
 /// Opens (creating if needed) the database at `path`, with WAL journaling,

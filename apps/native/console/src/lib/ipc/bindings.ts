@@ -7,6 +7,19 @@ import type { InvokeOptions } from "@tauri-apps/api/core";
 export const commands = {
 	/**  IPC: returns [`AppInfo`]. */
 	appInfo: (options?: InvokeOptions) => __TAURI_INVOKE<AppInfo>("app_info", undefined, options),
+	listProjects: (options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto[]>("list_projects", undefined, options),
+	recentProjects: (options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto[]>("recent_projects", undefined, options),
+	getProject: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto>("get_project", { id }, options),
+	createProject: (input: ProjectInput, options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto>("create_project", { input }, options),
+	updateProject: (id: string, input: ProjectInput, options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto>("update_project", { id, input }, options),
+	deleteProject: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_project", { id }, options),
+	listWristbands: (projectId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<WristbandDto[]>("list_wristbands", { projectId }, options),
+	getWristband: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<WristbandDto>("get_wristband", { id }, options),
+	addWristband: (projectId: string, input: WristbandInput, options?: InvokeOptions) => __TAURI_INVOKE<WristbandDto>("add_wristband", { projectId, input }, options),
+	updateWristband: (id: string, input: WristbandInput, options?: InvokeOptions) => __TAURI_INVOKE<WristbandDto>("update_wristband", { id, input }, options),
+	deleteWristband: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_wristband", { id }, options),
+	listCategories: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("list_categories", undefined, options),
+	dashboardOverview: (options?: InvokeOptions) => __TAURI_INVOKE<DashboardOverview>("dashboard_overview", undefined, options),
 };
 
 /* Types */
@@ -20,11 +33,95 @@ export type AppInfo = {
 	schema: SchemaVersion[],
 };
 
-/**  A command failure, serialized as `{ kind, message }`. */
-export type CommandError = { kind: "Database"; message: string };
+/**
+ *  A command failure, serialized as `{ kind, message }` plus `field` for
+ *  input errors. `message` is readable as-is in the UI.
+ */
+export type CommandError = 
+/**  Storage failed. */
+{ kind: "Database"; message: string } | 
+/**  An input field breaks a rule. */
+{ kind: "Validation"; field: string; message: string } | 
+/**  The requested record does not exist (for example "Project not found"). */
+{ kind: "NotFound"; message: string } | 
+/**  The input collides with an existing record. */
+{ kind: "Conflict"; field: string; message: string };
+
+/**  Export totals for one calendar day. */
+export type DailyExports = {
+	/**  `YYYY-MM-DD`, local time. */
+	date: string,
+	sheets: number,
+	wristbands: number,
+};
+
+/**  The numbers behind the dashboard cards and chart. */
+export type DashboardOverview = {
+	/**  Projects with no wristbands, or with at least one not yet exported. */
+	activeProjects: number,
+	/**  Wristbands whose status is `in_progress`. */
+	wristbandsInProgress: number,
+	/**  Unique QR codes issued. Always 0 until the `dataset` module (M3). */
+	codesIssued: number,
+	/**
+	 *  Sheets exported in the last 30 days. Always 0 until the `export`
+	 *  module (M5).
+	 */
+	sheetsExportedLast30Days: number,
+	/**  Export totals per day. Empty until the `export` module (M5). */
+	exportsPerDay: DailyExports[],
+};
+
+/**  A project with its wristband count. */
+export type ProjectDto = {
+	id: string,
+	name: string,
+	description: string,
+	wristbandCount: number,
+	createdAtMs: number | null,
+	updatedAtMs: number | null,
+};
+
+/**  Editable fields of a project. */
+export type ProjectInput = {
+	name: string,
+	description: string,
+};
 
 /**  The applied schema version of one module. */
 export type SchemaVersion = {
 	module: string,
 	version: number,
 };
+
+/**  Which end of the artwork carries the security-cut closure tab. */
+export type SecurityCutDto = "left" | "right";
+
+/**  A wristband with the name of its project. */
+export type WristbandDto = {
+	id: string,
+	projectId: string,
+	projectName: string,
+	name: string,
+	category: string,
+	quantity: number,
+	securityCut: SecurityCutDto,
+	qrCode: boolean,
+	sequentialNumber: boolean,
+	status: WristbandStatusDto,
+	createdAtMs: number | null,
+	updatedAtMs: number | null,
+};
+
+/**  Editable settings of a wristband. */
+export type WristbandInput = {
+	name: string,
+	category: string,
+	quantity: number,
+	securityCut: SecurityCutDto,
+	qrCode: boolean,
+	sequentialNumber: boolean,
+};
+
+/**  Where a wristband is in the production flow. */
+export type WristbandStatusDto = "in_progress" | "ready_to_export" | "exported";

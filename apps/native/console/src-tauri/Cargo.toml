@@ -14,11 +14,13 @@ tauri-build.workspace = true
 
 [dependencies]
 kemxtri-kernel = { path = "../../../../crates/kernel" }
+kemxtri-projects = { path = "../../../../crates/modules/projects" }
 rusqlite.workspace = true
 serde.workspace = true
 specta.workspace = true
 specta-typescript.workspace = true
 tauri.workspace = true
+tauri-plugin-single-instance.workspace = true
 tauri-specta.workspace = true
 thiserror.workspace = true
 

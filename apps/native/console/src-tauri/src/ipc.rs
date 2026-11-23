@@ -11,7 +11,22 @@ pub const BINDINGS_PATH: &str = "../src/lib/ipc/bindings.ts";
 
 /// Registers every command exposed to the frontend.
 pub fn specta_builder() -> Builder<tauri::Wry> {
-    Builder::<tauri::Wry>::new().commands(collect_commands![commands::system::app_info])
+    Builder::<tauri::Wry>::new().commands(collect_commands![
+        commands::system::app_info,
+        commands::projects::list_projects,
+        commands::projects::recent_projects,
+        commands::projects::get_project,
+        commands::projects::create_project,
+        commands::projects::update_project,
+        commands::projects::delete_project,
+        commands::projects::list_wristbands,
+        commands::projects::get_wristband,
+        commands::projects::add_wristband,
+        commands::projects::update_wristband,
+        commands::projects::delete_wristband,
+        commands::projects::list_categories,
+        commands::dashboard::dashboard_overview,
+    ])
 }
 
 /// Writes the TypeScript bindings for [`specta_builder`] to `path`.

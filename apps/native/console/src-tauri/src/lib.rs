@@ -5,6 +5,7 @@ pub mod db;
 pub mod error;
 pub mod ipc;
 pub mod state;
+pub mod workflows;
 
 use std::sync::Mutex;
 
@@ -25,6 +26,14 @@ pub fn run() {
     .expect("failed to export TypeScript bindings");
 
     tauri::Builder::default()
+        // Must be the first plugin: a second launch hands over to the
+        // running instance and exits before anything else starts.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+            }
+        }))
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app);
