@@ -151,23 +151,30 @@ artwork, at y 0–20.
 
 - **Symbol:** fills the **16 × 16 square at (1, 1)**, with 1 mm white margin on
   the left, top, and right. Modules are K100.
+  - The samples carry a solid K100 placeholder square there. Real symbols must
+    have a module bounding box equal to that square.
 - **Code text:** the same string the QR encodes.
-  - Font **Geist Mono Bold**, centered on x = 9.0 by advance width, baseline at
-    y = 19.0.
-  - Cap height **1.252** and character pitch **1.059** (≈ 5 pt).
+  - Font **Geist Mono Bold 5 pt**: cap height **1.252**, character pitch
+    **1.059**.
+  - Centered by advance width on x = **9.0279**, with the baseline at
+    y = **18.9943**.
+  - Those values were measured over all 120 sample slots. The rounded 9.0 /
+    19.0 would miss the 0.02 mm glyph tolerance.
   - Color K100.
-- **QR encoding:** alphanumeric mode, EC level **Q**, with the version chosen
-  automatically. For example, 15 characters give Version 1, 21 modules, and
-  0.762 mm per module.
+- **QR encoding:** EC level **Q**, mode chosen automatically. The symbol must be
+  **Version 1** (21 modules, 0.762 mm each). For example, 15 alphanumeric
+  characters fit; anything denser is rejected by the engine.
 
 **Sequential-number panel contents** (`Sequential Number.pdf`):
 
 - The text is rotated **90° counter-clockwise** (reads bottom → top on the
   upright wristband).
-- It is centered along the panel by advance width and centered across it by cap
-  height.
-- Font **Geist Mono Bold**, cap height **1.753**, pitch **1.482** (≈ 7 pt),
-  K100.
+- It is centered along the panel by advance width at **9.9650** mm from the panel
+  top, measured over all 120 sample slots. Its cap band is centered across the
+  panel on x = **2.5**.
+- Font **Geist Mono Bold 7 pt**, cap height **1.753**, pitch **1.482**, K100.
+- Text of any length is centered on these points. The samples only show
+  15-character QR texts and 11-character numbers.
 
 **Artwork** (`Artwork.pdf`):
 
@@ -178,10 +185,14 @@ artwork, at y 0–20.
   180° when the column calls for it. Artwork whose trim box is not
   225 × 20 ± 0.01 mm is **rejected** with a clear message.
 
-**Font weights.** Weights are presumed **Bold** and must be confirmed against
-the samples: the engine's glyph outline bounding boxes must match the sample
-glyphs within 0.02 mm. If Bold does not match, the comparison shows which weight
-does.
+**Font weights (pinned 2026-11-24).** The fonts are **Geist v1.9.2 Bold**, and
+both were confirmed against the samples:
+
+- GeistMono-Bold matches the QR and number glyphs: V ink width 560 units, I 452,
+  and side bearings within 0.0001 mm.
+- Geist-Bold matches "PAGE. 1": P is 557 units at 8 pt.
+
+The engine bundles exactly these files (`crates/engine/assets/README.md`).
 
 ### Code formats (configurable per wristband)
 
@@ -286,7 +297,7 @@ kemxtri/
 | Crate | Responsibility |
 |---|---|
 | `kernel` | Typed IDs (UUID v7), `Mm`/`Pt` (f64, converted to pt only at the PDF boundary), `Rect`/`Size`/`Point`/`Transform`, `Cmyk`, base errors, `Clock`. No IO. |
-| `engine` | Bundled fonts; shaping and measurement (`rustybuzz`/`skrifa`); QR as **vector** modules (`qrcode`); PDF composition with `krilla`: artwork via `draw_pdf_page` and reused, the frame XObject, panels, and **text as glyph-outline paths** (`skrifa` outlines); DefaultCMYK ICC; sheet assembly; PDF→RGBA rasterization behind a `Rasterizer` trait (`hayro`, with `pdfium-render` as fallback). Pure library, no business rules. |
+| `engine` | Bundled fonts; measurement and **text as glyph-outline paths** (`skrifa`); QR as **vector** modules (`qrcode`); PDF composition with `pdf-writer`, with artwork embedded once as a Form XObject via `hayro-write` (its transparency group uses the Japan Color CMYK space), the frame XObject, and panels; DefaultCMYK ICC; sheet assembly; PDF→RGBA rasterization behind a `Rasterizer` trait (`hayro`). Pure library, no business rules. *krilla was dropped (2026-11-24): it hard-codes an RGB color space on embedded pages and its transparency groups, which would blend the artwork's transparency in RGB.* |
 | `projects` | Project and Wristband aggregates (Name, Category, Quantity, security cut, add-on flags, step status). |
 | `artwork` | Import, 225 × 20 validation, TrimBox handling, content-addressed asset store, thumbnail. |
 | `dataset` | Code formats, generators (sequential and random), import (`csv`, `calamine`), manual entry, validation, issued-code registry, lock state, codes CSV export. |
@@ -298,7 +309,7 @@ kemxtri/
 ### Clean-architecture rules
 
 - **Inside each module:**
-  - `domain/` is pure: no serde, IO, `rusqlite`, `tauri`, `krilla`, or
+  - `domain/` is pure: no serde, IO, `rusqlite`, `tauri`, `kemxtri_engine`, or
     `std::fs`.
   - `application/` holds use cases, **ports** (traits), and DTOs
     (`serde` + `specta::Type`).
@@ -320,7 +331,9 @@ kemxtri/
 - **Bindings:** tauri-specta generates `bindings.ts`, and the frontend never
   calls `invoke` with string names.
 - **Long jobs** use typed progress `Channel`s and a cancel command.
-- **Preview PNGs** return as raw bytes (`tauri::ipc::Response`).
+- **Preview PNGs** return as a base64 string inside a typed DTO and are shown
+  with a `data:` URL. `tauri::ipc::Response` has no `specta::Type`, so raw bytes
+  cannot appear in the generated bindings.
 - **Frontend stack:** TanStack Router (file routes), Query (wraps the bindings),
   Table + Virtual (code list of 10k+ rows), and Form.
 - **Routes:**
@@ -457,7 +470,7 @@ as described in "Verification" (no committed tests).
 ## Left to the builder
 
 - Crate versions and the threading model.
-- The exact krilla API used for rotation and clipping.
+- The exact `pdf-writer` / `hayro-write` calls used for rotation and clipping.
 - Preparation of `sheet-frame.pdf` (stripping the "PAGE. 1" paths, then
   checking it against `Template.pdf`).
 - Export file naming.

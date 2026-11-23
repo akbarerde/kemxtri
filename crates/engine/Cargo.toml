@@ -1,0 +1,17 @@
+[package]
+name = "kemxtri-engine"
+description = "Print engine: PDF composition, glyph outlines, QR symbols and rasterization."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+hayro-syntax.workspace = true
+pdf-writer.workspace = true
+qrcode.workspace = true
+skrifa.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

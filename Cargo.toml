@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "crates/kernel",
+    "crates/engine",
     "crates/modules/projects",
     "apps/native/console/src-tauri",
 ]
@@ -9,7 +10,7 @@ members = [
 [workspace.package]
 version = "0.0.1"
 edition = "2024"
-rust-version = "1.90"
+rust-version = "1.92"
 publish = false
 
 [workspace.lints.rust]
@@ -29,3 +30,12 @@ serde = { version = "1", features = ["derive"] }
 specta = { version = "=2.0.0-rc.28", features = ["derive"] }
 tauri-specta = { version = "=2.0.0-rc.29", features = ["typescript"] }
 specta-typescript = "=0.0.15"
+pdf-writer = "0.15"
+hayro-syntax = "0.7"
+skrifa = "0.42"
+qrcode = { version = "=0.14.1", default-features = false }
+
+# Heavy dependencies (PDF rendering) are too slow unoptimized; this keeps
+# `pnpm tauri dev` previews usable. Workspace crates stay at opt-level 0.
+[profile.dev.package."*"]
+opt-level = 2
