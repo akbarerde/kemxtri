@@ -10,8 +10,19 @@ export const toggleMaximizeWindow = () => getCurrentWindow().toggleMaximize()
 
 export const closeWindow = () => getCurrentWindow().close()
 
-/** The window starts hidden (see the launch screen). */
-export const showWindow = () => getCurrentWindow().show()
+/**
+ * Shows the window (it starts hidden, see the launch screen) in front of
+ * every other window, focused; it stays on top until released.
+ */
+export async function showWindowOnTop() {
+  const window = getCurrentWindow()
+  await window.show()
+  await window.setAlwaysOnTop(true)
+  await window.setFocus()
+}
+
+/** Lets other windows cover the window again. */
+export const releaseWindowOnTop = () => getCurrentWindow().setAlwaysOnTop(false)
 
 export const isWindowMaximized = () => getCurrentWindow().isMaximized()
 
