@@ -81,8 +81,10 @@ kemxtri/
 │           │   │                 #   and …/wristbands/$wristbandId/artwork
 │           │   ├── features/     # Per-module UI: projects (forms, tables, steps), artwork
 │           │   │                 #   (import, preview), dashboard
-│           │   ├── components/   # App shell (sidebar, header with breadcrumbs)
-│           │   └── lib/ipc/      # Generated bindings, IPC error helpers, file dialog and drops
+│           │   ├── components/   # App shell: icon-collapsible sidebar, header with Back/Forward,
+│           │   │                 #   breadcrumbs and window buttons (custom title bar)
+│           │   └── lib/ipc/      # Generated bindings, IPC error helpers, file dialog and drops,
+│           │                     #   window controls
 │           └── src-tauri/        # Crate kemxtri-console: commands, workflows (preview,
 │                                 #   cascades, dashboard), SQLite, migrations
 ├── crates/
@@ -118,7 +120,7 @@ kemxtri/
 - `crates/kernel` and each module's `domain` layer must stay pure: no IO, serialization, database, or framework crates, and no `kemxtri-engine`. Modules reach the engine through their `infrastructure` adapters (for example, the artwork module's PDF inspector).
 - Module crates never depend on each other; the composition root (`src-tauri`) wires them together. Cross-module read models and use cases (the dashboard overview, the wristband preview, and delete cascades) live in `src-tauri/src/workflows/`.
 - Each module owns its tables, prefixed with the module name (`projects_…`), and registers its migrations in `src-tauri/src/db.rs`.
-- The frontend calls Tauri only through `src/lib/ipc/` (the generated bindings, plus `files.ts` for the file dialog and file drops); ESLint rejects `@tauri-apps/api/core` imports elsewhere.
+- The frontend calls Tauri only through `src/lib/ipc/` (the generated bindings, plus `files.ts` for the file dialog and file drops and `window.ts` for the window buttons); ESLint rejects `@tauri-apps/api/core` imports elsewhere.
 - These rules are checked in code review.
 
 The repository intentionally contains no test files, test crates, or test runners. Precision is verified with throwaway scripts outside the repo; see "Verification" in the [design spec](docs/superpowers/specs/2026-11-23-wristband-vdp-design.md).

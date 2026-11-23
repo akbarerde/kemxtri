@@ -9,7 +9,8 @@ export function AppInfoFooter() {
   const { data, isPending, isError } = useQuery(appInfoQuery)
 
   return (
-    <SidebarMenu>
+    // Hidden while the sidebar is collapsed to icons.
+    <SidebarMenu className="group-data-[collapsible=icon]:hidden">
       <SidebarMenuItem className="flex flex-col gap-1 px-2 py-1.5 text-xs">
         {isPending ? (
           <>

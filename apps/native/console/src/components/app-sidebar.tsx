@@ -5,7 +5,6 @@ import { IconDashboard, IconFolder } from "@tabler/icons-react"
 import { AppInfoFooter } from "@/components/app-info-footer"
 import { NavMain } from "@/components/nav-main"
 import { NavRecentProjects } from "@/components/nav-recent-projects"
-import { NewProjectDialog } from "@/features/projects/new-project-dialog"
 import {
   Sidebar,
   SidebarContent,
@@ -14,8 +13,10 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarTrigger,
+  useSidebar,
 } from "@workspace/ui/components/sidebar"
-import { KemxtriMark } from "@workspace/ui/brand/kemxtri"
+import { KemxtriLogo, KemxtriMark } from "@workspace/ui/brand/kemxtri"
 
 const navMain = [
   { title: "Dashboard", to: "/", icon: <IconDashboard /> },
@@ -23,31 +24,46 @@ const navMain = [
 ] as const
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const [creating, setCreating] = React.useState(false)
+  const { state, isMobile, setOpen } = useSidebar()
+  // A narrow window shows the sidebar as a full sheet, never as icons.
+  const collapsed = !isMobile && state === "collapsed"
 
   return (
-    <Sidebar collapsible="offcanvas" {...props}>
-      <SidebarHeader>
-        <SidebarMenu>
+    <Sidebar collapsible="icon" {...props}>
+      {/* Drags the window too (the logo, mark and toggle stay clickable).
+          Expanded: the logo links to the dashboard and the toggle collapses
+          the sidebar to icons. Collapsed: the mark opens it again. */}
+      <SidebarHeader
+        data-tauri-drag-region="deep"
+        className="flex-row items-center gap-1"
+      >
+        <SidebarMenu className="min-w-0 flex-1">
           <SidebarMenuItem>
-            <SidebarMenuButton
-              className="data-[slot=sidebar-menu-button]:p-1.5!"
-              render={<Link to="/" />}
-            >
-              <KemxtriMark aria-hidden className="h-5! w-auto!" />
-              <span className="text-base font-semibold">KEMXTRI Console</span>
-            </SidebarMenuButton>
+            {collapsed ? (
+              <SidebarMenuButton
+                tooltip="Open sidebar"
+                aria-label="Open sidebar"
+                className="cursor-pointer justify-center"
+                onClick={() => setOpen(true)}
+              >
+                <KemxtriMark aria-hidden className="h-4! w-auto!" />
+              </SidebarMenuButton>
+            ) : (
+              <SidebarMenuButton className="w-fit" render={<Link to="/" />}>
+                <KemxtriLogo className="h-4! w-auto!" />
+              </SidebarMenuButton>
+            )}
           </SidebarMenuItem>
         </SidebarMenu>
+        {!collapsed && <SidebarTrigger className="size-8 cursor-pointer" />}
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={navMain} onNewProject={() => setCreating(true)} />
+        <NavMain items={navMain} />
         <NavRecentProjects />
       </SidebarContent>
       <SidebarFooter>
         <AppInfoFooter />
       </SidebarFooter>
-      <NewProjectDialog open={creating} onOpenChange={setCreating} />
     </Sidebar>
   )
 }
