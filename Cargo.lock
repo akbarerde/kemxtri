@@ -2266,6 +2266,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "kemxtri-artwork"
+version = "0.0.1"
+dependencies = [
+ "kemxtri-engine",
+ "kemxtri-kernel",
+ "rusqlite",
+ "serde",
+ "sha2 0.10.9",
+ "specta",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "kemxtri-console"
 version = "0.0.1"
 dependencies = [

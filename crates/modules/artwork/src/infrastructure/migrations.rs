@@ -1,0 +1,14 @@
+//! Schema steps for the `artwork_` tables.
+
+pub(crate) const MIGRATIONS: &[(u32, &str)] = &[(
+    1,
+    "CREATE TABLE artwork_artworks (
+        wristband_id TEXT PRIMARY KEY NOT NULL,
+        sha256 TEXT NOT NULL CHECK (length(sha256) = 64),
+        file_name TEXT NOT NULL,
+        byte_size INTEGER NOT NULL CHECK (byte_size BETWEEN 1 AND 52428800),
+        trim_width_mm REAL NOT NULL,
+        trim_height_mm REAL NOT NULL,
+        imported_at_ms INTEGER NOT NULL
+    ) STRICT;",
+)];

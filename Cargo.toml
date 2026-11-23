@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "crates/kernel",
     "crates/engine",
+    "crates/modules/artwork",
     "crates/modules/merge",
     "crates/modules/projects",
     "apps/native/console/src-tauri",
@@ -38,6 +39,7 @@ hayro-syntax = "0.7"
 skrifa = "0.42"
 qrcode = { version = "=0.14.1", default-features = false }
 miniz_oxide = "0.8"
+sha2 = "0.10"
 
 # Heavy dependencies (PDF rendering) are too slow unoptimized; this keeps
 # `pnpm tauri dev` previews usable. Workspace crates stay at opt-level 0.
