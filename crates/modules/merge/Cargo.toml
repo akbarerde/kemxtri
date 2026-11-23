@@ -1,0 +1,12 @@
+[package]
+name = "kemxtri-merge"
+description = "Merge module: where the add-on panels go on a wristband."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

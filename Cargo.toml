@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "crates/kernel",
     "crates/engine",
+    "crates/modules/merge",
     "crates/modules/projects",
     "apps/native/console/src-tauri",
 ]
