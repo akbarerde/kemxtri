@@ -229,13 +229,14 @@ Nova uses opacity modifiers consistently. Reuse the same recipes:
 
 ### 4.1 Font family
 
-| Token            | Value                                                 | Utility                           |
-| ---------------- | ----------------------------------------------------- | --------------------------------- |
-| `--font-sans`    | `'Geist Variable', sans-serif`                        | `font-sans` (default on `<html>`) |
-| `--font-heading` | `var(--font-sans)`                                    | `font-heading`                    |
-| Monospace        | Tailwind's default `--font-mono` (ui-monospace stack) | `font-mono`                       |
+| Token            | Value                                        | Utility                           |
+| ---------------- | -------------------------------------------- | --------------------------------- |
+| `--font-sans`    | `'Geist Variable', sans-serif`               | `font-sans` (default on `<html>`) |
+| `--font-heading` | `'Bricolage Grotesque Variable', sans-serif` | `font-heading`                    |
+| `--font-mono`    | `'Geist Mono Variable', monospace`           | `font-mono`                       |
 
-- The font is bundled locally via `@fontsource-variable/geist` (variable font, weights 100–900). No requests go to Google Fonts.
+- All three fonts are bundled locally as variable fonts: `@fontsource-variable/geist`, `@fontsource-variable/geist-mono`, and `@fontsource-variable/bricolage-grotesque`. No requests go to Google Fonts.
+- Use `font-mono` for codes, sequential numbers, file paths, and other machine values.
 - Registry components that use `cn-font-heading` are rewritten by the CLI to `font-heading`. Use `font-heading` for every heading so the heading font can later be swapped in one place.
 
 ### 4.2 Size scale
