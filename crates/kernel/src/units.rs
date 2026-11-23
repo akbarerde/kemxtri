@@ -1,4 +1,4 @@
-//! Physical lengths. Everything in Kemxtri is specified in millimetres;
+//! Physical lengths. Everything in KEMXTRI is specified in millimetres;
 //! points (1/72 inch) appear only at the PDF boundary.
 
 use std::ops::{Add, Mul, Neg, Sub};

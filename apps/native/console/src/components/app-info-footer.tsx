@@ -21,7 +21,7 @@ export function AppInfoFooter() {
         ) : (
           <>
             <span className="font-medium text-sidebar-foreground">
-              Kemxtri Console v{data.version}
+              KEMXTRI Console v{data.version}
             </span>
             <span
               className="truncate font-mono text-muted-foreground"

@@ -1,4 +1,4 @@
-//! Kemxtri composition root: wires modules, storage and IPC together.
+//! KEMXTRI composition root: wires modules, storage and IPC together.
 
 pub mod commands;
 pub mod db;
@@ -28,7 +28,7 @@ pub fn run() {
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app);
-            let data_dir = app.path().data_dir()?.join("Kemxtri");
+            let data_dir = app.path().data_dir()?.join("KEMXTRI");
             let mut conn = open_database(&data_dir.join("kemxtri.db"))?;
             migrate(&mut conn, &all_migrations(), &SystemClock)?;
             app.manage(AppState {
@@ -38,5 +38,5 @@ pub fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running Kemxtri Console");
+        .expect("error while running KEMXTRI Console");
 }

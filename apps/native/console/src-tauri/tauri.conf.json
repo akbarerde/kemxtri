@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Kemxtri Console",
+  "productName": "KEMXTRI Console",
   "version": "0.0.1",
   "identifier": "com.kemxtri.console",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Kemxtri Console",
+        "title": "KEMXTRI Console",
         "width": 1440,
         "height": 900,
         "minWidth": 1024,

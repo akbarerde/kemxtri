@@ -1,8 +1,8 @@
-# Kemxtri
+# KEMXTRI
 
-**Kemxtri Console** (`apps/native/console`) is a Windows native app for wristband variable data merge and imposition: import artwork, generate or import QR codes and sequential numbers, and export print-ready PDF sheets. It is built with [Tauri 2](https://tauri.app), a [TanStack Router](https://tanstack.com/router) frontend, and a Rust backend organized as a modular monolith, in a pnpm + Turborepo monorepo.
+**KEMXTRI Console** (`apps/native/console`) is a Windows native app for wristband variable data merge and imposition: import artwork, generate or import QR codes and sequential numbers, and export print-ready PDF sheets. It is built with [Tauri 2](https://tauri.app), a [TanStack Router](https://tanstack.com/router) frontend, and a Rust backend organized as a modular monolith, in a pnpm + Turborepo monorepo.
 
-The monorepo also holds **Kemxtri for Organizers** (`apps/web/main`), a web app where event organizers will order wristbands. It is a [TanStack Start](https://tanstack.com/start) starter page for now; ordering comes later.
+The monorepo also holds **KEMXTRI for Organizers** (`apps/web/main`), a web app where event organizers will order wristbands. It is a [TanStack Start](https://tanstack.com/start) starter page for now; ordering comes later.
 
 ![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?logo=tauri&logoColor=white)
 ![Rust](https://img.shields.io/badge/Rust-2024-000000?logo=rust&logoColor=white)
@@ -42,7 +42,7 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri dev` starts the Vite dev server on port 3000 and opens the Kemxtri Console window. Run the organizer web app with `pnpm --filter main dev` at [http://localhost:3001](http://localhost:3001). App data (the SQLite database and assets) lives in `%APPDATA%\Kemxtri`.
+`pnpm tauri dev` starts the Vite dev server on port 3000 and opens the KEMXTRI Console window. Run the organizer web app with `pnpm --filter main dev` at [http://localhost:3001](http://localhost:3001). App data (the SQLite database and assets) lives in `%APPDATA%\KEMXTRI`.
 
 ## Scripts
 
@@ -50,7 +50,7 @@ Run from the repository root. Turborepo runs the JavaScript tasks across all wor
 
 | Command          | Description                                             |
 | ---------------- | ------------------------------------------------------- |
-| `pnpm tauri dev` | Run Kemxtri Console in development mode                 |
+| `pnpm tauri dev` | Run KEMXTRI Console in development mode                 |
 | `pnpm dev`       | Start the dev servers (desktop UI on 3000, web on 3001) |
 | `pnpm build`     | Build all workspaces for production                     |
 | `pnpm typecheck` | Type-check all workspaces with `tsc --noEmit`           |
@@ -73,7 +73,7 @@ kemxtri/
 │   ├── web/
 │   │   └── main/                 # Package "main": organizer web app (TanStack Start, port 3001)
 │   └── native/
-│       └── console/              # Package "console": Kemxtri Console (Tauri)
+│       └── console/              # Package "console": KEMXTRI Console (Tauri)
 │           ├── src/              # React frontend (TanStack Router SPA, port 3000)
 │           │   ├── routes/       # File-based routes
 │           │   ├── components/   # App components (dashboard-01 shell)

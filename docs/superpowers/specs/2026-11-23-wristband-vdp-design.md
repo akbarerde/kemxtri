@@ -1,4 +1,4 @@
-# Kemxtri — Wristband Variable Data Merge & Imposition (Design)
+# KEMXTRI — Wristband Variable Data Merge & Imposition (Design)
 
 > **Status:** Approved on 2026-11-23. Each milestone gets its own detailed
 > implementation plan in `docs/superpowers/plans/`.
@@ -15,7 +15,7 @@ which:
 - needs tricks for QR codes and numbering;
 - requires InDesign licenses.
 
-Kemxtri replaces that workflow with a **Windows desktop app**: Tauri 2 shell,
+KEMXTRI replaces that workflow with a **Windows desktop app**: Tauri 2 shell,
 TanStack frontend, and a Rust backend organized as a **modular monolith with
 clean architecture**. Output must match the reference samples in
 `docs/reference/` **exactly**. The user's requirement is "semua wajib akurat dan
@@ -59,7 +59,7 @@ There are no licenses, accounts, or multi-tenancy.
 
 ### Related: organizer web app (planned)
 
-`apps/web/main` (**Kemxtri for Organizers**) is a separate web app where event
+`apps/web/main` (**KEMXTRI for Organizers**) is a separate web app where event
 organizers will order wristbands. As of 2026-11-23 it is only a TanStack
 Start starter page ("Coming soon") on port 3001, sharing `packages/ui`.
 Ordering, accounts, and the server it needs get their own design later; that
@@ -363,11 +363,11 @@ following the shadcn monorepo rule.
 `SidebarInset` → `SiteHeader` + `<Outlet/>`. Every page, including the
 wristband wizard, renders inside this shell.
 
-**Mapping of block parts to Kemxtri** *(Claude's calls)*:
+**Mapping of block parts to KEMXTRI** *(Claude's calls)*:
 
-| Block part | Kemxtri use |
+| Block part | KEMXTRI use |
 |---|---|
-| `AppSidebar` header | "Kemxtri" brand |
+| `AppSidebar` header | "KEMXTRI" brand |
 | `NavMain` + "Quick Create" button | **New Project** button; items: Dashboard, Projects, Code Registry, Export History |
 | `NavDocuments` | **Recent projects** |
 | `NavSecondary` | Settings, Help |
@@ -385,7 +385,7 @@ depends on another.
 
 ### Persistence
 
-- `%APPDATA%\Kemxtri\kemxtri.db` (SQLite) and `%APPDATA%\Kemxtri\assets\`
+- `%APPDATA%\KEMXTRI\kemxtri.db` (SQLite) and `%APPDATA%\KEMXTRI\assets\`
   (artwork keyed by hash).
 - Codes and settings are stored at creation or import, so reprints are
   byte-identical in content.

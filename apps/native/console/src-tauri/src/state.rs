@@ -9,6 +9,6 @@ use rusqlite::Connection;
 pub struct AppState {
     /// The single SQLite connection; commands lock it briefly.
     pub db: Mutex<Connection>,
-    /// `%APPDATA%\Kemxtri`.
+    /// `%APPDATA%\KEMXTRI`.
     pub data_dir: PathBuf,
 }

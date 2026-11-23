@@ -1,6 +1,6 @@
 [package]
 name = "kemxtri-console"
-description = "Kemxtri Console (native app): Tauri composition root."
+description = "KEMXTRI Console (native app): Tauri composition root."
 version.workspace = true
 edition.workspace = true
 publish.workspace = true

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-> **Note (2026-11-23, after M0):** the apps were later moved and renamed: `apps/desktop` → `apps/native/console` (package `console`, crate `kemxtri-console`, product "Kemxtri Console") and `apps/web` → `apps/web/main` (package `main`). Paths below are as executed.
+> **Note (2026-11-23, after M0):** the apps were later moved and renamed: `apps/desktop` → `apps/native/console` (package `console`, crate `kemxtri-console`, product "KEMXTRI Console") and `apps/web` → `apps/web/main` (package `main`). Paths below are as executed.
 
 > **Note (2026-11-23):** all tests and test tooling described below were later removed at the user's request (the monorepo keeps no test files); verification now uses throwaway scripts outside the repo.
 
@@ -38,8 +38,8 @@ and migrations), and one typed IPC call round-trips.
     (feature `typescript`), `specta-typescript = "=0.0.15"`.
   - Windows only. The WebView2 build target is `chrome105`.
 - **Paths:**
-  - Data folder: `%APPDATA%\Kemxtri`, from Tauri's `app.path().data_dir()`
-    joined with `"Kemxtri"`.
+  - Data folder: `%APPDATA%\KEMXTRI`, from Tauri's `app.path().data_dir()`
+    joined with `"KEMXTRI"`.
   - Database: `kemxtri.db` in WAL mode, with `foreign_keys = ON` and
     `busy_timeout = 5000`.
   - Vite dev server: port **3000** with `strictPort: true`. Tauri's `devUrl` is
@@ -65,7 +65,7 @@ and migrations), and one typed IPC call round-trips.
 
 ## Review Focus
 
-1. **First launch on a fresh PC.** The `%APPDATA%\Kemxtri` folder does not
+1. **First launch on a fresh PC.** The `%APPDATA%\KEMXTRI` folder does not
    exist, and the user profile path may contain spaces. The app must create the
    folder and the database. *Test:* Task 4,
    `open_database_creates_missing_dirs_and_sets_pragmas`.
@@ -355,7 +355,7 @@ fn root() -> PathBuf { Path::new(env!("CARGO_MANIFEST_DIR")).join("../..") }
 
 - [ ] **Step 2: Create the SPA entry point**
 
-  - `index.html` contains `<html lang="en">`, `<title>Kemxtri</title>`,
+  - `index.html` contains `<html lang="en">`, `<title>KEMXTRI</title>`,
     `<div id="root"></div>`, and
     `<script type="module" src="/src/main.tsx"></script>`.
   - `src/main.tsx`:
@@ -454,10 +454,10 @@ fn root() -> PathBuf { Path::new(env!("CARGO_MANIFEST_DIR")).join("../..") }
     - build dependency: `tauri-build`.
   - **`build.rs`:** calls `tauri_build::build()`.
   - **`tauri.conf.json`:**
-    - `productName: "Kemxtri"`, `version: "0.0.1"`,
+    - `productName: "KEMXTRI"`, `version: "0.0.1"`,
       `identifier: "com.kemxtri.desktop"`;
     - `build: { devUrl: "http://localhost:3000", frontendDist: "../dist", beforeDevCommand: "pnpm dev", beforeBuildCommand: "pnpm build" }`;
-    - `app.windows: [{ label: "main", title: "Kemxtri", width: 1440, height: 900, minWidth: 1024, minHeight: 680 }]`;
+    - `app.windows: [{ label: "main", title: "KEMXTRI", width: 1440, height: 900, minWidth: 1024, minHeight: 680 }]`;
     - `app.security.csp: "default-src 'self' ipc: http://ipc.localhost; img-src 'self' asset: http://asset.localhost blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:"`;
     - `bundle: { active: false, icon: ["icons/icon.ico"] }`. The installer is
       M6.
@@ -476,7 +476,7 @@ fn table_exists(c: &Connection, name: &str) -> bool {
 }
 #[test] fn open_database_creates_missing_dirs_and_sets_pragmas() {
     let tmp = tempfile::tempdir().unwrap();
-    let path = tmp.path().join("Kemxtri Data").join("nested").join("kemxtri.db");
+    let path = tmp.path().join("KEMXTRI Data").join("nested").join("kemxtri.db");
     let c = open_database(&path).unwrap();
     assert!(path.exists());
     assert_eq!(c.query_row("PRAGMA journal_mode", [], |r| r.get::<_, String>(0)).unwrap(), "wal");
@@ -549,7 +549,7 @@ fn table_exists(c: &Connection, name: &str) -> bool {
 - [ ] **Step 5: Wire up `run()`**
 
   1. Build `tauri::Builder::default()`.
-  2. In `.setup`, resolve `data_dir = app.path().data_dir()?.join("Kemxtri")`.
+  2. In `.setup`, resolve `data_dir = app.path().data_dir()?.join("KEMXTRI")`.
   3. Run `open_database(&data_dir.join("kemxtri.db"))`, then
      `migrate(..., &all_migrations(), &SystemClock)`.
   4. Call `app.manage(AppState { .. })`.
@@ -563,8 +563,8 @@ fn table_exists(c: &Connection, name: &str) -> bool {
   Expected: 5 tests pass, with no clippy warnings and no formatting diff.
 
   Then run `pnpm tauri dev`. Expected:
-  - a native window titled "Kemxtri" shows the starter page;
-  - `%APPDATA%\Kemxtri\kemxtri.db` exists;
+  - a native window titled "KEMXTRI" shows the starter page;
+  - `%APPDATA%\KEMXTRI\kemxtri.db` exists;
   - closing and relaunching the app works without errors.
 
 - [ ] **Step 7: Commit**
@@ -742,7 +742,7 @@ fn table_exists(c: &Connection, name: &str) -> bool {
     `SidebarProvider` (style `--sidebar-width: calc(var(--spacing) * 72)`,
     `--header-height: calc(var(--spacing) * 12)`) → `AppSidebar variant="inset"`
     + `SidebarInset` → `SiteHeader` + `<Outlet />`.
-  - `AppInfoFooter()`: a sidebar footer showing `Kemxtri v{version}` and the
+  - `AppInfoFooter()`: a sidebar footer showing `KEMXTRI v{version}` and the
     data folder (truncated, with the full path in `title`).
   - The `/` route renders the block's page body (`SectionCards`,
     `ChartAreaInteractive`, `DataTable data={sampleData}`).
@@ -768,7 +768,7 @@ fn table_exists(c: &Connection, name: &str) -> bool {
     - Move the inner content into `routes/index.tsx`, importing
       `sampleData from "@/features/dashboard/sample-data.json"`.
   - **Sidebar:**
-    - In `AppSidebar`, set the brand text to `Kemxtri`.
+    - In `AppSidebar`, set the brand text to `KEMXTRI`.
     - Replace `<NavUser …/>` with `<AppInfoFooter />`.
   - **Cleanup:** delete the files listed under Delete.
 
@@ -800,10 +800,10 @@ fn table_exists(c: &Connection, name: &str) -> bool {
   Expected: all commands pass.
 
   Then run `pnpm tauri dev`. Expected:
-  - the window shows the dashboard-01 layout: inset sidebar with the "Kemxtri"
+  - the window shows the dashboard-01 layout: inset sidebar with the "KEMXTRI"
     brand, header, 4 KPI cards, the area chart, and the data table with
     sample rows;
-  - the sidebar footer shows `Kemxtri v0.0.1` and the data folder;
+  - the sidebar footer shows `KEMXTRI v0.0.1` and the data folder;
   - collapsing the sidebar works;
   - headings render in Bricolage Grotesque.
 
@@ -842,7 +842,7 @@ fn table_exists(c: &Connection, name: &str) -> bool {
 
   Run `pnpm tauri dev`, then close it and launch it again. Expected: the
   dashboard shell appears both times, and the footer shows the version and
-  `…\AppData\Roaming\Kemxtri`.
+  `…\AppData\Roaming\KEMXTRI`.
 
 - [ ] **Step 4: Commit**
 

@@ -153,7 +153,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               render={<a href="#" />}
             >
               <KemxtriMark aria-hidden className="h-5! w-auto!" />
-              <span className="text-base font-semibold">Kemxtri Console</span>
+              <span className="text-base font-semibold">KEMXTRI Console</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

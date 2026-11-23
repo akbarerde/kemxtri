@@ -3,7 +3,7 @@ import * as React from "react"
 import { cn } from "@workspace/ui/lib/utils"
 
 /**
- * Props shared by the Kemxtri brand marks. They are inline SVGs filled with
+ * Props shared by the KEMXTRI brand marks. They are inline SVGs filled with
  * `currentColor`, so set the color with a text token (for example
  * `text-foreground`) and the size with a height (`h-*`); width follows the
  * artwork's aspect ratio.
@@ -23,13 +23,13 @@ function accessibility(
 }
 
 /**
- * The Kemxtri "K" mark. This component is the only source of the mark:
+ * The KEMXTRI "K" mark. This component is the only source of the mark:
  * never add it to the repo as an .svg or image file.
  * Use it where space is tight: the app sidebar, icons, avatars.
  */
 function KemxtriMark({
   className,
-  label = "Kemxtri",
+  label = "KEMXTRI",
   "aria-hidden": ariaHidden,
   ...props
 }: BrandProps) {
@@ -55,7 +55,7 @@ function KemxtriMark({
  */
 function KemxtriLogo({
   className,
-  label = "Kemxtri",
+  label = "KEMXTRI",
   "aria-hidden": ariaHidden,
   ...props
 }: BrandProps) {

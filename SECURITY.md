@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Kemxtri has no versioned releases yet. Security fixes are made on the default branch only.
+KEMXTRI has no versioned releases yet. Security fixes are made on the default branch only.
 
 | Version                      | Supported |
 | ---------------------------- | --------- |
@@ -50,7 +50,7 @@ We practice coordinated disclosure. Please give us a reasonable amount of time t
 
 **Out of scope**
 
-- Vulnerabilities in third-party dependencies that do not affect Kemxtri. Report those to the upstream project. If an upstream issue does affect Kemxtri, report it here too.
+- Vulnerabilities in third-party dependencies that do not affect KEMXTRI. Report those to the upstream project. If an upstream issue does affect KEMXTRI, report it here too.
 - Social engineering, phishing, or physical attacks
 - Denial-of-service attacks or volumetric testing
 - Reports from automated scanners without a demonstrated, exploitable impact

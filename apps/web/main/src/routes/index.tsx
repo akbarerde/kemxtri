@@ -45,7 +45,7 @@ function HomePage() {
           Order event wristbands online
         </h1>
         <p className="text-lg text-muted-foreground">
-          Kemxtri for Organizers lets you order custom wristbands with QR codes
+          KEMXTRI for Organizers lets you order custom wristbands with QR codes
           and sequential numbers for your event.
         </p>
         <div>
@@ -66,7 +66,7 @@ function HomePage() {
       </section>
 
       <footer className="mt-auto text-sm text-muted-foreground">
-        © 2026 Kemxtri
+        © 2026 KEMXTRI
       </footer>
     </main>
   )

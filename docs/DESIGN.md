@@ -1,6 +1,6 @@
-# DESIGN.md — Kemxtri Design System
+# DESIGN.md — KEMXTRI Design System
 
-> The Kemxtri design system is based on the **shadcn/ui preset `balE`** (style **Nova**, **Neutral** palette, **Geist** font, **Tabler** icons), built on **Base UI** + **Tailwind CSS v4**.
+> The KEMXTRI design system is based on the **shadcn/ui preset `balE`** (style **Nova**, **Neutral** palette, **Geist** font, **Tabler** icons), built on **Base UI** + **Tailwind CSS v4**.
 
 | Item                 | Value                                                                                                                                                                                                           |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -446,7 +446,7 @@ Icon-only buttons **must** have an `aria-label`.
 
 ---
 
-### 8.5 Brand: Kemxtri mark and logo
+### 8.5 Brand: KEMXTRI mark and logo
 
 The logo and mark **must** be rendered with these components. Never add them to the repo or use them as `.svg`, `.png`, or other image files, and never substitute an icon placeholder:
 
@@ -462,10 +462,11 @@ import { KemxtriLogo, KemxtriMark } from "@workspace/ui/brand/kemxtri"
 | `KemxtriMark` | The "K" mark (≈ 0.62 : 1)          | Tight spaces: sidebar header, icons, avatars                     |
 | `KemxtriLogo` | The "KEMXTRI" wordmark (≈ 5.9 : 1) | Places where the name must be read: page headers, sign-in, about |
 
+- **Name:** the brand is always written **KEMXTRI** (all caps) in UI copy, titles, and docs, for example "KEMXTRI Console" and "KEMXTRI for Organizers". Code identifiers keep their language's conventions (`KemxtriLogo`, `kemxtri-console`, `com.kemxtri.console`).
 - **Source of truth:** the components in [packages/ui/src/brand/kemxtri.tsx](../packages/ui/src/brand/kemxtri.tsx). Their geometry was copied exactly from the original artwork; never edit the path data except to replace the artwork as a whole.
 - **Color:** both are filled with `currentColor`. Set the color with a text token (`text-foreground`, or `text-primary-foreground` on a `bg-primary` surface). Never use chart or status colors, gradients, or effects on the brand.
 - **Size:** set the height only (`h-*`); width follows the aspect ratio. Default `h-6`; minimum `h-4` (16 px) so the wordmark stays legible. Inside components that force icon sizes (such as `SidebarMenuButton`), override with `h-5! w-auto!`.
-- **Accessibility:** they are labelled "Kemxtri" (`role="img"`) by default; pass `label` to change it. Pass `aria-hidden` when visible text next to it already names the product.
+- **Accessibility:** they are labelled "KEMXTRI" (`role="img"`) by default; pass `label` to change it. Pass `aria-hidden` when visible text next to it already names the product.
 - **The only exception** is the app icon and favicon (the mark on a dark gradient tile): browsers and Windows can only load files, so they stay as `apps/*/*/public/favicon.{svg,ico}` and the Console's `src-tauri/icons/`.
 
 ## 9. Motion

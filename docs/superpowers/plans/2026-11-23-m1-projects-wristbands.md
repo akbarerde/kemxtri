@@ -11,7 +11,7 @@
 
 **Goal:** Operators can create, edit and delete projects and their wristbands
 (Name, Category, Quantity, security cut, add-ons). The `dashboard-01` shell in
-Kemxtri Console shows live data instead of samples.
+KEMXTRI Console shows live data instead of samples.
 
 **Architecture:**
 

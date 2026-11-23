@@ -1,4 +1,4 @@
-//! Shared kernel: pure value types used by every Kemxtri module.
+//! Shared kernel: pure value types used by every KEMXTRI module.
 //!
 //! No IO and no serialization live here; modules convert at their own
 //! boundaries.
