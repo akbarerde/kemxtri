@@ -519,8 +519,8 @@ fn vip(name: &str) -> WristbandInput { WristbandInput { name: name.into(), categ
   - `apps/native/console/package.json`: add the dev dependency `vitest` (latest 5.x),
     the dependency `@tanstack/react-form` (^1.33), and the script
     `"test": "vitest run"`;
-  - `turbo.json`: add the task `"test": {}`;
-  - root `package.json`: add the script `"test": "turbo test"`;
+  - `turbo.json` and the root `package.json` already have the `test`
+    task and script (added with the brand components); nothing to change;
   - `src/main.tsx`: `new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })`;
   - `src/routes/__root.tsx`: `<Toaster theme="light" />`;
   - `apps/native/console/eslint.config.js`: `no-restricted-imports` for
