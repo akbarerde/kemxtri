@@ -1,0 +1,14 @@
+//! Shared kernel: pure value types used by every Kemxtri module.
+//!
+//! No IO and no serialization live here; modules convert at their own
+//! boundaries.
+
+pub mod clock;
+pub mod color;
+pub mod error;
+pub mod geometry;
+pub mod ids;
+pub mod units;
+
+/// Re-exported for [`define_id!`] expansions in other crates.
+pub use uuid;

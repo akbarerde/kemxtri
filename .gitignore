@@ -17,3 +17,6 @@ todos.json
 
 # typescript
 *.tsbuildinfo
+
+# rust
+/target/

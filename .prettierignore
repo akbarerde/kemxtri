@@ -7,4 +7,4 @@ node_modules/
 .vinxi/
 coverage/
 pnpm-lock.yaml
-.pnpm-store/
+.pnpm-store/target/
