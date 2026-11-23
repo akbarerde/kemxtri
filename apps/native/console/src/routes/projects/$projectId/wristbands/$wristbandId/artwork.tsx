@@ -8,7 +8,6 @@ export const Route = createFileRoute(
 )({
   loader: async ({ context, params }) => {
     await context.queryClient.ensureQueryData(artworkQuery(params.wristbandId))
-    return { crumb: "Artwork" }
   },
   component: ArtworkPage,
 })

@@ -81,8 +81,11 @@ kemxtri/
 │           │   │                 #   and …/wristbands/$wristbandId/artwork
 │           │   ├── features/     # Per-module UI: projects (forms, tables, steps), artwork
 │           │   │                 #   (import, preview), dashboard
-│           │   ├── components/   # App shell: icon-collapsible sidebar, header with Back/Forward,
-│           │   │                 #   breadcrumbs and window buttons (custom title bar)
+│           │   ├── components/   # App shell: launch screen, icon-collapsible sidebar, header with
+│           │   │                 #   Back/Forward, language menu, dark mode switch and window
+│           │   │                 #   buttons (custom title bar)
+│           │   ├── lib/i18n/     # UI copy per language (English default, Bahasa Indonesia)
+│           │   ├── lib/theme.ts  # Light/dark theme (follows the system by default)
 │           │   └── lib/ipc/      # Generated bindings, IPC error helpers, file dialog and drops,
 │           │                     #   window controls
 │           └── src-tauri/        # Crate kemxtri-console: commands, workflows (preview,

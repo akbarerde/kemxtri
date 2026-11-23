@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react"
 import { IconMinus, IconSquare, IconSquares, IconX } from "@tabler/icons-react"
 import { toast } from "sonner"
-import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 
+import { HeaderButton } from "@/components/header-button"
+import { useT } from "@/lib/i18n"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import {
   closeWindow,
@@ -50,50 +51,31 @@ const run = (action: () => Promise<void>) => () => {
 /** Square minimize, maximize/restore and close buttons for the header. */
 export function WindowControls({ className }: { className?: string }) {
   const maximized = useWindowMaximized()
-  const buttonClass = "cursor-pointer"
+  const t = useT()
+  const maximizeLabel = t(maximized ? "window.restore" : "window.maximize")
 
   return (
     <div
       data-slot="window-controls"
       className={cn("flex items-center gap-1", className)}
     >
-      <Button
-        variant="ghost"
-        size="icon"
-        className={buttonClass}
-        aria-label="Minimize"
-        title="Minimize"
-        onClick={run(minimizeWindow)}
-      >
+      <HeaderButton label={t("window.minimize")} onClick={run(minimizeWindow)}>
         <IconMinus />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        className={buttonClass}
-        aria-label={maximized ? "Restore" : "Maximize"}
-        title={maximized ? "Restore" : "Maximize"}
-        onClick={run(toggleMaximizeWindow)}
-      >
+      </HeaderButton>
+      <HeaderButton label={maximizeLabel} onClick={run(toggleMaximizeWindow)}>
         {maximized ? (
           <IconSquares className="size-3.5" />
         ) : (
           <IconSquare className="size-3.5" />
         )}
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        className={cn(
-          buttonClass,
-          "hover:bg-destructive hover:text-white dark:hover:bg-destructive"
-        )}
-        aria-label="Close"
-        title="Close"
+      </HeaderButton>
+      <HeaderButton
+        label={t("window.close")}
+        className="hover:bg-destructive hover:text-white dark:hover:bg-destructive"
         onClick={run(closeWindow)}
       >
         <IconX />
-      </Button>
+      </HeaderButton>
     </div>
   )
 }

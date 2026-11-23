@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { Link, createFileRoute, useRouter } from "@tanstack/react-router"
+import { Link, createFileRoute } from "@tanstack/react-router"
 import { IconPencil, IconPlus } from "@tabler/icons-react"
 import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
@@ -27,7 +27,6 @@ function ProjectPage() {
   const { data: project } = useSuspenseQuery(projectQuery(projectId))
   const { data: wristbands } = useSuspenseQuery(wristbandsQuery(projectId))
   const update = useUpdateProject()
-  const router = useRouter()
   const [editing, setEditing] = useState(false)
   const addWristband = (
     <Button
@@ -62,8 +61,6 @@ function ProjectPage() {
                     setEditing(false)
                     update.reset()
                     toast.success("Saved")
-                    // Re-run loaders so the breadcrumb shows the new name.
-                    void router.invalidate()
                   },
                 }
               )

@@ -7,7 +7,6 @@ import { WRISTBAND_DEFAULTS } from "@/features/projects/schemas"
 import { WristbandForm } from "@/features/projects/wristband-form"
 
 export const Route = createFileRoute("/projects/$projectId/wristbands/new")({
-  loader: () => ({ crumb: "New wristband" }),
   component: NewWristbandPage,
 })
 

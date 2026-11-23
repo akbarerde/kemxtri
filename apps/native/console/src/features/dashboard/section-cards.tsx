@@ -11,30 +11,25 @@ import { formatQuantity } from "@/features/projects/quantity"
 import type { DashboardOverview } from "@/lib/ipc/bindings"
 
 const GRID =
-  "grid grid-cols-1 gap-4 px-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4 dark:*:data-[slot=card]:bg-card"
+  "grid grid-cols-1 gap-4 px-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-3 dark:*:data-[slot=card]:bg-card"
 
-/** The four headline numbers, in the dashboard-01 card style. */
+/** The three headline numbers, in the dashboard-01 card style. */
 export function SectionCards({ overview }: { overview: DashboardOverview }) {
   const cards = [
     {
-      title: "Active projects",
+      title: "Projects",
       value: overview.activeProjects,
-      footer: "Projects with wristbands still to print",
+      footer: "With wristbands still to print",
     },
     {
-      title: "Wristbands in progress",
+      title: "Wristbands",
       value: overview.wristbandsInProgress,
-      footer: "Not yet exported",
+      footer: "In progress, not yet exported",
     },
     {
-      title: "Codes issued",
-      value: overview.codesIssued,
-      footer: "Unique QR codes generated",
-    },
-    {
-      title: "Sheets exported",
+      title: "Sheets",
       value: overview.sheetsExportedLast30Days,
-      footer: "Last 30 days",
+      footer: "Exported in the last 30 days",
     },
   ]
 
@@ -61,7 +56,7 @@ export function SectionCards({ overview }: { overview: DashboardOverview }) {
 export function SectionCardsSkeleton() {
   return (
     <div className={GRID}>
-      {Array.from({ length: 4 }, (_, i) => (
+      {Array.from({ length: 3 }, (_, i) => (
         <Card key={i} className="@container/card">
           <CardHeader className="gap-3">
             <Skeleton className="h-4 w-32" />

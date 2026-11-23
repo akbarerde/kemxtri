@@ -13,7 +13,6 @@ import { WristbandsTable } from "@/features/projects/wristbands-table"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 
 export const Route = createFileRoute("/")({
-  loader: () => ({ crumb: "Dashboard" }),
   component: DashboardPage,
 })
 

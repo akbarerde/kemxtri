@@ -7,26 +7,30 @@ import {
   SidebarMenuItem,
 } from "@workspace/ui/components/sidebar"
 
+import { useT } from "@/lib/i18n"
+import type { MessageKey } from "@/lib/i18n"
+
 /** The main pages. Collapsed to icons, each shows its title as a tooltip. */
 export function NavMain({
   items,
 }: {
   items: ReadonlyArray<{
-    title: string
+    titleKey: MessageKey
     to: "/" | "/projects"
     icon?: React.ReactNode
   }>
 }) {
   const pathname = useLocation({ select: (location) => location.pathname })
+  const t = useT()
 
   return (
     <SidebarGroup>
       <SidebarGroupContent className="flex flex-col gap-2">
         <SidebarMenu>
           {items.map((item) => (
-            <SidebarMenuItem key={item.title}>
+            <SidebarMenuItem key={item.to}>
               <SidebarMenuButton
-                tooltip={item.title}
+                tooltip={t(item.titleKey)}
                 isActive={
                   item.to === "/"
                     ? pathname === "/"
@@ -35,7 +39,7 @@ export function NavMain({
                 render={<Link to={item.to} />}
               >
                 {item.icon}
-                <span>{item.title}</span>
+                <span>{t(item.titleKey)}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}

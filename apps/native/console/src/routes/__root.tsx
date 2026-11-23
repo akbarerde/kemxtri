@@ -3,9 +3,12 @@ import type { QueryClient } from "@tanstack/react-query"
 import type { CSSProperties } from "react"
 import { SidebarInset, SidebarProvider } from "@workspace/ui/components/sidebar"
 import { Toaster } from "@workspace/ui/components/sonner"
+import { TooltipProvider } from "@workspace/ui/components/tooltip"
 
 import { AppSidebar } from "@/components/app-sidebar"
+import { LaunchScreen } from "@/components/launch-screen"
 import { SiteHeader } from "@/components/site-header"
+import { useTheme } from "@/lib/theme"
 
 export interface RouterContext {
   queryClient: QueryClient
@@ -23,21 +26,27 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 /** The dashboard-01 shell: inset sidebar, header, and the routed page. */
 function RootLayout() {
+  const theme = useTheme()
+
   return (
-    <SidebarProvider
-      style={
-        {
-          "--sidebar-width": "calc(var(--spacing) * 72)",
-          "--header-height": "calc(var(--spacing) * 12)",
-        } as CSSProperties
-      }
-    >
-      <AppSidebar variant="inset" />
-      <SidebarInset>
-        <SiteHeader />
-        <Outlet />
-      </SidebarInset>
-      <Toaster theme="light" />
-    </SidebarProvider>
+    // Tooltips open quickly (Base UI waits 600 ms by default).
+    <TooltipProvider delay={100}>
+      <SidebarProvider
+        style={
+          {
+            "--sidebar-width": "calc(var(--spacing) * 72)",
+            "--header-height": "calc(var(--spacing) * 12)",
+          } as CSSProperties
+        }
+      >
+        <AppSidebar variant="inset" />
+        <SidebarInset>
+          <SiteHeader />
+          <Outlet />
+        </SidebarInset>
+        <Toaster theme={theme} />
+        <LaunchScreen />
+      </SidebarProvider>
+    </TooltipProvider>
   )
 }

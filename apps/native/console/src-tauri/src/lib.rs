@@ -30,6 +30,7 @@ pub fn run() {
         // running instance and exits before anything else starts.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(window) = app.get_webview_window("main") {
+                let _ = window.show();
                 let _ = window.unminimize();
                 let _ = window.set_focus();
             }
@@ -46,6 +47,15 @@ pub fn run() {
                 assets_dir: data_dir.join("assets"),
                 data_dir,
             });
+            // The window starts hidden; the launch screen shows it once it
+            // has painted, so it never flashes blank. Should the page fail
+            // to load, show the window anyway.
+            if let Some(window) = app.get_webview_window("main") {
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_secs(5));
+                    let _ = window.show();
+                });
+            }
             Ok(())
         })
         .run(tauri::generate_context!())

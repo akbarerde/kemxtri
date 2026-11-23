@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
+import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { IconTrash } from "@tabler/icons-react"
 import { toast } from "sonner"
 import {
@@ -35,7 +35,6 @@ function WristbandSettings() {
   const { wristbandId } = Route.useParams()
   const { data: wristband } = useSuspenseQuery(wristbandQuery(wristbandId))
   const update = useUpdateWristband()
-  const router = useRouter()
 
   return (
     <WristbandForm
@@ -57,8 +56,6 @@ function WristbandSettings() {
             onSuccess: () => {
               update.reset()
               toast.success("Saved")
-              // Re-run loaders so the breadcrumb shows a new name.
-              void router.invalidate()
             },
           }
         )

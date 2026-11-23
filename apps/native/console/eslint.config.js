@@ -40,6 +40,8 @@ export default [
       ".prettierrc",
       "src/routeTree.gen.ts",
       "src/lib/ipc/bindings.ts",
+      // Static files served as-is (plain browser scripts, not part of the TS project).
+      "public/**",
     ],
   },
 ]

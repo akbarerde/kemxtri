@@ -2,11 +2,13 @@ import { useQuery } from "@tanstack/react-query"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { SidebarMenu, SidebarMenuItem } from "@workspace/ui/components/sidebar"
 
+import { useT } from "@/lib/i18n"
 import { appInfoQuery } from "@/lib/ipc/queries"
 
 /** Sidebar footer showing the app version and where its data lives. */
 export function AppInfoFooter() {
   const { data, isPending, isError } = useQuery(appInfoQuery)
+  const t = useT()
 
   return (
     // Hidden while the sidebar is collapsed to icons.
@@ -18,7 +20,9 @@ export function AppInfoFooter() {
             <Skeleton className="h-3 w-40" />
           </>
         ) : isError ? (
-          <span className="text-muted-foreground">App info unavailable</span>
+          <span className="text-muted-foreground">
+            {t("app.infoUnavailable")}
+          </span>
         ) : (
           <>
             <span className="font-medium text-sidebar-foreground">

@@ -16,10 +16,7 @@ import { isNotFound } from "@/lib/ipc/errors"
 export const Route = createFileRoute("/projects/$projectId")({
   loader: async ({ context, params }) => {
     try {
-      const project = await context.queryClient.ensureQueryData(
-        projectQuery(params.projectId)
-      )
-      return { crumb: project.name }
+      await context.queryClient.ensureQueryData(projectQuery(params.projectId))
     } catch (error) {
       if (isNotFound(error)) throw notFound()
       throw error

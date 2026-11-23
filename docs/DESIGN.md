@@ -724,8 +724,9 @@ Use `flex`/`grid` + `gap-*` for spacing between elements. Avoid `margin` on reus
   <html lang="en" class="dark"></html>
   ```
 - Every token already has a dark value. Components don't need `dark:` except for opacity adjustments like those already present in the registry components.
-- To prevent a _flash_ on load, set the `dark` class before the app renders, e.g. with an inline script in `<head>` in [apps/native/console/index.html](../apps/native/console/index.html) that reads the preference (`localStorage` / `prefers-color-scheme`). A theme toggle **does not exist** in the repo yet.
-- Consider adding `color-scheme: light` / `dark` so scrollbars and native controls follow the theme.
+- KEMXTRI Console follows the system theme by default, live. The header's dark mode switch saves a choice only when it differs from the system's; switching back to the system's theme clears it. See [src/lib/theme.ts](../apps/native/console/src/lib/theme.ts).
+- To prevent a _flash_ on load, [public/theme-init.js](../apps/native/console/public/theme-init.js) sets the `dark` class and `color-scheme` before the app renders. It is a file loaded from `<head>`, not an inline script, because the app's CSP (`default-src 'self'`) blocks inline scripts.
+- The window starts hidden and the launch screen shows it after its first paint, so it never flashes blank.
 
 ---
 
@@ -787,7 +788,7 @@ npx shadcn@latest add <block>
 - Repoint any `@/hooks/use-mobile` import in the new app components to `@workspace/ui/hooks/use-mobile`, and delete the duplicate hook the CLI creates in `apps/native/console/src/hooks/`.
 - The CLI adds the block's dependencies to the app's `package.json`. Keep only the ones the app imports directly; dependencies of new primitives (for example `sonner`, `next-themes` for `sonner.tsx`) belong in `packages/ui/package.json`.
 - Non-Next.js apps don't receive the block's `page.tsx`. Recreate its layout as TanStack Router routes (see `apps/native/console/src/routes/__root.tsx`).
-- Treat a block's sample components as a starting point, not as code to keep. In KEMXTRI Console, `dashboard-01`'s `section-cards`, `chart-area-interactive`, `data-table`, `nav-documents`, `nav-secondary` and `data.json` were replaced by live-data components in `src/features/dashboard/` and `src/features/projects/`. Only the shell remains (`app-sidebar`, `nav-main`, `site-header`), rewritten for router links and breadcrumbs.
+- Treat a block's sample components as a starting point, not as code to keep. In KEMXTRI Console, `dashboard-01`'s `section-cards`, `chart-area-interactive`, `data-table`, `nav-documents`, `nav-secondary` and `data.json` were replaced by live-data components in `src/features/dashboard/` and `src/features/projects/`. Only the shell remains (`app-sidebar`, `nav-main`, `site-header`), rewritten for router links and the custom title bar.
 
 ### 15.2 Using components
 

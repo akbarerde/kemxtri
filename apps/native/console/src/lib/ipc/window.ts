@@ -10,6 +10,9 @@ export const toggleMaximizeWindow = () => getCurrentWindow().toggleMaximize()
 
 export const closeWindow = () => getCurrentWindow().close()
 
+/** The window starts hidden (see the launch screen). */
+export const showWindow = () => getCurrentWindow().show()
+
 export const isWindowMaximized = () => getCurrentWindow().isMaximized()
 
 /** Calls `handler` whenever the window is resized, maximized or restored. */

@@ -32,7 +32,6 @@ export const Route = createFileRoute(
     }
     // A link that pairs a wristband with the wrong project is stale too.
     if (wristband.projectId !== params.projectId) throw notFound()
-    return { crumb: wristband.name }
   },
   notFoundComponent: WristbandNotFound,
   component: WristbandLayout,

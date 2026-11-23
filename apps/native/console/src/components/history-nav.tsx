@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "@tanstack/react-router"
 import { IconArrowLeft, IconArrowRight } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 
 import {
@@ -13,7 +12,9 @@ import {
   startTrail,
   visit,
 } from "@/lib/history-trail"
+import { HeaderButton } from "@/components/header-button"
 import type { Trail } from "@/lib/history-trail"
+import { useT } from "@/lib/i18n"
 
 /** Kept in sessionStorage so a reload keeps the trail. */
 const TRAIL_KEY = "kemxtri.history.trail"
@@ -96,34 +97,27 @@ function useTrail() {
  */
 export function HistoryNav({ className }: { className?: string }) {
   const trail = useTrail()
+  const t = useT()
 
   return (
     <div
       data-slot="history-nav"
       className={cn("flex items-center gap-1", className)}
     >
-      <Button
-        variant="ghost"
-        size="icon"
-        className="cursor-pointer"
-        aria-label="Back"
-        title="Back"
+      <HeaderButton
+        label={t("header.back")}
         disabled={!trail.canGoBack}
         onClick={trail.back}
       >
         <IconArrowLeft />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="cursor-pointer"
-        aria-label="Forward"
-        title="Forward"
+      </HeaderButton>
+      <HeaderButton
+        label={t("header.forward")}
         disabled={!trail.canGoForward}
         onClick={trail.forward}
       >
         <IconArrowRight />
-      </Button>
+      </HeaderButton>
     </div>
   )
 }

@@ -5,6 +5,7 @@ import { IconDashboard, IconFolder } from "@tabler/icons-react"
 import { AppInfoFooter } from "@/components/app-info-footer"
 import { NavMain } from "@/components/nav-main"
 import { NavRecentProjects } from "@/components/nav-recent-projects"
+import { useT } from "@/lib/i18n"
 import {
   Sidebar,
   SidebarContent,
@@ -19,12 +20,13 @@ import {
 import { KemxtriLogo, KemxtriMark } from "@workspace/ui/brand/kemxtri"
 
 const navMain = [
-  { title: "Dashboard", to: "/", icon: <IconDashboard /> },
-  { title: "Projects", to: "/projects", icon: <IconFolder /> },
+  { titleKey: "nav.dashboard", to: "/", icon: <IconDashboard /> },
+  { titleKey: "nav.projects", to: "/projects", icon: <IconFolder /> },
 ] as const
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { state, isMobile, setOpen } = useSidebar()
+  const t = useT()
   // A narrow window shows the sidebar as a full sheet, never as icons.
   const collapsed = !isMobile && state === "collapsed"
 
@@ -41,8 +43,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <SidebarMenuItem>
             {collapsed ? (
               <SidebarMenuButton
-                tooltip="Open sidebar"
-                aria-label="Open sidebar"
+                tooltip={t("nav.openSidebar")}
+                aria-label={t("nav.openSidebar")}
                 className="cursor-pointer justify-center"
                 onClick={() => setOpen(true)}
               >
