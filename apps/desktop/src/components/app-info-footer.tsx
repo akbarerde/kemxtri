@@ -1,9 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { Skeleton } from "@workspace/ui/components/skeleton"
-import {
-  SidebarMenu,
-  SidebarMenuItem,
-} from "@workspace/ui/components/sidebar"
+import { SidebarMenu, SidebarMenuItem } from "@workspace/ui/components/sidebar"
 
 import { appInfoQuery } from "@/lib/ipc/queries"
 

@@ -16,7 +16,12 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@workspace/ui/components/sidebar"
-import { IconDots, IconFolder, IconShare3, IconTrash } from "@tabler/icons-react"
+import {
+  IconDots,
+  IconFolder,
+  IconShare3,
+  IconTrash,
+} from "@tabler/icons-react"
 
 export function NavDocuments({
   items,
@@ -47,8 +52,7 @@ export function NavDocuments({
                   />
                 }
               >
-                <IconDots
-                />
+                <IconDots />
                 <span className="sr-only">More</span>
               </DropdownMenuTrigger>
               <DropdownMenuContent
@@ -57,19 +61,16 @@ export function NavDocuments({
                 align={isMobile ? "end" : "start"}
               >
                 <DropdownMenuItem>
-                  <IconFolder
-                  />
+                  <IconFolder />
                   <span>Open</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem>
-                  <IconShare3
-                  />
+                  <IconShare3 />
                   <span>Share</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive">
-                  <IconTrash
-                  />
+                  <IconTrash />
                   <span>Delete</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>

@@ -7,7 +7,12 @@ node_modules/
 .vinxi/
 coverage/
 pnpm-lock.yaml
-.pnpm-store/target/
+.pnpm-store/
+target/
 apps/desktop/src/routeTree.gen.ts
 apps/desktop/src/lib/ipc/bindings.ts
 apps/desktop/src-tauri/gen/
+# shadcn/ui primitives are kept identical to the registry
+packages/ui/src/components/
+packages/ui/src/lib/highlighter.tsx
+packages/ui/eslint.config.ts

@@ -6,7 +6,7 @@
   "license": "UNLICENSED",
   "scripts": {
     "lint": "eslint",
-    "format": "prettier --write \"**/*.{ts,tsx}\"",
+    "format": "prettier --write --ignore-path ../../.prettierignore \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

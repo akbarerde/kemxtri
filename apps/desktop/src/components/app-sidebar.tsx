@@ -13,58 +13,56 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@workspace/ui/components/sidebar"
-import { IconDashboard, IconListDetails, IconChartBar, IconFolder, IconUsers, IconCamera, IconFileDescription, IconFileAi, IconSettings, IconHelp, IconSearch, IconDatabase, IconReport, IconFileWord, IconInnerShadowTop } from "@tabler/icons-react"
+import {
+  IconDashboard,
+  IconListDetails,
+  IconChartBar,
+  IconFolder,
+  IconUsers,
+  IconCamera,
+  IconFileDescription,
+  IconFileAi,
+  IconSettings,
+  IconHelp,
+  IconSearch,
+  IconDatabase,
+  IconReport,
+  IconFileWord,
+  IconInnerShadowTop,
+} from "@tabler/icons-react"
 
 const data = {
   navMain: [
     {
       title: "Dashboard",
       url: "#",
-      icon: (
-        <IconDashboard
-        />
-      ),
+      icon: <IconDashboard />,
     },
     {
       title: "Lifecycle",
       url: "#",
-      icon: (
-        <IconListDetails
-        />
-      ),
+      icon: <IconListDetails />,
     },
     {
       title: "Analytics",
       url: "#",
-      icon: (
-        <IconChartBar
-        />
-      ),
+      icon: <IconChartBar />,
     },
     {
       title: "Projects",
       url: "#",
-      icon: (
-        <IconFolder
-        />
-      ),
+      icon: <IconFolder />,
     },
     {
       title: "Team",
       url: "#",
-      icon: (
-        <IconUsers
-        />
-      ),
+      icon: <IconUsers />,
     },
   ],
   navClouds: [
     {
       title: "Capture",
-      icon: (
-        <IconCamera
-        />
-      ),
+      icon: <IconCamera />,
       isActive: true,
       url: "#",
       items: [
@@ -80,10 +78,7 @@ const data = {
     },
     {
       title: "Proposal",
-      icon: (
-        <IconFileDescription
-        />
-      ),
+      icon: <IconFileDescription />,
       url: "#",
       items: [
         {
@@ -98,10 +93,7 @@ const data = {
     },
     {
       title: "Prompts",
-      icon: (
-        <IconFileAi
-        />
-      ),
+      icon: <IconFileAi />,
       url: "#",
       items: [
         {
@@ -119,52 +111,34 @@ const data = {
     {
       title: "Settings",
       url: "#",
-      icon: (
-        <IconSettings
-        />
-      ),
+      icon: <IconSettings />,
     },
     {
       title: "Get Help",
       url: "#",
-      icon: (
-        <IconHelp
-        />
-      ),
+      icon: <IconHelp />,
     },
     {
       title: "Search",
       url: "#",
-      icon: (
-        <IconSearch
-        />
-      ),
+      icon: <IconSearch />,
     },
   ],
   documents: [
     {
       name: "Data Library",
       url: "#",
-      icon: (
-        <IconDatabase
-        />
-      ),
+      icon: <IconDatabase />,
     },
     {
       name: "Reports",
       url: "#",
-      icon: (
-        <IconReport
-        />
-      ),
+      icon: <IconReport />,
     },
     {
       name: "Word Assistant",
       url: "#",
-      icon: (
-        <IconFileWord
-        />
-      ),
+      icon: <IconFileWord />,
     },
   ],
 }

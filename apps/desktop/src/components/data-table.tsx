@@ -93,7 +93,20 @@ import {
   TabsList,
   TabsTrigger,
 } from "@workspace/ui/components/tabs"
-import { IconGripVertical, IconCircleCheckFilled, IconLoader, IconDotsVertical, IconLayoutColumns, IconChevronDown, IconPlus, IconChevronsLeft, IconChevronLeft, IconChevronRight, IconChevronsRight, IconTrendingUp } from "@tabler/icons-react"
+import {
+  IconGripVertical,
+  IconCircleCheckFilled,
+  IconLoader,
+  IconDotsVertical,
+  IconLayoutColumns,
+  IconChevronDown,
+  IconPlus,
+  IconChevronsLeft,
+  IconChevronLeft,
+  IconChevronRight,
+  IconChevronsRight,
+  IconTrendingUp,
+} from "@tabler/icons-react"
 
 // New in v9: declare the features this table uses — anything you don't
 // register is tree-shaken out of the bundle.
@@ -198,8 +211,7 @@ const columns = columnHelper.columns([
         {row.original.status === "Done" ? (
           <IconCircleCheckFilled className="fill-green-500 dark:fill-green-400" />
         ) : (
-          <IconLoader
-          />
+          <IconLoader />
         )}
         {row.original.status}
       </Badge>
@@ -304,8 +316,7 @@ const columns = columnHelper.columns([
             />
           }
         >
-          <IconDotsVertical
-          />
+          <IconDotsVertical />
           <span className="sr-only">Open menu</span>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-32">
@@ -480,8 +491,7 @@ export function DataTable({
             </DropdownMenuContent>
           </DropdownMenu>
           <Button variant="outline" size="sm">
-            <IconPlus
-            />
+            <IconPlus />
             <span className="hidden lg:inline">Add Section</span>
           </Button>
         </div>
@@ -584,8 +594,7 @@ export function DataTable({
                 disabled={!table.getCanPreviousPage()}
               >
                 <span className="sr-only">Go to first page</span>
-                <IconChevronsLeft
-                />
+                <IconChevronsLeft />
               </Button>
               <Button
                 variant="outline"
@@ -595,8 +604,7 @@ export function DataTable({
                 disabled={!table.getCanPreviousPage()}
               >
                 <span className="sr-only">Go to previous page</span>
-                <IconChevronLeft
-                />
+                <IconChevronLeft />
               </Button>
               <Button
                 variant="outline"
@@ -606,8 +614,7 @@ export function DataTable({
                 disabled={!table.getCanNextPage()}
               >
                 <span className="sr-only">Go to next page</span>
-                <IconChevronRight
-                />
+                <IconChevronRight />
               </Button>
               <Button
                 variant="outline"
@@ -617,8 +624,7 @@ export function DataTable({
                 disabled={!table.getCanNextPage()}
               >
                 <span className="sr-only">Go to last page</span>
-                <IconChevronsRight
-                />
+                <IconChevronsRight />
               </Button>
             </div>
           </div>

@@ -10,7 +10,7 @@
     "build": "vite build",
     "preview": "vite preview --port 3000",
     "lint": "eslint",
-    "format": "prettier --write \"**/*.{ts,tsx}\"",
+    "format": "prettier --write --ignore-path ../../.prettierignore \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
     "tauri": "tauri"
   },

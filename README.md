@@ -1,27 +1,35 @@
 # Kemxtri
 
-A web application built with [TanStack Start](https://tanstack.com/start) and a shared design system based on [shadcn/ui](https://ui.shadcn.com), organized as a pnpm + Turborepo monorepo.
+A Windows desktop app for wristband variable data merge and imposition: import artwork, generate or import QR codes and sequential numbers, and export print-ready PDF sheets. It is built with [Tauri 2](https://tauri.app), a [TanStack Router](https://tanstack.com/router) frontend, and a Rust backend organized as a modular monolith, in a pnpm + Turborepo monorepo.
 
+![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?logo=tauri&logoColor=white)
+![Rust](https://img.shields.io/badge/Rust-2024-000000?logo=rust&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
-![TanStack Start](https://img.shields.io/badge/TanStack_Start-Vite_8-FF4154)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![pnpm](https://img.shields.io/badge/pnpm-11-F69220?logo=pnpm&logoColor=white)
 
+The product design lives in [docs/superpowers/specs/2026-11-23-wristband-vdp-design.md](docs/superpowers/specs/2026-11-23-wristband-vdp-design.md), and the reference PDFs it was measured from are in [docs/reference/](docs/reference/).
+
 ## Tech stack
 
-| Area          | Tools                                                                                                                                |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Framework     | [TanStack Start](https://tanstack.com/start) + [TanStack Router](https://tanstack.com/router) (file-based routing), React 19, Vite 8 |
-| UI            | [shadcn/ui](https://ui.shadcn.com) (`base-nova` style) on [Base UI](https://base-ui.com) primitives                                  |
-| Styling       | Tailwind CSS v4 (CSS-first config), `tw-animate-css`, `class-variance-authority`                                                     |
-| Icons & fonts | [Tabler Icons](https://tabler.io/icons), [Geist](https://vercel.com/font) (self-hosted)                                              |
-| Tooling       | pnpm workspaces, Turborepo, TypeScript (strict), ESLint (TanStack config), Prettier                                                  |
+| Area          | Tools                                                                                                                                  |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Desktop shell | [Tauri 2](https://tauri.app) (WebView2 on Windows)                                                                                     |
+| Frontend      | [TanStack Router](https://tanstack.com/router) (file-based routing) and [TanStack Query](https://tanstack.com/query), React 19, Vite 8 |
+| Backend       | Rust (edition 2024): `kernel`, module crates, and the `src-tauri` composition root; SQLite via `rusqlite`                              |
+| IPC           | [tauri-specta](https://github.com/specta-rs/tauri-specta) generates typed TypeScript bindings from Rust commands                       |
+| UI            | [shadcn/ui](https://ui.shadcn.com) (`base-nova` style) on [Base UI](https://base-ui.com); app shell from the `dashboard-01` block      |
+| Styling       | Tailwind CSS v4 (CSS-first config), `tw-animate-css`, `class-variance-authority`                                                       |
+| Icons & fonts | [Tabler Icons](https://tabler.io/icons); Geist, Geist Mono, and Bricolage Grotesque (self-hosted)                                      |
+| Tooling       | pnpm workspaces, Turborepo, TypeScript (strict), ESLint (TanStack config), Prettier, Clippy, rustfmt                                   |
 
 ## Getting started
 
 ### Prerequisites
 
+- **Windows 10/11** with **WebView2** (preinstalled on Windows 11)
+- **Rust** ≥ 1.90 with the MSVC toolchain (`rustup default stable-msvc`) and the Visual Studio C++ Build Tools
 - **Node.js** ≥ 22.13 (required by pnpm 11)
 - **pnpm** 11 (the exact version is pinned in `package.json` via `packageManager`; run `corepack enable` to use it automatically)
 
@@ -29,32 +37,51 @@ A web application built with [TanStack Start](https://tanstack.com/start) and a 
 
 ```bash
 pnpm install
-pnpm dev
+pnpm tauri dev
 ```
 
-The web app runs at [http://localhost:3000](http://localhost:3000).
+`pnpm tauri dev` starts the Vite dev server on port 3000 and opens the Kemxtri window. App data (the SQLite database and assets) lives in `%APPDATA%\Kemxtri`.
 
 ## Scripts
 
-Run from the repository root. Turborepo runs each task across all workspaces.
+Run from the repository root. Turborepo runs the JavaScript tasks across all workspaces.
 
-| Command          | Description                                   |
-| ---------------- | --------------------------------------------- |
-| `pnpm dev`       | Start the development server                  |
-| `pnpm build`     | Build all workspaces for production           |
-| `pnpm typecheck` | Type-check all workspaces with `tsc --noEmit` |
-| `pnpm lint`      | Lint all workspaces with ESLint               |
-| `pnpm format`    | Format `.ts`/`.tsx` files with Prettier       |
+| Command          | Description                                          |
+| ---------------- | ---------------------------------------------------- |
+| `pnpm tauri dev` | Run the desktop app in development mode              |
+| `pnpm dev`       | Start only the Vite dev server (port 3000)           |
+| `pnpm build`     | Build all workspaces for production                  |
+| `pnpm typecheck` | Type-check all workspaces with `tsc --noEmit`        |
+| `pnpm lint`      | Lint all workspaces with ESLint                      |
+| `pnpm format`    | Format `.ts`/`.tsx` files with Prettier              |
+| `pnpm rust:test` | Run every Rust test (`cargo test --workspace`)       |
+| `pnpm rust:lint` | Run Clippy with warnings as errors and check rustfmt |
 
-To run a script in a single workspace, use a filter, e.g. `pnpm --filter web dev` or `pnpm --filter @workspace/ui typecheck`.
+To run a script in a single workspace, use a filter, e.g. `pnpm --filter desktop dev` or `pnpm --filter @workspace/ui typecheck`.
+
+### Typed IPC bindings
+
+`apps/desktop/src/lib/ipc/bindings.ts` is generated from the Rust commands. Debug builds rewrite it on startup, and a test fails when it is stale. To regenerate it after changing a command:
+
+```bash
+UPDATE_BINDINGS=1 cargo test -p kemxtri-desktop bindings_are_up_to_date
+```
 
 ## Project structure
 
 ```
 kemxtri/
+├── Cargo.toml                    # Rust workspace
 ├── apps/
-│   └── web/                      # TanStack Start app (Vite, port 3000)
-│       └── src/routes/           # File-based routes
+│   └── desktop/                  # Tauri app
+│       ├── src/                  # React frontend (TanStack Router SPA, port 3000)
+│       │   ├── routes/           # File-based routes
+│       │   ├── components/       # App components (dashboard-01 shell)
+│       │   └── lib/ipc/          # Generated bindings + TanStack Query options
+│       └── src-tauri/            # Composition root: commands, SQLite, migrations
+├── crates/
+│   ├── kernel/                   # Pure shared types (units, geometry, color, ids, clock)
+│   └── architecture-tests/       # Enforces clean-architecture and module rules
 ├── packages/
 │   └── ui/                       # Shared design system, imported as @workspace/ui
 │       └── src/
@@ -64,10 +91,18 @@ kemxtri/
 │           └── styles/
 │               └── globals.css   # Design tokens (source of truth)
 ├── docs/
-│   └── DESIGN.md                 # Design system documentation
+│   ├── DESIGN.md                 # Design system documentation
+│   ├── reference/                # Reference PDFs (spec and test fixtures)
+│   └── superpowers/              # Product spec and implementation plans
 ├── turbo.json
 └── pnpm-workspace.yaml
 ```
+
+### Architecture rules
+
+- `crates/kernel` and each module's `domain` layer must stay pure: no IO, serialization, database, or framework crates.
+- Module crates never depend on each other; the composition root (`src-tauri`) wires them together.
+- `pnpm rust:test` runs `crates/architecture-tests`, which fails the build when either rule is broken.
 
 ## Design system
 
@@ -96,8 +131,10 @@ Target the UI package (`-c packages/ui`) when running the shadcn CLI:
 pnpm dlx shadcn@latest add <component> -c packages/ui
 ```
 
+Add **blocks** (for example `dashboard-01`) from `apps/desktop` instead; see [docs/DESIGN.md §15.1a](docs/DESIGN.md#151a-adding-blocks).
+
 > [!IMPORTANT]
-> Don't use `-c apps/web`. With that target, registry hooks such as `use-mobile` end up in the app, and the shared components import them through an app-only alias, which breaks `@workspace/ui`. See [docs/DESIGN.md §15](docs/DESIGN.md#15-workflow--code-rules) for details.
+> Don't use `-c apps/desktop` for primitives. With that target, registry hooks such as `use-mobile` end up in the app, and the shared components import them through an app-only alias, which breaks `@workspace/ui`. See [docs/DESIGN.md §15](docs/DESIGN.md#15-workflow--code-rules) for details.
 
 ## Code style
 
@@ -115,7 +152,8 @@ Contributions are limited to authorized team members and collaborators.
 1. Create a feature branch from the default branch.
 2. Follow [docs/DESIGN.md](docs/DESIGN.md) for any UI work.
 3. Run `pnpm typecheck`, `pnpm lint`, and `pnpm build` before opening a pull request.
-4. Write commit messages using [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, …).
+4. Also run `pnpm rust:lint` and `pnpm rust:test`.
+5. Write commit messages using [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, …).
 
 ## Security
 
