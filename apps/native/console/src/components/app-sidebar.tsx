@@ -13,6 +13,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@workspace/ui/components/sidebar"
+import { KemxtriMark } from "@workspace/ui/brand/kemxtri"
 import {
   IconDashboard,
   IconListDetails,
@@ -28,7 +29,6 @@ import {
   IconDatabase,
   IconReport,
   IconFileWord,
-  IconInnerShadowTop,
 } from "@tabler/icons-react"
 
 const data = {
@@ -152,7 +152,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               className="data-[slot=sidebar-menu-button]:p-1.5!"
               render={<a href="#" />}
             >
-              <IconInnerShadowTop className="size-5!" />
+              <KemxtriMark aria-hidden className="h-5! w-auto!" />
               <span className="text-base font-semibold">Kemxtri Console</span>
             </SidebarMenuButton>
           </SidebarMenuItem>

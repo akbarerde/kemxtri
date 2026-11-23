@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { IconCalendarEvent, IconSend, IconTicket } from "@tabler/icons-react"
+import { KemxtriLogo } from "@workspace/ui/brand/kemxtri"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -35,7 +36,7 @@ function HomePage() {
   return (
     <main className="mx-auto flex min-h-svh max-w-5xl flex-col gap-12 px-6 py-12">
       <header className="flex items-center justify-between">
-        <span className="font-heading text-lg font-semibold">Kemxtri</span>
+        <KemxtriLogo className="h-5 text-foreground" />
         <Badge variant="secondary">Coming soon</Badge>
       </header>
 

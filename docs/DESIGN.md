@@ -446,6 +446,28 @@ Icon-only buttons **must** have an `aria-label`.
 
 ---
 
+### 8.5 Brand: Kemxtri mark and logo
+
+Use the brand components instead of image files or icon placeholders:
+
+```tsx
+import { KemxtriLogo, KemxtriMark } from "@workspace/ui/brand/kemxtri"
+
+<KemxtriLogo className="h-5 text-foreground" />
+<KemxtriMark aria-hidden className="h-5" />
+```
+
+| Component     | Artwork                            | Use it for                                                       |
+| ------------- | ---------------------------------- | ---------------------------------------------------------------- |
+| `KemxtriMark` | The "K" mark (≈ 0.62 : 1)          | Tight spaces: sidebar header, icons, avatars                     |
+| `KemxtriLogo` | The "KEMXTRI" wordmark (≈ 5.9 : 1) | Places where the name must be read: page headers, sign-in, about |
+
+- **Source of truth:** the SVGs in [packages/ui/src/brand/assets/](../packages/ui/src/brand/assets/). A test fails if a component's geometry drifts from them.
+- **Color:** both are filled with `currentColor`. Set the color with a text token (`text-foreground`, or `text-primary-foreground` on a `bg-primary` surface). Never use chart or status colors, gradients, or effects on the brand.
+- **Size:** set the height only (`h-*`); width follows the aspect ratio. Default `h-6`; minimum `h-4` (16 px) so the wordmark stays legible. Inside components that force icon sizes (such as `SidebarMenuButton`), override with `h-5! w-auto!`.
+- **Accessibility:** they are labelled "Kemxtri" (`role="img"`) by default; pass `label` to change it. Pass `aria-hidden` when visible text next to it already names the product.
+- **App icon and favicon** (the mark on a dark gradient tile) are image files, not these components: `apps/*/*/public/favicon.{svg,ico}` and the Console's `src-tauri/icons/`.
+
 ## 9. Motion
 
 Motion in Nova is **fast and subtle**: animation is only for layers entering and leaving, never decoration.

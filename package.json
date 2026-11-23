@@ -11,7 +11,8 @@
     "typecheck": "turbo typecheck",
     "tauri": "pnpm --filter console tauri",
     "rust:test": "cargo test --workspace",
-    "rust:lint": "cargo clippy --workspace --all-targets -- -D warnings && cargo fmt --all --check"
+    "rust:lint": "cargo clippy --workspace --all-targets -- -D warnings && cargo fmt --all --check",
+    "test": "turbo test"
   },
   "devDependencies": {
     "prettier": "^3.10.1",
