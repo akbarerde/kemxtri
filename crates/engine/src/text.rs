@@ -73,8 +73,6 @@ impl MonoFont {
     /// Fills `text` as outlines. `matrix` maps font units of the run, with
     /// the origin at the first glyph's origin on the baseline, to the
     /// content's user space. One `q cm … f Q` per glyph.
-    // Used by the wristband composer (next step of M2).
-    #[allow(dead_code)]
     pub(crate) fn fill_text(
         &self,
         content: &mut Content,
@@ -112,14 +110,12 @@ impl MonoFont {
 }
 
 /// Writes outline segments to a content stream; quadratics become cubics.
-#[allow(dead_code)]
 struct ContentPen<'a> {
     content: &'a mut Content,
     last: (f32, f32),
 }
 
 impl<'a> ContentPen<'a> {
-    #[allow(dead_code)]
     fn new(content: &'a mut Content) -> Self {
         Self {
             content,

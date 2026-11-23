@@ -5,10 +5,15 @@
 //! paths, composes CMYK PDFs and rasterizes them for previews. Placement and
 //! validation rules live in the modules that use it.
 
+pub mod artwork;
 pub mod assets;
 pub mod error;
 pub mod inspect;
+pub mod layout;
+pub mod pdf;
 pub mod qr;
+pub mod raster;
 pub mod text;
+pub mod wristband;
 
 pub use error::EngineError;

@@ -31,9 +31,12 @@ specta = { version = "=2.0.0-rc.28", features = ["derive"] }
 tauri-specta = { version = "=2.0.0-rc.29", features = ["typescript"] }
 specta-typescript = "=0.0.15"
 pdf-writer = "0.15"
+hayro-write = "0.7"
+hayro = "=0.7.1"
 hayro-syntax = "0.7"
 skrifa = "0.42"
 qrcode = { version = "=0.14.1", default-features = false }
+miniz_oxide = "0.8"
 
 # Heavy dependencies (PDF rendering) are too slow unoptimized; this keeps
 # `pnpm tauri dev` previews usable. Workspace crates stay at opt-level 0.
