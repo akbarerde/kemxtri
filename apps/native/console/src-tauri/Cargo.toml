@@ -1,18 +1,18 @@
 [package]
-name = "kemxtri-desktop"
-description = "Kemxtri desktop app: Tauri composition root."
+name = "kemxtri-console"
+description = "Kemxtri Console (native app): Tauri composition root."
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
 [lib]
-name = "kemxtri_desktop_lib"
+name = "kemxtri_console_lib"
 
 [build-dependencies]
 tauri-build.workspace = true
 
 [dependencies]
-kemxtri-kernel = { path = "../../../crates/kernel" }
+kemxtri-kernel = { path = "../../../../crates/kernel" }
 rusqlite.workspace = true
 serde.workspace = true
 specta.workspace = true

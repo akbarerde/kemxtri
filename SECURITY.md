@@ -45,7 +45,7 @@ We practice coordinated disclosure. Please give us a reasonable amount of time t
 
 **In scope**
 
-- Source code in this repository (`apps/web`, `packages/ui`)
+- Source code in this repository (`apps/web/main`, `apps/native/console`, `crates/`, `packages/ui`)
 - Build and deployment configuration
 
 **Out of scope**

@@ -45,7 +45,7 @@ mod tests {
         assert_eq!(
             norm(&committed),
             norm(&fresh),
-            "bindings.ts is stale: run `UPDATE_BINDINGS=1 cargo test -p kemxtri-desktop bindings_are_up_to_date`"
+            "bindings.ts is stale: run `UPDATE_BINDINGS=1 cargo test -p kemxtri-console bindings_are_up_to_date`"
         );
     }
 

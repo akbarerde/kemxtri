@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **Note (2026-11-23, after M0):** the apps were later moved and renamed: `apps/desktop` → `apps/native/console` (package `console`, crate `kemxtri-console`, product "Kemxtri Console") and `apps/web` → `apps/web/main` (package `main`). Paths below are as executed.
+
 **Goal:** Turn the TanStack Start web starter into a Tauri 2 Windows desktop app.
 At the end, the shadcn `dashboard-01` shell runs inside a native window, backed
 by a Rust workspace (`kernel`, architecture tests, composition root with SQLite

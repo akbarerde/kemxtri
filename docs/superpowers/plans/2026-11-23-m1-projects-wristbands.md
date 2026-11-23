@@ -7,18 +7,20 @@
 shows live data instead of samples.
 
 **Architecture:**
+
 - **Module crate.** A new `crates/modules/projects` crate (`kemxtri-projects`)
   holds a pure `domain`, an `application` layer (a `Projects` facade, DTOs and a
   repository port) and an `infrastructure` layer (the SQLite repository and
   migrations).
-- **Composition root.** `apps/desktop/src-tauri` registers the module's
+- **Composition root.** `apps/native/console/src-tauri` registers the module's
   migrations and exposes **async** tauri-specta commands. A read-only
   `dashboard_overview` workflow sits here too.
-- **Frontend.** Per-module features live under `apps/desktop/src/features/`.
+- **Frontend.** Per-module features live under `apps/native/console/src/features/`.
   They use TanStack Query for data and mutations and TanStack Form for forms;
   routing is file-based.
 
 **Tech Stack:**
+
 - Rust: rusqlite 0.43, tauri 2.12, tauri-specta 2.0.0-rc.29,
   tauri-plugin-single-instance 2.5.
 - Frontend: React 19, TanStack Router, Query, Form 1.x and Table 9, zod 4,
@@ -56,7 +58,7 @@ M0 plan (`docs/superpowers/plans/2026-11-23-m0-foundation.md`) for the existing
 - **Commands:** every DB command is `async`, so it runs off the main thread and
   never blocks the window.
 - **Frontend rules:**
-  - Never import `@tauri-apps/api/core` outside `apps/desktop/src/lib/ipc/`.
+  - Never import `@tauri-apps/api/core` outside `apps/native/console/src/lib/ipc/`.
     An ESLint rule enforces this.
   - UI copy is English. Format quantities with `Intl.NumberFormat("en-US")`,
     for example `10,000`.
@@ -73,23 +75,23 @@ M0 plan (`docs/superpowers/plans/2026-11-23-m0-foundation.md`) for the existing
    `10.000` meaning ten thousand.
    - Expected: it is read as 10,000, never as 10.
    - `10.5`, `1e5`, `-3` and `0` are rejected with a clear message.
-   - *Test:* Task 4, `parseQuantity` cases.
+   - _Test:_ Task 4, `parseQuantity` cases.
 2. **Names that are whitespace or non-ASCII.** `"   "` is rejected, while
    `"Festival Musik Ölé 🎉"` is accepted. The 120-character limit counts
-   characters, not bytes. *Test:* Task 1,
+   characters, not bytes. _Test:_ Task 1,
    `name_limits_count_unicode_characters`.
 3. **The same wristband name with different case or spacing.** `" VIP "` and
    `"vip"` in one project are duplicates; the same name in another project is
-   fine. *Test:* Task 2, `wristband_names_are_unique_per_project_ignoring_case`.
+   fine. _Test:_ Task 2, `wristband_names_are_unique_per_project_ignoring_case`.
 4. **A stale link to a deleted project or wristband,** for example from Recent
    projects or browser history.
    - Expected: a "not found" page with a way back, not a crash or an endless
      skeleton.
-   - *Test:* Task 4, `isNotFound` cases, and the route `notFoundComponent`
+   - _Test:_ Task 4, `isNotFound` cases, and the route `notFoundComponent`
      check in Task 5.
 5. **The app launched a second time while it is already open.**
    - Expected: the existing window is focused and no second writer starts.
-   - *Test:* the Task 3 manual check, which launches the exe twice and expects
+   - _Test:_ the Task 3 manual check, which launches the exe twice and expects
      one process.
 
 ---
@@ -97,6 +99,7 @@ M0 plan (`docs/superpowers/plans/2026-11-23-m0-foundation.md`) for the existing
 ### Task 1: `projects` module — domain
 
 **Files:**
+
 - Create:
   - `crates/modules/projects/Cargo.toml` (package `kemxtri-projects`);
   - `crates/modules/projects/src/lib.rs`;
@@ -105,6 +108,7 @@ M0 plan (`docs/superpowers/plans/2026-11-23-m0-foundation.md`) for the existing
   `rust-version = "1.90"`)
 
 **Interfaces:**
+
 - Consumes: `kemxtri_kernel::define_id!`.
 - Produces (crate-private, `pub(crate)`):
   - `ProjectId` and `WristbandId`, built with `define_id!`.
@@ -199,6 +203,7 @@ M0 plan (`docs/superpowers/plans/2026-11-23-m0-foundation.md`) for the existing
 ### Task 2: `projects` module — application facade and SQLite repository
 
 **Files:**
+
 - Create in `crates/modules/projects/src/`:
   - `application/{mod.rs,dto.rs,error.rs,ports.rs,facade.rs}`;
   - `infrastructure/{mod.rs,migrations.rs,sqlite.rs}`.
@@ -206,6 +211,7 @@ M0 plan (`docs/superpowers/plans/2026-11-23-m0-foundation.md`) for the existing
   `rusqlite`, `serde`, `specta`, plus the dev dependency `tempfile`)
 
 **Interfaces:**
+
 - Consumes: Task 1 domain types and `kemxtri_kernel::clock::{Clock, FixedClock}`.
 - Produces (public API of `kemxtri_projects`; `lib.rs` re-exports exactly
   these):
@@ -354,7 +360,7 @@ fn vip(name: &str) -> WristbandInput { WristbandInput { name: name.into(), categ
   missing.
 
 - [ ] **Step 3: Implement the migrations, the SQLite repository, the facade,
-  and the error mapping listed in Interfaces**
+      and the error mapping listed in Interfaces**
 
   - **Duplicate names:** the facade checks `name_key` uniqueness through the
     port before writing. The `UNIQUE` constraint is the backstop: map a
@@ -378,17 +384,19 @@ fn vip(name: &str) -> WristbandInput { WristbandInput { name: name.into(), categ
 ### Task 3: Composition root — commands, migrations, single instance
 
 **Files:**
-- Create in `apps/desktop/src-tauri/src/`:
+
+- Create in `apps/native/console/src-tauri/src/`:
   - `commands/projects.rs` and `commands/dashboard.rs`;
   - `workflows/{mod.rs,dashboard.rs}`.
 - Modify:
-  - `apps/desktop/src-tauri/Cargo.toml`: add `kemxtri-projects` (path) and
+  - `apps/native/console/src-tauri/Cargo.toml`: add `kemxtri-projects` (path) and
     `tauri-plugin-single-instance = "2"`;
   - `src/db.rs`, `src/error.rs`, `src/ipc.rs`, `src/lib.rs`, and
     `commands/mod.rs`;
-  - the regenerated `apps/desktop/src/lib/ipc/bindings.ts`.
+  - the regenerated `apps/native/console/src/lib/ipc/bindings.ts`.
 
 **Interfaces:**
+
 - Consumes: `kemxtri_projects::{Projects, ProjectsError, MODULE, migrations, ProjectInput, ProjectDto, WristbandInput, WristbandDto, ProjectsOverview}` (Task 2).
 - Produces:
   - `all_migrations()` returns `[SYSTEM_MIGRATIONS, ModuleMigrations { module: kemxtri_projects::MODULE, steps: kemxtri_projects::migrations() }]`.
@@ -464,7 +472,7 @@ fn vip(name: &str) -> WristbandInput { WristbandInput { name: name.into(), categ
 
 - [ ] **Step 2: Run the tests and confirm they fail**
 
-  Run: `cargo test -p kemxtri-desktop`
+  Run: `cargo test -p kemxtri-console`
   Expected: compile errors because `with_projects` is missing and
   `CommandError` has the wrong shape.
 
@@ -477,7 +485,7 @@ fn vip(name: &str) -> WristbandInput { WristbandInput { name: name.into(), categ
     `app_info_round_trips_over_ipc`. Each now expects
     `[projects v1, system v1]`, ordered by module name.
   - Regenerate the bindings with
-    `UPDATE_BINDINGS=1 cargo test -p kemxtri-desktop bindings_are_up_to_date`.
+    `UPDATE_BINDINGS=1 cargo test -p kemxtri-console bindings_are_up_to_date`.
 
 - [ ] **Step 4: Verify**
 
@@ -487,38 +495,40 @@ fn vip(name: &str) -> WristbandInput { WristbandInput { name: name.into(), categ
 
   Then do the manual check:
   1. Run `pnpm tauri dev`.
-  2. In a second terminal, run `target\debug\kemxtri-desktop.exe`.
+  2. In a second terminal, run `target\debug\kemxtri-console.exe`.
   3. Expected: the second process exits within a second, so
      `tasklist | findstr kemxtri` shows one process, and the first window
      comes to the front.
 
 - [ ] **Step 5: Commit**
 
-  Commit as `feat(desktop): expose project and wristband commands`.
+  Commit as `feat(console): expose project and wristband commands`.
 
 ---
 
 ### Task 4: Frontend foundations — Vitest, IPC helpers, queries, form rules
 
 **Files:**
-- Create in `apps/desktop/`:
+
+- Create in `apps/native/console/`:
   - `vitest.config.ts`;
   - `src/lib/ipc/errors.ts` and `src/lib/ipc/errors.test.ts`;
   - `src/features/projects/{queries.ts,quantity.ts,quantity.test.ts,schemas.ts,schemas.test.ts,status.ts,status.test.ts}`;
   - `src/features/dashboard/queries.ts`.
 - Modify:
-  - `apps/desktop/package.json`: add the dev dependency `vitest` (latest 5.x),
+  - `apps/native/console/package.json`: add the dev dependency `vitest` (latest 5.x),
     the dependency `@tanstack/react-form` (^1.33), and the script
     `"test": "vitest run"`;
   - `turbo.json`: add the task `"test": {}`;
   - root `package.json`: add the script `"test": "turbo test"`;
   - `src/main.tsx`: `new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })`;
   - `src/routes/__root.tsx`: `<Toaster theme="light" />`;
-  - `apps/desktop/eslint.config.js`: `no-restricted-imports` for
+  - `apps/native/console/eslint.config.js`: `no-restricted-imports` for
     `@tauri-apps/api/core`, with an override that allows it in
     `src/lib/ipc/**`.
 
 **Interfaces:**
+
 - Consumes: the generated `commands` and types from `bindings.ts` (Task 3).
 - Produces:
   - `errors.ts`:
@@ -566,34 +576,69 @@ fn vip(name: &str) -> WristbandInput { WristbandInput { name: name.into(), categ
 
 ```ts
 // quantity.test.ts
-it.each([["10.000", 10000], ["10,000", 10000], ["10 000", 10000], ["500", 500], ["1", 1], ["100.000", 100000]])(
-  "parses %s", (text, value) => expect(parseQuantity(text)).toEqual({ ok: true, value }))
-it.each(["", "abc", "1e5", "10.5", "1.00", "-3", "0", "100001", "100.001"])("rejects %s", (text) =>
-  expect(parseQuantity(text).ok).toBe(false))
-it("formats with en-US grouping", () => expect(formatQuantity(10000)).toBe("10,000"))
+it.each([
+  ["10.000", 10000],
+  ["10,000", 10000],
+  ["10 000", 10000],
+  ["500", 500],
+  ["1", 1],
+  ["100.000", 100000],
+])("parses %s", (text, value) =>
+  expect(parseQuantity(text)).toEqual({ ok: true, value })
+)
+it.each(["", "abc", "1e5", "10.5", "1.00", "-3", "0", "100001", "100.001"])(
+  "rejects %s",
+  (text) => expect(parseQuantity(text).ok).toBe(false)
+)
+it("formats with en-US grouping", () =>
+  expect(formatQuantity(10000)).toBe("10,000"))
 // errors.test.ts
 const nf = { kind: "NotFound", message: "Project not found" }
 it("reads command errors", () => {
-  expect(isNotFound(nf)).toBe(true); expect(commandErrorMessage(nf)).toBe("Project not found")
-  expect(fieldError({ kind: "Conflict", field: "name", message: "Taken" }, "name")).toBe("Taken")
-  expect(commandErrorMessage(new Error("boom"))).toBe("boom"); expect(commandErrorMessage(42)).toBe("Something went wrong")
+  expect(isNotFound(nf)).toBe(true)
+  expect(commandErrorMessage(nf)).toBe("Project not found")
+  expect(
+    fieldError({ kind: "Conflict", field: "name", message: "Taken" }, "name")
+  ).toBe("Taken")
+  expect(commandErrorMessage(new Error("boom"))).toBe("boom")
+  expect(commandErrorMessage(42)).toBe("Something went wrong")
 })
 // schemas.test.ts
 it("rejects blank and overlong names", () => {
-  expect(projectFormSchema.safeParse({ name: "   ", description: "" }).success).toBe(false)
-  expect(projectFormSchema.safeParse({ name: "é".repeat(121), description: "" }).success).toBe(false)
+  expect(
+    projectFormSchema.safeParse({ name: "   ", description: "" }).success
+  ).toBe(false)
+  expect(
+    projectFormSchema.safeParse({ name: "é".repeat(121), description: "" })
+      .success
+  ).toBe(false)
 })
-it("maps form values to the IPC input", () => expect(toWristbandInput({ ...WRISTBAND_DEFAULTS, name: " VIP ",
-  category: "VVIP", quantity: "10.000" })).toEqual({ name: "VIP", category: "VVIP", quantity: 10000,
-  securityCut: "left", qrCode: true, sequentialNumber: true }))
+it("maps form values to the IPC input", () =>
+  expect(
+    toWristbandInput({
+      ...WRISTBAND_DEFAULTS,
+      name: " VIP ",
+      category: "VVIP",
+      quantity: "10.000",
+    })
+  ).toEqual({
+    name: "VIP",
+    category: "VVIP",
+    quantity: 10000,
+    securityCut: "left",
+    qrCode: true,
+    sequentialNumber: true,
+  }))
 // status.test.ts
-it("filters and counts by status tab", () => { /* 2 in_progress + 1 exported rows:
-  countByStatus → { all: 3, in_progress: 2, ready_to_export: 0, exported: 1 }; filterByStatus(rows, "exported").length === 1 */ })
+it("filters and counts by status tab", () => {
+  /* 2 in_progress + 1 exported rows:
+  countByStatus → { all: 3, in_progress: 2, ready_to_export: 0, exported: 1 }; filterByStatus(rows, "exported").length === 1 */
+})
 ```
 
 - [ ] **Step 2: Run the tests and confirm they fail**
 
-  Run: `pnpm install && pnpm --filter desktop test`
+  Run: `pnpm install && pnpm --filter console test`
   Expected: failures because the modules are missing.
 
 - [ ] **Step 3: Implement the modules listed in Interfaces**
@@ -603,31 +648,32 @@ it("filters and counts by status tab", () => { /* 2 in_progress + 1 exported row
 
 - [ ] **Step 4: Verify**
 
-  Run: `pnpm --filter desktop test && pnpm typecheck && pnpm lint`
+  Run: `pnpm --filter console test && pnpm typecheck && pnpm lint`
   Expected: every Vitest case passes, typecheck passes, and lint has 0 errors.
   Also check that importing `@tauri-apps/api/core` in `src/routes/index.tsx`
   makes lint fail; revert that probe afterwards.
 
 - [ ] **Step 5: Commit**
 
-  Commit as `feat(desktop): add IPC helpers, project queries and form rules`.
+  Commit as `feat(console): add IPC helpers, project queries and form rules`.
 
 ---
 
 ### Task 5: Projects pages, New Project dialog, sidebar and breadcrumbs
 
 **Files:**
+
 - Create:
-  - `apps/desktop/src/routes/projects/route.tsx`: the layout for
+  - `apps/native/console/src/routes/projects/route.tsx`: the layout for
     `/projects/*`. Its loader returns `{ crumb: "Projects" }` and it renders
     `<Outlet/>`.
-  - `apps/desktop/src/routes/projects/index.tsx`: the list page.
-  - `apps/desktop/src/routes/projects/$projectId/route.tsx`: the layout for one
+  - `apps/native/console/src/routes/projects/index.tsx`: the list page.
+  - `apps/native/console/src/routes/projects/$projectId/route.tsx`: the layout for one
     project. Its loader returns the project name as the crumb, and it owns the
     not-found handling.
-  - `apps/desktop/src/routes/projects/$projectId/index.tsx`: the detail
+  - `apps/native/console/src/routes/projects/$projectId/index.tsx`: the detail
     page.
-  - in `apps/desktop/src/features/projects/`: `projects-table.tsx`,
+  - in `apps/native/console/src/features/projects/`: `projects-table.tsx`,
     `new-project-dialog.tsx`, `project-form.tsx`,
     `delete-project-button.tsx`, `crumb.ts`, and `crumb.test.ts`.
 - Modify:
@@ -645,6 +691,7 @@ it("filters and counts by status tab", () => { /* 2 in_progress + 1 exported row
   - `src/routes/__root.tsx` and `src/routes/index.tsx`: the dashboard crumb.
 
 **Interfaces:**
+
 - Consumes: Task 4 queries, mutations, schemas and `isNotFound`.
 - Produces:
   - `getCrumb(loaderData: unknown): string | undefined` in `crumb.ts`.
@@ -686,23 +733,24 @@ it("filters and counts by status tab", () => { /* 2 in_progress + 1 exported row
 ```ts
 it("reads crumbs from loader data", () => {
   expect(getCrumb({ crumb: "Projects" })).toBe("Projects")
-  expect(getCrumb(undefined)).toBeUndefined(); expect(getCrumb({ crumb: 3 })).toBeUndefined()
+  expect(getCrumb(undefined)).toBeUndefined()
+  expect(getCrumb({ crumb: 3 })).toBeUndefined()
 })
 ```
 
 - [ ] **Step 2: Run it and confirm it fails**
 
-  Run: `pnpm --filter desktop test`
+  Run: `pnpm --filter console test`
   Expected: failure because `crumb.ts` is missing.
 
 - [ ] **Step 3: Implement the routes, components and sidebar changes listed in
-  Interfaces**
+      Interfaces**
 
-  Then run `pnpm --filter desktop generate-routes`.
+  Then run `pnpm --filter console generate-routes`.
 
 - [ ] **Step 4: Verify**
 
-  Run: `pnpm --filter desktop test && pnpm typecheck && pnpm lint && pnpm --filter desktop build`
+  Run: `pnpm --filter console test && pnpm typecheck && pnpm lint && pnpm --filter console build`
   Expected: everything passes.
 
   Then the manual check, with `pnpm tauri dev` and the M0 CDP/screenshot
@@ -717,26 +765,28 @@ it("reads crumbs from loader data", () => {
 
 - [ ] **Step 5: Commit**
 
-  Commit as `feat(desktop): add projects pages, new project dialog and breadcrumbs`.
+  Commit as `feat(console): add projects pages, new project dialog and breadcrumbs`.
 
 ---
 
 ### Task 6: Wristband forms and the wristbands table
 
 **Files:**
+
 - Create:
-  - `apps/desktop/src/routes/projects/$projectId/wristbands/new.tsx`;
-  - `apps/desktop/src/routes/projects/$projectId/wristbands/$wristbandId.tsx`;
-  - in `apps/desktop/src/features/projects/`: `wristband-form.tsx`,
+  - `apps/native/console/src/routes/projects/$projectId/wristbands/new.tsx`;
+  - `apps/native/console/src/routes/projects/$projectId/wristbands/$wristbandId.tsx`;
+  - in `apps/native/console/src/features/projects/`: `wristband-form.tsx`,
     `category-field.tsx`, `suggest-categories.ts`,
     `suggest-categories.test.ts`, `wristbands-table.tsx`, and
     `wristband-quick-view.tsx`.
-- Modify: `apps/desktop/src/routes/projects/$projectId/index.tsx` (add the
+- Modify: `apps/native/console/src/routes/projects/$projectId/index.tsx` (add the
   wristbands section)
 - Note: wizard step routes (`…/$wristbandId/{artwork,data,merge,export}`)
   arrive with their milestones. In M1, `$wristbandId` is the settings page.
 
 **Interfaces:**
+
 - Consumes: Task 4 (`wristbandFormSchema`, `toWristbandInput`,
   `WRISTBAND_DEFAULTS`, `parseQuantity`, `formatQuantity`, `filterByStatus`,
   `countByStatus`, `STATUS_LABELS`, queries and mutations, `fieldError`) and
@@ -790,21 +840,24 @@ it("reads crumbs from loader data", () => {
 
 ```ts
 const all = ["VVIP", "VIP", "Crew", "Festival", "vendor"]
-it("matches prefixes case-insensitively in order", () => expect(suggestCategories(all, "v")).toEqual(["VVIP", "VIP", "vendor"]))
-it("hides an exact match", () => expect(suggestCategories(all, " vip ")).toEqual([]))
-it("shows the first ones when empty", () => expect(suggestCategories(all, "", 2)).toEqual(["VVIP", "VIP"]))
+it("matches prefixes case-insensitively in order", () =>
+  expect(suggestCategories(all, "v")).toEqual(["VVIP", "VIP", "vendor"]))
+it("hides an exact match", () =>
+  expect(suggestCategories(all, " vip ")).toEqual([]))
+it("shows the first ones when empty", () =>
+  expect(suggestCategories(all, "", 2)).toEqual(["VVIP", "VIP"]))
 ```
 
 - [ ] **Step 2: Run it and confirm it fails**
 
-  Run: `pnpm --filter desktop test`
+  Run: `pnpm --filter console test`
   Expected: failure because `suggestCategories` is missing.
 
 - [ ] **Step 3: Implement the routes and components listed in Interfaces**
 
 - [ ] **Step 4: Verify**
 
-  Run: `pnpm --filter desktop test && pnpm typecheck && pnpm lint && pnpm --filter desktop build`
+  Run: `pnpm --filter console test && pnpm typecheck && pnpm lint && pnpm --filter console build`
   Expected: everything passes.
 
   Manual check with CDP:
@@ -820,38 +873,40 @@ it("shows the first ones when empty", () => expect(suggestCategories(all, "", 2)
 
 - [ ] **Step 5: Commit**
 
-  Commit as `feat(desktop): add wristband forms and wristbands table`.
+  Commit as `feat(console): add wristband forms and wristbands table`.
 
 ---
 
 ### Task 7: Dashboard on live data and block cleanup
 
 **Files:**
-- Create: in `apps/desktop/src/features/dashboard/`: `section-cards.tsx` and
+
+- Create: in `apps/native/console/src/features/dashboard/`: `section-cards.tsx` and
   `export-activity-chart.tsx`
 - Modify:
-  - `apps/desktop/src/routes/index.tsx`;
-  - `apps/desktop/eslint.config.js`: the block-file relaxation list now
+  - `apps/native/console/src/routes/index.tsx`;
+  - `apps/native/console/eslint.config.js`: the block-file relaxation list now
     covers only the block files that remain;
   - `docs/DESIGN.md` §15.1a: note that the block's sample components were
     replaced by `features/dashboard`.
-- Delete in `apps/desktop/src/components/`: `data-table.tsx`,
+- Delete in `apps/native/console/src/components/`: `data-table.tsx`,
   `chart-area-interactive.tsx`, and `section-cards.tsx`. Also delete
-  `apps/desktop/src/features/dashboard/sample-data.json`.
+  `apps/native/console/src/features/dashboard/sample-data.json`.
 
 **Interfaces:**
+
 - Consumes: `dashboardQuery` (Task 4), `DashboardOverview` (Task 3),
   `WristbandsTable` (Task 6), and `wristbandsQuery()` for all projects.
 - Produces:
   - `<SectionCards overview />`: four cards, keeping the block's card styling
     and dropping its trend badges.
 
-    | Card | Value | Footer |
-    |---|---|---|
-    | Active projects | `activeProjects` | "Projects with wristbands still to print" |
-    | Wristbands in progress | `wristbandsInProgress` | "Not yet exported" |
-    | Codes issued | `codesIssued` | "Unique QR codes generated" |
-    | Sheets exported | `sheetsExportedLast30Days` | "Last 30 days" |
+    | Card                   | Value                      | Footer                                    |
+    | ---------------------- | -------------------------- | ----------------------------------------- |
+    | Active projects        | `activeProjects`           | "Projects with wristbands still to print" |
+    | Wristbands in progress | `wristbandsInProgress`     | "Not yet exported"                        |
+    | Codes issued           | `codesIssued`              | "Unique QR codes generated"               |
+    | Sheets exported        | `sheetsExportedLast30Days` | "Last 30 days"                            |
 
   - `<ExportActivityChart data />`:
     - the block's area chart restyled for `sheets` and `wristbands` per day,
@@ -875,15 +930,15 @@ it("shows the first ones when empty", () => expect(suggestCategories(all, "", 2)
 
 - [ ] **Step 2: Run it and confirm it fails**
 
-  Run: `pnpm --filter desktop test`
+  Run: `pnpm --filter console test`
   Expected: failure because `fillDays` is missing.
 
 - [ ] **Step 3: Implement `fillDays` in `series.ts`, the components, and the
-  dashboard route, then delete the block sample files**
+      dashboard route, then delete the block sample files**
 
 - [ ] **Step 4: Verify**
 
-  Run: `pnpm --filter desktop test && pnpm typecheck && pnpm lint && pnpm --filter desktop build && grep -rn "sample-data\|data-table\|chart-area-interactive" apps/desktop/src`
+  Run: `pnpm --filter console test && pnpm typecheck && pnpm lint && pnpm --filter console build && grep -rn "sample-data\|data-table\|chart-area-interactive" apps/native/console/src`
   Expected: all checks pass and grep prints nothing.
 
   Manual check with CDP:
@@ -895,24 +950,25 @@ it("shows the first ones when empty", () => expect(suggestCategories(all, "", 2)
 
 - [ ] **Step 5: Commit**
 
-  Commit as `feat(desktop): show live projects data on the dashboard`.
+  Commit as `feat(console): show live projects data on the dashboard`.
 
 ---
 
 ### Task 8: Docs and the M1 gate
 
 **Files:**
+
 - Modify:
   - `README.md`: add the `pnpm test` script row, and add the PowerShell form
-    of the bindings command: `$env:UPDATE_BINDINGS=1; cargo test -p kemxtri-desktop bindings_are_up_to_date`.
-  - `apps/desktop/src-tauri/src/ipc.rs`: the stale-bindings message also shows
+    of the bindings command: `$env:UPDATE_BINDINGS=1; cargo test -p kemxtri-console bindings_are_up_to_date`.
+  - `apps/native/console/src-tauri/src/ipc.rs`: the stale-bindings message also shows
     the PowerShell form.
   - `C:\Users\akbarerde\.claude\projects\d--Projects-kemxtri\memory\kemxtri-project-status.md`:
     record that M1 is done (this is not in the repo).
 
 - [ ] **Step 1: Update the docs and the message**
 
-  `cargo test -p kemxtri-desktop` still passes after the message change.
+  `cargo test -p kemxtri-console` still passes after the message change.
 
 - [ ] **Step 2: Run the full gate**
 
@@ -920,7 +976,7 @@ it("shows the first ones when empty", () => expect(suggestCategories(all, "", 2)
   Expected:
   - every command passes;
   - a second `pnpm format` changes nothing;
-  - the Rust tests now include kemxtri-projects (16) and desktop (12).
+  - the Rust tests now include kemxtri-projects (16) and console (12).
 
 - [ ] **Step 3: Run the persistence check manually**
 

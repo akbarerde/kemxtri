@@ -9,10 +9,10 @@ coverage/
 pnpm-lock.yaml
 .pnpm-store/
 target/
-apps/desktop/src/routeTree.gen.ts
-apps/web/src/routeTree.gen.ts
-apps/desktop/src/lib/ipc/bindings.ts
-apps/desktop/src-tauri/gen/
+apps/native/console/src/routeTree.gen.ts
+apps/web/main/src/routeTree.gen.ts
+apps/native/console/src/lib/ipc/bindings.ts
+apps/native/console/src-tauri/gen/
 # shadcn/ui primitives are kept identical to the registry
 packages/ui/src/components/
 packages/ui/src/lib/highlighter.tsx

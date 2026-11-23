@@ -26,7 +26,7 @@ There are no licenses, accounts, or multi-tenancy.
 
 **Current repo.** pnpm + Turborepo monorepo:
 
-- `apps/web` is a TanStack Start starter page.
+- `apps/web/main` is a TanStack Start starter page.
 - `packages/ui` holds the full shadcn/ui (base-nova) set, imported as
   `@workspace/ui/...`.
 - `docs/DESIGN.md` is the design-system guide; the UI currently uses only Geist
@@ -59,7 +59,7 @@ There are no licenses, accounts, or multi-tenancy.
 
 ### Related: organizer web app (planned)
 
-`apps/web` (**Kemxtri for Organizers**) is a separate web app where event
+`apps/web/main` (**Kemxtri for Organizers**) is a separate web app where event
 organizers will order wristbands. As of 2026-11-23 it is only a TanStack
 Start starter page ("Coming soon") on port 3001, sharing `packages/ui`.
 Ordering, accounts, and the server it needs get their own design later; that
@@ -268,8 +268,8 @@ UI sketch of the merge step (English UI copy):
 
 ```
 kemxtri/
-├─ Cargo.toml                       # Rust workspace: crates/**, apps/desktop/src-tauri
-├─ apps/desktop/                    # renamed from apps/web
+├─ Cargo.toml                       # Rust workspace: crates/**, apps/native/console/src-tauri
+├─ apps/native/console/                    # renamed from apps/web/main
 │  ├─ src/routes/  src/features/<module>/  src/lib/ipc/bindings.ts (generated)
 │  └─ src-tauri/                    # composition root: wiring, commands, workflows, db
 ├─ crates/
@@ -292,7 +292,7 @@ kemxtri/
 | `merge` | Placement presets (the add-on table above), per-wristband nudges, the preview use case. |
 | `imposition` | `SheetTemplate` definition (seeded with the standard template), **pure** slot-assignment function (record → sheet, slot, rotation), page labels. |
 | `export` | Preflight, streaming export (sheet by sheet), progress, cancel, sheet ranges, export-run log. |
-| `apps/desktop/src-tauri` | Composition root: SQLite (`rusqlite`, bundled, WAL) plus per-module migrations, adapter wiring, thin `#[tauri::command]` + `#[specta::specta]` handlers, typed progress events, and cross-module workflows. |
+| `apps/native/console/src-tauri` | Composition root: SQLite (`rusqlite`, bundled, WAL) plus per-module migrations, adapter wiring, thin `#[tauri::command]` + `#[specta::specta]` handlers, typed progress events, and cross-module workflows. |
 
 ### Clean-architecture rules
 
@@ -338,12 +338,12 @@ kemxtri/
 
 The UI is built on the shadcn block **`dashboard-01`**.
 
-**Install.** Run `npx shadcn@latest add dashboard-01` **from `apps/desktop`**,
+**Install.** Run `npx shadcn@latest add dashboard-01` **from `apps/native/console`**,
 following the shadcn monorepo rule.
 
 - UI primitives go to `packages/ui`. They already exist there, so **decline
   overwrites** to keep them identical to the registry.
-- Block components go to `apps/desktop/src/components/`: `app-sidebar`,
+- Block components go to `apps/native/console/src/components/`: `app-sidebar`,
   `nav-main`, `nav-documents`, `nav-secondary`, `nav-user`, `site-header`,
   `section-cards`, `chart-area-interactive`, `data-table`.
 - The CLI also installs the block's dependencies (`@tanstack/react-table`,
@@ -425,7 +425,7 @@ test-first.
 
 | # | Milestone | Done when |
 |---|---|---|
-| M0 | **Foundation.** Convert `apps/web` → `apps/desktop` (Router SPA) and add Tauri 2; Cargo workspace, `kernel`, SQLite and migrations, tauri-specta, architecture test, scripts. Commit `docs/reference/`. Add UI fonts. **Install the `dashboard-01` block as the app shell** (sidebar, header, routes), still on its sample data. | The Tauri window shows the dashboard-01 shell; a typed ping round-trips; all checks pass. |
+| M0 | **Foundation.** Convert `apps/web/main` → `apps/native/console` (Router SPA) and add Tauri 2; Cargo workspace, `kernel`, SQLite and migrations, tauri-specta, architecture test, scripts. Commit `docs/reference/`. Add UI fonts. **Install the `dashboard-01` block as the app shell** (sidebar, header, routes), still on its sample data. | The Tauri window shows the dashboard-01 shell; a typed ping round-trips; all checks pass. |
 | M1 | **Projects & Wristbands.** CRUD plus wristband settings (security cut, add-ons). Wire the dashboard to real data: KPI cards, recent projects, the wristband `DataTable`, and the New Project quick-create. | Data survives a restart; the dashboard shows live counts. |
 | M2 | **Engine core + Artwork.** Bundled fonts, artwork import and validation, a single-wristband render with panels, QR, and text, and the rasterized preview. Pin the font weights. | Golden tests pass for one wristband in all 4 add-on × 2 security-cut variants. |
 | M3 | **Dataset.** Formats, generators, registry, import/manual entry, lock, codes CSV. | 10k unique codes, no cross-project duplicates. |
@@ -472,7 +472,7 @@ test-first.
   - the tokens in `globals.css`.
 - The **`dashboard-01` block** is the base layout: the sidebar, header, KPI
   cards, chart, and data table (see "App shell" above).
-- `apps/web/src/routes/__root.tsx`: replace the Start `shellComponent` with a
+- `apps/web/main/src/routes/__root.tsx`: replace the Start `shellComponent` with a
   Router root that hosts the `dashboard-01` shell around `<Outlet/>`, plus an
   `index.html` entry.
 - `vite.config.ts`: replace `tanstackStart()` with

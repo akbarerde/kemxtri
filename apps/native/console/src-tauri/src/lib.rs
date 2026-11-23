@@ -38,5 +38,5 @@ pub fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running the Kemxtri app");
+        .expect("error while running Kemxtri Console");
 }

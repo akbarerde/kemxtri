@@ -1,8 +1,8 @@
 # Kemxtri
 
-A Windows desktop app for wristband variable data merge and imposition: import artwork, generate or import QR codes and sequential numbers, and export print-ready PDF sheets. It is built with [Tauri 2](https://tauri.app), a [TanStack Router](https://tanstack.com/router) frontend, and a Rust backend organized as a modular monolith, in a pnpm + Turborepo monorepo.
+**Kemxtri Console** (`apps/native/console`) is a Windows native app for wristband variable data merge and imposition: import artwork, generate or import QR codes and sequential numbers, and export print-ready PDF sheets. It is built with [Tauri 2](https://tauri.app), a [TanStack Router](https://tanstack.com/router) frontend, and a Rust backend organized as a modular monolith, in a pnpm + Turborepo monorepo.
 
-The monorepo also holds **Kemxtri for Organizers** (`apps/web`), a web app where event organizers will order wristbands. It is a [TanStack Start](https://tanstack.com/start) starter page for now; ordering comes later.
+The monorepo also holds **Kemxtri for Organizers** (`apps/web/main`), a web app where event organizers will order wristbands. It is a [TanStack Start](https://tanstack.com/start) starter page for now; ordering comes later.
 
 ![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?logo=tauri&logoColor=white)
 ![Rust](https://img.shields.io/badge/Rust-2024-000000?logo=rust&logoColor=white)
@@ -42,7 +42,7 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri dev` starts the Vite dev server on port 3000 and opens the Kemxtri window. Run the organizer web app with `pnpm --filter web dev` at [http://localhost:3001](http://localhost:3001). App data (the SQLite database and assets) lives in `%APPDATA%\Kemxtri`.
+`pnpm tauri dev` starts the Vite dev server on port 3000 and opens the Kemxtri Console window. Run the organizer web app with `pnpm --filter main dev` at [http://localhost:3001](http://localhost:3001). App data (the SQLite database and assets) lives in `%APPDATA%\Kemxtri`.
 
 ## Scripts
 
@@ -50,7 +50,7 @@ Run from the repository root. Turborepo runs the JavaScript tasks across all wor
 
 | Command          | Description                                             |
 | ---------------- | ------------------------------------------------------- |
-| `pnpm tauri dev` | Run the desktop app in development mode                 |
+| `pnpm tauri dev` | Run Kemxtri Console in development mode                 |
 | `pnpm dev`       | Start the dev servers (desktop UI on 3000, web on 3001) |
 | `pnpm build`     | Build all workspaces for production                     |
 | `pnpm typecheck` | Type-check all workspaces with `tsc --noEmit`           |
@@ -59,14 +59,14 @@ Run from the repository root. Turborepo runs the JavaScript tasks across all wor
 | `pnpm rust:test` | Run every Rust test (`cargo test --workspace`)          |
 | `pnpm rust:lint` | Run Clippy with warnings as errors and check rustfmt    |
 
-To run a script in a single workspace, use a filter, e.g. `pnpm --filter desktop dev` or `pnpm --filter @workspace/ui typecheck`.
+To run a script in a single workspace, use a filter, e.g. `pnpm --filter console dev` or `pnpm --filter @workspace/ui typecheck`.
 
 ### Typed IPC bindings
 
-`apps/desktop/src/lib/ipc/bindings.ts` is generated from the Rust commands. Debug builds rewrite it on startup, and a test fails when it is stale. To regenerate it after changing a command:
+`apps/native/console/src/lib/ipc/bindings.ts` is generated from the Rust commands. Debug builds rewrite it on startup, and a test fails when it is stale. To regenerate it after changing a command:
 
 ```bash
-UPDATE_BINDINGS=1 cargo test -p kemxtri-desktop bindings_are_up_to_date
+UPDATE_BINDINGS=1 cargo test -p kemxtri-console bindings_are_up_to_date
 ```
 
 ## Project structure
@@ -75,13 +75,15 @@ UPDATE_BINDINGS=1 cargo test -p kemxtri-desktop bindings_are_up_to_date
 kemxtri/
 ├── Cargo.toml                    # Rust workspace
 ├── apps/
-│   ├── web/                      # Organizer web app (TanStack Start, port 3001)
-│   └── desktop/                  # Tauri app
-│       ├── src/                  # React frontend (TanStack Router SPA, port 3000)
-│       │   ├── routes/           # File-based routes
-│       │   ├── components/       # App components (dashboard-01 shell)
-│       │   └── lib/ipc/          # Generated bindings + TanStack Query options
-│       └── src-tauri/            # Composition root: commands, SQLite, migrations
+│   ├── web/
+│   │   └── main/                 # Package "main": organizer web app (TanStack Start, port 3001)
+│   └── native/
+│       └── console/              # Package "console": Kemxtri Console (Tauri)
+│           ├── src/              # React frontend (TanStack Router SPA, port 3000)
+│           │   ├── routes/       # File-based routes
+│           │   ├── components/   # App components (dashboard-01 shell)
+│           │   └── lib/ipc/      # Generated bindings + TanStack Query options
+│           └── src-tauri/        # Crate kemxtri-console: commands, SQLite, migrations
 ├── crates/
 │   ├── kernel/                   # Pure shared types (units, geometry, color, ids, clock)
 │   └── architecture-tests/       # Enforces clean-architecture and module rules
@@ -134,10 +136,10 @@ Target the UI package (`-c packages/ui`) when running the shadcn CLI:
 pnpm dlx shadcn@latest add <component> -c packages/ui
 ```
 
-Add **blocks** (for example `dashboard-01`) from `apps/desktop` instead; see [docs/DESIGN.md §15.1a](docs/DESIGN.md#151a-adding-blocks).
+Add **blocks** (for example `dashboard-01`) from `apps/native/console` instead; see [docs/DESIGN.md §15.1a](docs/DESIGN.md#151a-adding-blocks).
 
 > [!IMPORTANT]
-> Don't use `-c apps/desktop` for primitives. With that target, registry hooks such as `use-mobile` end up in the app, and the shared components import them through an app-only alias, which breaks `@workspace/ui`. See [docs/DESIGN.md §15](docs/DESIGN.md#15-workflow--code-rules) for details.
+> Don't use `-c apps/native/console` for primitives. With that target, registry hooks such as `use-mobile` end up in the app, and the shared components import them through an app-only alias, which breaks `@workspace/ui`. See [docs/DESIGN.md §15](docs/DESIGN.md#15-workflow--code-rules) for details.
 
 ## Code style
 

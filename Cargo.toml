@@ -3,7 +3,7 @@ resolver = "3"
 members = [
     "crates/kernel",
     "crates/architecture-tests",
-    "apps/desktop/src-tauri",
+    "apps/native/console/src-tauri",
 ]
 
 [workspace.package]

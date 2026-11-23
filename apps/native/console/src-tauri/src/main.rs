@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    kemxtri_desktop_lib::run()
+    kemxtri_console_lib::run()
 }

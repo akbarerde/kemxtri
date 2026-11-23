@@ -153,7 +153,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               render={<a href="#" />}
             >
               <IconInnerShadowTop className="size-5!" />
-              <span className="text-base font-semibold">Kemxtri</span>
+              <span className="text-base font-semibold">Kemxtri Console</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

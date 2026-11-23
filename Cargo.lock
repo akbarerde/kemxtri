@@ -1808,7 +1808,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "kemxtri-desktop"
+name = "kemxtri-console"
 version = "0.0.1"
 dependencies = [
  "kemxtri-kernel",

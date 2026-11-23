@@ -2,14 +2,14 @@
 
 > The Kemxtri design system is based on the **shadcn/ui preset `balE`** (style **Nova**, **Neutral** palette, **Geist** font, **Tabler** icons), built on **Base UI** + **Tailwind CSS v4**.
 
-| Item                 | Value                                                                                                                                                                                   |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Preset               | `balE` → [ui.shadcn.com/create?preset=balE](https://ui.shadcn.com/create?preset=balE)                                                                                                   |
-| Component style      | `base-nova` (Base UI primitives + Nova style)                                                                                                                                           |
-| Source of truth      | [packages/ui/src/styles/globals.css](../packages/ui/src/styles/globals.css)                                                                                                             |
-| shadcn config        | [packages/ui/components.json](../packages/ui/components.json), [apps/desktop/components.json](../apps/desktop/components.json), [apps/web/components.json](../apps/web/components.json) |
-| Component location   | [packages/ui/src/components/](../packages/ui/src/components/) → `@workspace/ui/components/*`                                                                                            |
-| Verified CLI version | `shadcn@4.23.0` (`shadcn preset resolve` → `balE`)                                                                                                                                      |
+| Item                 | Value                                                                                                                                                                                                           |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Preset               | `balE` → [ui.shadcn.com/create?preset=balE](https://ui.shadcn.com/create?preset=balE)                                                                                                                           |
+| Component style      | `base-nova` (Base UI primitives + Nova style)                                                                                                                                                                   |
+| Source of truth      | [packages/ui/src/styles/globals.css](../packages/ui/src/styles/globals.css)                                                                                                                                     |
+| shadcn config        | [packages/ui/components.json](../packages/ui/components.json), [apps/native/console/components.json](../apps/native/console/components.json), [apps/web/main/components.json](../apps/web/main/components.json) |
+| Component location   | [packages/ui/src/components/](../packages/ui/src/components/) → `@workspace/ui/components/*`                                                                                                                    |
+| Verified CLI version | `shadcn@4.23.0` (`shadcn preset resolve` → `balE`)                                                                                                                                                              |
 
 If this document and `globals.css` disagree, **`globals.css` wins**. Update this document to match.
 
@@ -701,7 +701,7 @@ Use `flex`/`grid` + `gap-*` for spacing between elements. Avoid `margin` on reus
   <html lang="en" class="dark"></html>
   ```
 - Every token already has a dark value. Components don't need `dark:` except for opacity adjustments like those already present in the registry components.
-- To prevent a _flash_ on load, set the `dark` class before the app renders, e.g. with an inline script in `<head>` in [apps/desktop/index.html](../apps/desktop/index.html) that reads the preference (`localStorage` / `prefers-color-scheme`). A theme toggle **does not exist** in the repo yet.
+- To prevent a _flash_ on load, set the `dark` class before the app renders, e.g. with an inline script in `<head>` in [apps/native/console/index.html](../apps/native/console/index.html) that reads the preference (`localStorage` / `prefers-color-scheme`). A theme toggle **does not exist** in the repo yet.
 - Consider adding `color-scheme: light` / `dark` so scrollbars and native controls follow the theme.
 
 ---
@@ -749,21 +749,21 @@ pnpm dlx shadcn@latest add <component> -c packages/ui
 
 Files are created in `packages/ui/src/` (`components/`, `hooks/`, `lib/`) with the `base-nova` style, Tabler icons, and the menu transforms (default/subtle) defined in `components.json`.
 
-> ⚠️ **Don't use `-c apps/desktop`** (the template README suggests it). With that target, registry hooks such as `use-mobile` land in `apps/desktop/src/hooks/`, and the shared component imports them via the app-only alias `@/hooks/...`. That makes `@workspace/ui` depend on the app and breaks its typecheck. Targeting `packages/ui` keeps every file and import inside `@workspace/ui/*`.
+> ⚠️ **Don't use `-c apps/native/console`** (the template README suggests it). With that target, registry hooks such as `use-mobile` land in `apps/native/console/src/hooks/`, and the shared component imports them via the app-only alias `@/hooks/...`. That makes `@workspace/ui` depend on the app and breaks its typecheck. Targeting `packages/ui` keeps every file and import inside `@workspace/ui/*`.
 
 ### 15.1a Adding blocks
 
 Blocks (for example `dashboard-01`) are added **from the app path**, so their page-level components land in the app while primitives stay in `packages/ui`:
 
 ```bash
-cd apps/desktop
+cd apps/native/console
 npx shadcn@latest add <block>
 ```
 
 - **Answer No to every overwrite prompt** (never pass `--overwrite`). The registry copies of existing primitives differ only in `"use client"` directives and, for `sidebar`, an app-only `@/hooks/use-mobile` import that would break `@workspace/ui`.
-- Repoint any `@/hooks/use-mobile` import in the new app components to `@workspace/ui/hooks/use-mobile`, and delete the duplicate hook the CLI creates in `apps/desktop/src/hooks/`.
+- Repoint any `@/hooks/use-mobile` import in the new app components to `@workspace/ui/hooks/use-mobile`, and delete the duplicate hook the CLI creates in `apps/native/console/src/hooks/`.
 - The CLI adds the block's dependencies to the app's `package.json`. Keep only the ones the app imports directly; dependencies of new primitives (for example `sonner`, `next-themes` for `sonner.tsx`) belong in `packages/ui/package.json`.
-- Non-Next.js apps don't receive the block's `page.tsx`. Recreate its layout as TanStack Router routes (see `apps/desktop/src/routes/__root.tsx`).
+- Non-Next.js apps don't receive the block's `page.tsx`. Recreate its layout as TanStack Router routes (see `apps/native/console/src/routes/__root.tsx`).
 
 ### 15.2 Using components
 
@@ -789,10 +789,10 @@ Every token in this document derives from the preset. To explore or change it:
 pnpm dlx shadcn@latest preset decode balE
 
 # Check which preset the project currently uses
-pnpm dlx shadcn@latest preset resolve -c apps/desktop
+pnpm dlx shadcn@latest preset resolve -c apps/native/console
 
 # Apply another preset (or part of one: --only theme,font)
-pnpm dlx shadcn@latest apply <preset-code> -c apps/desktop
+pnpm dlx shadcn@latest apply <preset-code> -c apps/native/console
 ```
 
 After changing the preset, **update DESIGN.md** (tables in §2, §3, §4, §6) and re-check contrast in §14.

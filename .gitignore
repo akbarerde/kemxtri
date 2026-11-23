@@ -20,4 +20,4 @@ todos.json
 
 # rust
 /target/
-apps/desktop/src-tauri/gen/schemas
+apps/native/console/src-tauri/gen/schemas
