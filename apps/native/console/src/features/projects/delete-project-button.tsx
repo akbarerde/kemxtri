@@ -38,7 +38,9 @@ export function DeleteProjectButton({ project }: { project: ProjectDto }) {
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Delete project</AlertDialogTitle>
-          <AlertDialogDescription>{deleteQuestion(project)}</AlertDialogDescription>
+          <AlertDialogDescription>
+            {deleteQuestion(project)}
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>

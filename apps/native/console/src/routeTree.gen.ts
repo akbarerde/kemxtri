@@ -14,6 +14,8 @@ import { Route as ProjectsRouteRouteImport } from './routes/projects/route'
 import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
 import { Route as ProjectsProjectIdRouteRouteImport } from './routes/projects/$projectId/route'
 import { Route as ProjectsProjectIdIndexRouteImport } from './routes/projects/$projectId/index'
+import { Route as ProjectsProjectIdWristbandsWristbandIdRouteImport } from './routes/projects/$projectId/wristbands/$wristbandId'
+import { Route as ProjectsProjectIdWristbandsNewRouteImport } from './routes/projects/$projectId/wristbands/new'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,6 +42,18 @@ const ProjectsProjectIdIndexRoute = ProjectsProjectIdIndexRouteImport.update({
   path: '/',
   getParentRoute: () => ProjectsProjectIdRouteRoute,
 } as any)
+const ProjectsProjectIdWristbandsWristbandIdRoute =
+  ProjectsProjectIdWristbandsWristbandIdRouteImport.update({
+    id: '/wristbands/$wristbandId',
+    path: '/wristbands/$wristbandId',
+    getParentRoute: () => ProjectsProjectIdRouteRoute,
+  } as any)
+const ProjectsProjectIdWristbandsNewRoute =
+  ProjectsProjectIdWristbandsNewRouteImport.update({
+    id: '/wristbands/new',
+    path: '/wristbands/new',
+    getParentRoute: () => ProjectsProjectIdRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -47,11 +61,15 @@ export interface FileRoutesByFullPath {
   '/projects/$projectId': typeof ProjectsProjectIdRouteRouteWithChildren
   '/projects/': typeof ProjectsIndexRoute
   '/projects/$projectId/': typeof ProjectsProjectIdIndexRoute
+  '/projects/$projectId/wristbands/$wristbandId': typeof ProjectsProjectIdWristbandsWristbandIdRoute
+  '/projects/$projectId/wristbands/new': typeof ProjectsProjectIdWristbandsNewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/projects': typeof ProjectsIndexRoute
   '/projects/$projectId': typeof ProjectsProjectIdIndexRoute
+  '/projects/$projectId/wristbands/$wristbandId': typeof ProjectsProjectIdWristbandsWristbandIdRoute
+  '/projects/$projectId/wristbands/new': typeof ProjectsProjectIdWristbandsNewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -60,6 +78,8 @@ export interface FileRoutesById {
   '/projects/$projectId': typeof ProjectsProjectIdRouteRouteWithChildren
   '/projects/': typeof ProjectsIndexRoute
   '/projects/$projectId/': typeof ProjectsProjectIdIndexRoute
+  '/projects/$projectId/wristbands/$wristbandId': typeof ProjectsProjectIdWristbandsWristbandIdRoute
+  '/projects/$projectId/wristbands/new': typeof ProjectsProjectIdWristbandsNewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -69,8 +89,15 @@ export interface FileRouteTypes {
     | '/projects/$projectId'
     | '/projects/'
     | '/projects/$projectId/'
+    | '/projects/$projectId/wristbands/$wristbandId'
+    | '/projects/$projectId/wristbands/new'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/projects' | '/projects/$projectId'
+  to:
+    | '/'
+    | '/projects'
+    | '/projects/$projectId'
+    | '/projects/$projectId/wristbands/$wristbandId'
+    | '/projects/$projectId/wristbands/new'
   id:
     | '__root__'
     | '/'
@@ -78,6 +105,8 @@ export interface FileRouteTypes {
     | '/projects/$projectId'
     | '/projects/'
     | '/projects/$projectId/'
+    | '/projects/$projectId/wristbands/$wristbandId'
+    | '/projects/$projectId/wristbands/new'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -122,16 +151,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsProjectIdIndexRouteImport
       parentRoute: typeof ProjectsProjectIdRouteRoute
     }
+    '/projects/$projectId/wristbands/$wristbandId': {
+      id: '/projects/$projectId/wristbands/$wristbandId'
+      path: '/wristbands/$wristbandId'
+      fullPath: '/projects/$projectId/wristbands/$wristbandId'
+      preLoaderRoute: typeof ProjectsProjectIdWristbandsWristbandIdRouteImport
+      parentRoute: typeof ProjectsProjectIdRouteRoute
+    }
+    '/projects/$projectId/wristbands/new': {
+      id: '/projects/$projectId/wristbands/new'
+      path: '/wristbands/new'
+      fullPath: '/projects/$projectId/wristbands/new'
+      preLoaderRoute: typeof ProjectsProjectIdWristbandsNewRouteImport
+      parentRoute: typeof ProjectsProjectIdRouteRoute
+    }
   }
 }
 
 interface ProjectsProjectIdRouteRouteChildren {
   ProjectsProjectIdIndexRoute: typeof ProjectsProjectIdIndexRoute
+  ProjectsProjectIdWristbandsWristbandIdRoute: typeof ProjectsProjectIdWristbandsWristbandIdRoute
+  ProjectsProjectIdWristbandsNewRoute: typeof ProjectsProjectIdWristbandsNewRoute
 }
 
 const ProjectsProjectIdRouteRouteChildren: ProjectsProjectIdRouteRouteChildren =
   {
     ProjectsProjectIdIndexRoute: ProjectsProjectIdIndexRoute,
+    ProjectsProjectIdWristbandsWristbandIdRoute:
+      ProjectsProjectIdWristbandsWristbandIdRoute,
+    ProjectsProjectIdWristbandsNewRoute: ProjectsProjectIdWristbandsNewRoute,
   }
 
 const ProjectsProjectIdRouteRouteWithChildren =

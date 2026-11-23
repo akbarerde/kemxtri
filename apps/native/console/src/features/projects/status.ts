@@ -31,13 +31,13 @@ interface HasStatus {
 
 export function filterByStatus<T extends HasStatus>(
   rows: ReadonlyArray<T>,
-  tab: StatusTab,
+  tab: StatusTab
 ): Array<T> {
   return tab === "all" ? [...rows] : rows.filter((row) => row.status === tab)
 }
 
 export function countByStatus(
-  rows: ReadonlyArray<HasStatus>,
+  rows: ReadonlyArray<HasStatus>
 ): Record<StatusTab, number> {
   const counts: Record<StatusTab, number> = {
     all: rows.length,

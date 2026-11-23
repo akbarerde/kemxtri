@@ -11,7 +11,11 @@ import { Textarea } from "@workspace/ui/components/textarea"
 import { projectFormSchema } from "./schemas"
 import type { ProjectFormValues } from "./schemas"
 import type { ProjectInput } from "@/lib/ipc/bindings"
-import { commandErrorMessage, fieldError, isCommandError } from "@/lib/ipc/errors"
+import {
+  commandErrorMessage,
+  fieldError,
+  isCommandError,
+} from "@/lib/ipc/errors"
 
 const FIELDS = ["name", "description"]
 
@@ -43,7 +47,11 @@ export function ProjectForm({
 
   const formError =
     serverError &&
-    !(isCommandError(serverError) && "field" in serverError && FIELDS.includes(serverError.field))
+    !(
+      isCommandError(serverError) &&
+      "field" in serverError &&
+      FIELDS.includes(serverError.field)
+    )
       ? commandErrorMessage(serverError)
       : undefined
 

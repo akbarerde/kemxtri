@@ -11,8 +11,7 @@ export const QUANTITY_MIN = 1
 export const QUANTITY_MAX = 100_000
 
 export type QuantityResult =
-  | { ok: true; value: number }
-  | { ok: false; error: string }
+  { ok: true; value: number } | { ok: false; error: string }
 
 const PLAIN = /^\d+$/
 // One separator kind throughout: "10.000", "1,000,000", "10 000".

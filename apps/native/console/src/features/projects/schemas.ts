@@ -16,7 +16,7 @@ function boundedText(label: string, max: number, required: boolean) {
     .refine((value) => !required || value.length > 0, `${label} is required`)
     .refine(
       (value) => Array.from(value).length <= max,
-      `${label} must be at most ${formatQuantity(max)} characters`,
+      `${label} must be at most ${formatQuantity(max)} characters`
     )
 }
 

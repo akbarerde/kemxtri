@@ -17,7 +17,7 @@ export const Route = createFileRoute("/projects/$projectId")({
   loader: async ({ context, params }) => {
     try {
       const project = await context.queryClient.ensureQueryData(
-        projectQuery(params.projectId),
+        projectQuery(params.projectId)
       )
       return { crumb: project.name }
     } catch (error) {

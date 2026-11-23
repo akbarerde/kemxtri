@@ -21,7 +21,10 @@ interface NewProjectDialogProps {
 }
 
 /** Creates a project and opens it. */
-export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) {
+export function NewProjectDialog({
+  open,
+  onOpenChange,
+}: NewProjectDialogProps) {
   const create = useCreateProject()
   const navigate = useNavigate()
 
@@ -58,7 +61,9 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
           }
         />
         <DialogFooter>
-          <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+          <DialogClose render={<Button variant="outline" />}>
+            Cancel
+          </DialogClose>
           <Button type="submit" form={FORM_ID} disabled={create.isPending}>
             Create
           </Button>

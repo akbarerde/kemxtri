@@ -44,7 +44,12 @@ export const categoriesQuery = queryOptions({
 })
 
 /** Every key a project or wristband change can affect. */
-const AFFECTED_KEYS = [["projects"], ["wristbands"], ["categories"], ["dashboard"]]
+const AFFECTED_KEYS = [
+  ["projects"],
+  ["wristbands"],
+  ["categories"],
+  ["dashboard"],
+]
 
 function useInvalidateAffected() {
   const queryClient = useQueryClient()
