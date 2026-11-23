@@ -11,6 +11,7 @@ const KINDS: ReadonlySet<string> = new Set([
   "Validation",
   "NotFound",
   "Conflict",
+  "Render",
 ])
 
 export function isCommandError(e: unknown): e is CommandError {

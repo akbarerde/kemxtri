@@ -22,6 +22,7 @@
     "@tanstack/react-router": "latest",
     "@tanstack/react-table": "^9.3.1",
     "@tauri-apps/api": "^2.12.5",
+    "@tauri-apps/plugin-dialog": "~2.8.4",
     "@workspace/ui": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
