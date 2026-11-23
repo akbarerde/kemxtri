@@ -75,12 +75,17 @@ kemxtri/
 │   └── native/
 │       └── console/              # Package "console": KEMXTRI Console (Tauri)
 │           ├── src/              # React frontend (TanStack Router SPA, port 3000)
-│           │   ├── routes/       # File-based routes
-│           │   ├── components/   # App components (dashboard-01 shell)
-│           │   └── lib/ipc/      # Generated bindings + TanStack Query options
-│           └── src-tauri/        # Crate kemxtri-console: commands, SQLite, migrations
+│           │   ├── routes/       # File-based routes: /, /projects, /projects/$projectId,
+│           │   │                 #   …/wristbands/new, …/wristbands/$wristbandId
+│           │   ├── features/     # Per-module UI: projects (forms, tables), dashboard
+│           │   ├── components/   # App shell (sidebar, header with breadcrumbs)
+│           │   └── lib/ipc/      # Generated bindings, IPC error helpers
+│           └── src-tauri/        # Crate kemxtri-console: commands, workflows, SQLite, migrations
 ├── crates/
-│   └── kernel/                   # Pure shared types (units, geometry, color, ids, clock)
+│   ├── kernel/                   # Pure shared types (units, geometry, color, ids, clock)
+│   └── modules/
+│       └── projects/             # Crate kemxtri-projects: projects and wristbands
+│                                 #   (domain, application facade, SQLite repository)
 ├── packages/
 │   └── ui/                       # Shared design system, imported as @workspace/ui
 │       └── src/
@@ -101,7 +106,9 @@ kemxtri/
 ### Architecture rules
 
 - `crates/kernel` and each module's `domain` layer must stay pure: no IO, serialization, database, or framework crates.
-- Module crates never depend on each other; the composition root (`src-tauri`) wires them together.
+- Module crates never depend on each other; the composition root (`src-tauri`) wires them together. Cross-module read models (such as the dashboard overview) live in `src-tauri/src/workflows/`.
+- Each module owns its tables, prefixed with the module name (`projects_…`), and registers its migrations in `src-tauri/src/db.rs`.
+- The frontend calls Tauri only through the generated bindings in `src/lib/ipc/`; ESLint rejects `@tauri-apps/api/core` imports elsewhere.
 - These rules are checked in code review.
 
 The repository intentionally contains no test files, test crates, or test runners. Precision is verified with throwaway scripts outside the repo; see "Verification" in the [design spec](docs/superpowers/specs/2026-11-23-wristband-vdp-design.md).
