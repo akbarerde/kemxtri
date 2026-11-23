@@ -751,6 +751,20 @@ Files are created in `packages/ui/src/` (`components/`, `hooks/`, `lib/`) with t
 
 > ⚠️ **Don't use `-c apps/web`** (the template README suggests it). With that target, registry hooks such as `use-mobile` land in `apps/web/src/hooks/`, and the shared component imports them via the app-only alias `@/hooks/...`. That makes `@workspace/ui` depend on the app and breaks its typecheck. Targeting `packages/ui` keeps every file and import inside `@workspace/ui/*`.
 
+### 15.1a Adding blocks
+
+Blocks (for example `dashboard-01`) are added **from the app path**, so their page-level components land in the app while primitives stay in `packages/ui`:
+
+```bash
+cd apps/desktop
+npx shadcn@latest add <block>
+```
+
+- **Answer No to every overwrite prompt** (never pass `--overwrite`). The registry copies of existing primitives differ only in `"use client"` directives and, for `sidebar`, an app-only `@/hooks/use-mobile` import that would break `@workspace/ui`.
+- Repoint any `@/hooks/use-mobile` import in the new app components to `@workspace/ui/hooks/use-mobile`, and delete the duplicate hook the CLI creates in `apps/desktop/src/hooks/`.
+- The CLI adds the block's dependencies to the app's `package.json`. Keep only the ones the app imports directly; dependencies of new primitives (for example `sonner`, `next-themes` for `sonner.tsx`) belong in `packages/ui/package.json`.
+- Non-Next.js apps don't receive the block's `page.tsx`. Recreate its layout as TanStack Router routes (see `apps/desktop/src/routes/__root.tsx`).
+
 ### 15.2 Using components
 
 ```tsx
