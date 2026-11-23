@@ -13,6 +13,8 @@ pub struct AppState {
     pub db: Mutex<Connection>,
     /// `%APPDATA%\KEMXTRI`.
     pub data_dir: PathBuf,
+    /// `%APPDATA%\KEMXTRI\assets`: content-addressed artwork files.
+    pub assets_dir: PathBuf,
 }
 
 impl AppState {

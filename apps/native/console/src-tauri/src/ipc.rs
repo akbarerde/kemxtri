@@ -26,6 +26,10 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         commands::projects::delete_wristband,
         commands::projects::list_categories,
         commands::dashboard::dashboard_overview,
+        commands::artwork::import_artwork,
+        commands::artwork::get_artwork,
+        commands::artwork::remove_artwork,
+        commands::preview::wristband_preview,
     ])
 }
 

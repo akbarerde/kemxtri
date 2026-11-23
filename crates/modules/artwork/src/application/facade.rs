@@ -33,6 +33,12 @@ impl<'a> Artworks<'a> {
         }
     }
 
+    /// Rejects files over the size limit before anyone reads them (callers
+    /// check the file's metadata length first).
+    pub fn check_size(byte_size: u64) -> Result<(), ArtworksError> {
+        Ok(ArtworkRules::check_size(byte_size)?)
+    }
+
     /// Validates `bytes` as artwork for `wristband_id`, stores the file and
     /// records it, replacing any earlier artwork of that wristband. Nothing
     /// is stored when validation fails.

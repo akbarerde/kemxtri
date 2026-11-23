@@ -40,6 +40,8 @@ skrifa = "0.42"
 qrcode = { version = "=0.14.1", default-features = false }
 miniz_oxide = "0.8"
 sha2 = "0.10"
+base64 = "0.22"
+tauri-plugin-dialog = "2.8"
 
 # Heavy dependencies (PDF rendering) are too slow unoptimized; this keeps
 # `pnpm tauri dev` previews usable. Workspace crates stay at opt-level 0.

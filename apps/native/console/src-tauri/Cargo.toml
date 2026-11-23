@@ -13,13 +13,18 @@ name = "kemxtri_console_lib"
 tauri-build.workspace = true
 
 [dependencies]
+base64.workspace = true
+kemxtri-artwork = { path = "../../../../crates/modules/artwork" }
+kemxtri-engine = { path = "../../../../crates/engine" }
 kemxtri-kernel = { path = "../../../../crates/kernel" }
+kemxtri-merge = { path = "../../../../crates/modules/merge" }
 kemxtri-projects = { path = "../../../../crates/modules/projects" }
 rusqlite.workspace = true
 serde.workspace = true
 specta.workspace = true
 specta-typescript.workspace = true
 tauri.workspace = true
+tauri-plugin-dialog.workspace = true
 tauri-plugin-single-instance.workspace = true
 tauri-specta.workspace = true
 thiserror.workspace = true

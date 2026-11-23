@@ -9,6 +9,7 @@ use tauri::State;
 
 use crate::error::CommandError;
 use crate::state::AppState;
+use crate::workflows::cascade;
 
 /// How many projects the sidebar lists under "Recent projects".
 const RECENT_PROJECTS: u32 = 5;
@@ -66,7 +67,7 @@ pub async fn update_project(
 #[tauri::command]
 #[specta::specta]
 pub async fn delete_project(state: State<'_, AppState>, id: String) -> Result<(), CommandError> {
-    with_projects(&state, |p| p.delete_project(&id))
+    cascade::delete_project(&state, &id)
 }
 
 #[tauri::command]
@@ -110,7 +111,7 @@ pub async fn update_wristband(
 #[tauri::command]
 #[specta::specta]
 pub async fn delete_wristband(state: State<'_, AppState>, id: String) -> Result<(), CommandError> {
-    with_projects(&state, |p| p.delete_wristband(&id))
+    cascade::delete_wristband(&state, &id)
 }
 
 #[tauri::command]

@@ -1,5 +1,7 @@
 //! Errors returned to the frontend over IPC.
 
+use kemxtri_artwork::ArtworksError;
+use kemxtri_engine::EngineError;
 use kemxtri_projects::ProjectsError;
 use serde::Serialize;
 
@@ -22,6 +24,9 @@ pub enum CommandError {
     /// The input collides with an existing record.
     #[error("{message}")]
     Conflict { field: String, message: String },
+    /// The print engine could not compose or render (for example a preview).
+    #[error("{message}")]
+    Render { message: String },
 }
 
 impl CommandError {
@@ -52,6 +57,27 @@ impl From<ProjectsError> for CommandError {
                 message,
             },
             ProjectsError::Storage(_) => Self::Database { message },
+        }
+    }
+}
+
+impl From<ArtworksError> for CommandError {
+    fn from(error: ArtworksError) -> Self {
+        let message = error.to_string();
+        match error {
+            ArtworksError::Invalid { field, .. } => Self::Validation {
+                field: field.into(),
+                message,
+            },
+            ArtworksError::Storage(_) => Self::Database { message },
+        }
+    }
+}
+
+impl From<EngineError> for CommandError {
+    fn from(error: EngineError) -> Self {
+        Self::Render {
+            message: format!("Preview failed: {error}."),
         }
     }
 }

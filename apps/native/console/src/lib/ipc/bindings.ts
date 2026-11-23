@@ -20,6 +20,18 @@ export const commands = {
 	deleteWristband: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_wristband", { id }, options),
 	listCategories: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("list_categories", undefined, options),
 	dashboardOverview: (options?: InvokeOptions) => __TAURI_INVOKE<DashboardOverview>("dashboard_overview", undefined, options),
+	/**
+	 *  Imports the PDF at `path` as the artwork of `wristband_id`, replacing any
+	 *  earlier one.
+	 */
+	importArtwork: (wristbandId: string, path: string, options?: InvokeOptions) => __TAURI_INVOKE<ArtworkDto>("import_artwork", { wristbandId, path }, options),
+	getArtwork: (wristbandId: string, options?: InvokeOptions) => __TAURI_INVOKE<ArtworkDto | null>("get_artwork", { wristbandId }, options),
+	removeArtwork: (wristbandId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("remove_artwork", { wristbandId }, options),
+	/**
+	 *  A PNG of the wristband as it will print, `width_px` wide (clamped to
+	 *  400–4000).
+	 */
+	wristbandPreview: (wristbandId: string, widthPx: number, options?: InvokeOptions) => __TAURI_INVOKE<PreviewImage>("wristband_preview", { wristbandId, widthPx }, options),
 };
 
 /* Types */
@@ -31,6 +43,19 @@ export type AppInfo = {
 	dataDir: string,
 	/**  The highest applied migration per module. */
 	schema: SchemaVersion[],
+};
+
+/**  The artwork imported for one wristband. */
+export type ArtworkDto = {
+	wristbandId: string,
+	/**  Base name of the imported file, for display. */
+	fileName: string,
+	byteSize: number,
+	/**  Lowercase hex SHA-256 of the file; also its asset file name. */
+	sha256: string,
+	trimWidthMm: number | null,
+	trimHeightMm: number | null,
+	importedAtMs: number | null,
 };
 
 /**
@@ -45,7 +70,9 @@ export type CommandError =
 /**  The requested record does not exist (for example "Project not found"). */
 { kind: "NotFound"; message: string } | 
 /**  The input collides with an existing record. */
-{ kind: "Conflict"; field: string; message: string };
+{ kind: "Conflict"; field: string; message: string } | 
+/**  The print engine could not compose or render (for example a preview). */
+{ kind: "Render"; message: string };
 
 /**  Export totals for one calendar day. */
 export type DailyExports = {
@@ -70,6 +97,16 @@ export type DashboardOverview = {
 	sheetsExportedLast30Days: number,
 	/**  Export totals per day. Empty until the `export` module (M5). */
 	exportsPerDay: DailyExports[],
+};
+
+/**
+ *  A rendered preview. The PNG travels as base64 because
+ *  `tauri::ipc::Response` cannot appear in the typed bindings.
+ */
+export type PreviewImage = {
+	pngBase64: string,
+	widthPx: number,
+	heightPx: number,
 };
 
 /**  A project with its wristband count. */

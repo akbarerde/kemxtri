@@ -53,6 +53,10 @@ pub fn all_migrations() -> Vec<ModuleMigrations> {
             module: kemxtri_projects::MODULE,
             steps: kemxtri_projects::migrations(),
         },
+        ModuleMigrations {
+            module: kemxtri_artwork::MODULE,
+            steps: kemxtri_artwork::migrations(),
+        },
     ]
 }
 

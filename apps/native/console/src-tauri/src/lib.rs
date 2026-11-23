@@ -34,6 +34,7 @@ pub fn run() {
                 let _ = window.set_focus();
             }
         }))
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app);
@@ -42,6 +43,7 @@ pub fn run() {
             migrate(&mut conn, &all_migrations(), &SystemClock)?;
             app.manage(AppState {
                 db: Mutex::new(conn),
+                assets_dir: data_dir.join("assets"),
                 data_dir,
             });
             Ok(())
