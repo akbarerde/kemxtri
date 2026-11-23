@@ -20,6 +20,7 @@ The product design lives in [docs/superpowers/specs/2026-11-23-wristband-vdp-des
 | Desktop shell | [Tauri 2](https://tauri.app) (WebView2 on Windows)                                                                                     |
 | Frontend      | [TanStack Router](https://tanstack.com/router) (file-based routing) and [TanStack Query](https://tanstack.com/query), React 19, Vite 8 |
 | Backend       | Rust (edition 2024): `kernel`, module crates, and the `src-tauri` composition root; SQLite via `rusqlite`                              |
+| Print engine  | `pdf-writer` and `hayro-write` (PDF output), `hayro` (preview raster), `skrifa` (glyph outlines), `qrcode`                             |
 | IPC           | [tauri-specta](https://github.com/specta-rs/tauri-specta) generates typed TypeScript bindings from Rust commands                       |
 | UI            | [shadcn/ui](https://ui.shadcn.com) (`base-nova` style) on [Base UI](https://base-ui.com); app shell from the `dashboard-01` block      |
 | Styling       | Tailwind CSS v4 (CSS-first config), `tw-animate-css`, `class-variance-authority`                                                       |
@@ -31,7 +32,7 @@ The product design lives in [docs/superpowers/specs/2026-11-23-wristband-vdp-des
 ### Prerequisites
 
 - **Windows 10/11** with **WebView2** (preinstalled on Windows 11)
-- **Rust** ≥ 1.90 with the MSVC toolchain (`rustup default stable-msvc`) and the Visual Studio C++ Build Tools
+- **Rust** ≥ 1.92 with the MSVC toolchain (`rustup default stable-msvc`) and the Visual Studio C++ Build Tools
 - **Node.js** ≥ 22.13 (required by pnpm 11)
 - **pnpm** 11 (the exact version is pinned in `package.json` via `packageManager`; run `corepack enable` to use it automatically)
 
@@ -42,7 +43,7 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri dev` starts the Vite dev server on port 3000 and opens the KEMXTRI Console window. Run the organizer web app with `pnpm --filter main dev` at [http://localhost:3001](http://localhost:3001). App data (the SQLite database and assets) lives in `%APPDATA%\KEMXTRI`.
+`pnpm tauri dev` starts the Vite dev server on port 3000 and opens the KEMXTRI Console window. Run the organizer web app with `pnpm --filter main dev` at [http://localhost:3001](http://localhost:3001). App data lives in `%APPDATA%\KEMXTRI`: the SQLite database `kemxtri.db`, and imported artwork in `assets\`, stored once per file under its SHA-256 (`<sha256>.pdf`).
 
 ## Scripts
 
@@ -76,16 +77,25 @@ kemxtri/
 │       └── console/              # Package "console": KEMXTRI Console (Tauri)
 │           ├── src/              # React frontend (TanStack Router SPA, port 3000)
 │           │   ├── routes/       # File-based routes: /, /projects, /projects/$projectId,
-│           │   │                 #   …/wristbands/new, …/wristbands/$wristbandId
-│           │   ├── features/     # Per-module UI: projects (forms, tables), dashboard
+│           │   │                 #   …/wristbands/new, …/wristbands/$wristbandId (settings)
+│           │   │                 #   and …/wristbands/$wristbandId/artwork
+│           │   ├── features/     # Per-module UI: projects (forms, tables, steps), artwork
+│           │   │                 #   (import, preview), dashboard
 │           │   ├── components/   # App shell (sidebar, header with breadcrumbs)
-│           │   └── lib/ipc/      # Generated bindings, IPC error helpers
-│           └── src-tauri/        # Crate kemxtri-console: commands, workflows, SQLite, migrations
+│           │   └── lib/ipc/      # Generated bindings, IPC error helpers, file dialog and drops
+│           └── src-tauri/        # Crate kemxtri-console: commands, workflows (preview,
+│                                 #   cascades, dashboard), SQLite, migrations
 ├── crates/
 │   ├── kernel/                   # Pure shared types (units, geometry, color, ids, clock)
+│   ├── engine/                   # Crate kemxtri-engine: print engine (PDF composition, QR,
+│   │   │                         #   glyph-outline text, PDF inspection, raster preview)
+│   │   └── assets/               # Bundled fonts and ICC profile; provenance and sha256 in README.md
 │   └── modules/
-│       └── projects/             # Crate kemxtri-projects: projects and wristbands
-│                                 #   (domain, application facade, SQLite repository)
+│       ├── projects/             # Crate kemxtri-projects: projects and wristbands
+│       │                         #   (domain, application facade, SQLite repository)
+│       ├── artwork/              # Crate kemxtri-artwork: artwork import, 225 × 20 mm
+│       │                         #   validation, content-addressed asset store
+│       └── merge/                # Crate kemxtri-merge: standard add-on placement presets
 ├── packages/
 │   └── ui/                       # Shared design system, imported as @workspace/ui
 │       └── src/
@@ -105,10 +115,10 @@ kemxtri/
 
 ### Architecture rules
 
-- `crates/kernel` and each module's `domain` layer must stay pure: no IO, serialization, database, or framework crates.
-- Module crates never depend on each other; the composition root (`src-tauri`) wires them together. Cross-module read models (such as the dashboard overview) live in `src-tauri/src/workflows/`.
+- `crates/kernel` and each module's `domain` layer must stay pure: no IO, serialization, database, or framework crates, and no `kemxtri-engine`. Modules reach the engine through their `infrastructure` adapters (for example, the artwork module's PDF inspector).
+- Module crates never depend on each other; the composition root (`src-tauri`) wires them together. Cross-module read models and use cases (the dashboard overview, the wristband preview, and delete cascades) live in `src-tauri/src/workflows/`.
 - Each module owns its tables, prefixed with the module name (`projects_…`), and registers its migrations in `src-tauri/src/db.rs`.
-- The frontend calls Tauri only through the generated bindings in `src/lib/ipc/`; ESLint rejects `@tauri-apps/api/core` imports elsewhere.
+- The frontend calls Tauri only through `src/lib/ipc/` (the generated bindings, plus `files.ts` for the file dialog and file drops); ESLint rejects `@tauri-apps/api/core` imports elsewhere.
 - These rules are checked in code review.
 
 The repository intentionally contains no test files, test crates, or test runners. Precision is verified with throwaway scripts outside the repo; see "Verification" in the [design spec](docs/superpowers/specs/2026-11-23-wristband-vdp-design.md).
