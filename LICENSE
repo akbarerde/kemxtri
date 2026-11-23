@@ -1,0 +1,109 @@
+KEMXTRI PROPRIETARY SOFTWARE LICENSE
+
+Copyright (c) 2026 KEMXTRI. All rights reserved.
+
+
+1. DEFINITIONS
+
+   "KEMXTRI" means the owner of the Software, and its successors and assigns.
+
+   "Software" means the source code, object code, documentation, designs,
+   design system, assets, and all other materials in this repository,
+   including any updates, modifications, and derivative works of them.
+
+   "Agreement" means a separate written agreement between KEMXTRI and a
+   person or entity that grants permission to use the Software, such as an
+   employment, contractor, or license agreement.
+
+   "Authorized User" means a person or entity that holds a valid Agreement.
+
+   "You" means any person or entity that accesses or uses the Software.
+
+
+2. OWNERSHIP
+
+   The Software is licensed, not sold. KEMXTRI retains all right, title, and
+   interest in and to the Software, including all intellectual property
+   rights. The Software is protected by Law of the Republic of Indonesia
+   Number 28 of 2014 on Copyright and by international copyright treaties.
+
+
+3. RESTRICTIONS
+
+   Except as expressly permitted by an Agreement, You may not:
+
+   (a) use, copy, or reproduce the Software, in whole or in part;
+   (b) modify, translate, adapt, or create derivative works of the Software;
+   (c) distribute, publish, sublicense, sell, rent, lease, lend, or otherwise
+       make the Software available to any third party;
+   (d) reverse engineer, decompile, or disassemble the Software, except to
+       the extent that applicable law expressly permits it;
+   (e) remove, alter, or obscure any copyright notice or other proprietary
+       marking in the Software; or
+   (f) use the Software to build a competing product or service.
+
+   Viewing, cloning, or otherwise accessing this repository does not grant
+   You any license or right to the Software.
+
+
+4. CONFIDENTIALITY
+
+   The Software contains confidential information and trade secrets of
+   KEMXTRI. Authorized Users must:
+
+   (a) keep the Software confidential and protect it with at least
+       reasonable care;
+   (b) disclose it only to persons who need access for the purposes
+       permitted by their Agreement and who are bound by confidentiality
+       obligations at least as protective as this section; and
+   (c) notify KEMXTRI promptly of any unauthorized access to, or disclosure
+       of, the Software.
+
+
+5. AUTHORIZED USE
+
+   KEMXTRI grants permission to use the Software only through an Agreement.
+   Authorized Users may use the Software solely for the purposes, within the
+   scope, and for the duration stated in their Agreement. If an Agreement
+   conflicts with this license, the Agreement prevails.
+
+
+6. THIRD-PARTY COMPONENTS
+
+   The Software includes and depends on third-party open source components.
+   Those components are licensed under their own terms, which govern their
+   use. Nothing in this license limits Your rights under those terms.
+
+
+7. TERMINATION
+
+   Any permission to use the Software ends automatically when the related
+   Agreement ends, or immediately if You breach this license. On
+   termination, You must stop using the Software and destroy all copies of
+   it in Your possession or control. Sections 2, 3, 4, 8, 9, and 10 survive
+   termination.
+
+
+8. DISCLAIMER OF WARRANTY
+
+   TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE SOFTWARE IS
+   PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+   INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+   FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT.
+
+
+9. LIMITATION OF LIABILITY
+
+   TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL
+   KEMXTRI BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR
+   PUNITIVE DAMAGES, OR FOR ANY LOSS OF PROFITS, REVENUE, DATA, OR GOODWILL,
+   ARISING FROM OR IN CONNECTION WITH THE SOFTWARE OR THIS LICENSE, WHETHER
+   IN CONTRACT, TORT, OR OTHERWISE, EVEN IF ADVISED OF THE POSSIBILITY OF
+   SUCH DAMAGES.
+
+
+10. GOVERNING LAW
+
+   This license is governed by the laws of the Republic of Indonesia. Any
+   dispute arising from or in connection with this license shall be
+   submitted to the competent courts of the Republic of Indonesia.
