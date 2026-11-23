@@ -787,6 +787,7 @@ npx shadcn@latest add <block>
 - Repoint any `@/hooks/use-mobile` import in the new app components to `@workspace/ui/hooks/use-mobile`, and delete the duplicate hook the CLI creates in `apps/native/console/src/hooks/`.
 - The CLI adds the block's dependencies to the app's `package.json`. Keep only the ones the app imports directly; dependencies of new primitives (for example `sonner`, `next-themes` for `sonner.tsx`) belong in `packages/ui/package.json`.
 - Non-Next.js apps don't receive the block's `page.tsx`. Recreate its layout as TanStack Router routes (see `apps/native/console/src/routes/__root.tsx`).
+- Treat a block's sample components as a starting point, not as code to keep. In KEMXTRI Console, `dashboard-01`'s `section-cards`, `chart-area-interactive`, `data-table`, `nav-documents`, `nav-secondary` and `data.json` were replaced by live-data components in `src/features/dashboard/` and `src/features/projects/`. Only the shell remains (`app-sidebar`, `nav-main`, `site-header`), rewritten for router links and breadcrumbs.
 
 ### 15.2 Using components
 
