@@ -14,10 +14,16 @@ tauri-build.workspace = true
 [dependencies]
 kemxtri-kernel = { path = "../../../crates/kernel" }
 rusqlite.workspace = true
+serde.workspace = true
+specta.workspace = true
+specta-typescript.workspace = true
 tauri.workspace = true
+tauri-specta.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
+serde_json.workspace = true
+tauri = { workspace = true, features = ["test"] }
 tempfile.workspace = true
 
 [lints]
