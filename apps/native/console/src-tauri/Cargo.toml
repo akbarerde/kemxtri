@@ -3,6 +3,7 @@ name = "kemxtri-console"
 description = "KEMXTRI Console (native app): Tauri composition root."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 
 [lib]

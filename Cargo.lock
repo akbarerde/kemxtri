@@ -1813,6 +1813,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "kemxtri-projects"
+version = "0.0.1"
+dependencies = [
+ "kemxtri-kernel",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "keyboard-types"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -2,12 +2,14 @@
 resolver = "3"
 members = [
     "crates/kernel",
+    "crates/modules/projects",
     "apps/native/console/src-tauri",
 ]
 
 [workspace.package]
 version = "0.0.1"
 edition = "2024"
+rust-version = "1.90"
 publish = false
 
 [workspace.lints.rust]
