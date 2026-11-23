@@ -7,7 +7,11 @@ import { createAppRouter } from "./router"
 
 import "@workspace/ui/globals.css"
 
-const queryClient = new QueryClient()
+// IPC errors are answers, not network blips: retrying a "not found" or a
+// validation error only delays it.
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+})
 const router = createAppRouter(queryClient)
 
 const rootElement = document.getElementById("root")

@@ -37,7 +37,7 @@ function RootLayout() {
         <SiteHeader />
         <Outlet />
       </SidebarInset>
-      <Toaster />
+      <Toaster theme="light" />
     </SidebarProvider>
   )
 }
