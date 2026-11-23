@@ -23,7 +23,8 @@ function accessibility(
 }
 
 /**
- * The Kemxtri "K" mark. Geometry copied from `assets/mark-*.svg`.
+ * The Kemxtri "K" mark. This component is the only source of the mark:
+ * never add it to the repo as an .svg or image file.
  * Use it where space is tight: the app sidebar, icons, avatars.
  */
 function KemxtriMark({
@@ -48,7 +49,8 @@ function KemxtriMark({
 }
 
 /**
- * The full "KEMXTRI" wordmark. Geometry copied from `assets/logo-*.svg`.
+ * The full "KEMXTRI" wordmark. This component is the only source of the
+ * logo: never add it to the repo as an .svg or image file.
  * Use it where the brand name should be read: page headers, sign-in, about.
  */
 function KemxtriLogo({
