@@ -45,6 +45,45 @@ impl Category {
     }
 }
 
+/// A trimmed, optional wristband description of at most
+/// [`WristbandDescription::MAX`] characters.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct WristbandDescription(String);
+
+impl WristbandDescription {
+    pub(crate) const MAX: usize = 500;
+
+    pub(crate) fn parse(raw: &str) -> Result<Self, DomainError> {
+        bounded_text(raw, "description", Self::MAX, true).map(Self)
+    }
+
+    pub(crate) fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// A trimmed, free-text material (for example "Tyvek") of 1 to
+/// [`Material::MAX`] characters. Wristbands stored before materials existed
+/// hold an empty one, read through [`Material::stored`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Material(String);
+
+impl Material {
+    pub(crate) const MAX: usize = 40;
+
+    pub(crate) fn parse(raw: &str) -> Result<Self, DomainError> {
+        bounded_text(raw, "material", Self::MAX, false).map(Self)
+    }
+
+    pub(crate) fn stored(raw: &str) -> Result<Self, DomainError> {
+        bounded_text(raw, "material", Self::MAX, true).map(Self)
+    }
+
+    pub(crate) fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
 /// How many wristbands to print: [`Quantity::MIN`] to [`Quantity::MAX`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Quantity(u32);
@@ -132,11 +171,11 @@ impl WristbandStatus {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct WristbandSettings {
     pub(crate) name: WristbandName,
+    pub(crate) description: WristbandDescription,
     pub(crate) category: Category,
+    pub(crate) material: Material,
     pub(crate) quantity: Quantity,
     pub(crate) security_cut: SecurityCut,
-    pub(crate) qr_code: bool,
-    pub(crate) sequential_number: bool,
 }
 
 /// A wristband as stored. Timestamps are Unix milliseconds.

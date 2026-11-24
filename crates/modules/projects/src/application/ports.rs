@@ -57,6 +57,9 @@ pub(crate) trait ProjectRepository {
 
     /// Every wristband category, most recently updated first (may repeat).
     fn categories_by_recency(&self) -> Result<Vec<String>, RepoError>;
+
+    /// Every non-empty material, most recently updated wristband first.
+    fn materials_by_recency(&self) -> Result<Vec<String>, RepoError>;
     /// `(active projects, wristbands in progress)`.
     fn overview_counts(&self) -> Result<(u32, u32), RepoError>;
 }

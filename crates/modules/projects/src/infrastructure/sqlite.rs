@@ -6,8 +6,9 @@ use rusqlite::{Connection, ErrorCode, OptionalExtension, Row, params};
 
 use crate::application::ports::{ProjectRepository, ProjectRow, RepoError, WristbandRow};
 use crate::domain::{
-    Category, Description, DomainError, Project, ProjectId, ProjectName, Quantity, SecurityCut,
-    Wristband, WristbandId, WristbandName, WristbandSettings, WristbandStatus,
+    Category, Description, DomainError, Material, Project, ProjectId, ProjectName, Quantity,
+    SecurityCut, Wristband, WristbandDescription, WristbandId, WristbandName, WristbandSettings,
+    WristbandStatus,
 };
 
 /// Stores projects in `projects_projects` and wristbands in
@@ -25,7 +26,7 @@ const PROJECT_SELECT: &str = "SELECT p.id, p.name, p.description, p.created_at_m
     FROM projects_projects p";
 
 const WRISTBAND_SELECT: &str = "SELECT w.id, w.project_id, w.name, w.category, w.quantity,
-        w.security_cut, w.qr_code, w.sequential_number, w.status, w.created_at_ms,
+        w.security_cut, w.description, w.material, w.status, w.created_at_ms,
         w.updated_at_ms, p.name
     FROM projects_wristbands w JOIN projects_projects p ON p.id = w.project_id";
 
@@ -157,7 +158,7 @@ impl ProjectRepository for SqliteProjectRepository<'_> {
         let s = &w.settings;
         self.0.execute(
             "INSERT INTO projects_wristbands (id, project_id, name, name_key, category, quantity,
-                security_cut, qr_code, sequential_number, status, created_at_ms, updated_at_ms)
+                security_cut, description, material, status, created_at_ms, updated_at_ms)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
             params![
                 w.id.to_string(),
@@ -167,8 +168,8 @@ impl ProjectRepository for SqliteProjectRepository<'_> {
                 s.category.as_str(),
                 s.quantity.get(),
                 s.security_cut.as_str(),
-                s.qr_code,
-                s.sequential_number,
+                s.description.as_str(),
+                s.material.as_str(),
                 w.status.as_str(),
                 w.created_at_ms,
                 w.updated_at_ms
@@ -181,7 +182,7 @@ impl ProjectRepository for SqliteProjectRepository<'_> {
         let s = &w.settings;
         self.0.execute(
             "UPDATE projects_wristbands SET name = ?2, name_key = ?3, category = ?4,
-                quantity = ?5, security_cut = ?6, qr_code = ?7, sequential_number = ?8,
+                quantity = ?5, security_cut = ?6, description = ?7, material = ?8,
                 status = ?9, updated_at_ms = ?10
              WHERE id = ?1",
             params![
@@ -191,8 +192,8 @@ impl ProjectRepository for SqliteProjectRepository<'_> {
                 s.category.as_str(),
                 s.quantity.get(),
                 s.security_cut.as_str(),
-                s.qr_code,
-                s.sequential_number,
+                s.description.as_str(),
+                s.material.as_str(),
                 w.status.as_str(),
                 w.updated_at_ms
             ],
@@ -251,6 +252,17 @@ impl ProjectRepository for SqliteProjectRepository<'_> {
             )
             .optional()?
             .is_some())
+    }
+
+    fn materials_by_recency(&self) -> Result<Vec<String>, RepoError> {
+        let mut stmt = self.0.prepare(
+            "SELECT material FROM projects_wristbands WHERE material <> ''
+             ORDER BY updated_at_ms DESC, rowid DESC",
+        )?;
+        let materials = stmt
+            .query_map([], |r| r.get(0))?
+            .collect::<Result<Vec<String>, _>>()?;
+        Ok(materials)
     }
 
     fn categories_by_recency(&self) -> Result<Vec<String>, RepoError> {
@@ -321,8 +333,8 @@ struct RawWristband {
     category: String,
     quantity: u32,
     security_cut: String,
-    qr_code: bool,
-    sequential_number: bool,
+    description: String,
+    material: String,
     status: String,
     created_at_ms: i64,
     updated_at_ms: i64,
@@ -338,8 +350,8 @@ impl RawWristband {
             category: r.get(3)?,
             quantity: r.get(4)?,
             security_cut: r.get(5)?,
-            qr_code: r.get(6)?,
-            sequential_number: r.get(7)?,
+            description: r.get(6)?,
+            material: r.get(7)?,
             status: r.get(8)?,
             created_at_ms: r.get(9)?,
             updated_at_ms: r.get(10)?,
@@ -354,11 +366,11 @@ impl RawWristband {
                 project_id: parse_id(&self.project_id)?,
                 settings: WristbandSettings {
                     name: WristbandName::parse(&self.name)?,
+                    description: WristbandDescription::parse(&self.description)?,
                     category: Category::parse(&self.category)?,
+                    material: Material::stored(&self.material)?,
                     quantity: Quantity::new(self.quantity)?,
                     security_cut: SecurityCut::parse(&self.security_cut)?,
-                    qr_code: self.qr_code,
-                    sequential_number: self.sequential_number,
                 },
                 status: WristbandStatus::parse(&self.status)?,
                 created_at_ms: self.created_at_ms,

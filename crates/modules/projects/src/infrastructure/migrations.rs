@@ -3,9 +3,10 @@
 //! `UNIQUE (project_id, name_key)` also serves lookups by `project_id`, so
 //! no separate index is needed for it.
 
-pub(crate) const MIGRATIONS: &[(u32, &str)] = &[(
-    1,
-    "CREATE TABLE projects_projects (
+pub(crate) const MIGRATIONS: &[(u32, &str)] = &[
+    (
+        1,
+        "CREATE TABLE projects_projects (
         id TEXT PRIMARY KEY NOT NULL,
         name TEXT NOT NULL,
         description TEXT NOT NULL,
@@ -28,4 +29,12 @@ pub(crate) const MIGRATIONS: &[(u32, &str)] = &[(
         updated_at_ms INTEGER NOT NULL,
         UNIQUE (project_id, name_key)
     ) STRICT;",
-)];
+    ),
+    (
+        2,
+        "ALTER TABLE projects_wristbands ADD COLUMN description TEXT NOT NULL DEFAULT '';
+    ALTER TABLE projects_wristbands ADD COLUMN material TEXT NOT NULL DEFAULT '';
+    ALTER TABLE projects_wristbands DROP COLUMN qr_code;
+    ALTER TABLE projects_wristbands DROP COLUMN sequential_number;",
+    ),
+];

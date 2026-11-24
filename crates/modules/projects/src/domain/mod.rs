@@ -7,8 +7,8 @@ mod wristband;
 pub(crate) use error::DomainError;
 pub(crate) use project::{Description, Project, ProjectId, ProjectName};
 pub(crate) use wristband::{
-    Category, Quantity, SecurityCut, Wristband, WristbandId, WristbandName, WristbandSettings,
-    WristbandStatus,
+    Category, Material, Quantity, SecurityCut, Wristband, WristbandDescription, WristbandId,
+    WristbandName, WristbandSettings, WristbandStatus,
 };
 
 /// Trims `raw` and checks it holds at most `max` characters (Unicode scalar

@@ -49,11 +49,11 @@ pub enum WristbandStatusDto {
 #[serde(rename_all = "camelCase")]
 pub struct WristbandInput {
     pub name: String,
+    pub description: String,
     pub category: String,
+    pub material: String,
     pub quantity: u32,
     pub security_cut: SecurityCutDto,
-    pub qr_code: bool,
-    pub sequential_number: bool,
 }
 
 /// A wristband with the name of its project.
@@ -64,11 +64,12 @@ pub struct WristbandDto {
     pub project_id: String,
     pub project_name: String,
     pub name: String,
+    pub description: String,
     pub category: String,
+    /// Empty for wristbands added before materials existed.
+    pub material: String,
     pub quantity: u32,
     pub security_cut: SecurityCutDto,
-    pub qr_code: bool,
-    pub sequential_number: bool,
     pub status: WristbandStatusDto,
     pub created_at_ms: f64,
     pub updated_at_ms: f64,

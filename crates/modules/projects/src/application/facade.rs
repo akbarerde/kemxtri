@@ -13,8 +13,9 @@ use super::dto::{
 use super::error::ProjectsError;
 use super::ports::{ProjectRepository, ProjectRow, RepoError, WristbandRow};
 use crate::domain::{
-    Category, Description, Project, ProjectId, ProjectName, Quantity, SecurityCut, Wristband,
-    WristbandId, WristbandName, WristbandSettings, WristbandStatus,
+    Category, Description, Material, Project, ProjectId, ProjectName, Quantity, SecurityCut,
+    Wristband, WristbandDescription, WristbandId, WristbandName, WristbandSettings,
+    WristbandStatus,
 };
 use crate::infrastructure::sqlite::SqliteProjectRepository;
 
@@ -180,15 +181,12 @@ impl<'a> Projects<'a> {
     /// Distinct categories ignoring case, each in its most recently used
     /// casing, sorted A→Z.
     pub fn list_categories(&self) -> Result<Vec<String>, ProjectsError> {
-        let mut seen = HashSet::new();
-        let mut categories: Vec<String> = self
-            .repo
-            .categories_by_recency()?
-            .into_iter()
-            .filter(|c| seen.insert(c.to_lowercase()))
-            .collect();
-        categories.sort_by_cached_key(|c| (c.to_lowercase(), c.clone()));
-        Ok(categories)
+        Ok(distinct_sorted(self.repo.categories_by_recency()?))
+    }
+
+    /// Distinct materials ignoring case, like [`Projects::list_categories`].
+    pub fn list_materials(&self) -> Result<Vec<String>, ProjectsError> {
+        Ok(distinct_sorted(self.repo.materials_by_recency()?))
     }
 
     pub fn overview(&self) -> Result<ProjectsOverview, ProjectsError> {
@@ -252,17 +250,28 @@ fn duplicate_or(error: RepoError, name: &WristbandName) -> ProjectsError {
     }
 }
 
+/// Keeps the first (most recent) casing of each value, then sorts A→Z.
+fn distinct_sorted(by_recency: Vec<String>) -> Vec<String> {
+    let mut seen = HashSet::new();
+    let mut values: Vec<String> = by_recency
+        .into_iter()
+        .filter(|v| seen.insert(v.to_lowercase()))
+        .collect();
+    values.sort_by_cached_key(|v| (v.to_lowercase(), v.clone()));
+    values
+}
+
 fn settings(input: WristbandInput) -> Result<WristbandSettings, ProjectsError> {
     Ok(WristbandSettings {
         name: WristbandName::parse(&input.name)?,
+        description: WristbandDescription::parse(&input.description)?,
         category: Category::parse(&input.category)?,
+        material: Material::parse(&input.material)?,
         quantity: Quantity::new(input.quantity)?,
         security_cut: match input.security_cut {
             SecurityCutDto::Left => SecurityCut::Left,
             SecurityCutDto::Right => SecurityCut::Right,
         },
-        qr_code: input.qr_code,
-        sequential_number: input.sequential_number,
     })
 }
 
@@ -319,14 +328,14 @@ fn to_wristband_dto(row: WristbandRow) -> WristbandDto {
         project_id: w.project_id.to_string(),
         project_name,
         name: w.settings.name.as_str().to_owned(),
+        description: w.settings.description.as_str().to_owned(),
         category: w.settings.category.as_str().to_owned(),
+        material: w.settings.material.as_str().to_owned(),
         quantity: w.settings.quantity.get(),
         security_cut: match w.settings.security_cut {
             SecurityCut::Left => SecurityCutDto::Left,
             SecurityCut::Right => SecurityCutDto::Right,
         },
-        qr_code: w.settings.qr_code,
-        sequential_number: w.settings.sequential_number,
         status: match w.status {
             WristbandStatus::InProgress => WristbandStatusDto::InProgress,
             WristbandStatus::ReadyToExport => WristbandStatusDto::ReadyToExport,
