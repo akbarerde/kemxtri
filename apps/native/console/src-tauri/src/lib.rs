@@ -46,6 +46,7 @@ pub fn run() {
                 db: Mutex::new(conn),
                 assets_dir: data_dir.join("assets"),
                 data_dir,
+                generation: Default::default(),
             });
             // The window starts hidden; the launch screen shows it once it
             // has painted, so it never flashes blank. Should the page fail

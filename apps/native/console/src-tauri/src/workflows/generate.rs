@@ -1,0 +1,495 @@
+//! Generate: the print-ready PDF of imposed sheets and the matching data
+//! file, written into a folder, then the run is logged and the wristband
+//! locked. Spans projects (names, security cut), artwork, dataset (rows,
+//! data file, lock), merge (layout, slots), export (runs) and the engine.
+
+use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
+
+use kemxtri_artwork::Artworks;
+use kemxtri_dataset::{ColumnDto, Datasets};
+use kemxtri_engine::artwork::PlacedArtwork;
+use kemxtri_engine::pdf::SlotTransform;
+use kemxtri_engine::sheet::SheetWriter;
+use kemxtri_engine::wristband::WristbandScene;
+use kemxtri_export::{Exports, RunDto, RunInput, ScopeDto};
+use kemxtri_kernel::clock::SystemClock;
+use kemxtri_merge::{
+    CutDto, ElementDto, Layouts, SLOTS_PER_SHEET, engine_element, sheet_count, slot,
+};
+use kemxtri_projects::{Projects, SecurityCutDto, WristbandDto};
+use serde::Serialize;
+use tauri::ipc::Channel;
+
+use crate::error::CommandError;
+use crate::state::AppState;
+use crate::workflows::canvas::{RecordPreviewDto, column_index, drawable, preflight, row_values};
+use crate::workflows::preview::{ArtworkFile, load_artwork, png_image};
+use crate::workflows::status;
+
+/// Rows read per query.
+const PAGE: u32 = 1000;
+
+const NOT_READY: &str = "Add artwork, data and at least one canvas element first.";
+const HAS_PROBLEMS: &str = "Fix the problems in the Preview first.";
+const CANCELLED: &str = "Generation cancelled.";
+
+/// Rows added since the latest run, and where their sheets start.
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct NewRowsDto {
+    pub first_row: u32,
+    pub last_row: u32,
+    pub first_sheet: u32,
+}
+
+/// What Generate would do for a wristband.
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct GeneratePlanDto {
+    pub row_count: u32,
+    /// Sheets for all rows.
+    pub sheets_all: u32,
+    pub latest: Option<RunDto>,
+    /// Offered when the latest run ended before the last row.
+    pub new_rows: Option<NewRowsDto>,
+    /// `<project>-<wristband>`, safe as a file name.
+    pub file_base: String,
+    /// "xlsx" or "csv".
+    pub data_extension: String,
+}
+
+/// Sent after each sheet.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct GenerateProgressDto {
+    pub sheets_done: u32,
+    pub sheets_total: u32,
+}
+
+/// What a finished run wrote.
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct GenerateResultDto {
+    pub pdf_path: String,
+    pub data_path: String,
+    pub first_row: u32,
+    pub last_row: u32,
+    pub first_sheet: u32,
+    pub last_sheet: u32,
+}
+
+/// `name` with the characters Windows forbids in file names replaced by
+/// "-", and no trailing dots or spaces.
+pub(crate) fn file_safe(name: &str) -> String {
+    let replaced: String = name
+        .chars()
+        .map(|c| {
+            if c.is_control() || matches!(c, '\\' | '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|') {
+                '-'
+            } else {
+                c
+            }
+        })
+        .collect();
+    replaced.trim().trim_end_matches(['.', ' ']).to_owned()
+}
+
+fn cut_of(wristband: &WristbandDto) -> CutDto {
+    match wristband.security_cut {
+        SecurityCutDto::Left => CutDto::Left,
+        SecurityCutDto::Right => CutDto::Right,
+    }
+}
+
+/// The plan for `id`, read under one lock.
+fn plan_on(conn: &rusqlite::Connection, id: &str) -> Result<GeneratePlanDto, CommandError> {
+    let projects = Projects::new(conn, &SystemClock);
+    let wristband = projects.get_wristband(id)?;
+    let project = projects.get_project(&wristband.project_id)?;
+    let datasets = Datasets::new(conn, &SystemClock);
+    let row_count = datasets.data(id)?.row_count;
+    let latest = Exports::new(conn, &SystemClock).latest(id)?;
+    let new_rows = latest
+        .as_ref()
+        .filter(|run| run.last_row < row_count)
+        .map(|run| NewRowsDto {
+            first_row: run.last_row + 1,
+            last_row: row_count,
+            first_sheet: run.last_sheet + 1,
+        });
+    Ok(GeneratePlanDto {
+        row_count,
+        sheets_all: sheet_count(row_count),
+        latest,
+        new_rows,
+        file_base: format!(
+            "{}-{}",
+            file_safe(&project.name),
+            file_safe(&wristband.name)
+        ),
+        data_extension: datasets.data_extension(id)?.to_owned(),
+    })
+}
+
+pub fn plan(state: &AppState, id: &str) -> Result<GeneratePlanDto, CommandError> {
+    let conn = state.lock_db()?;
+    plan_on(&conn, id)
+}
+
+/// Everything a run needs, read under the database lock.
+struct Job {
+    wristband: WristbandDto,
+    artwork: Option<ArtworkFile>,
+    elements: Vec<ElementDto>,
+    columns: Vec<ColumnDto>,
+    rows: Vec<Vec<String>>,
+    first_row: u32,
+    first_sheet: u32,
+    data_file: Vec<u8>,
+    pdf_path: PathBuf,
+    data_path: PathBuf,
+}
+
+/// Clears the running flag however the run ends.
+struct Running<'a>(&'a AppState);
+
+impl Drop for Running<'_> {
+    fn drop(&mut self) {
+        self.0.generation.running.store(false, Ordering::SeqCst);
+    }
+}
+
+fn read_rows(
+    datasets: &Datasets<'_>,
+    id: &str,
+    first_row: u32,
+    last_row: u32,
+) -> Result<Vec<Vec<String>>, CommandError> {
+    let mut rows = Vec::with_capacity((last_row + 1 - first_row) as usize);
+    let mut offset = first_row - 1;
+    while offset < last_row {
+        let limit = PAGE.min(last_row - offset);
+        rows.extend(
+            datasets
+                .rows(id, offset, limit)?
+                .rows
+                .into_iter()
+                .map(|r| r.cells),
+        );
+        offset += limit;
+    }
+    Ok(rows)
+}
+
+/// Generates the PDF and the data file into `folder`, then logs the run,
+/// locks the wristband and syncs its status.
+pub async fn generate(
+    state: &AppState,
+    id: &str,
+    folder: &str,
+    scope: ScopeDto,
+    overwrite: bool,
+    on_progress: Channel<GenerateProgressDto>,
+) -> Result<GenerateResultDto, CommandError> {
+    let flags = &state.generation;
+    if flags
+        .running
+        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+        .is_err()
+    {
+        return Err(CommandError::Conflict {
+            field: "generation".into(),
+            message: "A generation is already running.".into(),
+        });
+    }
+    let _running = Running(state);
+    flags.cancel.store(false, Ordering::SeqCst);
+
+    let folder = Path::new(folder);
+    if !folder.is_dir() {
+        return Err(CommandError::NotFound {
+            message: "Folder not found".into(),
+        });
+    }
+    let job = {
+        let conn = state.lock_db()?;
+        let plan = plan_on(&conn, id)?;
+        let projects = Projects::new(&conn, &SystemClock);
+        let wristband = projects.get_wristband(id)?;
+        let datasets = Datasets::new(&conn, &SystemClock);
+        let data = datasets.data(id)?;
+        let artwork = Artworks::new(&conn, &SystemClock, &state.assets_dir).bytes(id)?;
+        let elements = Layouts::new(&conn, &SystemClock).get(id)?.elements;
+        if artwork.is_none() || data.source.is_none() || data.row_count == 0 || elements.is_empty()
+        {
+            return Err(CommandError::Validation {
+                field: "wristband".into(),
+                message: NOT_READY.into(),
+            });
+        }
+        let (first_row, last_row, first_sheet, name) = match scope {
+            ScopeDto::All => (1, data.row_count, 1, plan.file_base.clone()),
+            ScopeDto::NewRows => {
+                let new = plan.new_rows.ok_or_else(|| CommandError::Validation {
+                    field: "scope".into(),
+                    message: "There are no new rows to generate.".into(),
+                })?;
+                (
+                    new.first_row,
+                    new.last_row,
+                    new.first_sheet,
+                    format!("{} rows {}-{}", plan.file_base, new.first_row, new.last_row),
+                )
+            }
+        };
+        let rows = read_rows(&datasets, id, first_row, last_row)?;
+        let data_file = if plan.data_extension == "csv" {
+            datasets.csv_rows(id, first_row, last_row)?.into_bytes()
+        } else {
+            datasets.xlsx(id, first_row, last_row)?
+        };
+        Job {
+            wristband,
+            artwork,
+            elements,
+            columns: data.columns,
+            rows,
+            first_row,
+            first_sheet,
+            data_file,
+            pdf_path: folder.join(format!("{name}.pdf")),
+            data_path: folder.join(format!("{name}.{}", plan.data_extension)),
+        }
+    };
+
+    if !preflight(&job.elements, &job.columns, &job.rows).is_empty() {
+        return Err(CommandError::Validation {
+            field: "rows".into(),
+            message: HAS_PROBLEMS.into(),
+        });
+    }
+    if !overwrite {
+        let existing: Vec<String> = [&job.pdf_path, &job.data_path]
+            .iter()
+            .filter(|p| p.exists())
+            .filter_map(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
+            .collect();
+        if !existing.is_empty() {
+            return Err(CommandError::Conflict {
+                field: "files".into(),
+                message: format!("{} already exist.", existing.join(" and ")),
+            });
+        }
+    }
+
+    let cancel = flags.cancel.clone();
+    let (job, pdf) = tauri::async_runtime::spawn_blocking(move || {
+        let pdf = build_pdf(&job, &on_progress, || cancel.load(Ordering::SeqCst))?;
+        Ok::<_, CommandError>((job, pdf))
+    })
+    .await
+    .map_err(|e| CommandError::Render {
+        message: format!("Generation failed: {e}."),
+    })??;
+    write_file(&job.pdf_path, &pdf)?;
+    write_file(&job.data_path, &job.data_file)?;
+
+    let last_row = job.first_row + job.rows.len() as u32 - 1;
+    let last_sheet = job.first_sheet + sheet_count(job.rows.len() as u32) - 1;
+    {
+        let conn = state.lock_db()?;
+        let tx = conn.unchecked_transaction()?;
+        Exports::new(&conn, &SystemClock).record(RunInput {
+            wristband_id: id.to_owned(),
+            project_id: job.wristband.project_id.clone(),
+            scope,
+            first_row: job.first_row,
+            last_row,
+            first_sheet: job.first_sheet,
+            last_sheet,
+        })?;
+        Datasets::new(&conn, &SystemClock).lock(id)?;
+        status::sync(&conn, &state.assets_dir, id)?;
+        tx.commit()?;
+    }
+    Ok(GenerateResultDto {
+        pdf_path: job.pdf_path.to_string_lossy().into_owned(),
+        data_path: job.data_path.to_string_lossy().into_owned(),
+        first_row: job.first_row,
+        last_row,
+        first_sheet: job.first_sheet,
+        last_sheet,
+    })
+}
+
+/// Asks the running generation, if any, to stop after its current sheet.
+pub fn cancel(state: &AppState) {
+    state.generation.cancel.store(true, Ordering::SeqCst);
+}
+
+/// Writes `bytes` beside `path` first, then moves them into place.
+fn write_file(path: &Path, bytes: &[u8]) -> Result<(), CommandError> {
+    let part = path.with_extension(format!(
+        "{}.part",
+        path.extension()
+            .map(|e| e.to_string_lossy())
+            .unwrap_or_default()
+    ));
+    let failed = |e: std::io::Error| CommandError::Database {
+        message: format!("Couldn't write {}: {e}", path.display()),
+    };
+    std::fs::write(&part, bytes).map_err(failed)?;
+    std::fs::rename(&part, path).map_err(|e| {
+        let _ = std::fs::remove_file(&part);
+        failed(e)
+    })
+}
+
+/// The sheets of `job`, reporting after each one; stops when `cancelled`.
+fn build_pdf(
+    job: &Job,
+    on_progress: &Channel<GenerateProgressDto>,
+    cancelled: impl Fn() -> bool,
+) -> Result<Vec<u8>, CommandError> {
+    let artwork = load_artwork(job.artwork.clone())?;
+    let placed = artwork
+        .as_ref()
+        .map(|(artwork, fit)| PlacedArtwork { artwork, fit: *fit });
+    let cut = cut_of(&job.wristband);
+    let indexes: Vec<Option<usize>> = job
+        .elements
+        .iter()
+        .map(|e| column_index(&job.columns, &e.column))
+        .collect();
+    let total = sheet_count(job.rows.len() as u32);
+    let mut writer = SheetWriter::new();
+    for (k, chunk) in job.rows.chunks(SLOTS_PER_SHEET as usize).enumerate() {
+        if cancelled() {
+            return Err(CommandError::Validation {
+                field: "generation".into(),
+                message: CANCELLED.into(),
+            });
+        }
+        let elements: Vec<Vec<_>> = chunk
+            .iter()
+            .map(|cells| {
+                job.elements
+                    .iter()
+                    .zip(&indexes)
+                    .map(|(dto, index)| {
+                        let value = index.and_then(|i| cells.get(i)).map_or("", String::as_str);
+                        engine_element(dto, value)
+                    })
+                    .collect()
+            })
+            .collect();
+        let slots: Vec<_> = elements
+            .iter()
+            .enumerate()
+            .map(|(p, els)| {
+                let s = slot(p as u32, cut);
+                (
+                    SlotTransform {
+                        x_mm: s.x_mm,
+                        y_mm: s.y_mm,
+                        rotate_180: s.rotate_180,
+                    },
+                    WristbandScene {
+                        artwork: placed,
+                        elements: els,
+                    },
+                )
+            })
+            .collect();
+        writer.add_sheet(job.first_sheet + k as u32, &slots)?;
+        let _ = on_progress.send(GenerateProgressDto {
+            sheets_done: k as u32 + 1,
+            sheets_total: total,
+        });
+    }
+    Ok(writer.finish())
+}
+
+/// Sheet `sheet_no` (numbered as for all rows) with the saved layout, as it
+/// prints. Elements that can't be drawn are left out and named.
+pub async fn sheet_preview(
+    state: &AppState,
+    id: &str,
+    sheet_no: u32,
+    width_px: u32,
+) -> Result<RecordPreviewDto, CommandError> {
+    let (wristband, artwork, elements, columns, rows) = {
+        let conn = state.lock_db()?;
+        let wristband = Projects::new(&conn, &SystemClock).get_wristband(id)?;
+        let datasets = Datasets::new(&conn, &SystemClock);
+        let data = datasets.data(id)?;
+        if sheet_no == 0 || sheet_no > sheet_count(data.row_count) {
+            return Err(CommandError::NotFound {
+                message: format!("Sheet {sheet_no} is not in the output."),
+            });
+        }
+        let first = (sheet_no - 1) * SLOTS_PER_SHEET + 1;
+        let last = (sheet_no * SLOTS_PER_SHEET).min(data.row_count);
+        (
+            wristband,
+            Artworks::new(&conn, &SystemClock, &state.assets_dir).bytes(id)?,
+            Layouts::new(&conn, &SystemClock).get(id)?.elements,
+            data.columns,
+            read_rows(&datasets, id, first, last)?,
+        )
+    };
+    let width = width_px.clamp(400, 4000);
+    tauri::async_runtime::spawn_blocking(move || {
+        let artwork = load_artwork(artwork)?;
+        let placed = artwork
+            .as_ref()
+            .map(|(artwork, fit)| PlacedArtwork { artwork, fit: *fit });
+        let cut = cut_of(&wristband);
+        let values: Vec<Vec<Option<String>>> = rows
+            .iter()
+            .map(|cells| row_values(&elements, &columns, cells))
+            .collect();
+        let mut problems = Vec::new();
+        let drawn: Vec<_> = values
+            .iter()
+            .enumerate()
+            .map(|(p, row)| {
+                let (els, row_problems) = drawable(&elements, row);
+                let row_no = (sheet_no - 1) * SLOTS_PER_SHEET + p as u32 + 1;
+                problems.extend(
+                    row_problems
+                        .into_iter()
+                        .map(|m| format!("Row {row_no}: {m}")),
+                );
+                els
+            })
+            .collect();
+        let slots: Vec<_> = drawn
+            .iter()
+            .enumerate()
+            .map(|(p, els)| {
+                let s = slot(p as u32, cut);
+                (
+                    SlotTransform {
+                        x_mm: s.x_mm,
+                        y_mm: s.y_mm,
+                        rotate_180: s.rotate_180,
+                    },
+                    WristbandScene {
+                        artwork: placed,
+                        elements: els,
+                    },
+                )
+            })
+            .collect();
+        let mut writer = SheetWriter::new();
+        writer.add_sheet(sheet_no, &slots)?;
+        let image = png_image(&writer.finish(), width)?;
+        Ok(RecordPreviewDto { image, problems })
+    })
+    .await
+    .map_err(|e| CommandError::Render {
+        message: format!("Preview failed: {e}."),
+    })?
+}

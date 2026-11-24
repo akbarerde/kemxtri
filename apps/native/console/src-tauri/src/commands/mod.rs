@@ -4,6 +4,7 @@ pub mod artwork;
 pub mod canvas;
 pub mod dashboard;
 pub mod dataset;
+pub mod generate;
 pub mod preview;
 pub mod projects;
 pub mod system;

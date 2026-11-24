@@ -192,9 +192,52 @@ pub fn shapes(elements: &[ElementDto], values: &[String]) -> Vec<ElementShapeDto
 }
 
 /// Where `name` is among the data's columns, ignoring case.
-fn column_index(columns: &[ColumnDto], name: &str) -> Option<usize> {
+pub(crate) fn column_index(columns: &[ColumnDto], name: &str) -> Option<usize> {
     let name = name.trim().to_lowercase();
     columns.iter().position(|c| c.name.to_lowercase() == name)
+}
+
+/// Each element's value in a row's `cells`; `None` when its column is not
+/// in the data.
+pub(crate) fn row_values(
+    elements: &[ElementDto],
+    columns: &[ColumnDto],
+    cells: &[String],
+) -> Vec<Option<String>> {
+    elements
+        .iter()
+        .map(|dto| {
+            column_index(columns, &dto.column).map(|i| cells.get(i).cloned().unwrap_or_default())
+        })
+        .collect()
+}
+
+/// The engine elements that can be drawn with `values`, and
+/// "Element {n}: {problem}" for each one left out or drawn with a problem.
+pub(crate) fn drawable<'a>(
+    elements: &[ElementDto],
+    values: &'a [Option<String>],
+) -> (Vec<Element<'a>>, Vec<String>) {
+    let mut drawn = Vec::new();
+    let mut problems = Vec::new();
+    for (i, (dto, value)) in elements.iter().zip(values).enumerate() {
+        let n = i + 1;
+        let Some(value) = value else {
+            problems.push(format!("Element {n}: “{}” is not in the data.", dto.column));
+            continue;
+        };
+        let element = engine_element(dto, value);
+        match element_shape(&element) {
+            Ok(shape) => {
+                if let Some(p) = soft_problem(&element, shape.text_width_mm, shape.qr_module_mm) {
+                    problems.push(format!("Element {n}: {p}"));
+                }
+                drawn.push(element);
+            }
+            Err(error) => problems.push(format!("Element {n}: {}", problem(&error))),
+        }
+    }
+    (drawn, problems)
 }
 
 /// Renders row `row_no` with the saved layout. Elements whose value can't
@@ -232,36 +275,8 @@ pub async fn record_preview(
     let width = clamp_width(width_px);
     tauri::async_runtime::spawn_blocking(move || {
         let artwork = load_artwork(artwork)?;
-        let mut problems = Vec::new();
-        let mut values = Vec::new();
-        for (i, dto) in layout.elements.iter().enumerate() {
-            match column_index(&columns, &dto.column) {
-                Some(index) => values.push(Some(cells.get(index).cloned().unwrap_or_default())),
-                None => {
-                    problems.push(format!(
-                        "Element {}: “{}” is not in the data.",
-                        i + 1,
-                        dto.column
-                    ));
-                    values.push(None);
-                }
-            }
-        }
-        let mut elements = Vec::new();
-        for (i, (dto, value)) in layout.elements.iter().zip(&values).enumerate() {
-            let Some(value) = value else { continue };
-            let element = engine_element(dto, value);
-            match element_shape(&element) {
-                Ok(shape) => {
-                    if let Some(p) = soft_problem(&element, shape.text_width_mm, shape.qr_module_mm)
-                    {
-                        problems.push(format!("Element {}: {p}", i + 1));
-                    }
-                    elements.push(element);
-                }
-                Err(error) => problems.push(format!("Element {}: {}", i + 1, problem(&error))),
-            }
-        }
+        let values = row_values(&layout.elements, &columns, &cells);
+        let (elements, problems) = drawable(&layout.elements, &values);
         let scene = WristbandScene {
             artwork: artwork
                 .as_ref()
@@ -316,7 +331,7 @@ struct Tally {
     rows: Vec<u32>,
 }
 
-fn preflight(
+pub(crate) fn preflight(
     elements: &[ElementDto],
     columns: &[ColumnDto],
     rows: &[Vec<String>],

@@ -5,6 +5,7 @@ pub mod canvas;
 pub mod cascade;
 pub mod dashboard;
 pub mod dataset;
+pub mod generate;
 pub mod preview;
 pub mod status;
 pub mod wristband;

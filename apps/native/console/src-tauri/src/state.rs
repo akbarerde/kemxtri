@@ -1,7 +1,8 @@
 //! State shared with Tauri commands.
 
 use std::path::PathBuf;
-use std::sync::{Mutex, MutexGuard};
+use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use rusqlite::Connection;
 
@@ -15,6 +16,16 @@ pub struct AppState {
     pub data_dir: PathBuf,
     /// `%APPDATA%\KEMXTRI\assets`: content-addressed artwork files.
     pub assets_dir: PathBuf,
+    /// The running generation, if any (one at a time).
+    pub generation: Generation,
+}
+
+/// Flags of the one generation that may run at a time.
+#[derive(Default)]
+pub struct Generation {
+    pub running: AtomicBool,
+    /// Shared with the worker thread that builds the sheets.
+    pub cancel: Arc<AtomicBool>,
 }
 
 impl AppState {
