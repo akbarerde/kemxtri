@@ -31,6 +31,25 @@ export const previewQuery = (
     staleTime: Infinity,
   })
 
+/**
+ * After an artwork change: its previews, and the wristband's status (which
+ * follows artwork, data and canvas) wherever it shows.
+ */
+function invalidateAfterArtwork(
+  queryClient: ReturnType<typeof useQueryClient>,
+  wristbandId: string
+) {
+  for (const queryKey of [
+    ["preview", wristbandId],
+    ["record-preview", wristbandId],
+    ["wristbands"],
+    ["projects"],
+    ["dashboard"],
+  ]) {
+    void queryClient.invalidateQueries({ queryKey })
+  }
+}
+
 function useOnArtworkChange() {
   const queryClient = useQueryClient()
   return (artwork: Artwork) => {
@@ -38,9 +57,7 @@ function useOnArtworkChange() {
       artworkQuery(artwork.wristbandId).queryKey,
       artwork
     )
-    void queryClient.invalidateQueries({
-      queryKey: ["preview", artwork.wristbandId],
-    })
+    invalidateAfterArtwork(queryClient, artwork.wristbandId)
   }
 }
 
@@ -81,9 +98,7 @@ export function useRemoveArtwork() {
     mutationFn: (wristbandId: string) => commands.removeArtwork(wristbandId),
     onSuccess: (_, wristbandId) => {
       queryClient.setQueryData(artworkQuery(wristbandId).queryKey, null)
-      void queryClient.invalidateQueries({
-        queryKey: ["preview", wristbandId],
-      })
+      invalidateAfterArtwork(queryClient, wristbandId)
     },
   })
 }
