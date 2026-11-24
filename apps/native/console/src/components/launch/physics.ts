@@ -38,9 +38,8 @@ interface Toy {
   facePlace: FacePlace
   nextBlink: number
   blinkUntil: number
-  /** Squash along `squashAxis` (0 = at rest), and how fast it changes. */
+  /** Squash along `squashAxis` (0 = at rest). */
   squash: number
-  squashSpeed: number
   squashAxis: number
   /** Offset of the slow "breathing" swell, so toys don't swell in step. */
   breath: number
@@ -51,9 +50,16 @@ interface Toy {
   pitch: number
 }
 
-/** The squash spring: stiffness and damping per frame (at 60 fps). */
-const SPRING = { stiffness: 0.45, damping: 0.85 }
-const SQUASH_LIMIT = { min: -0.03, max: 0.09 }
+/**
+ * A landing presses a toy a little, then it eases back (no wobble): the
+ * deepest press, and how fast it fades (per ms).
+ */
+const SQUASH = { max: 0.06, fade: 1 / 110 }
+/**
+ * Once a toy has landed and moves slowly, the wool holds it: its motion
+ * fades this much per physics step, so the pile settles and stays still.
+ */
+const SETTLE = { below: 0.6, keep: 0.93, spinKeep: 0.88 }
 /** Sprites are drawn for the biggest toy, so none is ever upscaled. */
 const SPRITE_SCALE = 1.35
 /** Toy sizes vary this much around the base size. */
@@ -66,8 +72,8 @@ const SQUASH_IMPACT = 2.5
 const LEAVE = { fadeMs: 380, spreadMs: 260 }
 
 const BODY = {
-  friction: 0.6,
-  frictionStatic: 0.9,
+  friction: 0.9,
+  frictionStatic: 1.4,
   restitution: 0.04,
   frictionAir: 0.014,
   density: 0.0015,
@@ -200,6 +206,8 @@ export interface PlushPileOptions {
   spawnMs: number
   /** Called when a falling toy first lands; `impact` is 0–1. */
   onLand?: (impact: number, size: number) => void
+  /** Called once, when every toy has dropped and landed. */
+  onAllLanded?: () => void
 }
 
 /** A running pile of plush toys drawn on `canvas`. */
@@ -229,6 +237,7 @@ export class PlushPile {
   /** Where the next toys drop: lanes across the window, in random order. */
   private lanes: Array<number> = []
   private stopped = false
+  private allLanded = false
   private leftAt: number | null = null
 
   constructor(private readonly options: PlushPileOptions) {
@@ -240,7 +249,7 @@ export class PlushPile {
     // Big toys: about a quarter of the window's height.
     this.size = Math.max(120, Math.min(300, Math.min(width, height) / 4.2))
     // Enough to fill the window to the top.
-    this.total = Math.ceil((width * height) / (this.size * this.size * 1.05))
+    this.total = Math.ceil((width * height) / (this.size * this.size * 1.15))
     // Random gaps (some short, some long) so toys drop in loose waves.
     const gaps = Array.from(
       { length: this.total },
@@ -282,7 +291,10 @@ export class PlushPile {
           // A firm plush: a slight squash along the normal that settles
           // back without wobbling.
           if (impact > SQUASH_IMPACT) {
-            toy.squashSpeed += Math.min(impact, 22) * 0.004
+            toy.squash = Math.max(
+              toy.squash,
+              Math.min(SQUASH.max, impact * 0.005)
+            )
             toy.squashAxis = Math.atan2(normal.y, normal.x)
           }
           if (!toy.body.plugin.landed) {
@@ -357,17 +369,29 @@ export class PlushPile {
     this.pending += dt
     while (this.pending >= STEP_MS) {
       Engine.update(this.engine, STEP_MS)
+      this.settle()
       this.pending -= STEP_MS
     }
-    const frames = dt / (1000 / 60)
-    for (const toy of this.toys.values()) {
-      const force =
-        -SPRING.stiffness * toy.squash - SPRING.damping * toy.squashSpeed
-      toy.squashSpeed += force * frames
-      toy.squash = Math.max(
-        SQUASH_LIMIT.min,
-        Math.min(SQUASH_LIMIT.max, toy.squash + toy.squashSpeed * frames)
-      )
+    if (
+      !this.allLanded &&
+      this.spawned === this.total &&
+      [...this.toys.values()].every((toy) => toy.body.plugin.landed)
+    ) {
+      this.allLanded = true
+      this.options.onAllLanded?.()
+    }
+    const fade = Math.exp(-dt * SQUASH.fade)
+    for (const toy of this.toys.values()) toy.squash *= fade
+  }
+
+  /** Slow, landed toys come to rest instead of creeping and shuffling. */
+  private settle() {
+    for (const { body } of this.toys.values()) {
+      if (!body.plugin.landed || body.isSleeping) continue
+      const { x, y } = body.velocity
+      if (Math.hypot(x, y) > SETTLE.below) continue
+      Body.setVelocity(body, { x: x * SETTLE.keep, y: y * SETTLE.keep })
+      Body.setAngularVelocity(body, body.angularVelocity * SETTLE.spinKeep)
     }
   }
 
@@ -423,7 +447,6 @@ export class PlushPile {
       nextBlink: Infinity,
       blinkUntil: 0,
       squash: 0,
-      squashSpeed: 0,
       squashAxis: Math.PI / 2,
       breath: Math.random() * Math.PI * 2,
       leaveDelay: Math.random() * LEAVE.spreadMs,
@@ -528,37 +551,4 @@ export class PlushPile {
       ctx.restore()
     }
   }
-}
-
-/** The mascot alone, still, in the middle (for reduced motion). */
-export function drawStillMascot(
-  canvas: HTMLCanvasElement,
-  width: number,
-  height: number,
-  pixelRatio: number
-) {
-  canvas.width = Math.round(width * pixelRatio)
-  canvas.height = Math.round(height * pixelRatio)
-  const ctx = canvas.getContext("2d")
-  if (!ctx) return
-  const size = Math.max(120, Math.min(260, Math.min(width, height) / 4))
-  const sprite = makePlushSprite(
-    outlineOf(createBody("x", size, 0, 0)),
-    MASCOT.color,
-    pixelRatio,
-    size
-  )
-  ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0)
-  ctx.imageSmoothingQuality = "high"
-  ctx.translate(width / 2, height / 2)
-  drawPlush(
-    ctx,
-    sprite,
-    -sprite.originX,
-    -sprite.originY,
-    sprite.width,
-    sprite.height,
-    0
-  )
-  drawFace(ctx, "pills", size * 0.82, size * EYE_THICKNESS, false)
 }
