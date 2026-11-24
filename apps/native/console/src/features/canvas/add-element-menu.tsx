@@ -1,0 +1,90 @@
+import { IconPlus } from "@tabler/icons-react"
+import { Button } from "@workspace/ui/components/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@workspace/ui/components/dropdown-menu"
+
+import { FORMAT_LABELS } from "@/features/dataset/column-format"
+import type { ColumnDto } from "@/lib/ipc/bindings"
+
+/** What "Add" can place. */
+export type AddChoice = "text" | "qr" | "qrPanel" | "numberPanel"
+
+const CHOICES: Array<{
+  value: AddChoice
+  label: string
+  /** Columns of this format are listed first. */
+  prefer: ColumnDto["kind"]["kind"] | null
+}> = [
+  { value: "text", label: "Text", prefer: null },
+  { value: "qr", label: "QR Code", prefer: "uid" },
+  { value: "qrPanel", label: "Standard QR panel", prefer: "uid" },
+  {
+    value: "numberPanel",
+    label: "Standard number panel",
+    prefer: "sequential",
+  },
+]
+
+interface AddElementMenuProps {
+  columns: ReadonlyArray<ColumnDto>
+  onAdd: (choice: AddChoice, column: string) => void
+  disabled?: boolean
+}
+
+/** "Add": a mode or a preset, then its source column. */
+export function AddElementMenu({
+  columns,
+  onAdd,
+  disabled,
+}: AddElementMenuProps) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button size="sm" disabled={disabled} />}>
+        <IconPlus data-icon="inline-start" />
+        Add
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-56">
+        {CHOICES.map((choice, i) => {
+          const ordered = [
+            ...columns.filter((c) => c.kind.kind === choice.prefer),
+            ...columns.filter((c) => c.kind.kind !== choice.prefer),
+          ]
+          return (
+            <DropdownMenuGroup key={choice.value}>
+              {i === 2 && <DropdownMenuSeparator />}
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>{choice.label}</DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="w-56">
+                  <DropdownMenuLabel>Source column</DropdownMenuLabel>
+                  {ordered.map((column) => (
+                    <DropdownMenuItem
+                      key={column.name}
+                      onClick={() => onAdd(choice.value, column.name)}
+                    >
+                      <span className="truncate">{column.name}</span>
+                      {column.kind.kind !== "imported" && (
+                        <span className="ml-auto text-xs text-muted-foreground">
+                          {FORMAT_LABELS[column.kind.kind]}
+                        </span>
+                      )}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            </DropdownMenuGroup>
+          )
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}

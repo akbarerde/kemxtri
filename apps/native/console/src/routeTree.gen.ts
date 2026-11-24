@@ -17,6 +17,7 @@ import { Route as ProjectsProjectIdIndexRouteImport } from './routes/projects/$p
 import { Route as ProjectsProjectIdWristbandsWristbandIdRouteRouteImport } from './routes/projects/$projectId/wristbands/$wristbandId/route'
 import { Route as ProjectsProjectIdWristbandsWristbandIdIndexRouteImport } from './routes/projects/$projectId/wristbands/$wristbandId/index'
 import { Route as ProjectsProjectIdWristbandsWristbandIdArtworkRouteImport } from './routes/projects/$projectId/wristbands/$wristbandId/artwork'
+import { Route as ProjectsProjectIdWristbandsWristbandIdCanvasRouteImport } from './routes/projects/$projectId/wristbands/$wristbandId/canvas'
 import { Route as ProjectsProjectIdWristbandsWristbandIdDataRouteImport } from './routes/projects/$projectId/wristbands/$wristbandId/data'
 
 const IndexRoute = IndexRouteImport.update({
@@ -62,6 +63,12 @@ const ProjectsProjectIdWristbandsWristbandIdArtworkRoute =
     path: '/artwork',
     getParentRoute: () => ProjectsProjectIdWristbandsWristbandIdRouteRoute,
   } as any)
+const ProjectsProjectIdWristbandsWristbandIdCanvasRoute =
+  ProjectsProjectIdWristbandsWristbandIdCanvasRouteImport.update({
+    id: '/canvas',
+    path: '/canvas',
+    getParentRoute: () => ProjectsProjectIdWristbandsWristbandIdRouteRoute,
+  } as any)
 const ProjectsProjectIdWristbandsWristbandIdDataRoute =
   ProjectsProjectIdWristbandsWristbandIdDataRouteImport.update({
     id: '/data',
@@ -77,6 +84,7 @@ export interface FileRoutesByFullPath {
   '/projects/$projectId/': typeof ProjectsProjectIdIndexRoute
   '/projects/$projectId/wristbands/$wristbandId': typeof ProjectsProjectIdWristbandsWristbandIdRouteRouteWithChildren
   '/projects/$projectId/wristbands/$wristbandId/artwork': typeof ProjectsProjectIdWristbandsWristbandIdArtworkRoute
+  '/projects/$projectId/wristbands/$wristbandId/canvas': typeof ProjectsProjectIdWristbandsWristbandIdCanvasRoute
   '/projects/$projectId/wristbands/$wristbandId/data': typeof ProjectsProjectIdWristbandsWristbandIdDataRoute
   '/projects/$projectId/wristbands/$wristbandId/': typeof ProjectsProjectIdWristbandsWristbandIdIndexRoute
 }
@@ -85,6 +93,7 @@ export interface FileRoutesByTo {
   '/projects': typeof ProjectsIndexRoute
   '/projects/$projectId': typeof ProjectsProjectIdIndexRoute
   '/projects/$projectId/wristbands/$wristbandId/artwork': typeof ProjectsProjectIdWristbandsWristbandIdArtworkRoute
+  '/projects/$projectId/wristbands/$wristbandId/canvas': typeof ProjectsProjectIdWristbandsWristbandIdCanvasRoute
   '/projects/$projectId/wristbands/$wristbandId/data': typeof ProjectsProjectIdWristbandsWristbandIdDataRoute
   '/projects/$projectId/wristbands/$wristbandId': typeof ProjectsProjectIdWristbandsWristbandIdIndexRoute
 }
@@ -97,6 +106,7 @@ export interface FileRoutesById {
   '/projects/$projectId/': typeof ProjectsProjectIdIndexRoute
   '/projects/$projectId/wristbands/$wristbandId': typeof ProjectsProjectIdWristbandsWristbandIdRouteRouteWithChildren
   '/projects/$projectId/wristbands/$wristbandId/artwork': typeof ProjectsProjectIdWristbandsWristbandIdArtworkRoute
+  '/projects/$projectId/wristbands/$wristbandId/canvas': typeof ProjectsProjectIdWristbandsWristbandIdCanvasRoute
   '/projects/$projectId/wristbands/$wristbandId/data': typeof ProjectsProjectIdWristbandsWristbandIdDataRoute
   '/projects/$projectId/wristbands/$wristbandId/': typeof ProjectsProjectIdWristbandsWristbandIdIndexRoute
 }
@@ -110,6 +120,7 @@ export interface FileRouteTypes {
     | '/projects/$projectId/'
     | '/projects/$projectId/wristbands/$wristbandId'
     | '/projects/$projectId/wristbands/$wristbandId/artwork'
+    | '/projects/$projectId/wristbands/$wristbandId/canvas'
     | '/projects/$projectId/wristbands/$wristbandId/data'
     | '/projects/$projectId/wristbands/$wristbandId/'
   fileRoutesByTo: FileRoutesByTo
@@ -118,6 +129,7 @@ export interface FileRouteTypes {
     | '/projects'
     | '/projects/$projectId'
     | '/projects/$projectId/wristbands/$wristbandId/artwork'
+    | '/projects/$projectId/wristbands/$wristbandId/canvas'
     | '/projects/$projectId/wristbands/$wristbandId/data'
     | '/projects/$projectId/wristbands/$wristbandId'
   id:
@@ -129,6 +141,7 @@ export interface FileRouteTypes {
     | '/projects/$projectId/'
     | '/projects/$projectId/wristbands/$wristbandId'
     | '/projects/$projectId/wristbands/$wristbandId/artwork'
+    | '/projects/$projectId/wristbands/$wristbandId/canvas'
     | '/projects/$projectId/wristbands/$wristbandId/data'
     | '/projects/$projectId/wristbands/$wristbandId/'
   fileRoutesById: FileRoutesById
@@ -196,6 +209,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsProjectIdWristbandsWristbandIdArtworkRouteImport
       parentRoute: typeof ProjectsProjectIdWristbandsWristbandIdRouteRoute
     }
+    '/projects/$projectId/wristbands/$wristbandId/canvas': {
+      id: '/projects/$projectId/wristbands/$wristbandId/canvas'
+      path: '/canvas'
+      fullPath: '/projects/$projectId/wristbands/$wristbandId/canvas'
+      preLoaderRoute: typeof ProjectsProjectIdWristbandsWristbandIdCanvasRouteImport
+      parentRoute: typeof ProjectsProjectIdWristbandsWristbandIdRouteRoute
+    }
     '/projects/$projectId/wristbands/$wristbandId/data': {
       id: '/projects/$projectId/wristbands/$wristbandId/data'
       path: '/data'
@@ -208,6 +228,7 @@ declare module '@tanstack/react-router' {
 
 interface ProjectsProjectIdWristbandsWristbandIdRouteRouteChildren {
   ProjectsProjectIdWristbandsWristbandIdArtworkRoute: typeof ProjectsProjectIdWristbandsWristbandIdArtworkRoute
+  ProjectsProjectIdWristbandsWristbandIdCanvasRoute: typeof ProjectsProjectIdWristbandsWristbandIdCanvasRoute
   ProjectsProjectIdWristbandsWristbandIdDataRoute: typeof ProjectsProjectIdWristbandsWristbandIdDataRoute
   ProjectsProjectIdWristbandsWristbandIdIndexRoute: typeof ProjectsProjectIdWristbandsWristbandIdIndexRoute
 }
@@ -216,6 +237,8 @@ const ProjectsProjectIdWristbandsWristbandIdRouteRouteChildren: ProjectsProjectI
   {
     ProjectsProjectIdWristbandsWristbandIdArtworkRoute:
       ProjectsProjectIdWristbandsWristbandIdArtworkRoute,
+    ProjectsProjectIdWristbandsWristbandIdCanvasRoute:
+      ProjectsProjectIdWristbandsWristbandIdCanvasRoute,
     ProjectsProjectIdWristbandsWristbandIdDataRoute:
       ProjectsProjectIdWristbandsWristbandIdDataRoute,
     ProjectsProjectIdWristbandsWristbandIdIndexRoute:
