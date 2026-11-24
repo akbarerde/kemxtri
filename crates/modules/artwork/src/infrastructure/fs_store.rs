@@ -1,4 +1,4 @@
-//! Content-addressed asset folder: `<root>/<sha256>.pdf`.
+//! Content-addressed asset folder: `<root>/<sha256>.<extension>`.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -19,10 +19,14 @@ impl FsAssetStore {
         }
     }
 
-    fn path(&self, sha256: &str) -> Result<PathBuf, String> {
-        // Only a hex digest may name a file, so nothing escapes the folder.
-        if sha256.len() == 64 && sha256.bytes().all(|b| b.is_ascii_hexdigit()) {
-            Ok(self.root.join(format!("{sha256}.pdf")))
+    fn path(&self, sha256: &str, extension: &str) -> Result<PathBuf, String> {
+        // Only a hex digest and a known extension may name a file, so
+        // nothing escapes the folder.
+        let valid = sha256.len() == 64
+            && sha256.bytes().all(|b| b.is_ascii_hexdigit())
+            && matches!(extension, "pdf" | "png" | "jpg");
+        if valid {
+            Ok(self.root.join(format!("{sha256}.{extension}")))
         } else {
             Err(format!("invalid asset id: {sha256}"))
         }
@@ -30,12 +34,12 @@ impl FsAssetStore {
 }
 
 impl AssetStore for FsAssetStore {
-    fn put(&self, bytes: &[u8]) -> Result<String, String> {
+    fn put(&self, bytes: &[u8], extension: &str) -> Result<String, String> {
         let sha256: String = Sha256::digest(bytes)
             .iter()
             .map(|b| format!("{b:02x}"))
             .collect();
-        let target = self.path(&sha256)?;
+        let target = self.path(&sha256, extension)?;
         if target.exists() {
             return Ok(sha256);
         }
@@ -58,7 +62,7 @@ impl AssetStore for FsAssetStore {
         Ok(sha256)
     }
 
-    fn read(&self, sha256: &str) -> Result<Vec<u8>, String> {
-        fs::read(self.path(sha256)?).map_err(|e| e.to_string())
+    fn read(&self, sha256: &str, extension: &str) -> Result<Vec<u8>, String> {
+        fs::read(self.path(sha256, extension)?).map_err(|e| e.to_string())
     }
 }

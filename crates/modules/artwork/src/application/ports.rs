@@ -1,26 +1,29 @@
-//! What the facade needs from the outside world.
+//! What the use cases need from the engine, the file system and storage.
 
-use crate::domain::ArtworkFacts;
+use crate::domain::{ArtworkFacts, ArtworkKind, Placement};
 
 /// Why a file could not be inspected.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum InspectFailure {
-    Unreadable,
+    /// Not a PDF, PNG or JPEG.
+    Unsupported,
+    UnreadablePdf,
     Encrypted,
+    UnreadableImage,
 }
 
-/// Reads the facts the artwork rules need from PDF bytes.
-pub(crate) trait PdfInspector {
+/// Reads the facts the artwork rules need from a file's bytes.
+pub(crate) trait ArtworkInspector {
     fn inspect(&self, bytes: &[u8]) -> Result<ArtworkFacts, InspectFailure>;
 }
 
-/// Content-addressed file storage.
+/// Content-addressed file storage: `<sha256>.<extension>`.
 pub(crate) trait AssetStore {
     /// Stores `bytes` and returns their lowercase hex SHA-256. Storing the
     /// same content twice keeps one file.
-    fn put(&self, bytes: &[u8]) -> Result<String, String>;
+    fn put(&self, bytes: &[u8], extension: &str) -> Result<String, String>;
     /// The bytes stored under `sha256`.
-    fn read(&self, sha256: &str) -> Result<Vec<u8>, String>;
+    fn read(&self, sha256: &str, extension: &str) -> Result<Vec<u8>, String>;
 }
 
 /// An `artwork_artworks` row.
@@ -30,8 +33,14 @@ pub(crate) struct ArtworkRecord {
     pub(crate) sha256: String,
     pub(crate) file_name: String,
     pub(crate) byte_size: u32,
+    pub(crate) kind: ArtworkKind,
+    pub(crate) fit: Placement,
+    /// A PDF's trim box (0 for images).
     pub(crate) trim_width_mm: f64,
     pub(crate) trim_height_mm: f64,
+    /// An image's pixels.
+    pub(crate) width_px: Option<u32>,
+    pub(crate) height_px: Option<u32>,
     pub(crate) imported_at_ms: i64,
 }
 

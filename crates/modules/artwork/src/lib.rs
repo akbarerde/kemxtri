@@ -9,7 +9,8 @@ mod application;
 mod domain;
 mod infrastructure;
 
-pub use application::{dto::ArtworkDto, error::ArtworksError, facade::Artworks};
+pub use application::dto::{ArtworkDto, ArtworkFileDto, ArtworkFitDto, ArtworkKindDto};
+pub use application::{error::ArtworksError, facade::Artworks};
 
 /// Module name, also the prefix of every table this module owns.
 pub const MODULE: &str = "artwork";

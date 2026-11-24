@@ -5,10 +5,10 @@ use std::path::Path;
 use kemxtri_kernel::clock::Clock;
 use rusqlite::Connection;
 
-use super::dto::ArtworkDto;
+use super::dto::{ArtworkDto, ArtworkFileDto, ArtworkFitDto, ArtworkKindDto};
 use super::error::ArtworksError;
-use super::ports::{ArtworkRecord, ArtworkRepository, AssetStore, InspectFailure, PdfInspector};
-use crate::domain::{ArtworkRules, FileName};
+use super::ports::{ArtworkInspector, ArtworkRecord, ArtworkRepository, AssetStore};
+use crate::domain::{ArtworkFacts, ArtworkKind, ArtworkRules, FileName, Placement};
 use crate::infrastructure::fs_store::FsAssetStore;
 use crate::infrastructure::inspector::EngineInspector;
 use crate::infrastructure::sqlite::SqliteArtworkRepository;
@@ -39,38 +39,79 @@ impl<'a> Artworks<'a> {
         Ok(ArtworkRules::check_size(byte_size)?)
     }
 
+    /// Checks a file without storing it: its kind, size and whether it is
+    /// already 225 × 20 mm.
+    pub fn inspect(&self, file_name: &str, bytes: &[u8]) -> Result<ArtworkFileDto, ArtworksError> {
+        let file_name = FileName::parse(file_name)?;
+        let (facts, exact) = self.facts(bytes)?;
+        let (width_mm, height_mm, width_px, height_px) = sizes(&facts);
+        Ok(ArtworkFileDto {
+            file_name: file_name.as_str().to_owned(),
+            kind: kind_dto(facts.kind()),
+            exact,
+            width_mm,
+            height_mm,
+            width_px,
+            height_px,
+        })
+    }
+
     /// Validates `bytes` as artwork for `wristband_id`, stores the file and
-    /// records it, replacing any earlier artwork of that wristband. Nothing
-    /// is stored when validation fails.
+    /// records it, replacing any earlier artwork of that wristband. Artwork
+    /// that is not 225 × 20 mm needs `fit` (Fill or Fit). Nothing is stored
+    /// when validation fails.
     pub fn import(
         &self,
         wristband_id: &str,
         file_name: &str,
         bytes: &[u8],
+        fit: Option<ArtworkFitDto>,
     ) -> Result<ArtworkDto, ArtworksError> {
-        let byte_size = bytes.len() as u64;
-        ArtworkRules::check_size(byte_size)?;
         let file_name = FileName::parse(file_name)?;
-        let facts = self
-            .inspector
-            .inspect(bytes)
-            .map_err(|failure| match failure {
-                InspectFailure::Unreadable => ArtworksError::unreadable(),
-                InspectFailure::Encrypted => ArtworksError::encrypted(),
-            })?;
-        ArtworkRules::check(&facts, byte_size)?;
-
-        let sha256 = self.store.put(bytes).map_err(ArtworksError::Storage)?;
+        let (facts, exact) = self.facts(bytes)?;
+        let fit = ArtworkRules::fit(exact, fit.map(fit_domain))?;
+        let kind = facts.kind();
+        let sha256 = self
+            .store
+            .put(bytes, kind.extension())
+            .map_err(ArtworksError::Storage)?;
+        let (width_mm, height_mm, width_px, height_px) = sizes(&facts);
         let record = ArtworkRecord {
             wristband_id: wristband_id.to_owned(),
             sha256,
             file_name: file_name.as_str().to_owned(),
             // check_size guarantees it fits.
-            byte_size: u32::try_from(byte_size).unwrap_or(u32::MAX),
-            trim_width_mm: facts.trim_width_mm,
-            trim_height_mm: facts.trim_height_mm,
+            byte_size: u32::try_from(bytes.len()).unwrap_or(u32::MAX),
+            kind,
+            fit,
+            trim_width_mm: width_mm.unwrap_or(0.0),
+            trim_height_mm: height_mm.unwrap_or(0.0),
+            width_px,
+            height_px,
             imported_at_ms: self.clock.now_unix_ms(),
         };
+        self.repo.upsert(&record).map_err(ArtworksError::Storage)?;
+        Ok(to_dto(record))
+    }
+
+    /// Changes how a non-exact artwork is placed (Fill or Fit).
+    pub fn set_fit(
+        &self,
+        wristband_id: &str,
+        fit: ArtworkFitDto,
+    ) -> Result<ArtworkDto, ArtworksError> {
+        let mut record = self
+            .repo
+            .get(wristband_id)
+            .map_err(ArtworksError::Storage)?
+            .ok_or_else(|| ArtworksError::invalid("This wristband has no artwork."))?;
+        if record.fit == Placement::Exact {
+            return Err(ArtworksError::Invalid {
+                field: "fit",
+                message: "This artwork is already 225 × 20 mm.".to_owned(),
+            });
+        }
+        record.fit = ArtworkRules::fit(false, Some(fit_domain(fit)))?;
         self.repo.upsert(&record).map_err(ArtworksError::Storage)?;
         Ok(to_dto(record))
     }
@@ -84,8 +125,11 @@ impl<'a> Artworks<'a> {
             .map(to_dto))
     }
 
-    /// The wristband's artwork PDF, if any.
-    pub fn pdf_bytes(&self, wristband_id: &str) -> Result<Option<Vec<u8>>, ArtworksError> {
+    /// The wristband's artwork file with its kind and fit, if any.
+    pub fn bytes(
+        &self,
+        wristband_id: &str,
+    ) -> Result<Option<(ArtworkKindDto, ArtworkFitDto, Vec<u8>)>, ArtworksError> {
         match self
             .repo
             .get(wristband_id)
@@ -93,8 +137,8 @@ impl<'a> Artworks<'a> {
         {
             Some(record) => self
                 .store
-                .read(&record.sha256)
-                .map(Some)
+                .read(&record.sha256, record.kind.extension())
+                .map(|bytes| Some((kind_dto(record.kind), fit_dto(record.fit), bytes)))
                 .map_err(ArtworksError::Storage),
             None => Ok(None),
         }
@@ -107,16 +151,73 @@ impl<'a> Artworks<'a> {
             .delete(wristband_id)
             .map_err(ArtworksError::Storage)
     }
+
+    /// Inspects and checks `bytes`: the facts and whether they are exact.
+    fn facts(&self, bytes: &[u8]) -> Result<(ArtworkFacts, bool), ArtworksError> {
+        ArtworkRules::check_size(bytes.len() as u64)?;
+        let facts = self
+            .inspector
+            .inspect(bytes)
+            .map_err(ArtworksError::inspect)?;
+        let exact = ArtworkRules::check(&facts, bytes.len() as u64)?;
+        Ok((facts, exact))
+    }
+}
+
+type Sizes = (Option<f64>, Option<f64>, Option<u32>, Option<u32>);
+
+fn sizes(facts: &ArtworkFacts) -> Sizes {
+    match *facts {
+        ArtworkFacts::Pdf {
+            trim_width_mm,
+            trim_height_mm,
+            ..
+        } => (Some(trim_width_mm), Some(trim_height_mm), None, None),
+        ArtworkFacts::Image {
+            width_px,
+            height_px,
+            ..
+        } => (None, None, Some(width_px), Some(height_px)),
+    }
+}
+
+fn kind_dto(kind: ArtworkKind) -> ArtworkKindDto {
+    match kind {
+        ArtworkKind::Pdf => ArtworkKindDto::Pdf,
+        ArtworkKind::Png => ArtworkKindDto::Png,
+        ArtworkKind::Jpeg => ArtworkKindDto::Jpeg,
+    }
+}
+
+fn fit_dto(fit: Placement) -> ArtworkFitDto {
+    match fit {
+        Placement::Exact => ArtworkFitDto::Exact,
+        Placement::Fill => ArtworkFitDto::Fill,
+        Placement::Fit => ArtworkFitDto::Fit,
+    }
+}
+
+fn fit_domain(fit: ArtworkFitDto) -> Placement {
+    match fit {
+        ArtworkFitDto::Exact => Placement::Exact,
+        ArtworkFitDto::Fill => Placement::Fill,
+        ArtworkFitDto::Fit => Placement::Fit,
+    }
 }
 
 fn to_dto(record: ArtworkRecord) -> ArtworkDto {
+    let pdf = record.kind == ArtworkKind::Pdf;
     ArtworkDto {
         wristband_id: record.wristband_id,
         file_name: record.file_name,
         byte_size: record.byte_size,
         sha256: record.sha256,
-        trim_width_mm: record.trim_width_mm,
-        trim_height_mm: record.trim_height_mm,
+        kind: kind_dto(record.kind),
+        fit: fit_dto(record.fit),
+        width_mm: pdf.then_some(record.trim_width_mm),
+        height_mm: pdf.then_some(record.trim_height_mm),
+        width_px: record.width_px,
+        height_px: record.height_px,
         imported_at_ms: record.imported_at_ms as f64,
     }
 }

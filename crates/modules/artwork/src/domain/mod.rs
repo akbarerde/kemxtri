@@ -3,5 +3,5 @@
 mod artwork;
 mod error;
 
-pub(crate) use artwork::{ArtworkFacts, ArtworkRules, FileName};
+pub(crate) use artwork::{ArtworkFacts, ArtworkKind, ArtworkRules, FileName, Placement};
 pub(crate) use error::DomainError;

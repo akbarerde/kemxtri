@@ -1,11 +1,13 @@
-//! Errors returned by the [`Artworks`](super::facade::Artworks) facade.
+//! Use-case errors.
 
+use super::ports::InspectFailure;
 use crate::domain::DomainError;
 
 /// Why an artwork use case failed. Messages are readable as-is in the UI.
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum ArtworksError {
-    /// The file is not acceptable artwork; `field` is always `"file"`.
+    /// The file is not acceptable artwork; `field` is `"file"` (or `"fit"`
+    /// when a fit is missing or not allowed).
     #[error("{message}")]
     Invalid {
         field: &'static str,
@@ -24,35 +26,34 @@ impl ArtworksError {
         }
     }
 
-    pub(crate) fn unreadable() -> Self {
-        Self::invalid("This file is not a readable PDF.")
-    }
-
-    pub(crate) fn encrypted() -> Self {
-        Self::invalid(
-            "Password-protected PDFs are not supported. Export the artwork without a password.",
-        )
+    pub(crate) fn inspect(failure: InspectFailure) -> Self {
+        Self::invalid(match failure {
+            InspectFailure::Unsupported => "Choose a PDF, PNG or JPG file.",
+            InspectFailure::UnreadablePdf => "This file is not a readable PDF.",
+            InspectFailure::Encrypted => {
+                "Password-protected PDFs are not supported. Export the artwork without a password."
+            }
+            InspectFailure::UnreadableImage => "This image can't be read.",
+        })
     }
 }
 
 impl From<DomainError> for ArtworksError {
     fn from(error: DomainError) -> Self {
-        Self::invalid(match error {
-            DomainError::TooLarge { .. } => "Artwork files can be at most 50 MB.".to_owned(),
-            DomainError::PageCount { count } => {
-                format!("Artwork must be a single-page PDF. This file has {count} pages.")
-            }
-            DomainError::Rotated => {
-                "Artwork pages must not be rotated. Export the artwork without page rotation."
-                    .to_owned()
-            }
-            DomainError::TrimSize {
-                width_mm,
-                height_mm,
-            } => format!(
-                "Artwork must be 225 × 20 mm (trim box). This file is {width_mm:.2} × {height_mm:.2} mm."
+        match error {
+            DomainError::TooLarge => Self::invalid("Artwork files can be at most 5 MB."),
+            DomainError::PageCount { count } => Self::invalid(format!(
+                "Artwork must be a single-page PDF. This file has {count} pages."
+            )),
+            DomainError::Rotated => Self::invalid(
+                "Artwork pages must not be rotated. Export the artwork without page rotation.",
             ),
-            DomainError::FileName => "The file name must be 1 to 255 characters.".to_owned(),
-        })
+            DomainError::EmptyPage => Self::invalid("This artwork has no size."),
+            DomainError::NeedsFit => Self::Invalid {
+                field: "fit",
+                message: "Choose Fill or Fit: this artwork is not 225 × 20 mm.".to_owned(),
+            },
+            DomainError::FileName => Self::invalid("The file name must be 1 to 255 characters."),
+        }
     }
 }
