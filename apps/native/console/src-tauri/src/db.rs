@@ -34,6 +34,9 @@ pub enum DbError {
     Sqlite(#[from] rusqlite::Error),
     #[error("migration {module} v{version} is out of order")]
     InvalidMigrationOrder { module: String, version: u32 },
+    /// A module is past this app's last step, or unknown to it.
+    #[error("This data was saved by a newer KEMXTRI Console. Install the latest version.")]
+    NewerData,
 }
 
 /// The composition root's own tables.
@@ -85,7 +88,8 @@ pub fn open_database(path: &Path) -> Result<Connection, DbError> {
 }
 
 /// Applies every pending step, each in its own transaction, and returns the
-/// steps applied by this call.
+/// steps applied by this call. Data from a newer app is refused before any
+/// step runs.
 pub fn migrate(
     conn: &mut Connection,
     modules: &[ModuleMigrations],
@@ -100,6 +104,7 @@ pub fn migrate(
             PRIMARY KEY (module, version)
         ) STRICT;",
     )?;
+    ensure_not_newer(conn, modules)?;
     let mut applied = Vec::new();
     for module in modules {
         let current: u32 = conn
@@ -149,6 +154,21 @@ pub fn applied_migrations(conn: &Connection) -> Result<Vec<AppliedMigration>, Db
         })
     })?;
     Ok(rows.collect::<Result<_, _>>()?)
+}
+
+/// Fails with [`DbError::NewerData`] when the database holds a module this
+/// app doesn't know, or a version past the module's last step here.
+pub fn ensure_not_newer(conn: &Connection, modules: &[ModuleMigrations]) -> Result<(), DbError> {
+    for applied in applied_migrations(conn)? {
+        let known = modules
+            .iter()
+            .find(|m| m.module == applied.module)
+            .is_some_and(|m| applied.version as usize <= m.steps.len());
+        if !known {
+            return Err(DbError::NewerData);
+        }
+    }
+    Ok(())
 }
 
 fn validate_order(modules: &[ModuleMigrations]) -> Result<(), DbError> {

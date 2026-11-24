@@ -21,6 +21,7 @@ kemxtri-kernel = { path = "../../../../crates/kernel" }
 kemxtri-merge = { path = "../../../../crates/modules/merge" }
 kemxtri-export = { path = "../../../../crates/modules/export" }
 kemxtri-projects = { path = "../../../../crates/modules/projects" }
+rfd.workspace = true
 rusqlite.workspace = true
 serde.workspace = true
 specta.workspace = true
@@ -30,6 +31,7 @@ tauri-plugin-dialog.workspace = true
 tauri-plugin-single-instance.workspace = true
 tauri-specta.workspace = true
 thiserror.workspace = true
+time.workspace = true
 
 [lints]
 workspace = true

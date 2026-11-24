@@ -4,6 +4,7 @@ pub mod commands;
 pub mod db;
 pub mod error;
 pub mod ipc;
+pub mod startup;
 pub mod state;
 pub mod workflows;
 
@@ -17,6 +18,15 @@ use crate::state::AppState;
 
 /// Starts the desktop app.
 pub fn run() {
+    let Some(data_dir) = startup::data_dir() else {
+        startup::fail("Windows didn't report the AppData folder.");
+    };
+    startup::init_log(&data_dir);
+    startup::install_panic_log();
+    // Before Tauri starts: its event loop would close the error dialog.
+    let conn = open_and_migrate(&data_dir.join("kemxtri.db"))
+        .unwrap_or_else(|error| startup::fail(&error.to_string()));
+
     let builder = ipc::specta_builder();
 
     #[cfg(debug_assertions)]
@@ -39,9 +49,11 @@ pub fn run() {
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app);
-            let data_dir = app.path().data_dir()?.join("KEMXTRI");
-            let mut conn = open_database(&data_dir.join("kemxtri.db"))?;
-            migrate(&mut conn, &all_migrations(), &SystemClock)?;
+            startup::log(&format!(
+                "Started {}; data in {}",
+                app.package_info().version,
+                data_dir.display()
+            ));
             app.manage(AppState {
                 db: Mutex::new(conn),
                 assets_dir: data_dir.join("assets"),
@@ -60,5 +72,11 @@ pub fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running KEMXTRI Console");
+        .unwrap_or_else(|error| startup::fail(&error.to_string()));
+}
+
+fn open_and_migrate(path: &std::path::Path) -> Result<rusqlite::Connection, db::DbError> {
+    let mut conn = open_database(path)?;
+    migrate(&mut conn, &all_migrations(), &SystemClock)?;
+    Ok(conn)
 }
