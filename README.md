@@ -83,8 +83,9 @@ kemxtri/
 │           │   │                 #   (import, add rows, Create Data, data table, lock),
 │           │   │                 #   artwork (import, Fill/Fit placement, security cut,
 │           │   │                 #   preview), canvas (text and QR elements on the
-│           │   │                 #   artwork, presets, inspector, preview, preflight),
-│           │   │                 #   dashboard
+│           │   │                 #   artwork, presets, inspector, sheet and row preview,
+│           │   │                 #   preflight), generate (folder, New rows only,
+│           │   │                 #   progress, cancel), dashboard
 │           │   ├── components/   # Data table shell (dashboard-01 style: views, columns,
 │           │   │                 #   selection, row actions, pages), and the app shell:
 │           │   │                 #   launch screen (plush toys on matter-js physics),
@@ -93,18 +94,21 @@ kemxtri/
 │           │   │                 #   buttons (custom title bar)
 │           │   ├── lib/i18n/     # UI copy per language (English default, Bahasa Indonesia)
 │           │   ├── lib/theme.ts  # Light/dark theme (follows the system by default)
-│           │   └── lib/ipc/      # Generated bindings, IPC error helpers, file dialog and drops,
-│           │                     #   window controls
+│           │   └── lib/ipc/      # Generated bindings, IPC error helpers, file and folder
+│           │                     #   dialogs and drops, the Generate progress channel, window
+│           │                     #   controls
 │           └── src-tauri/        # Crate kemxtri-console: commands, workflows (preview,
-│                                 #   canvas, status, cascades, dashboard), SQLite,
+│                                 #   canvas, generate, status, cascades, dashboard), SQLite,
 │                                 #   migrations
 ├── crates/
 │   ├── kernel/                   # Pure shared types (units, geometry, color, ids, clock)
 │   ├── engine/                   # Crate kemxtri-engine: print engine (PDF composition, QR,
 │   │   │                         #   glyph-outline text, text and QR elements with
-│   │   │                         #   rotation, color and panels, PDF inspection, raster
-│   │   │                         #   preview)
-│   │   └── assets/               # Bundled fonts and ICC profile; provenance and sha256 in README.md
+│   │   │                         #   rotation, color and panels, 455 × 315 mm sheets with
+│   │   │                         #   the reference frame and "PAGE. n", PDF inspection,
+│   │   │                         #   raster preview)
+│   │   └── assets/               # Bundled fonts, ICC profile and sheet frame; provenance and
+│   │                             #   sha256 in README.md
 │   └── modules/
 │       ├── projects/             # Crate kemxtri-projects: projects and wristbands
 │       │                         #   (domain, application facade, SQLite repository)
@@ -113,10 +117,13 @@ kemxtri/
 │       │                         #   content-addressed asset store
 │       ├── dataset/              # Crate kemxtri-dataset: data columns and rows, imported
 │       │                         #   (XLSX/CSV) or created (UID, sequential, static), the
-│       │                         #   issued-UID registry, lock after export, data CSV
-│       └── merge/                # Crate kemxtri-merge: canvas layouts (text and QR
-│                                 #   elements bound to data columns) and the standard QR
-│                                 #   and number panel presets
+│       │                         #   issued-UID registry, lock after export, data files
+│       │                         #   (XLSX/CSV)
+│       ├── merge/                # Crate kemxtri-merge: canvas layouts (text and QR
+│       │                         #   elements bound to data columns), the standard QR and
+│       │                         #   number panel presets, slot imposition by security cut
+│       └── export/               # Crate kemxtri-export: the log of generation runs (New
+│                                 #   rows only, dashboard totals)
 ├── packages/
 │   └── ui/                       # Shared design system, imported as @workspace/ui
 │       └── src/
@@ -137,7 +144,7 @@ kemxtri/
 ### Architecture rules
 
 - `crates/kernel` and each module's `domain` layer must stay pure: no IO, serialization, database, or framework crates, and no `kemxtri-engine`. Modules reach the engine through their `infrastructure` adapters (for example, the artwork module's PDF inspector).
-- Module crates never depend on each other; the composition root (`src-tauri`) wires them together. Cross-module read models and use cases (the dashboard overview, the wristband preview, dataset commands that change the quantity, and delete cascades) live in `src-tauri/src/workflows/`.
+- Module crates never depend on each other; the composition root (`src-tauri`) wires them together. Cross-module read models and use cases (the dashboard overview, previews, canvas checks, Generate, the wristband status, dataset commands that change the quantity, and delete cascades) live in `src-tauri/src/workflows/`.
 - Each module owns its tables, prefixed with the module name (`projects_…`), and registers its migrations in `src-tauri/src/db.rs`.
 - The frontend calls Tauri only through `src/lib/ipc/` (the generated bindings, plus `files.ts` for the file dialog and file drops and `window.ts` for the window buttons); ESLint rejects `@tauri-apps/api/core` imports elsewhere.
 - These rules are checked in code review.
