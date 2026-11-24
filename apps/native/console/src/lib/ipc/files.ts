@@ -38,6 +38,12 @@ export async function pickDataFile(): Promise<string | null> {
   return typeof path === "string" ? path : null
 }
 
+/** Asks for a folder, starting at `defaultPath`; `null` when cancelled. */
+export async function pickFolder(defaultPath?: string): Promise<string | null> {
+  const path = await open({ multiple: false, directory: true, defaultPath })
+  return typeof path === "string" ? path : null
+}
+
 /** Asks where to save a CSV file; `null` when cancelled. */
 export async function pickCsvSavePath(
   defaultName: string
