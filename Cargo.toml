@@ -6,6 +6,7 @@ members = [
     "crates/modules/artwork",
     "crates/modules/dataset",
     "crates/modules/merge",
+    "crates/modules/export",
     "crates/modules/projects",
     "apps/native/console/src-tauri",
 ]
@@ -48,6 +49,7 @@ tauri-plugin-dialog = "2.8"
 rand = "0.10"
 csv = "1.4"
 calamine = "0.38"
+rust_xlsxwriter = "0.92"
 
 # Heavy dependencies (PDF rendering) are too slow unoptimized; this keeps
 # `pnpm tauri dev` previews usable. Workspace crates stay at opt-level 0.

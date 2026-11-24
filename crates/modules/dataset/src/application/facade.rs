@@ -10,6 +10,7 @@ use super::dto::{
     RowsPageDto,
 };
 use super::error::DatasetsError;
+use super::files;
 use super::ports::{DatasetRepository, Source, SourceRow};
 use crate::domain::column::{column_name, imported_names};
 use crate::domain::{Column, ColumnKind, DomainError, generate};
@@ -362,8 +363,68 @@ impl<'a> Datasets<'a> {
     /// The data as CSV: UTF-8 without BOM, CRLF line ends, the column names
     /// as header, values quoted only when needed.
     pub fn csv(&self, wristband_id: &str) -> Result<String> {
-        let columns = self.repo.columns(wristband_id)?;
         let total = self.repo.source(wristband_id)?.map_or(0, |s| s.row_count);
+        self.write_csv(wristband_id, 1, total)
+    }
+
+    /// Rows `first_row..=last_row` as CSV, in the same format as [`Self::csv`].
+    pub fn csv_rows(&self, wristband_id: &str, first_row: u32, last_row: u32) -> Result<String> {
+        self.check_range(wristband_id, first_row, last_row)?;
+        self.write_csv(wristband_id, first_row, last_row)
+    }
+
+    /// Rows `first_row..=last_row` as an XLSX workbook: one sheet "Data",
+    /// the column names as header, every cell as text.
+    pub fn xlsx(&self, wristband_id: &str, first_row: u32, last_row: u32) -> Result<Vec<u8>> {
+        self.check_range(wristband_id, first_row, last_row)?;
+        let names: Vec<String> = self
+            .repo
+            .columns(wristband_id)?
+            .into_iter()
+            .map(|c| c.name)
+            .collect();
+        let mut rows = Vec::with_capacity((last_row - first_row + 1) as usize);
+        let mut first = first_row;
+        while first <= last_row {
+            let last = (first + PAGE_MAX - 1).min(last_row);
+            rows.extend(
+                self.repo
+                    .rows(wristband_id, first, last)?
+                    .into_iter()
+                    .map(|(_, c)| c),
+            );
+            first = last + 1;
+        }
+        files::xlsx(&names, &rows).map_err(DatasetsError::Storage)
+    }
+
+    /// The data file's extension: "csv" for data imported from a CSV file,
+    /// otherwise "xlsx".
+    pub fn data_extension(&self, wristband_id: &str) -> Result<&'static str> {
+        let csv = self.repo.source(wristband_id)?.is_some_and(|s| {
+            s.kind == Source::Imported
+                && s.file_name
+                    .as_deref()
+                    .is_some_and(|n| n.to_lowercase().ends_with(".csv"))
+        });
+        Ok(if csv { "csv" } else { "xlsx" })
+    }
+
+    /// Refuses a row range outside the data.
+    fn check_range(&self, wristband_id: &str, first_row: u32, last_row: u32) -> Result<()> {
+        let total = self.repo.source(wristband_id)?.map_or(0, |s| s.row_count);
+        if first_row < 1 || last_row < first_row || last_row > total {
+            return Err(DatasetsError::invalid(
+                "rows",
+                format!("Rows {first_row} to {last_row} are not in the data."),
+            ));
+        }
+        Ok(())
+    }
+
+    fn write_csv(&self, wristband_id: &str, first_row: u32, last_row: u32) -> Result<String> {
+        let columns = self.repo.columns(wristband_id)?;
+        let total = last_row;
         let mut writer = csv::WriterBuilder::new()
             .terminator(csv::Terminator::CRLF)
             .from_writer(Vec::new());
@@ -371,7 +432,7 @@ impl<'a> Datasets<'a> {
         writer
             .write_record(columns.iter().map(|c| c.name.as_str()))
             .map_err(storage)?;
-        let mut first = 1;
+        let mut first = first_row.max(1);
         while first <= total {
             let last = (first + PAGE_MAX - 1).min(total);
             for (_, cells) in self.repo.rows(wristband_id, first, last)? {

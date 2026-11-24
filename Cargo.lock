@@ -490,7 +490,7 @@ dependencies = [
  "log",
  "quick-xml",
  "serde",
- "zip",
+ "zip 9.8.2",
 ]
 
 [[package]]
@@ -2410,6 +2410,7 @@ dependencies = [
  "kemxtri-artwork",
  "kemxtri-dataset",
  "kemxtri-engine",
+ "kemxtri-export",
  "kemxtri-kernel",
  "kemxtri-merge",
  "kemxtri-projects",
@@ -2434,6 +2435,7 @@ dependencies = [
  "kemxtri-kernel",
  "rand",
  "rusqlite",
+ "rust_xlsxwriter",
  "serde",
  "serde_json",
  "specta",
@@ -2452,6 +2454,17 @@ dependencies = [
  "png",
  "qrcode",
  "skrifa",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "kemxtri-export"
+version = "0.0.1"
+dependencies = [
+ "kemxtri-kernel",
+ "rusqlite",
+ "serde",
+ "specta",
  "thiserror 2.0.21",
 ]
 
@@ -3635,6 +3648,15 @@ dependencies = [
  "libsqlite3-sys",
  "smallvec",
  "sqlite-wasm-rs",
+]
+
+[[package]]
+name = "rust_xlsxwriter"
+version = "0.92.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ac5cfcf481735a0ea276735b979d6a61873e286da8133d9aee6d5e47d8664a0d"
+dependencies = [
+ "zip 7.4.0",
 ]
 
 [[package]]
@@ -4997,6 +5019,12 @@ checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
 
 [[package]]
 name = "typed-path"
+version = "0.12.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "54ec2755506471f54baf5e4bb5499d8e510cc1caf271270e778a736bd2d7336c"
+
+[[package]]
+name = "typed-path"
 version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9ce898823d8cd0f028662d2f349694b1af0a5cc9be83f1d213a00d3147445e1e"
@@ -5911,6 +5939,20 @@ dependencies = [
 
 [[package]]
 name = "zip"
+version = "7.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cc12baa6db2b15a140161ce53d72209dacea594230798c24774139b54ecaa980"
+dependencies = [
+ "crc32fast",
+ "flate2",
+ "indexmap 2.14.2",
+ "memchr",
+ "typed-path 0.12.4",
+ "zopfli",
+]
+
+[[package]]
+name = "zip"
 version = "9.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2d8dbe089cf6b0448b78f5fc50139ab5aaa40d08ac07cdc1baf2c13add35fcce"
@@ -5923,7 +5965,7 @@ dependencies = [
  "libc",
  "memchr",
  "nix",
- "typed-path",
+ "typed-path 0.13.0",
  "windows-sys 0.61.2",
  "zeroize",
  "zopfli",

@@ -21,7 +21,7 @@ export const commands = {
 	listCategories: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("list_categories", undefined, options),
 	/**  Materials already in use, for suggestions. */
 	listMaterials: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("list_materials", undefined, options),
-	dashboardOverview: (options?: InvokeOptions) => __TAURI_INVOKE<DashboardOverview>("dashboard_overview", undefined, options),
+	dashboardOverview: (utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<DashboardOverview>("dashboard_overview", { utcOffsetMinutes }, options),
 	/**
 	 *  Checks the PDF, PNG or JPG at `path` without importing it: its kind,
 	 *  size and whether it is already 225 × 20 mm.
@@ -250,6 +250,7 @@ export type DailyExports = {
 	/**  `YYYY-MM-DD`, local time. */
 	date: string,
 	sheets: number,
+	/**  Wristbands (rows) generated. */
 	wristbands: number,
 };
 
@@ -261,12 +262,12 @@ export type DashboardOverview = {
 	wristbandsInProgress: number,
 	/**  UIDs in use across all projects. */
 	codesIssued: number,
-	/**
-	 *  Sheets exported in the last 30 days. Always 0 until the `export`
-	 *  module (M5).
-	 */
+	/**  Sheets generated in the last 30 days. */
 	sheetsExportedLast30Days: number,
-	/**  Export totals per day. Empty until the `export` module (M5). */
+	/**
+	 *  Generation totals per local day over the last 90 days (days without
+	 *  runs left out).
+	 */
 	exportsPerDay: DailyExports[],
 };
 

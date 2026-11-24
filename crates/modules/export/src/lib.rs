@@ -1,0 +1,23 @@
+//! Export module: every generation run of a wristband (which rows, which
+//! sheet numbers, when). "New rows only" continues from the latest run, and
+//! the dashboard counts sheets from them. Runs are history: they stay when
+//! a wristband is deleted.
+//!
+//! `domain` is pure; [`Exports`] (the application facade), its DTOs and
+//! errors are the public surface. The composition root registers
+//! [`migrations`] under [`MODULE`].
+
+mod application;
+mod domain;
+mod infrastructure;
+
+pub use application::dto::{DayTotals, RunDto, RunInput, ScopeDto};
+pub use application::{error::ExportsError, facade::Exports};
+
+/// Module name, also the prefix of every table this module owns.
+pub const MODULE: &str = "export";
+
+/// This module's ordered `(version, sql)` schema steps.
+pub fn migrations() -> &'static [(u32, &'static str)] {
+    infrastructure::migrations::MIGRATIONS
+}
