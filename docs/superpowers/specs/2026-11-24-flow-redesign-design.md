@@ -112,8 +112,18 @@ calls below marked *(call)* are mine; the user can correct them.
 - After import or create, the tab shows the data in the shared data table
   (all columns, server pages) with "Replace data" (confirm: replaced UIDs
   are retired) and "Export CSV".
+- **Add rows** (user decision, 2026-11-24): imported data can grow from a
+  second file. The import dialog then offers **Add after row N** (default
+  for imported data) or **Replace**. The file's columns must match the
+  data: same count and, with a header, the same names (ignoring case); the
+  new rows follow the last row and the quantity grows by their count. Rows
+  identical to a row already in the data are counted and shown as a
+  warning ("12 of these rows are already in the data"), not refused.
+  Created data grows by raising the quantity (fresh UIDs, continuing
+  numbers). Adding rows is allowed while locked; replacing is not.
 - **Lock**: after Generate, artwork, security cut, data and canvas are
-  read-only until Unlock (confirmed), as in M3.
+  read-only until Unlock (confirmed), as in M3. Rows can still be added
+  (above); existing rows never change.
 
 ### Canvas
 
@@ -141,7 +151,11 @@ calls below marked *(call)* are mine; the user can correct them.
   pages rendered by the engine (sheet 1 first, sheet navigator), with a
   preflight list (a QR text that cannot be encoded at its size, text wider
   than its box, empty values).
-- **Generate** (from the preview) → folder picker → writes
+- **Generate** (from the preview) offers **All rows** or, after rows were
+  added to a generated wristband, **New rows only (N+1–M)** (user decision,
+  2026-11-24): new rows start on a new sheet and "PAGE. n" continues from
+  the last generated sheet.
+- **Generate** → folder picker → writes
   `<project>-<wristband>.pdf` and the data file
   `<project>-<wristband>.xlsx` (or `.csv` when the data came from a CSV)
   *(call)* into that folder, with progress and cancel; then locks.
@@ -166,9 +180,9 @@ calls below marked *(call)* are mine; the user can correct them.
 | # | Milestone | Done when |
 |---|---|---|
 | R1 | **Details & Data**: modals (project edit, wristband add/edit with Description and Material), tabs Artwork · Data, security cut in the Artwork tab, data columns (import any columns, Create Data with UID/Sequential/Static), data table, lock carried over | A wristband can be added from the modal, get imported or created data with several columns, and survive a restart |
-| R2 | **Artwork formats**: PNG/JPG/PDF ≤ 5 MB, image proportions and dpi rules, preview with the security-cut zone | PNG, JPG and PDF artwork preview and embed correctly |
+| R2 | **Artwork formats and added rows**: PNG/JPG/PDF ≤ 5 MB, image proportions and dpi rules; Add after row N for imported data | PNG, JPG and PDF artwork preview and embed correctly; a second file adds rows without changing existing ones |
 | R3 | **Canvas**: elements, presets, inspector, record navigator, Save → Preview with preflight | The standard presets reproduce the reference sample of one wristband within tolerance |
-| R4 | **Generate**: imposition, PDF + data file to a folder, progress, lock | All 8 reference sheets match; 10,000 rows ≤ 60 s |
+| R4 | **Generate**: imposition, PDF + data file to a folder, progress, lock, "New rows only" | All 8 reference sheets match; 10,000 rows ≤ 60 s |
 
 ## Left to the builder
 
