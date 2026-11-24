@@ -77,12 +77,14 @@ kemxtri/
 │       └── console/              # Package "console": KEMXTRI Console (Tauri)
 │           ├── src/              # React frontend (TanStack Router SPA, port 3000)
 │           │   ├── routes/       # File-based routes: /, /projects, /projects/$projectId,
-│           │   │                 #   …/wristbands/$wristbandId/artwork and …/data (add and
-│           │   │                 #   edit happen in modals)
+│           │   │                 #   …/wristbands/$wristbandId/artwork, …/data and …/canvas
+│           │   │                 #   (add and edit happen in modals)
 │           │   ├── features/     # Per-module UI: projects (modals, tables, tabs), dataset
 │           │   │                 #   (import, add rows, Create Data, data table, lock),
 │           │   │                 #   artwork (import, Fill/Fit placement, security cut,
-│           │   │                 #   preview), dashboard
+│           │   │                 #   preview), canvas (text and QR elements on the
+│           │   │                 #   artwork, presets, inspector, preview, preflight),
+│           │   │                 #   dashboard
 │           │   ├── components/   # Data table shell (dashboard-01 style: views, columns,
 │           │   │                 #   selection, row actions, pages), and the app shell:
 │           │   │                 #   launch screen (plush toys on matter-js physics),
@@ -94,11 +96,14 @@ kemxtri/
 │           │   └── lib/ipc/      # Generated bindings, IPC error helpers, file dialog and drops,
 │           │                     #   window controls
 │           └── src-tauri/        # Crate kemxtri-console: commands, workflows (preview,
-│                                 #   cascades, dashboard), SQLite, migrations
+│                                 #   canvas, status, cascades, dashboard), SQLite,
+│                                 #   migrations
 ├── crates/
 │   ├── kernel/                   # Pure shared types (units, geometry, color, ids, clock)
 │   ├── engine/                   # Crate kemxtri-engine: print engine (PDF composition, QR,
-│   │   │                         #   glyph-outline text, PDF inspection, raster preview)
+│   │   │                         #   glyph-outline text, text and QR elements with
+│   │   │                         #   rotation, color and panels, PDF inspection, raster
+│   │   │                         #   preview)
 │   │   └── assets/               # Bundled fonts and ICC profile; provenance and sha256 in README.md
 │   └── modules/
 │       ├── projects/             # Crate kemxtri-projects: projects and wristbands
@@ -109,7 +114,9 @@ kemxtri/
 │       ├── dataset/              # Crate kemxtri-dataset: data columns and rows, imported
 │       │                         #   (XLSX/CSV) or created (UID, sequential, static), the
 │       │                         #   issued-UID registry, lock after export, data CSV
-│       └── merge/                # Crate kemxtri-merge: standard add-on placement presets
+│       └── merge/                # Crate kemxtri-merge: canvas layouts (text and QR
+│                                 #   elements bound to data columns) and the standard QR
+│                                 #   and number panel presets
 ├── packages/
 │   └── ui/                       # Shared design system, imported as @workspace/ui
 │       └── src/
