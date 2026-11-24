@@ -2,8 +2,8 @@
 
 use rusqlite::{Connection, OptionalExtension, params};
 
-use crate::application::ports::{DatasetRepository, QrSetup, QrSource};
-use crate::domain::{NumberFormat, QrCharset, QrFormat};
+use crate::application::ports::{DatasetRepository, Source, SourceRow};
+use crate::domain::{Column, ColumnKind};
 
 pub(crate) struct SqliteDatasetRepository<'a>(&'a Connection);
 
@@ -15,6 +15,39 @@ impl<'a> SqliteDatasetRepository<'a> {
 
 fn text(e: rusqlite::Error) -> String {
     e.to_string()
+}
+
+/// A stored column row: `(name, kind, prefix, length, digits, start, value)`.
+type ColumnRow = (
+    String,
+    String,
+    Option<String>,
+    Option<u32>,
+    Option<u32>,
+    Option<u32>,
+    Option<String>,
+);
+
+fn column_from_row(row: ColumnRow) -> Result<Column, String> {
+    let (name, kind, prefix, length, digits, start, value) = row;
+    let missing = || format!("column {name} is missing a setting");
+    let kind = match kind.as_str() {
+        "uid" => ColumnKind::Uid {
+            prefix: prefix.ok_or_else(missing)?,
+            length: length.ok_or_else(missing)?,
+        },
+        "sequential" => ColumnKind::Sequential {
+            prefix: prefix.ok_or_else(missing)?,
+            digits: digits.ok_or_else(missing)?,
+            start: start.ok_or_else(missing)?,
+        },
+        "static" => ColumnKind::Static {
+            value: value.ok_or_else(missing)?,
+        },
+        "imported" => ColumnKind::Imported,
+        other => return Err(format!("unknown column kind {other}")),
+    };
+    Ok(Column { name, kind })
 }
 
 impl DatasetRepository for SqliteDatasetRepository<'_> {
@@ -39,185 +72,219 @@ impl DatasetRepository for SqliteDatasetRepository<'_> {
         }
     }
 
-    fn qr_setup(&self, wristband_id: &str) -> Result<Option<QrSetup>, String> {
+    fn source(&self, wristband_id: &str) -> Result<Option<SourceRow>, String> {
         let row = self
             .0
             .query_row(
-                "SELECT project_id, source, prefix, charset, length
-                 FROM dataset_qr_setups WHERE wristband_id = ?1",
+                "SELECT project_id, kind, file_name, row_count
+                 FROM dataset_sources WHERE wristband_id = ?1",
                 [wristband_id],
                 |r| {
                     Ok((
                         r.get::<_, String>(0)?,
                         r.get::<_, String>(1)?,
                         r.get::<_, Option<String>>(2)?,
-                        r.get::<_, Option<String>>(3)?,
-                        r.get::<_, Option<u32>>(4)?,
+                        r.get::<_, u32>(3)?,
                     ))
                 },
             )
             .optional()
             .map_err(text)?;
-        let Some((project_id, source, prefix, charset, length)) = row else {
+        let Some((project_id, kind, file_name, row_count)) = row else {
             return Ok(None);
         };
-        let source =
-            QrSource::parse(&source).ok_or_else(|| format!("unknown QR source {source}"))?;
-        let format = match (prefix, charset, length) {
-            (Some(prefix), Some(charset), Some(length)) => Some(QrFormat {
-                prefix,
-                charset: QrCharset::parse(&charset)
-                    .ok_or_else(|| format!("unknown charset {charset}"))?,
-                length,
-            }),
-            _ => None,
-        };
-        Ok(Some(QrSetup {
+        Ok(Some(SourceRow {
             project_id,
-            source,
-            format,
+            kind: Source::parse(&kind).ok_or_else(|| format!("unknown data source {kind}"))?,
+            file_name,
+            row_count,
         }))
     }
 
-    fn save_qr_setup(
-        &self,
-        wristband_id: &str,
-        setup: &QrSetup,
-        now_ms: i64,
-    ) -> Result<(), String> {
-        let format = setup.format.as_ref();
-        self.0
-            .execute(
-                "INSERT INTO dataset_qr_setups
-                    (wristband_id, project_id, source, prefix, charset, length, updated_at_ms)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
-                 ON CONFLICT (wristband_id) DO UPDATE SET
-                    project_id = excluded.project_id, source = excluded.source,
-                    prefix = excluded.prefix, charset = excluded.charset,
-                    length = excluded.length, updated_at_ms = excluded.updated_at_ms",
-                params![
-                    wristband_id,
-                    setup.project_id,
-                    setup.source.as_str(),
-                    format.map(|f| f.prefix.as_str()),
-                    format.map(|f| f.charset.as_str()),
-                    format.map(|f| f.length),
-                    now_ms
-                ],
+    fn columns(&self, wristband_id: &str) -> Result<Vec<Column>, String> {
+        let mut stmt = self
+            .0
+            .prepare_cached(
+                "SELECT name, kind, prefix, length, digits, start, value
+                 FROM dataset_columns WHERE wristband_id = ?1 ORDER BY position",
             )
-            .map(|_| ())
-            .map_err(text)
+            .map_err(text)?;
+        let rows = stmt
+            .query_map([wristband_id], |r| {
+                Ok((
+                    r.get(0)?,
+                    r.get(1)?,
+                    r.get(2)?,
+                    r.get(3)?,
+                    r.get(4)?,
+                    r.get(5)?,
+                    r.get(6)?,
+                ))
+            })
+            .map_err(text)?
+            .collect::<Result<Vec<ColumnRow>, _>>()
+            .map_err(text)?;
+        rows.into_iter().map(column_from_row).collect()
     }
 
-    fn number_format(&self, wristband_id: &str) -> Result<Option<NumberFormat>, String> {
-        self.0
-            .query_row(
-                "SELECT prefix, digits, start FROM dataset_number_formats WHERE wristband_id = ?1",
-                [wristband_id],
-                |r| {
-                    Ok(NumberFormat {
-                        prefix: r.get(0)?,
-                        digits: r.get(1)?,
-                        start: r.get(2)?,
-                    })
-                },
-            )
-            .optional()
-            .map_err(text)
-    }
-
-    fn save_number_format(
-        &self,
-        wristband_id: &str,
-        format: &NumberFormat,
-        now_ms: i64,
-    ) -> Result<(), String> {
-        self.0
-            .execute(
-                "INSERT INTO dataset_number_formats (wristband_id, prefix, digits, start, updated_at_ms)
-                 VALUES (?1, ?2, ?3, ?4, ?5)
-                 ON CONFLICT (wristband_id) DO UPDATE SET
-                    prefix = excluded.prefix, digits = excluded.digits,
-                    start = excluded.start, updated_at_ms = excluded.updated_at_ms",
-                params![wristband_id, format.prefix, format.digits, format.start, now_ms],
-            )
-            .map(|_| ())
-            .map_err(text)
-    }
-
-    fn record_count(&self, wristband_id: &str) -> Result<u32, String> {
-        self.0
-            .query_row(
-                "SELECT COUNT(*) FROM dataset_records WHERE wristband_id = ?1",
-                [wristband_id],
-                |r| r.get(0),
-            )
-            .map_err(text)
-    }
-
-    fn records(
+    fn rows(
         &self,
         wristband_id: &str,
         first: u32,
         last: u32,
-    ) -> Result<Vec<(u32, String)>, String> {
+    ) -> Result<Vec<(u32, Vec<String>)>, String> {
         let mut stmt = self
             .0
             .prepare_cached(
-                "SELECT no, qr_code FROM dataset_records
+                "SELECT no, cells FROM dataset_rows
                  WHERE wristband_id = ?1 AND no BETWEEN ?2 AND ?3 ORDER BY no",
             )
             .map_err(text)?;
         let rows = stmt
             .query_map(params![wristband_id, first, last], |r| {
-                Ok((r.get(0)?, r.get(1)?))
+                Ok((r.get::<_, u32>(0)?, r.get::<_, String>(1)?))
             })
+            .map_err(text)?
+            .collect::<Result<Vec<_>, _>>()
             .map_err(text)?;
-        rows.collect::<Result<_, _>>().map_err(text)
+        rows.into_iter()
+            .map(|(no, json)| {
+                serde_json::from_str::<Vec<String>>(&json)
+                    .map(|cells| (no, cells))
+                    .map_err(|e| format!("row {no} cells: {e}"))
+            })
+            .collect()
     }
 
-    fn insert_records(
+    fn replace(
         &self,
         wristband_id: &str,
-        project_id: &str,
+        source: &SourceRow,
+        columns: &[Column],
+        now_ms: i64,
+    ) -> Result<(), String> {
+        for table in ["dataset_rows", "dataset_columns", "dataset_sources"] {
+            self.0
+                .execute(
+                    &format!("DELETE FROM {table} WHERE wristband_id = ?1"),
+                    [wristband_id],
+                )
+                .map_err(text)?;
+        }
+        self.0
+            .execute(
+                "INSERT INTO dataset_sources
+                    (wristband_id, project_id, kind, file_name, row_count, updated_at_ms)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![
+                    wristband_id,
+                    source.project_id,
+                    source.kind.as_str(),
+                    source.file_name,
+                    source.row_count,
+                    now_ms
+                ],
+            )
+            .map_err(text)?;
+        let mut stmt = self
+            .0
+            .prepare_cached(
+                "INSERT INTO dataset_columns
+                    (wristband_id, position, name, kind, prefix, length, digits, start, value)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+            )
+            .map_err(text)?;
+        for (position, column) in columns.iter().enumerate() {
+            let (kind, prefix, length, digits, start, value) = match &column.kind {
+                ColumnKind::Uid { prefix, length } => (
+                    "uid",
+                    Some(prefix.as_str()),
+                    Some(*length),
+                    None,
+                    None,
+                    None,
+                ),
+                ColumnKind::Sequential {
+                    prefix,
+                    digits,
+                    start,
+                } => (
+                    "sequential",
+                    Some(prefix.as_str()),
+                    None,
+                    Some(*digits),
+                    Some(*start),
+                    None,
+                ),
+                ColumnKind::Static { value } => {
+                    ("static", None, None, None, None, Some(value.as_str()))
+                }
+                ColumnKind::Imported => ("imported", None, None, None, None, None),
+            };
+            stmt.execute(params![
+                wristband_id,
+                position as u32,
+                column.name,
+                kind,
+                prefix,
+                length,
+                digits,
+                start,
+                value
+            ])
+            .map_err(text)?;
+        }
+        Ok(())
+    }
+
+    fn set_row_count(&self, wristband_id: &str, rows: u32, now_ms: i64) -> Result<(), String> {
+        self.0
+            .execute(
+                "UPDATE dataset_sources SET row_count = ?2, updated_at_ms = ?3
+                 WHERE wristband_id = ?1",
+                params![wristband_id, rows, now_ms],
+            )
+            .map(|_| ())
+            .map_err(text)
+    }
+
+    fn insert_rows(
+        &self,
+        wristband_id: &str,
         first_no: u32,
-        codes: &[String],
+        rows: &[Vec<String>],
     ) -> Result<(), String> {
         let mut stmt = self
             .0
             .prepare_cached(
-                "INSERT INTO dataset_records (wristband_id, no, project_id, qr_code)
-                 VALUES (?1, ?2, ?3, ?4)",
+                "INSERT INTO dataset_rows (wristband_id, no, cells) VALUES (?1, ?2, ?3)",
             )
             .map_err(text)?;
-        for (i, code) in codes.iter().enumerate() {
-            stmt.execute(params![wristband_id, first_no + i as u32, project_id, code])
+        for (i, cells) in rows.iter().enumerate() {
+            let json = serde_json::to_string(cells).map_err(|e| e.to_string())?;
+            stmt.execute(params![wristband_id, first_no + i as u32, json])
                 .map_err(text)?;
         }
         Ok(())
     }
 
-    fn delete_records_from(&self, wristband_id: &str, from_no: u32) -> Result<Vec<String>, String> {
-        let codes: Vec<String> = {
-            let mut stmt = self
-                .0
-                .prepare_cached(
-                    "SELECT qr_code FROM dataset_records
-                     WHERE wristband_id = ?1 AND no >= ?2 ORDER BY no",
-                )
-                .map_err(text)?;
-            let rows = stmt
-                .query_map(params![wristband_id, from_no], |r| r.get(0))
-                .map_err(text)?;
-            rows.collect::<Result<_, _>>().map_err(text)?
-        };
+    fn delete_rows_from(
+        &self,
+        wristband_id: &str,
+        from_no: u32,
+    ) -> Result<Vec<Vec<String>>, String> {
+        let removed: Vec<Vec<String>> = self
+            .rows(wristband_id, from_no, u32::MAX)?
+            .into_iter()
+            .map(|(_, cells)| cells)
+            .collect();
         self.0
             .execute(
-                "DELETE FROM dataset_records WHERE wristband_id = ?1 AND no >= ?2",
+                "DELETE FROM dataset_rows WHERE wristband_id = ?1 AND no >= ?2",
                 params![wristband_id, from_no],
             )
             .map_err(text)?;
-        Ok(codes)
+        Ok(removed)
     }
 
     fn ever_issued(&self, code: &str) -> Result<bool, String> {
@@ -228,39 +295,11 @@ impl DatasetRepository for SqliteDatasetRepository<'_> {
         stmt.exists([code]).map_err(text)
     }
 
-    fn used_in_project(
-        &self,
-        project_id: &str,
-        except: Option<&str>,
-        code: &str,
-    ) -> Result<bool, String> {
-        let mut stmt = self
-            .0
-            .prepare_cached(
-                "SELECT 1 FROM dataset_records
-                 WHERE project_id = ?1 AND qr_code = ?2 AND wristband_id IS NOT ?3 LIMIT 1",
-            )
-            .map_err(text)?;
-        stmt.exists(params![project_id, code, except]).map_err(text)
-    }
-
-    fn used_in_other_projects(&self, project_id: &str, code: &str) -> Result<bool, String> {
-        let mut stmt = self
-            .0
-            .prepare_cached(
-                "SELECT 1 FROM dataset_issued_codes
-                 WHERE code = ?1 AND project_id <> ?2 AND status = 'active' LIMIT 1",
-            )
-            .map_err(text)?;
-        stmt.exists(params![code, project_id]).map_err(text)
-    }
-
     fn issue(
         &self,
         codes: &[String],
         wristband_id: &str,
         project_id: &str,
-        source: QrSource,
         now_ms: i64,
     ) -> Result<(), String> {
         let mut stmt = self
@@ -268,22 +307,12 @@ impl DatasetRepository for SqliteDatasetRepository<'_> {
             .prepare_cached(
                 "INSERT INTO dataset_issued_codes
                     (code, wristband_id, project_id, source, status, issued_at_ms, retired_at_ms)
-                 VALUES (?1, ?2, ?3, ?4, 'active', ?5, NULL)
-                 ON CONFLICT (code, wristband_id) DO UPDATE SET
-                    project_id = excluded.project_id, source = excluded.source,
-                    status = 'active', issued_at_ms = excluded.issued_at_ms,
-                    retired_at_ms = NULL",
+                 VALUES (?1, ?2, ?3, 'generated', 'active', ?4, NULL)",
             )
             .map_err(text)?;
         for code in codes {
-            stmt.execute(params![
-                code,
-                wristband_id,
-                project_id,
-                source.as_str(),
-                now_ms
-            ])
-            .map_err(text)?;
+            stmt.execute(params![code, wristband_id, project_id, now_ms])
+                .map_err(text)?;
         }
         Ok(())
     }
@@ -363,9 +392,9 @@ impl DatasetRepository for SqliteDatasetRepository<'_> {
 
     fn forget(&self, wristband_id: &str) -> Result<(), String> {
         for table in [
-            "dataset_qr_setups",
-            "dataset_number_formats",
-            "dataset_records",
+            "dataset_rows",
+            "dataset_columns",
+            "dataset_sources",
             "dataset_locks",
         ] {
             self.0

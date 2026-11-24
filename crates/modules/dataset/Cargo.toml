@@ -1,6 +1,6 @@
 [package]
 name = "kemxtri-dataset"
-description = "Dataset module: QR codes, sequential numbers, the issued-code registry and the export lock."
+description = "Dataset module: data columns and rows (imported or created), the issued-code registry and the export lock."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,6 +13,7 @@ kemxtri-kernel = { path = "../../kernel" }
 rand.workspace = true
 rusqlite.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 specta.workspace = true
 thiserror.workspace = true
 

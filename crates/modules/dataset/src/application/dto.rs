@@ -4,108 +4,98 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-/// The symbols the random part of a QR code is drawn from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub enum QrCharsetDto {
-    Hex,
-    Digits,
-    Alphanumeric,
-}
-
-/// Where a wristband's QR codes come from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub enum QrSourceDto {
-    Generated,
+/// What a column holds.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum ColumnKindDto {
+    /// `prefix-` (when the prefix is not empty) and `length` random
+    /// hexadecimal characters, unique on this PC.
+    Uid { prefix: String, length: u32 },
+    /// `prefix-` (when not empty) and a number from `start`, zero-padded to
+    /// `digits`.
+    Sequential {
+        prefix: String,
+        digits: u32,
+        start: u32,
+    },
+    /// The same text on every row.
+    Static { value: String },
+    /// Cells from an imported file.
     Imported,
-    Manual,
 }
 
-/// The format of generated QR codes: `prefix` plus `length` random symbols.
+/// A column to create.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct QrFormatDto {
-    pub prefix: String,
-    pub charset: QrCharsetDto,
-    pub length: u32,
+pub struct ColumnInput {
+    pub name: String,
+    pub kind: ColumnKindDto,
 }
 
-/// The format of sequential numbers: `prefix` plus a zero-padded number.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+/// A stored column.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct NumberFormatDto {
-    pub prefix: String,
-    pub digits: u32,
-    pub start: u32,
+pub struct ColumnDto {
+    pub name: String,
+    pub kind: ColumnKindDto,
 }
 
-/// A wristband's data settings and state.
+/// Where a wristband's data came from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum DataSourceDto {
+    Imported,
+    Created,
+}
+
+/// A wristband's data: its columns, row count and lock state.
 #[derive(Debug, Clone, PartialEq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct DatasetDto {
+pub struct DataDto {
     pub wristband_id: String,
-    /// `None` until codes are generated, imported or typed in.
-    pub qr_source: Option<QrSourceDto>,
-    /// The stored format of generated codes, or the default one.
-    pub qr_format: QrFormatDto,
-    /// How many records have a QR code.
-    pub qr_count: u32,
-    /// The stored number format, or the default one.
-    pub number_format: NumberFormatDto,
-    /// Locked after export: codes and print settings can't change.
+    /// `None` until data is imported or created.
+    pub source: Option<DataSourceDto>,
+    /// The imported file's name (without folders).
+    pub file_name: Option<String>,
+    pub columns: Vec<ColumnDto>,
+    pub row_count: u32,
+    /// Locked after export: data and print settings can't change.
     pub locked: bool,
     pub locked_at_ms: Option<f64>,
 }
 
-/// One record of the code list.
+/// One row: its number (from 1) and a cell per column.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct RecordRowDto {
+pub struct RowDto {
     pub no: u32,
-    /// `None` when the number add-on is off.
-    pub number: Option<String>,
-    /// `None` when the QR add-on is off or the record has no code yet.
-    pub qr_code: Option<String>,
+    pub cells: Vec<String>,
 }
 
-/// A page of the code list.
+/// A page of rows.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct RecordsPageDto {
-    /// The wristband's quantity.
+pub struct RowsPageDto {
+    /// Every row of the wristband.
     pub total: u32,
-    pub rows: Vec<RecordRowDto>,
+    pub rows: Vec<RowDto>,
 }
 
-/// Rows of an import that share one problem.
+/// A data file as the import dialog shows it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct RowProblemDto {
-    /// Shown after the row numbers, for example "repeats row 3".
-    pub reason: String,
-    /// The first 10 row numbers.
-    pub rows: Vec<u32>,
-    /// How many more rows have this problem.
-    pub more: u32,
-}
-
-/// The result of checking codes before they are stored.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct CodeCheckDto {
-    /// Codes that can be stored (when there are no problems).
-    pub code_count: u32,
-    /// Empty cells, which are skipped.
-    pub skipped_empty: u32,
-    pub problems: Vec<RowProblemDto>,
-    /// Usable codes that another project also has: a warning only.
-    pub other_project_count: u32,
-}
-
-/// Which add-ons the wristband prints (from its settings).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct AddOnsInput {
-    pub qr_code: bool,
-    pub sequential_number: bool,
+pub struct TablePreviewDto {
+    /// Names from the header row when `has_header`, otherwise "Column A",
+    /// "Column B", …
+    pub columns: Vec<String>,
+    /// The column names when the first row is not a header ("Column A", …).
+    pub plain_columns: Vec<String>,
+    /// The first row's cells (the header names when it is one).
+    pub first_row: Vec<String>,
+    /// Up to 3 rows below the first one.
+    pub samples: Vec<Vec<String>>,
+    /// Rows including the first one.
+    pub row_count: u32,
+    /// Whether the first row looks like a header.
+    pub has_header: bool,
 }

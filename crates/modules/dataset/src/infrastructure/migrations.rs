@@ -49,4 +49,42 @@ pub(crate) const MIGRATIONS: &[(u32, &str)] = &[(
         action TEXT NOT NULL CHECK (action IN ('lock', 'unlock')),
         at_ms INTEGER NOT NULL
     ) STRICT;",
-)];
+    ),
+    (
+        2,
+        // R1: data becomes columns and rows. M3's records go; their codes
+        // stay in the registry, retired, so they are never issued again.
+        "DROP TABLE dataset_qr_setups;
+    DROP TABLE dataset_number_formats;
+    DROP TABLE dataset_records;
+    UPDATE dataset_issued_codes
+        SET status = 'retired', retired_at_ms = CAST(strftime('%s', 'now') AS INTEGER) * 1000
+        WHERE status = 'active';
+    CREATE TABLE dataset_sources (
+        wristband_id TEXT PRIMARY KEY NOT NULL,
+        project_id TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('imported', 'created')),
+        file_name TEXT,
+        row_count INTEGER NOT NULL CHECK (row_count BETWEEN 1 AND 100000),
+        updated_at_ms INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE dataset_columns (
+        wristband_id TEXT NOT NULL,
+        position INTEGER NOT NULL,
+        name TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('uid', 'sequential', 'static', 'imported')),
+        prefix TEXT,
+        length INTEGER,
+        digits INTEGER,
+        start INTEGER,
+        value TEXT,
+        PRIMARY KEY (wristband_id, position)
+    ) STRICT;
+    CREATE TABLE dataset_rows (
+        wristband_id TEXT NOT NULL,
+        no INTEGER NOT NULL CHECK (no >= 1),
+        cells TEXT NOT NULL,
+        PRIMARY KEY (wristband_id, no)
+    ) STRICT;",
+    ),
+];

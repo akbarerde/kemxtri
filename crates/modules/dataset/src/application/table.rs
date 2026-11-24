@@ -1,150 +1,175 @@
-//! Picking the code column of a CSV or spreadsheet file.
+//! Reading a CSV or spreadsheet file as a data table.
 
 use std::path::Path;
 
-use serde::Serialize;
-use specta::Type;
-
+use super::dto::TablePreviewDto;
 use super::error::DatasetsError;
-use crate::domain::{QR_TEXT_MAX, is_code_text};
-use crate::infrastructure::table_file::{ReadError, Rows, read_rows};
+use super::facade::{MAX_IMPORTED_COLUMNS, MAX_ROWS};
+use crate::domain::column::{column_letters, imported_names};
+use crate::infrastructure::table_file::{ReadError, read_rows};
 
-/// The most rows (codes) a file may have, after its header.
-const MAX_ROWS: usize = 100_000;
-/// Sample values shown per column.
-const SAMPLES: usize = 5;
+/// Rows shown below the first one in the preview.
+const SAMPLES: usize = 3;
 
-/// One column of a code file.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct ColumnDto {
-    /// The file's column index (0 = A).
-    pub index: u32,
-    /// The header cell, or "Column A", "Column B", … without a header.
-    pub header: String,
-    /// The first non-empty values below the header, at most 5.
-    pub samples: Vec<String>,
-}
-
-/// The columns of a code file, for choosing the one with the codes.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct TableDto {
-    pub columns: Vec<ColumnDto>,
-    /// Rows below the header.
-    pub row_count: u32,
-    /// Whether the first row looks like a header: every cell filled, and a
-    /// column whose first cell can't be a code ("Ticket ID") while a cell
-    /// below it is one.
-    pub has_header: bool,
-}
-
-/// The columns of the file at `path`.
-pub fn read_table(path: &Path) -> Result<TableDto, DatasetsError> {
+/// The file at `path` as the import dialog shows it.
+pub fn read_table(path: &Path) -> Result<TablePreviewDto, DatasetsError> {
     let rows = load(path)?;
-    let Some((_, first)) = rows.first() else {
-        return Err(DatasetsError::invalid("file", "This file is empty."));
-    };
-    // A header: every first-row cell filled, and some column whose first
-    // cell can't be a code while a cell below it is one ("Ticket ID" over
-    // "VVIP-0001").
-    let has_header = !first.is_empty()
-        && first.iter().all(|cell| !cell.trim().is_empty())
-        && first.iter().enumerate().any(|(index, cell)| {
-            !is_code(cell)
-                && rows[1..]
-                    .iter()
-                    .filter_map(|(_, cells)| cells.get(index))
-                    .any(|below| is_code(below))
-        });
-    let data = &rows[usize::from(has_header)..];
-    if data.len() > MAX_ROWS {
-        return Err(DatasetsError::invalid(
-            "file",
-            "A file can hold at most 100,000 codes.",
-        ));
-    }
-    let width = rows.iter().map(|(_, cells)| cells.len()).max().unwrap_or(0);
-    let columns = (0..width)
-        .map(|index| {
-            let header = has_header
-                .then(|| first.get(index).map(|c| c.trim().to_owned()))
-                .flatten()
-                .filter(|h| !h.is_empty())
-                .unwrap_or_else(|| format!("Column {}", column_letter(index)));
-            let samples = data
-                .iter()
-                .filter_map(|(_, cells)| cells.get(index))
-                .map(|cell| cell.trim())
-                .filter(|cell| !cell.is_empty())
-                .take(SAMPLES)
-                .map(str::to_owned)
-                .collect();
-            ColumnDto {
-                index: index as u32,
-                header,
-                samples,
-            }
-        })
-        .collect();
-    Ok(TableDto {
-        columns,
-        row_count: data.len() as u32,
+    let width = rows[0].len();
+    let first = rows[0].clone();
+    let has_header = looks_like_header(&rows);
+    Ok(TablePreviewDto {
+        columns: if has_header {
+            imported_names(&first)
+        } else {
+            plain_names(width)
+        },
+        plain_columns: plain_names(width),
+        first_row: first,
+        samples: rows.iter().skip(1).take(SAMPLES).cloned().collect(),
+        row_count: rows.len() as u32,
         has_header,
     })
 }
 
-/// The cells of `column` as `(file row number, cell)`, below the header
-/// row when `has_header` is set. Missing cells are empty.
-pub fn column_rows(
+/// The file's header (empty names when `has_header` is false) and data
+/// rows, each padded to the same width.
+pub fn table_data(
     path: &Path,
-    column: u32,
     has_header: bool,
-) -> Result<Vec<(u32, String)>, DatasetsError> {
-    let rows = load(path)?;
-    Ok(rows
-        .into_iter()
-        .skip(usize::from(has_header))
-        .map(|(row, cells)| (row, cells.get(column as usize).cloned().unwrap_or_default()))
-        .collect())
+) -> Result<(Vec<String>, Vec<Vec<String>>), DatasetsError> {
+    let mut rows = load(path)?;
+    let header = if has_header {
+        rows.remove(0)
+    } else {
+        vec![String::new(); rows[0].len()]
+    };
+    if rows.is_empty() {
+        return Err(DatasetsError::invalid("file", "This file is empty."));
+    }
+    Ok((header, rows))
 }
 
-fn load(path: &Path) -> Result<Rows, DatasetsError> {
-    let rows = read_rows(path).map_err(|error| {
-        DatasetsError::invalid(
-            "file",
-            match error {
-                ReadError::Extension => "Choose a .csv, .txt, .xlsx, .xls or .ods file.",
-                ReadError::TooLarge => "Files can be at most 20 MB.",
-                ReadError::NotUtf8 => "Save the file as UTF-8 CSV, or as an Excel workbook.",
-                ReadError::Unreadable => "This file can't be read.",
-            },
-        )
-    })?;
-    // One extra row is allowed for a header.
+/// The file's rows with columns that are empty throughout removed, every
+/// row padded to the same width, and the size limits checked.
+fn load(path: &Path) -> Result<Vec<Vec<String>>, DatasetsError> {
+    let rows: Vec<Vec<String>> = read_rows(path)
+        .map_err(|error| {
+            DatasetsError::invalid(
+                "file",
+                match error {
+                    ReadError::Extension => "Choose an XLSX, XLS, ODS, CSV or TXT file.",
+                    ReadError::TooLarge => "This file is larger than 20 MB.",
+                    ReadError::NotUtf8 => "Save the CSV as UTF-8 and try again.",
+                    ReadError::Unreadable => "This file can't be read.",
+                },
+            )
+        })?
+        .into_iter()
+        .map(|(_, cells)| cells)
+        .collect();
+    let width = rows.iter().map(Vec::len).max().unwrap_or(0);
+    let kept: Vec<usize> = (0..width)
+        .filter(|&i| {
+            rows.iter()
+                .any(|cells| cells.get(i).is_some_and(|c| !c.trim().is_empty()))
+        })
+        .collect();
+    if rows.is_empty() || kept.is_empty() {
+        return Err(DatasetsError::invalid("file", "This file is empty."));
+    }
+    // One extra row may be the header.
     if rows.len() > MAX_ROWS + 1 {
         return Err(DatasetsError::invalid(
             "file",
-            "A file can hold at most 100,000 codes.",
+            "A file can have at most 100,000 rows.",
         ));
     }
-    Ok(rows)
-}
-
-/// Whether a cell could be a QR code.
-fn is_code(cell: &str) -> bool {
-    let cell = cell.trim();
-    !cell.is_empty() && is_code_text(cell) && cell.chars().count() <= QR_TEXT_MAX
-}
-
-/// Excel's column name: 0 → A, 25 → Z, 26 → AA.
-fn column_letter(index: usize) -> String {
-    let mut n = index + 1;
-    let mut letters = Vec::new();
-    while n > 0 {
-        let rem = (n - 1) % 26;
-        letters.push(char::from(b'A' + rem as u8));
-        n = (n - 1) / 26;
+    if kept.len() > MAX_IMPORTED_COLUMNS {
+        return Err(DatasetsError::invalid(
+            "file",
+            "A file can have at most 50 columns.",
+        ));
     }
-    letters.iter().rev().collect()
+    Ok(rows
+        .into_iter()
+        .map(|cells| {
+            kept.iter()
+                .map(|&i| {
+                    cells
+                        .get(i)
+                        .map(|c| c.trim().to_owned())
+                        .unwrap_or_default()
+                })
+                .collect()
+        })
+        .collect())
+}
+
+fn plain_names(width: usize) -> Vec<String> {
+    (0..width)
+        .map(|i| format!("Column {}", column_letters(i)))
+        .collect()
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Shape {
+    Empty,
+    /// Digits with optional sign and separators: "12", "1.500", "-3".
+    Number,
+    /// Upper-case letters and digits with dashes, at least one digit:
+    /// "VVIP-0001", "A12".
+    Code,
+    Text,
+}
+
+fn shape(cell: &str) -> Shape {
+    let cell = cell.trim();
+    if cell.is_empty() {
+        return Shape::Empty;
+    }
+    let digits = cell.chars().filter(char::is_ascii_digit).count();
+    let number = digits > 0
+        && cell.chars().enumerate().all(|(i, c)| {
+            c.is_ascii_digit() || matches!(c, '.' | ',') || (i == 0 && matches!(c, '-' | '+'))
+        });
+    if number {
+        return Shape::Number;
+    }
+    let code = digits > 0
+        && cell
+            .chars()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || matches!(c, '-' | '_' | '/'));
+    if code { Shape::Code } else { Shape::Text }
+}
+
+/// A header: at least one row below it, every cell filled, no repeated or
+/// number-like names, and a column whose first cell is text while most
+/// cells below it are numbers or codes ("Ticket ID" over "VVIP-0001").
+fn looks_like_header(rows: &[Vec<String>]) -> bool {
+    let first = &rows[0];
+    if rows.len() < 2 || first.iter().any(|c| c.trim().is_empty()) {
+        return false;
+    }
+    let mut names: Vec<String> = first.iter().map(|c| c.trim().to_lowercase()).collect();
+    names.sort();
+    names.dedup();
+    if names.len() != first.len() || first.iter().any(|c| shape(c) == Shape::Number) {
+        return false;
+    }
+    (0..first.len()).any(|i| {
+        if shape(&first[i]) != Shape::Text {
+            return false;
+        }
+        let below: Vec<Shape> = rows[1..]
+            .iter()
+            .take(50)
+            .map(|cells| shape(cells.get(i).map_or("", String::as_str)))
+            .filter(|s| *s != Shape::Empty)
+            .collect();
+        let coded = below
+            .iter()
+            .filter(|s| matches!(s, Shape::Number | Shape::Code))
+            .count();
+        !below.is_empty() && coded * 2 > below.len()
+    })
 }
