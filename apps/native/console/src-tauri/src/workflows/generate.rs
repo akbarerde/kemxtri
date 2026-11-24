@@ -51,7 +51,8 @@ pub struct GeneratePlanDto {
     /// Sheets for all rows.
     pub sheets_all: u32,
     pub latest: Option<RunDto>,
-    /// Offered when the latest run ended before the last row.
+    /// Offered when the wristband is still locked from its latest run and
+    /// rows were added after it.
     pub new_rows: Option<NewRowsDto>,
     /// `<project>-<wristband>`, safe as a file name.
     pub file_base: String,
@@ -108,11 +109,14 @@ fn plan_on(conn: &rusqlite::Connection, id: &str) -> Result<GeneratePlanDto, Com
     let wristband = projects.get_wristband(id)?;
     let project = projects.get_project(&wristband.project_id)?;
     let datasets = Datasets::new(conn, &SystemClock);
-    let row_count = datasets.data(id)?.row_count;
+    let data = datasets.data(id)?;
+    let row_count = data.row_count;
     let latest = Exports::new(conn, &SystemClock).latest(id)?;
+    // Rows 1..N are what the latest run printed only while the wristband
+    // stays locked: unlocking allows replacing the data or the canvas.
     let new_rows = latest
         .as_ref()
-        .filter(|run| run.last_row < row_count)
+        .filter(|run| data.locked && run.last_row < row_count)
         .map(|run| NewRowsDto {
             first_row: run.last_row + 1,
             last_row: row_count,

@@ -407,7 +407,10 @@ export type GeneratePlanDto_Deserialize = {
 	/**  Sheets for all rows. */
 	sheetsAll: number,
 	latest?: RunDto | null,
-	/**  Offered when the latest run ended before the last row. */
+	/**
+	 *  Offered when the wristband is still locked from its latest run and
+	 *  rows were added after it.
+	 */
 	newRows?: NewRowsDto | null,
 	/**  `<project>-<wristband>`, safe as a file name. */
 	fileBase: string,
@@ -421,7 +424,10 @@ export type GeneratePlanDto_Serialize = {
 	/**  Sheets for all rows. */
 	sheetsAll: number,
 	latest: RunDto | null,
-	/**  Offered when the latest run ended before the last row. */
+	/**
+	 *  Offered when the wristband is still locked from its latest run and
+	 *  rows were added after it.
+	 */
 	newRows: NewRowsDto | null,
 	/**  `<project>-<wristband>`, safe as a file name. */
 	fileBase: string,
