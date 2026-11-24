@@ -73,13 +73,19 @@ calls below marked *(call)* are mine; the user can correct them.
 ### Artwork tab
 
 - Choose a file or drop one: **PNG, JPG or PDF, at most 5 MB**.
-- PDF: the trim box must be 225 × 20 mm ± 0.01 mm (unchanged); embedded as
-  vector.
-- PNG/JPG *(call)*: the image is placed over the full 225 × 20 mm, so its
-  aspect ratio must be 225:20 within 1% ("This image is W × H px; it must
-  have the 225 × 20 mm proportions."). Below 300 dpi at that size (width
-  under 2,657 px) shows a warning, not an error. Images keep their color
-  space (RGB or CMYK JPEG) in the PDF.
+- PDF: one page, not rotated; embedded as vector. A trim box of exactly
+  225 × 20 mm ± 0.01 mm is placed as is.
+- PNG/JPG: an image whose proportions are 225:20 within 1% is placed over
+  the full 225 × 20 mm. Below 300 dpi at its placed size shows a warning,
+  not an error. Images keep their color space (RGB or CMYK JPEG).
+- **Auto-fit** (user decision, 2026-11-24): artwork of any other size is
+  accepted, and the operator chooses at import how it goes on the
+  wristband, changeable later on the Artwork tab (not while locked):
+  - **Fill**: scaled proportionally until it covers 225 × 20 mm, centred,
+    the overflow cut off ("4.5 mm cut from the left and right");
+  - **Fit**: scaled proportionally until all of it shows, centred, the rest
+    white paper ("12 mm of white at the top and bottom").
+  The preview shows the result exactly as it prints.
 - **Security cut position**: Left/Right, shown after the artwork, with the
   25 mm security-cut zone drawn on the preview.
 
