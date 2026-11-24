@@ -38,7 +38,6 @@ interface Toy {
   facePlace: FacePlace
   nextBlink: number
   blinkUntil: number
-  nextFace: number
   /** Squash along `squashAxis` (0 = at rest), and how fast it changes. */
   squash: number
   squashSpeed: number
@@ -59,14 +58,18 @@ const SQUASH_LIMIT = { min: -0.03, max: 0.09 }
 const SPRITE_SCALE = 1.35
 /** Toy sizes vary this much around the base size. */
 const SIZE_RANGE = { min: 0.75, max: 1.35 }
+/** The physics runs in fixed steps of this many ms, so it stays smooth. */
+const STEP_MS = 1000 / 120
+/** A toy squashes only when it meets something at least this hard. */
+const SQUASH_IMPACT = 2.5
 /** Each toy's fade when the pile leaves, and the spread of their starts. */
 const LEAVE = { fadeMs: 380, spreadMs: 260 }
 
 const BODY = {
-  friction: 0.4,
-  frictionStatic: 0.7,
-  restitution: 0.18,
-  frictionAir: 0.006,
+  friction: 0.6,
+  frictionStatic: 0.9,
+  restitution: 0.04,
+  frictionAir: 0.014,
   density: 0.0015,
   // Toys may sink into each other a little: soft contacts, not hard ones.
   slop: 0.12,
@@ -203,7 +206,10 @@ export interface PlushPileOptions {
 export class PlushPile {
   private readonly engine = Engine.create({
     gravity: { x: 0, y: 1 },
-    enableSleeping: false,
+    // Settled toys rest instead of jittering in the pile.
+    enableSleeping: true,
+    positionIterations: 10,
+    velocityIterations: 8,
   })
   private readonly toys = new Map<number, Toy>()
   private readonly sprites = new Map<string, Sprite>()
@@ -218,6 +224,10 @@ export class PlushPile {
   private elapsed = 0
   private frame = 0
   private last = 0
+  /** Time not yet simulated (less than one step). */
+  private pending = 0
+  /** Where the next toys drop: lanes across the window, in random order. */
+  private lanes: Array<number> = []
   private stopped = false
   private leftAt: number | null = null
 
@@ -271,10 +281,14 @@ export class PlushPile {
           if (!toy) continue
           // A firm plush: a slight squash along the normal that settles
           // back without wobbling.
-          toy.squashSpeed += Math.min(impact, 22) * 0.004
-          toy.squashAxis = Math.atan2(normal.y, normal.x)
+          if (impact > SQUASH_IMPACT) {
+            toy.squashSpeed += Math.min(impact, 22) * 0.004
+            toy.squashAxis = Math.atan2(normal.y, normal.x)
+          }
           if (!toy.body.plugin.landed) {
             toy.body.plugin.landed = true
+            // Blinks start a while after landing, never mid-fall.
+            toy.nextBlink = performance.now() + 1200 + Math.random() * 2500
             if (impact > 1.5) {
               this.options.onLand?.(
                 Math.min(1, impact / 18),
@@ -305,7 +319,7 @@ export class PlushPile {
       if (this.stopped) return
       const dt = Math.min(now - this.last, 1000 / 30)
       this.last = now
-      this.step(dt, now)
+      this.step(dt)
       this.draw(now)
       this.frame = requestAnimationFrame(tick)
     }
@@ -330,17 +344,21 @@ export class PlushPile {
     Engine.clear(this.engine)
   }
 
-  private step(dt: number, now: number) {
+  private step(dt: number) {
     const { width, spawnMs } = this.options
     this.elapsed += dt
     while (
       this.spawned < this.total &&
       this.schedule[this.spawned] <= Math.min(this.elapsed, spawnMs)
     ) {
-      this.spawn(Math.random() * width, now)
+      this.spawn(this.nextLane(width))
       this.spawned++
     }
-    Engine.update(this.engine, dt)
+    this.pending += dt
+    while (this.pending >= STEP_MS) {
+      Engine.update(this.engine, STEP_MS)
+      this.pending -= STEP_MS
+    }
     const frames = dt / (1000 / 60)
     for (const toy of this.toys.values()) {
       const force =
@@ -353,7 +371,23 @@ export class PlushPile {
     }
   }
 
-  private spawn(x: number, now: number) {
+  /**
+   * Where the next toy drops: each lane across the window in turn (in a
+   * random order, a little off center), so toys rarely drop onto each
+   * other mid-air.
+   */
+  private nextLane(width: number) {
+    if (this.lanes.length === 0) {
+      const count = Math.max(1, Math.floor(width / (this.size * 0.95)))
+      const lane = width / count
+      this.lanes = shuffled(
+        Array.from({ length: count }, (_, i) => lane * (i + 0.5))
+      ).map((x) => x + (Math.random() - 0.5) * lane * 0.4)
+    }
+    return this.lanes.pop() ?? width / 2
+  }
+
+  private spawn(x: number) {
     const { kind, color } =
       Math.random() < MASCOT_SHARE ? MASCOT : pick(this.looks)
     const scale =
@@ -372,10 +406,10 @@ export class PlushPile {
     // Every toy tumbles in differently.
     Body.setAngle(body, baseAngle + (Math.random() - 0.5) * 2.2)
     Body.setVelocity(body, {
-      x: (Math.random() - 0.5) * 7,
-      y: 2 + Math.random() * 4,
+      x: (Math.random() - 0.5) * 2.4,
+      y: 2 + Math.random() * 3,
     })
-    Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.22)
+    Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.1)
     body.plugin = { landed: false }
     this.toys.set(body.id, {
       body,
@@ -386,9 +420,8 @@ export class PlushPile {
       face: pickFace(kind),
       faceDrop: kind === "triangle" ? 0.12 : kind === "pentagon" ? 0.04 : 0,
       facePlace: kind === MASCOT.kind ? CENTERED : randomFacePlace(),
-      nextBlink: now + 900 + Math.random() * 2500,
+      nextBlink: Infinity,
       blinkUntil: 0,
-      nextFace: now + 1500 + Math.random() * 3000,
       squash: 0,
       squashSpeed: 0,
       squashAxis: Math.PI / 2,
@@ -450,10 +483,6 @@ export class PlushPile {
       if (now > toy.nextBlink) {
         toy.blinkUntil = now + 130
         toy.nextBlink = now + 1600 + Math.random() * 3200
-      }
-      if (now > toy.nextFace) {
-        toy.face = pickFace(toy.kind)
-        toy.nextFace = now + 1800 + Math.random() * 3500
       }
 
       ctx.save()
