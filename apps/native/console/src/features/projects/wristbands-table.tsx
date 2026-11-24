@@ -1,13 +1,30 @@
 import { useMemo, useState } from "react"
 import { Link } from "@tanstack/react-router"
+import { createColumnHelper, useTable } from "@tanstack/react-table"
 import {
-  FlexRender,
-  createColumnHelper,
-  tableFeatures,
-  useTable,
-} from "@tanstack/react-table"
-import { IconTag } from "@tabler/icons-react"
+  IconCircleCheck,
+  IconCircleCheckFilled,
+  IconLoader,
+  IconTag,
+  IconTrash,
+} from "@tabler/icons-react"
+import { toast } from "sonner"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@workspace/ui/components/alert-dialog"
 import { Badge } from "@workspace/ui/components/badge"
+import { Button } from "@workspace/ui/components/button"
+import {
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from "@workspace/ui/components/dropdown-menu"
 import {
   Empty,
   EmptyContent,
@@ -16,17 +33,10 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@workspace/ui/components/empty"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@workspace/ui/components/table"
-import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
+import { Spinner } from "@workspace/ui/components/spinner"
 
 import { formatQuantity } from "./quantity"
+import { useDeleteWristbands } from "./queries"
 import {
   STATUS_LABELS,
   STATUS_TABS,
@@ -36,17 +46,43 @@ import {
 } from "./status"
 import type { StatusTab } from "./status"
 import { WristbandQuickView } from "./wristband-quick-view"
-import type { WristbandDto } from "@/lib/ipc/bindings"
+import {
+  DataTable,
+  DataTablePagination,
+} from "@/components/data-table/data-table"
+import {
+  DataTableColumnsMenu,
+  DataTableToolbar,
+  DataTableViews,
+  RowActions,
+  selectColumn,
+} from "@/components/data-table/data-table-toolbar"
+import { dataTableFeatures } from "@/components/data-table/features"
+import type { DataTableFeatures } from "@/components/data-table/features"
+import type { WristbandDto, WristbandStatusDto } from "@/lib/ipc/bindings"
 import { formatDate } from "@/lib/format"
+import { commandErrorMessage } from "@/lib/ipc/errors"
 
-const features = tableFeatures({})
-const columnHelper = createColumnHelper<typeof features, WristbandDto>()
+const columnHelper = createColumnHelper<DataTableFeatures, WristbandDto>()
 
-function buildColumns(showProject: boolean) {
+const STATUS_ICONS: Record<WristbandStatusDto, React.ReactNode> = {
+  in_progress: <IconLoader />,
+  ready_to_export: <IconCircleCheck />,
+  exported: (
+    <IconCircleCheckFilled className="fill-green-500 dark:fill-green-400" />
+  ),
+}
+
+function buildColumns(
+  showProject: boolean,
+  onDelete: (rows: Array<WristbandDto>) => void
+) {
   return columnHelper.columns([
+    selectColumn<WristbandDto>(),
     columnHelper.accessor("name", {
       header: "Wristband",
       cell: ({ row }) => <WristbandQuickView row={row.original} />,
+      enableHiding: false,
     }),
     ...(showProject
       ? [
@@ -66,15 +102,16 @@ function buildColumns(showProject: boolean) {
       : []),
     columnHelper.accessor("category", {
       header: "Category",
-      cell: ({ getValue }) => <Badge variant="outline">{getValue()}</Badge>,
+      cell: ({ getValue }) => (
+        <Badge variant="outline" className="px-1.5 text-muted-foreground">
+          {getValue()}
+        </Badge>
+      ),
     }),
     columnHelper.accessor("quantity", {
-      header: () => <span className="block text-right">Qty</span>,
-      cell: ({ getValue }) => (
-        <span className="block text-right tabular-nums">
-          {formatQuantity(getValue())}
-        </span>
-      ),
+      header: "Qty",
+      cell: ({ getValue }) => formatQuantity(getValue()),
+      meta: { className: "text-right tabular-nums" },
     }),
     columnHelper.accessor("securityCut", {
       header: "Security cut",
@@ -98,13 +135,69 @@ function buildColumns(showProject: boolean) {
     }),
     columnHelper.accessor("status", {
       header: "Status",
-      cell: ({ getValue }) => STATUS_LABELS[getValue()],
+      cell: ({ getValue }) => (
+        <Badge variant="outline" className="px-1.5 text-muted-foreground">
+          {STATUS_ICONS[getValue()]}
+          {STATUS_LABELS[getValue()]}
+        </Badge>
+      ),
     }),
     columnHelper.accessor("updatedAtMs", {
       header: "Updated",
-      cell: ({ getValue }) => (
-        <span className="tabular-nums">{formatDate(getValue())}</span>
-      ),
+      cell: ({ getValue }) => formatDate(getValue()),
+      meta: { className: "tabular-nums" },
+    }),
+    columnHelper.display({
+      id: "actions",
+      cell: ({ row }) => {
+        const params = {
+          projectId: row.original.projectId,
+          wristbandId: row.original.id,
+        }
+        return (
+          <RowActions label={`Actions for ${row.original.name}`}>
+            <DropdownMenuItem
+              render={
+                <Link
+                  to="/projects/$projectId/wristbands/$wristbandId"
+                  params={params}
+                />
+              }
+            >
+              Settings
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              render={
+                <Link
+                  to="/projects/$projectId/wristbands/$wristbandId/data"
+                  params={params}
+                />
+              }
+            >
+              Data
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              render={
+                <Link
+                  to="/projects/$projectId/wristbands/$wristbandId/artwork"
+                  params={params}
+                />
+              }
+            >
+              Artwork
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => onDelete([row.original])}
+            >
+              Delete
+            </DropdownMenuItem>
+          </RowActions>
+        )
+      },
+      enableHiding: false,
+      meta: { className: "w-8" },
     }),
   ])
 }
@@ -113,26 +206,36 @@ interface WristbandsTableProps {
   rows: Array<WristbandDto>
   /** Adds a Project column, for lists that span projects. */
   showProject: boolean
+  /** A toolbar button, for example "Add wristband". */
+  action?: React.ReactNode
   /** Shown in the empty state, for example an "Add wristband" button. */
   emptyAction?: React.ReactNode
 }
 
-/** Wristbands with status tabs and a quick view per row. */
+/** Wristbands with status views, row actions, selection and pages. */
 export function WristbandsTable({
   rows,
   showProject,
+  action,
   emptyAction,
 }: WristbandsTableProps) {
   const [tab, setTab] = useState<StatusTab>("all")
+  const [toDelete, setToDelete] = useState<Array<WristbandDto> | null>(null)
   const counts = countByStatus(rows)
   const visible = useMemo(() => filterByStatus(rows, tab), [rows, tab])
-  const columns = useMemo(() => buildColumns(showProject), [showProject])
+  const columns = useMemo(
+    () => buildColumns(showProject, setToDelete),
+    [showProject]
+  )
   const table = useTable({
-    features,
+    features: dataTableFeatures,
     data: visible,
     columns,
     getRowId: (row) => row.id,
+    enableRowSelection: true,
+    initialState: { pagination: { pageIndex: 0, pageSize: 10 } },
   })
+  const selected = table.getSelectedRowModel().rows.map((row) => row.original)
 
   if (rows.length === 0) {
     return (
@@ -152,58 +255,111 @@ export function WristbandsTable({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <Tabs value={tab} onValueChange={(value: StatusTab) => setTab(value)}>
-        <TabsList>
-          {STATUS_TABS.map((value) => (
-            <TabsTrigger key={value} value={value}>
-              {TAB_LABELS[value]}
-              <Badge variant="secondary" className="tabular-nums">
-                {counts[value]}
-              </Badge>
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-      <div className="overflow-hidden rounded-lg border">
-        <Table>
-          <TableHeader className="bg-muted">
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id} colSpan={header.colSpan}>
-                    {header.isPlaceholder ? null : (
-                      <FlexRender header={header} />
-                    )}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {visible.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-24 text-center text-muted-foreground"
-                >
-                  No wristbands with this status.
-                </TableCell>
-              </TableRow>
-            ) : (
-              table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id}>
-                  {row.getAllCells().map((cell) => (
-                    <TableCell key={cell.id}>
-                      <FlexRender cell={cell} />
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+    <div className="@container/data-table flex flex-col gap-4">
+      <DataTableToolbar>
+        <DataTableViews
+          value={tab}
+          onValueChange={(next) => {
+            setTab(next)
+            table.resetRowSelection()
+          }}
+          views={STATUS_TABS.map((value) => ({
+            value,
+            label: TAB_LABELS[value],
+            count: counts[value],
+          }))}
+        />
+        <div className="flex items-center gap-2">
+          {selected.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-destructive"
+              onClick={() => setToDelete(selected)}
+            >
+              <IconTrash data-icon="inline-start" />
+              Delete {selected.length}
+            </Button>
+          )}
+          <DataTableColumnsMenu table={table} />
+          {action}
+        </div>
+      </DataTableToolbar>
+      <DataTable table={table} emptyMessage="No wristbands with this status." />
+      <DataTablePagination table={table} />
+      <DeleteWristbandsDialog
+        wristbands={toDelete}
+        onDone={(deleted) => {
+          setToDelete(null)
+          if (deleted) table.resetRowSelection()
+        }}
+      />
     </div>
+  )
+}
+
+interface DeleteWristbandsDialogProps {
+  wristbands: Array<WristbandDto> | null
+  onDone: (deleted: boolean) => void
+}
+
+function DeleteWristbandsDialog({
+  wristbands,
+  onDone,
+}: DeleteWristbandsDialogProps) {
+  const remove = useDeleteWristbands()
+  const list = wristbands ?? []
+  const single = list.length === 1 ? list[0] : null
+  const question = single
+    ? `Delete “${single.name}”? This cannot be undone.`
+    : `Delete ${list.length} wristbands? This cannot be undone.`
+
+  return (
+    <AlertDialog
+      open={wristbands !== null}
+      onOpenChange={(open) => {
+        if (!open && !remove.isPending) onDone(false)
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {single ? "Delete wristband" : "Delete wristbands"}
+          </AlertDialogTitle>
+          <AlertDialogDescription>{question}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={remove.isPending}>
+            Cancel
+          </AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            disabled={remove.isPending}
+            onClick={() =>
+              remove.mutate(
+                list.map((wristband) => wristband.id),
+                {
+                  onSuccess: () => {
+                    toast.success(
+                      single
+                        ? `Wristband “${single.name}” deleted`
+                        : `${list.length} wristbands deleted`
+                    )
+                    onDone(true)
+                  },
+                  onError: (error) => {
+                    toast.error(commandErrorMessage(error))
+                    onDone(true)
+                  },
+                }
+              )
+            }
+          >
+            {remove.isPending && <Spinner data-icon="inline-start" />}
+            Delete
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }

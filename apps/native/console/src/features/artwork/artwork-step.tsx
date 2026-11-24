@@ -26,6 +26,9 @@ import { ArtworkDropzone } from "./artwork-dropzone"
 import { formatFileSize } from "./file-size"
 import { artworkQuery, useImportArtwork, useRemoveArtwork } from "./queries"
 import { WristbandPreview } from "./wristband-preview"
+import { LockBanner } from "@/features/dataset/lock-banner"
+import { datasetQuery } from "@/features/dataset/queries"
+import type { Dataset } from "@/features/dataset/queries"
 import { wristbandQuery } from "@/features/projects/queries"
 import { formatDate } from "@/lib/format"
 import type { ArtworkDto, WristbandDto } from "@/lib/ipc/bindings"
@@ -38,9 +41,12 @@ const mm = (value: number | null) => (value === null ? "—" : value.toFixed(2))
 export function ArtworkStep({ wristbandId }: { wristbandId: string }) {
   const { data: wristband } = useSuspenseQuery(wristbandQuery(wristbandId))
   const { data: artwork } = useSuspenseQuery(artworkQuery(wristbandId))
+  const { data: dataset } = useSuspenseQuery(datasetQuery(wristbandId))
   const importArtwork = useImportArtwork()
   const [hover, setHover] = useState(false)
 
+  // An exported wristband keeps its artwork until it is unlocked.
+  const locked = dataset.locked
   const importing = importArtwork.isPending
   const importPath = (path: string) =>
     importArtwork.mutate({ wristbandId, path })
@@ -48,13 +54,18 @@ export function ArtworkStep({ wristbandId }: { wristbandId: string }) {
   // The drop listener lives for the whole page; it reads the latest state
   // through a ref so it never needs to re-register.
   const onDrop = useRef((_path: string) => {})
+  const lockedRef = useRef(locked)
+  lockedRef.current = locked
   onDrop.current = (path) => {
-    if (!importing) importPath(path)
+    if (!importing && !locked) importPath(path)
   }
   useEffect(() => {
     let stop: (() => void) | undefined
     let disposed = false
-    onPdfDrop({ onHover: setHover, onDrop: (path) => onDrop.current(path) })
+    onPdfDrop({
+      onHover: (over) => setHover(over && !lockedRef.current),
+      onDrop: (path) => onDrop.current(path),
+    })
       .then((unlisten) => {
         if (disposed) unlisten()
         else stop = unlisten
@@ -76,6 +87,7 @@ export function ArtworkStep({ wristbandId }: { wristbandId: string }) {
 
   return (
     <div className="flex flex-col gap-6">
+      {locked && <LockBanner wristband={wristband} />}
       {importArtwork.isError && (
         <Alert variant="destructive">
           <IconAlertTriangle />
@@ -88,6 +100,7 @@ export function ArtworkStep({ wristbandId }: { wristbandId: string }) {
       {artwork ? (
         <ArtworkDetails
           wristband={wristband}
+          dataset={dataset}
           artwork={artwork}
           hover={hover}
           importing={importing}
@@ -106,14 +119,27 @@ export function ArtworkStep({ wristbandId }: { wristbandId: string }) {
 
 interface ArtworkDetailsProps {
   wristband: WristbandDto
+  dataset: Dataset
   artwork: ArtworkDto
   hover: boolean
   importing: boolean
   onReplace: () => void
 }
 
+/** What the codes on the preview are. */
+function previewCaption(wristband: WristbandDto, dataset: Dataset): string {
+  if (!wristband.qrCode && !wristband.sequentialNumber) {
+    return "As it will print."
+  }
+  if (wristband.qrCode && dataset.qrCount === 0) {
+    return "Placeholder QR code. Generate or import the codes in the Data step."
+  }
+  return "Record 1's codes."
+}
+
 function ArtworkDetails({
   wristband,
+  dataset,
   artwork,
   hover,
   importing,
@@ -142,7 +168,7 @@ function ArtworkDetails({
         <p className="text-xs text-muted-foreground">
           {hover
             ? "Drop to replace the artwork."
-            : "Sample codes. Real codes come from the Data step."}
+            : previewCaption(wristband, dataset)}
         </p>
       </section>
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -154,17 +180,19 @@ function ArtworkDetails({
             </div>
           ))}
         </dl>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={onReplace} disabled={importing}>
-            {importing ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <IconReplace data-icon="inline-start" />
-            )}
-            Replace
-          </Button>
-          <RemoveArtworkButton wristband={wristband} disabled={importing} />
-        </div>
+        {!dataset.locked && (
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={onReplace} disabled={importing}>
+              {importing ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <IconReplace data-icon="inline-start" />
+              )}
+              Replace
+            </Button>
+            <RemoveArtworkButton wristband={wristband} disabled={importing} />
+          </div>
+        )}
       </div>
     </>
   )

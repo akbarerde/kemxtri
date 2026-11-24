@@ -28,8 +28,9 @@ function ProjectPage() {
   const { data: wristbands } = useSuspenseQuery(wristbandsQuery(projectId))
   const update = useUpdateProject()
   const [editing, setEditing] = useState(false)
-  const addWristband = (
+  const addWristband = (size: "sm" | "default") => (
     <Button
+      size={size}
       render={
         <Link to="/projects/$projectId/wristbands/new" params={{ projectId }} />
       }
@@ -107,14 +108,12 @@ function ProjectPage() {
         </header>
       )}
       <section className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h2 className="font-heading text-lg font-medium">Wristbands</h2>
-          {wristbands.length > 0 && addWristband}
-        </div>
+        <h2 className="font-heading text-lg font-medium">Wristbands</h2>
         <WristbandsTable
           rows={wristbands}
           showProject={false}
-          emptyAction={addWristband}
+          action={addWristband("sm")}
+          emptyAction={addWristband("default")}
         />
       </section>
     </div>

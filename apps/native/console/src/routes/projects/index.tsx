@@ -36,15 +36,17 @@ function ProjectsPage() {
             Each project groups the wristbands of one event or client.
           </p>
         </div>
-        {projects.length > 0 && (
-          <Button onClick={() => setCreating(true)}>
-            <IconPlus data-icon="inline-start" />
-            New Project
-          </Button>
-        )}
       </div>
       {projects.length > 0 ? (
-        <ProjectsTable rows={projects} />
+        <ProjectsTable
+          rows={projects}
+          action={
+            <Button size="sm" onClick={() => setCreating(true)}>
+              <IconPlus data-icon="inline-start" />
+              New Project
+            </Button>
+          }
+        />
       ) : (
         <Empty className="border">
           <EmptyHeader>

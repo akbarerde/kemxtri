@@ -14,15 +14,10 @@ import {
 } from "@workspace/ui/components/alert-dialog"
 import { Button } from "@workspace/ui/components/button"
 
+import { deleteQuestion } from "./delete-question"
 import { useDeleteProject } from "./queries"
 import type { ProjectDto } from "@/lib/ipc/bindings"
 import { commandErrorMessage } from "@/lib/ipc/errors"
-
-function deleteQuestion({ name, wristbandCount }: ProjectDto): string {
-  if (wristbandCount === 0) return `Delete “${name}”? This cannot be undone.`
-  const noun = wristbandCount === 1 ? "wristband" : "wristbands"
-  return `Delete “${name}” and its ${wristbandCount} ${noun}? This cannot be undone.`
-}
 
 /** Deletes the project (and its wristbands) after confirmation. */
 export function DeleteProjectButton({ project }: { project: ProjectDto }) {
@@ -39,7 +34,7 @@ export function DeleteProjectButton({ project }: { project: ProjectDto }) {
         <AlertDialogHeader>
           <AlertDialogTitle>Delete project</AlertDialogTitle>
           <AlertDialogDescription>
-            {deleteQuestion(project)}
+            {deleteQuestion([project])}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

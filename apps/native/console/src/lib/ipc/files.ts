@@ -1,9 +1,9 @@
 /**
- * File picking and file drops for the artwork step. Like the generated
- * bindings, this is the only place that talks to Tauri for files.
+ * File picking, saving and file drops. Like the generated bindings, this is
+ * the only place that talks to Tauri for files.
  */
 import { getCurrentWebview } from "@tauri-apps/api/webview"
-import { open } from "@tauri-apps/plugin-dialog"
+import { open, save } from "@tauri-apps/plugin-dialog"
 
 const isPdf = (path: string) => path.toLowerCase().endsWith(".pdf")
 
@@ -15,6 +15,31 @@ export async function pickPdf(): Promise<string | null> {
     filters: [{ name: "PDF", extensions: ["pdf"] }],
   })
   return typeof path === "string" ? path : null
+}
+
+/** Opens the system file dialog for one code list; `null` when cancelled. */
+export async function pickCodeTable(): Promise<string | null> {
+  const path = await open({
+    multiple: false,
+    directory: false,
+    filters: [
+      {
+        name: "Code lists",
+        extensions: ["csv", "txt", "xlsx", "xls", "ods"],
+      },
+    ],
+  })
+  return typeof path === "string" ? path : null
+}
+
+/** Asks where to save a CSV file; `null` when cancelled. */
+export async function pickCsvSavePath(
+  defaultName: string
+): Promise<string | null> {
+  return save({
+    defaultPath: defaultName,
+    filters: [{ name: "CSV", extensions: ["csv"] }],
+  })
 }
 
 interface PdfDropHandlers {

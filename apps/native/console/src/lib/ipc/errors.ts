@@ -4,7 +4,7 @@
  * Commands reject with a `CommandError` (`{ kind, message, field? }`);
  * Tauri itself may reject with a plain string or an `Error`.
  */
-import type { CommandError } from "./bindings"
+import type { CodeCheckDto, CommandError } from "./bindings"
 
 const KINDS: ReadonlySet<string> = new Set([
   "Database",
@@ -12,6 +12,7 @@ const KINDS: ReadonlySet<string> = new Set([
   "NotFound",
   "Conflict",
   "Render",
+  "RowProblems",
 ])
 
 export function isCommandError(e: unknown): e is CommandError {
@@ -44,6 +45,11 @@ export function fieldError(e: unknown, field: string): string | undefined {
     return e.message
   }
   return undefined
+}
+
+/** The rows behind a `RowProblems` error (imported or typed codes). */
+export function rowProblems(e: unknown): CodeCheckDto | undefined {
+  return isCommandError(e) && e.kind === "RowProblems" ? e.check : undefined
 }
 
 export function isNotFound(e: unknown): boolean {

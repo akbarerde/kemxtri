@@ -15,6 +15,8 @@ import {
 } from "@workspace/ui/components/alert-dialog"
 import { Button } from "@workspace/ui/components/button"
 
+import { datasetQuery } from "@/features/dataset/queries"
+import { LockBanner } from "@/features/dataset/lock-banner"
 import { formatQuantity } from "@/features/projects/quantity"
 import {
   useDeleteWristband,
@@ -34,34 +36,44 @@ export const Route = createFileRoute(
 function WristbandSettings() {
   const { wristbandId } = Route.useParams()
   const { data: wristband } = useSuspenseQuery(wristbandQuery(wristbandId))
+  const { data: dataset } = useSuspenseQuery(datasetQuery(wristbandId))
   const update = useUpdateWristband()
+  const codesSetQuantity =
+    wristband.qrCode &&
+    (dataset.qrSource === "imported" || dataset.qrSource === "manual")
 
   return (
-    <WristbandForm
-      defaultValues={{
-        name: wristband.name,
-        category: wristband.category,
-        quantity: formatQuantity(wristband.quantity),
-        securityCut: wristband.securityCut,
-        qrCode: wristband.qrCode,
-        sequentialNumber: wristband.sequentialNumber,
-      }}
-      submitLabel="Save"
-      pending={update.isPending}
-      serverError={update.error}
-      onSubmit={(input) =>
-        update.mutate(
-          { id: wristband.id, input },
-          {
-            onSuccess: () => {
-              update.reset()
-              toast.success("Saved")
-            },
-          }
-        )
-      }
-      actions={<DeleteWristbandButton wristband={wristband} />}
-    />
+    <div className="flex flex-col gap-6">
+      {dataset.locked && <LockBanner wristband={wristband} />}
+      <WristbandForm
+        key={`${dataset.locked}-${codesSetQuantity}`}
+        locked={dataset.locked}
+        quantityFollowsCodes={codesSetQuantity}
+        defaultValues={{
+          name: wristband.name,
+          category: wristband.category,
+          quantity: formatQuantity(wristband.quantity),
+          securityCut: wristband.securityCut,
+          qrCode: wristband.qrCode,
+          sequentialNumber: wristband.sequentialNumber,
+        }}
+        submitLabel="Save"
+        pending={update.isPending}
+        serverError={update.error}
+        onSubmit={(input) =>
+          update.mutate(
+            { id: wristband.id, input },
+            {
+              onSuccess: () => {
+                update.reset()
+                toast.success("Saved")
+              },
+            }
+          )
+        }
+        actions={<DeleteWristbandButton wristband={wristband} />}
+      />
+    </div>
   )
 }
 

@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use specta::Type;
 
 use super::error::DatasetsError;
@@ -15,7 +15,7 @@ const MAX_ROWS: usize = 100_000;
 const SAMPLES: usize = 5;
 
 /// One column of a code file.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ColumnDto {
     /// The file's column index (0 = A).
@@ -27,7 +27,7 @@ pub struct ColumnDto {
 }
 
 /// The columns of a code file, for choosing the one with the codes.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct TableDto {
     pub columns: Vec<ColumnDto>,

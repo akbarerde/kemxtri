@@ -49,6 +49,10 @@ const AFFECTED_KEYS = [
   ["wristbands"],
   ["categories"],
   ["dashboard"],
+  // A new quantity resizes the codes, and record 1 drives the preview.
+  ["dataset"],
+  ["records"],
+  ["preview"],
 ]
 
 function useInvalidateAffected() {
@@ -124,5 +128,28 @@ export function useDeleteWristband() {
   return useMutation({
     mutationFn: (id: string) => commands.deleteWristband(id),
     onSuccess,
+  })
+}
+
+/** Deletes wristbands one by one; stops at the first failure. */
+export function useDeleteWristbands() {
+  const invalidate = useInvalidateAffected()
+  return useMutation({
+    mutationFn: async (ids: ReadonlyArray<string>) => {
+      for (const id of ids) await commands.deleteWristband(id)
+    },
+    // Earlier deletes stand even when a later one fails.
+    onSettled: invalidate,
+  })
+}
+
+/** Deletes projects (and their wristbands) one by one. */
+export function useDeleteProjects() {
+  const invalidate = useInvalidateAffected()
+  return useMutation({
+    mutationFn: async (ids: ReadonlyArray<string>) => {
+      for (const id of ids) await commands.deleteProject(id)
+    },
+    onSettled: invalidate,
   })
 }

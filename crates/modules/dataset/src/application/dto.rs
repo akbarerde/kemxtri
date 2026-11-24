@@ -41,7 +41,7 @@ pub struct NumberFormatDto {
 }
 
 /// A wristband's data settings and state.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct DatasetDto {
     pub wristband_id: String,
@@ -59,7 +59,7 @@ pub struct DatasetDto {
 }
 
 /// One record of the code list.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct RecordRowDto {
     pub no: u32,
@@ -70,7 +70,7 @@ pub struct RecordRowDto {
 }
 
 /// A page of the code list.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct RecordsPageDto {
     /// The wristband's quantity.
@@ -79,7 +79,7 @@ pub struct RecordsPageDto {
 }
 
 /// Rows of an import that share one problem.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct RowProblemDto {
     /// Shown after the row numbers, for example "repeats row 3".
@@ -91,7 +91,7 @@ pub struct RowProblemDto {
 }
 
 /// The result of checking codes before they are stored.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct CodeCheckDto {
     /// Codes that can be stored (when there are no problems).

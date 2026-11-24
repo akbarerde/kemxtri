@@ -11,6 +11,7 @@ import {
   EmptyTitle,
 } from "@workspace/ui/components/empty"
 
+import { datasetQuery } from "@/features/dataset/queries"
 import { wristbandQuery } from "@/features/projects/queries"
 import { STATUS_LABELS } from "@/features/projects/status"
 import { WristbandSteps } from "@/features/projects/wristband-steps"
@@ -32,6 +33,7 @@ export const Route = createFileRoute(
     }
     // A link that pairs a wristband with the wrong project is stale too.
     if (wristband.projectId !== params.projectId) throw notFound()
+    await context.queryClient.ensureQueryData(datasetQuery(params.wristbandId))
   },
   notFoundComponent: WristbandNotFound,
   component: WristbandLayout,

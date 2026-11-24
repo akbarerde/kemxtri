@@ -40,6 +40,10 @@ interface WristbandFormProps {
   serverError?: unknown
   /** Extra actions next to submit, such as Cancel. */
   actions?: React.ReactNode
+  /** Exported: the security cut and add-ons can't change. */
+  locked?: boolean
+  /** Imported or typed codes set the quantity, so it is read-only here. */
+  quantityFollowsCodes?: boolean
 }
 
 /** Name, category, quantity, security cut and add-ons of one wristband. */
@@ -50,6 +54,8 @@ export function WristbandForm({
   pending,
   serverError,
   actions,
+  locked = false,
+  quantityFollowsCodes = false,
 }: WristbandFormProps) {
   const form = useForm({
     defaultValues,
@@ -155,7 +161,14 @@ export function WristbandForm({
                   autoComplete="off"
                   className="tabular-nums"
                   placeholder="For example 10.000"
+                  readOnly={quantityFollowsCodes}
                 />
+                {quantityFollowsCodes && (
+                  <FieldDescription>
+                    The quantity follows the imported codes. Import or add codes
+                    in the Data step to change it.
+                  </FieldDescription>
+                )}
                 {parsed.ok ? (
                   <FieldDescription className="tabular-nums">
                     = {formatQuantity(parsed.value)}{" "}
@@ -179,6 +192,7 @@ export function WristbandForm({
               <ToggleGroup
                 aria-labelledby={`${ID}-security-cut`}
                 variant="outline"
+                disabled={locked}
                 value={[field.state.value]}
                 onValueChange={(next: Array<unknown>) => {
                   // A security cut is always set: ignore deselecting.
@@ -206,6 +220,7 @@ export function WristbandForm({
                 <Field orientation="horizontal">
                   <Switch
                     id={`${ID}-qr-code`}
+                    disabled={locked}
                     checked={field.state.value}
                     onCheckedChange={(checked) => field.handleChange(checked)}
                   />
@@ -223,6 +238,7 @@ export function WristbandForm({
                 <Field orientation="horizontal">
                   <Switch
                     id={`${ID}-sequential-number`}
+                    disabled={locked}
                     checked={field.state.value}
                     onCheckedChange={(checked) => field.handleChange(checked)}
                   />

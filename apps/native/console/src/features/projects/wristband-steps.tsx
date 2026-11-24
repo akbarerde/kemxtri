@@ -1,7 +1,7 @@
 import { Link, useLocation } from "@tanstack/react-router"
 import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
 
-type Step = "settings" | "artwork"
+type Step = "settings" | "data" | "artwork"
 
 interface WristbandStepsProps {
   projectId: string
@@ -14,9 +14,12 @@ export function WristbandSteps({
   wristbandId,
 }: WristbandStepsProps) {
   const pathname = useLocation({ select: (location) => location.pathname })
-  const step: Step = pathname.replace(/\/$/, "").endsWith("/artwork")
+  const path = pathname.replace(/\/$/, "")
+  const step: Step = path.endsWith("/artwork")
     ? "artwork"
-    : "settings"
+    : path.endsWith("/data")
+      ? "data"
+      : "settings"
   const params = { projectId, wristbandId }
 
   return (
@@ -33,6 +36,18 @@ export function WristbandSteps({
           }
         >
           Settings
+        </TabsTrigger>
+        <TabsTrigger
+          value="data"
+          nativeButton={false}
+          render={
+            <Link
+              to="/projects/$projectId/wristbands/$wristbandId/data"
+              params={params}
+            />
+          }
+        >
+          Data
         </TabsTrigger>
         <TabsTrigger
           value="artwork"
