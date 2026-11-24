@@ -121,7 +121,8 @@ export function ImportCodesDialog({
         : Promise.reject(new Error("no file")),
     enabled: target.kind === "file",
     retry: false,
-    staleTime: Infinity,
+    // Read again each time the dialog opens: the file may have been fixed.
+    gcTime: 0,
   })
   const pickedColumn =
     column ?? (table.data ? likelyCodeColumn(table.data) : null)

@@ -1,3 +1,4 @@
+import { useId } from "react"
 import { createColumnHelper } from "@tanstack/react-table"
 import type { RowData } from "@tanstack/react-table"
 import {
@@ -59,6 +60,7 @@ export function DataTableViews<TValue extends string>({
   value,
   onValueChange,
 }: DataTableViewsProps<TValue>) {
+  const id = useId()
   const choose = (next: unknown) => {
     const view = views.find((item) => item.value === next)
     if (view) onValueChange(view.value)
@@ -66,7 +68,7 @@ export function DataTableViews<TValue extends string>({
 
   return (
     <>
-      <Label htmlFor="view-selector" className="sr-only">
+      <Label htmlFor={id} className="sr-only">
         View
       </Label>
       <Select
@@ -77,7 +79,7 @@ export function DataTableViews<TValue extends string>({
         <SelectTrigger
           className="flex w-fit @3xl/data-table:hidden"
           size="sm"
-          id="view-selector"
+          id={id}
         >
           <SelectValue />
         </SelectTrigger>

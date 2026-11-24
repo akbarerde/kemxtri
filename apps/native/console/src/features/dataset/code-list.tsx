@@ -146,7 +146,9 @@ export function CodeList({ project, wristband, dataset }: CodeListProps) {
     manualPagination: true,
     rowCount: total,
     state: { pagination: page },
-    onPaginationChange: setPagination,
+    // Updates start from the clamped page, not a page past the end.
+    onPaginationChange: (updater) =>
+      setPagination(typeof updater === "function" ? updater(page) : updater),
   })
 
   const missing = wristband.qrCode && dataset.qrCount !== total

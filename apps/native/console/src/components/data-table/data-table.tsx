@@ -1,3 +1,4 @@
+import { useId } from "react"
 import { FlexRender } from "@tanstack/react-table"
 import type { ReactTable, RowData } from "@tanstack/react-table"
 import {
@@ -115,6 +116,7 @@ export function DataTablePagination<TData extends RowData>({
   summary,
   pageSizes = PAGE_SIZES,
 }: DataTablePaginationProps<TData>) {
+  const id = useId()
   const { pageIndex, pageSize } = table.state.pagination
   const pageCount = Math.max(table.getPageCount(), 1)
   const selected = table.getSelectedRowModel().rows.length
@@ -127,7 +129,7 @@ export function DataTablePagination<TData extends RowData>({
       </div>
       <div className="flex w-full items-center gap-8 lg:w-fit">
         <div className="hidden items-center gap-2 lg:flex">
-          <Label htmlFor="rows-per-page" className="text-sm font-medium">
+          <Label htmlFor={id} className="text-sm font-medium">
             Rows per page
           </Label>
           <Select
@@ -138,7 +140,7 @@ export function DataTablePagination<TData extends RowData>({
               value: `${size}`,
             }))}
           >
-            <SelectTrigger size="sm" className="w-20" id="rows-per-page">
+            <SelectTrigger size="sm" className="w-20" id={id}>
               <SelectValue placeholder={pageSize} />
             </SelectTrigger>
             <SelectContent side="top">
