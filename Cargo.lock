@@ -2307,6 +2307,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "kemxtri-dataset"
+version = "0.0.1"
+dependencies = [
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "kemxtri-engine"
 version = "0.0.1"
 dependencies = [

@@ -98,7 +98,7 @@ came from the PDF content streams and are accurate to ±0.005 mm.
   Orientation is landscape.
 - **Slots:** 2 columns × 15 rows = **30 per sheet**. Each slot is **225 × 20**,
   with no gaps.
-  - Left column x = **2.5**, right column x = **227.5**. Row *r* (0-based)
+  - Left column x = **2.5**, right column x = **227.5**. Row _r_ (0-based)
     y = **7.565 + 20·r**.
   - The grid sits 0.065 mm below exact center. The template marks share that
     offset, so **we reproduce it exactly**.
@@ -109,7 +109,7 @@ came from the PDF content streams and are accurate to ±0.005 mm.
     252.5. Top ticks span y 2.565–5.065; bottom ticks span y 310.065–312.565.
   - **"PAGE. n":** at the top-left (left edge x = 2.5) and top-right (right edge
     x = 452.5), cap band y 2.584–4.588 (cap height 2.004). Font **Geist Bold**,
-    about 8 pt. Note that *n* changes per sheet.
+    about 8 pt. Note that _n_ changes per sheet.
   - **"← LEFT →" and "← RIGHT →":** centered on the column centers (x = 115.0
     and 340.0). The arrows are 10 mm long; the static geometry comes from the
     template.
@@ -121,16 +121,16 @@ came from the PDF content streams and are accurate to ±0.005 mm.
 
 ### Orientation & order
 
-| Security cut | Left column | Right column |
-|---|---|---|
-| **Left** (closure at the artwork's left end) | rotated 180° | upright |
-| **Right** (closure at the artwork's right end) | upright | rotated 180° |
+| Security cut                                   | Left column  | Right column |
+| ---------------------------------------------- | ------------ | ------------ |
+| **Left** (closure at the artwork's left end)   | rotated 180° | upright      |
+| **Right** (closure at the artwork's right end) | upright      | rotated 180° |
 
 - **Order on a sheet:** the left column is filled first (records 1–15), then
   the right column (16–30). Within a column the order follows the wristband's
   own reading direction: the upright column goes top → bottom on the sheet, and
   the rotated column goes bottom → top on the sheet.
-- **Across sheets:** sheet *k* holds records 30·(k−1)+1 … 30·k, labeled
+- **Across sheets:** sheet _k_ holds records 30·(k−1)+1 … 30·k, labeled
   **"PAGE. k"**.
 - **Last sheet:** unused slots stay **completely blank** (no artwork).
 
@@ -138,11 +138,11 @@ came from the PDF content streams and are accurate to ±0.005 mm.
 
 Positions are local to a wristband shown upright (225 × 20, origin top-left).
 
-| Element (W × H) | Left security cut x | Right security cut x |
-|---|---|---|
-| QR panel (18 × 20) | 25 – 43 | 182 – 200 |
-| Sequential-number panel (5 × 20), when QR is on | 220 – 225 | 0 – 5 |
-| Sequential-number panel (5 × 20), when QR is off | 25 – 30 | 195 – 200 |
+| Element (W × H)                                  | Left security cut x | Right security cut x |
+| ------------------------------------------------ | ------------------- | -------------------- |
+| QR panel (18 × 20)                               | 25 – 43             | 182 – 200            |
+| Sequential-number panel (5 × 20), when QR is on  | 220 – 225           | 0 – 5                |
+| Sequential-number panel (5 × 20), when QR is off | 25 – 30             | 195 – 200            |
 
 **Panels** are white knock-outs (CMYK 0/0/0/0, overprint off) drawn over the
 artwork, at y 0–20.
@@ -201,9 +201,20 @@ The engine bundles exactly these files (`crates/engine/assets/README.md`).
   `VVIP-1E7BD98D6C`.
 - **Sequential number:** `prefix` + zero-padded number. Defaults: prefix
   `"<Category>-"`, **6** digits, start **1**. Example: `VVIP-000001`.
-- **Random parts** come from a CSPRNG (`rand` OsRng). Every generated code is
-  checked against a **global registry** (`dataset_issued_codes`, primary key on
-  the code) across all projects on this PC.
+- **Random parts** come from the OS CSPRNG (`rand` 0.10), sampled without
+  bias. Every generated code is checked against a **global registry**
+  (`dataset_issued_codes`) across all projects on this PC.
+  - The registry key is (code, wristband), with an index on the code,
+    because an import may repeat another project's code (a warning only).
+  - A _generated_ code must not appear in the registry at all.
+  - Codes are never deleted from the registry; they are marked `retired`.
+- **Charsets** for the random part: `hex` `0-9A-F` (default), `digits`
+  `0-9`, and `alphanumeric` `0-9A-Z` without `I` and `O` (never misread as
+  1 and 0). The random part is 4–14 symbols, and a format must allow at
+  least ten codes per code needed.
+- **Sequential numbers are not stored per record.** Record _n_ reads
+  `prefix + zero-pad(start + n − 1, digits)`; the stored format locks with
+  the rest. Numbers never grow past `digits` (1–9).
 - **Length limits (user decision: reject, never shrink).** Type size is always
   exactly the reference size.
   - The QR text may be at most **15 characters** (16 mm usable ÷ 1.059 pitch).
@@ -212,17 +223,23 @@ The engine bundles exactly these files (`crates/engine/assets/README.md`).
   - The format editor shows live "fits / too long" feedback and blocks saving a
     format that is too long.
   - Imported codes that are too long, or that contain characters outside the QR
-    alphanumeric set, are rejected with the row numbers listed.
+    alphanumeric set, are rejected with the row numbers listed. Cells are
+    trimmed and empty cells skipped, but nothing else changes: lowercase is
+    an error, never upper-cased, so codes match the client's list exactly.
   - Uppercase letters, digits, and `-` stay within 15 characters, so the QR
     always fits **Version 1, level Q**.
 - **Imports** (CSV/XLSX column from a client's ticketing system, or
   paste/manual):
   - Codes must be unique **within the project**.
-  - A collision with a code from *another* project only raises a **warning**,
+  - A collision with a code from _another_ project only raises a **warning**,
     because clients may resend the same list.
   - Imported codes are recorded in the registry with `source = imported`.
-  - The row count sets Quantity.
-- **Lock after first export** *(Claude's call)*.
+  - The row count sets Quantity. For imported or typed codes the code count
+    _is_ the quantity: Settings refuse a different one, and the Data step
+    replaces the codes or appends more.
+  - For generated codes, a quantity change appends new codes or retires the
+    extra ones; existing records keep their codes.
+- **Lock after first export** _(Claude's call)_.
   - The wristband's artwork, security cut, add-ons, nudges, formats, and codes
     become read-only, so reprints (by sheet range) are identical without any
     versioning.
@@ -231,9 +248,12 @@ The engine bundles exactly these files (`crates/engine/assets/README.md`).
     new codes) and keeps existing ones.
   - Lowering Quantity requires unlocking, and the removed codes are retired,
     never reused.
-- **Code list export** *(Claude's call)*: CSV, UTF-8, comma-separated, with the
-  header `no,sequential_number,qr_code`. Its columns can be adjusted once the
-  gate scanner's format is known.
+- **Code list export** _(Claude's call)_: CSV, UTF-8 without a BOM, CRLF
+  line endings, comma-separated, with the header
+  `no,sequential_number,qr_code`; a column whose add-on is off stays empty.
+  Its columns can be adjusted once the gate scanner's format is known.
+- **Lock in M3.** The lock state, its guards and Unlock exist from M3;
+  export (M5) is what locks a wristband.
 
 ## User flow
 
@@ -263,16 +283,16 @@ UI sketch of the merge step (English UI copy):
 
 ## Approaches (decided with the user)
 
-| Decision | Options considered | Picked & why |
-|---|---|---|
-| Template source | PDF + fields · full design editor · IDML import | **Import artwork, then place standard add-ons on one master canvas.** The user first chose a full editor, then simplified it to one master canvas; the references fix the positions. |
-| Imposition | Auto N-up grid · **fixed sheet template** | **Fixed template measured from the references.** It is data-driven, so new templates can be added later. |
-| Preview/render | **A. One engine in Rust** · B. Web canvas draws the preview and Rust draws the PDF | **A.** The preview is a raster of the very PDF that export writes, so screen and print are identical. Accepted trade-off: field contents refresh after a re-render (tens of ms). |
-| Backend structure | **X. One crate per module** · Y. one crate per layer per module · single crate | **X.** About 8 crates. The compiler enforces module boundaries; layer direction is a reviewed convention. |
-| Frontend | **TanStack Router SPA** · TanStack Start in SPA mode | **Router SPA**, because Tauri serves static files and Start's SSR and server functions would go unused. |
-| Shell / storage | Tauri 2 · Electron · pure-Rust GUI; local SQLite · shared DB | **Tauri 2 + local SQLite**, because the app runs on one PC. |
-| UI base | Hand-built layout · **shadcn block `dashboard-01`** | **`dashboard-01`** (user decision): a ready sidebar, header, KPI, chart, and table shell on the existing design system. |
-| Print fonts | System fonts · **bundled** | **Bundled Geist and Geist Mono static TTFs** (OFL, loaded with `include_bytes!`), so output never depends on what is installed on the PC. |
+| Decision          | Options considered                                                                 | Picked & why                                                                                                                                                                         |
+| ----------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Template source   | PDF + fields · full design editor · IDML import                                    | **Import artwork, then place standard add-ons on one master canvas.** The user first chose a full editor, then simplified it to one master canvas; the references fix the positions. |
+| Imposition        | Auto N-up grid · **fixed sheet template**                                          | **Fixed template measured from the references.** It is data-driven, so new templates can be added later.                                                                             |
+| Preview/render    | **A. One engine in Rust** · B. Web canvas draws the preview and Rust draws the PDF | **A.** The preview is a raster of the very PDF that export writes, so screen and print are identical. Accepted trade-off: field contents refresh after a re-render (tens of ms).     |
+| Backend structure | **X. One crate per module** · Y. one crate per layer per module · single crate     | **X.** About 8 crates. The compiler enforces module boundaries; layer direction is a reviewed convention.                                                                            |
+| Frontend          | **TanStack Router SPA** · TanStack Start in SPA mode                               | **Router SPA**, because Tauri serves static files and Start's SSR and server functions would go unused.                                                                              |
+| Shell / storage   | Tauri 2 · Electron · pure-Rust GUI; local SQLite · shared DB                       | **Tauri 2 + local SQLite**, because the app runs on one PC.                                                                                                                          |
+| UI base           | Hand-built layout · **shadcn block `dashboard-01`**                                | **`dashboard-01`** (user decision): a ready sidebar, header, KPI, chart, and table shell on the existing design system.                                                              |
+| Print fonts       | System fonts · **bundled**                                                         | **Bundled Geist and Geist Mono static TTFs** (OFL, loaded with `include_bytes!`), so output never depends on what is installed on the PC.                                            |
 
 ## Architecture
 
@@ -294,17 +314,17 @@ kemxtri/
 
 ### Rust crates
 
-| Crate | Responsibility |
-|---|---|
-| `kernel` | Typed IDs (UUID v7), `Mm`/`Pt` (f64, converted to pt only at the PDF boundary), `Rect`/`Size`/`Point`/`Transform`, `Cmyk`, base errors, `Clock`. No IO. |
-| `engine` | Bundled fonts; measurement and **text as glyph-outline paths** (`skrifa`); QR as **vector** modules (`qrcode`); PDF composition with `pdf-writer`, with artwork embedded once as a Form XObject via `hayro-write` (its transparency group uses the Japan Color CMYK space), the frame XObject, and panels; DefaultCMYK ICC; sheet assembly; PDF→RGBA rasterization behind a `Rasterizer` trait (`hayro`). Pure library, no business rules. *krilla was dropped (2026-11-24): it hard-codes an RGB color space on embedded pages and its transparency groups, which would blend the artwork's transparency in RGB.* |
-| `projects` | Project and Wristband aggregates (Name, Category, Quantity, security cut, add-on flags, step status). |
-| `artwork` | Import, 225 × 20 validation, TrimBox handling, content-addressed asset store, thumbnail. |
-| `dataset` | Code formats, generators (sequential and random), import (`csv`, `calamine`), manual entry, validation, issued-code registry, lock state, codes CSV export. |
-| `merge` | Placement presets (the add-on table above), per-wristband nudges, the preview use case. |
-| `imposition` | `SheetTemplate` definition (seeded with the standard template), **pure** slot-assignment function (record → sheet, slot, rotation), page labels. |
-| `export` | Preflight, streaming export (sheet by sheet), progress, cancel, sheet ranges, export-run log. |
-| `apps/native/console/src-tauri` | Composition root: SQLite (`rusqlite`, bundled, WAL) plus per-module migrations, adapter wiring, thin `#[tauri::command]` + `#[specta::specta]` handlers, typed progress events, and cross-module workflows. |
+| Crate                           | Responsibility                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `kernel`                        | Typed IDs (UUID v7), `Mm`/`Pt` (f64, converted to pt only at the PDF boundary), `Rect`/`Size`/`Point`/`Transform`, `Cmyk`, base errors, `Clock`. No IO.                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `engine`                        | Bundled fonts; measurement and **text as glyph-outline paths** (`skrifa`); QR as **vector** modules (`qrcode`); PDF composition with `pdf-writer`, with artwork embedded once as a Form XObject via `hayro-write` (its transparency group uses the Japan Color CMYK space), the frame XObject, and panels; DefaultCMYK ICC; sheet assembly; PDF→RGBA rasterization behind a `Rasterizer` trait (`hayro`). Pure library, no business rules. _krilla was dropped (2026-11-24): it hard-codes an RGB color space on embedded pages and its transparency groups, which would blend the artwork's transparency in RGB._ |
+| `projects`                      | Project and Wristband aggregates (Name, Category, Quantity, security cut, add-on flags, step status).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `artwork`                       | Import, 225 × 20 validation, TrimBox handling, content-addressed asset store, thumbnail.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `dataset`                       | Code formats, generators (sequential and random), import (`csv`, `calamine`), manual entry, validation, issued-code registry, lock state, codes CSV export.                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `merge`                         | Placement presets (the add-on table above), per-wristband nudges, the preview use case.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `imposition`                    | `SheetTemplate` definition (seeded with the standard template), **pure** slot-assignment function (record → sheet, slot, rotation), page labels.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `export`                        | Preflight, streaming export (sheet by sheet), progress, cancel, sheet ranges, export-run log.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `apps/native/console/src-tauri` | Composition root: SQLite (`rusqlite`, bundled, WAL) plus per-module migrations, adapter wiring, thin `#[tauri::command]` + `#[specta::specta]` handlers, typed progress events, and cross-module workflows.                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 ### Clean-architecture rules
 
@@ -376,20 +396,20 @@ following the shadcn monorepo rule.
 `SidebarInset` → `SiteHeader` + `<Outlet/>`. Every page, including the
 wristband wizard, renders inside this shell.
 
-**Mapping of block parts to KEMXTRI** *(Claude's calls)*:
+**Mapping of block parts to KEMXTRI** _(Claude's calls)_:
 
-| Block part | KEMXTRI use |
-|---|---|
-| `AppSidebar` header | "KEMXTRI" brand |
-| `NavMain` + "Quick Create" button | **New Project** button; items: Dashboard, Projects, Code Registry, Export History |
-| `NavDocuments` | **Recent projects** |
-| `NavSecondary` | Settings, Help |
-| `NavUser` | Removed (no accounts). Its slot shows the app version and data folder. |
-| `SiteHeader` | Page title and breadcrumb (Project › Wristband › Step) |
-| `SectionCards` (4 KPIs) | Active projects · Wristbands in progress · Codes issued · Sheets exported (30 days) |
-| `ChartAreaInteractive` (7/30/90-day toggle) | Sheets and wristbands exported per day, from the export log |
-| `DataTable` (tabs + row drawer) | Wristbands across projects. Columns: Wristband, Project, Category, Qty, Security cut, Add-ons, Step/Status, Updated. Tabs: All / In progress / Ready to export / Exported. The drawer is a wristband quick view with "Open". Drag-to-reorder is removed because it has no meaning here. |
-| `/` route (dashboard page) | Dashboard overview. `/projects` reuses `DataTable` for the project list. |
+| Block part                                  | KEMXTRI use                                                                                                                                                                                                                                                                             |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AppSidebar` header                         | "KEMXTRI" brand                                                                                                                                                                                                                                                                         |
+| `NavMain` + "Quick Create" button           | **New Project** button; items: Dashboard, Projects, Code Registry, Export History                                                                                                                                                                                                       |
+| `NavDocuments`                              | **Recent projects**                                                                                                                                                                                                                                                                     |
+| `NavSecondary`                              | Settings, Help                                                                                                                                                                                                                                                                          |
+| `NavUser`                                   | Removed (no accounts). Its slot shows the app version and data folder.                                                                                                                                                                                                                  |
+| `SiteHeader`                                | Page title and breadcrumb (Project › Wristband › Step)                                                                                                                                                                                                                                  |
+| `SectionCards` (4 KPIs)                     | Active projects · Wristbands in progress · Codes issued · Sheets exported (30 days)                                                                                                                                                                                                     |
+| `ChartAreaInteractive` (7/30/90-day toggle) | Sheets and wristbands exported per day, from the export log                                                                                                                                                                                                                             |
+| `DataTable` (tabs + row drawer)             | Wristbands across projects. Columns: Wristband, Project, Category, Qty, Security cut, Add-ons, Step/Status, Updated. Tabs: All / In progress / Ready to export / Exported. The drawer is a wristband quick view with "Open". Drag-to-reorder is removed because it has no meaning here. |
+| `/` route (dashboard page)                  | Dashboard overview. `/projects` reuses `DataTable` for the project list.                                                                                                                                                                                                                |
 
 **Backend for the dashboard.** A read-only `dashboard_overview` query lives in
 the composition root's workflows. It aggregates the public APIs of `projects`,
@@ -437,15 +457,15 @@ What those checks cover:
 Each milestone gets its own `superpowers:writing-plans` plan and is verified
 as described in "Verification" (no committed tests).
 
-| # | Milestone | Done when |
-|---|---|---|
-| M0 | **Foundation.** Convert the TanStack Start starter into the Router SPA now at `apps/native/console` and add Tauri 2; Cargo workspace, `kernel`, SQLite and migrations, tauri-specta, scripts. Commit `docs/reference/`. Add UI fonts. **Install the `dashboard-01` block as the app shell** (sidebar, header, routes), still on its sample data. | The Tauri window shows the dashboard-01 shell; a typed ping round-trips; all checks pass. |
-| M1 | **Projects & Wristbands.** CRUD plus wristband settings (security cut, add-ons). Wire the dashboard to real data: KPI cards, recent projects, the wristband `DataTable`, and the New Project quick-create. | Data survives a restart; the dashboard shows live counts. |
-| M2 | **Engine core + Artwork.** Bundled fonts, artwork import and validation, a single-wristband render with panels, QR, and text, and the rasterized preview. Pin the font weights. | One wristband matches the references in all 4 add-on × 2 security-cut variants. |
-| M3 | **Dataset.** Formats, generators, registry, import/manual entry, lock, codes CSV. | 10k unique codes, no cross-project duplicates. |
-| M4 | **Merge UI.** Master canvas, record navigator, nudges and reset. | The preview of record N equals the export of record N. |
-| M5 | **Imposition & Export.** Frame asset, slot assignment, "PAGE. n", streaming export, sheet ranges, preflight, export log. | All 8 reference sheets match; 10k export ≤ 60 s; every QR decodes to its text. |
-| M6 | **Polish.** Project export/import, backup, NSIS installer, performance. | Clean-PC install; full flow completes. |
+| #   | Milestone                                                                                                                                                                                                                                                                                                                                        | Done when                                                                                 |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| M0  | **Foundation.** Convert the TanStack Start starter into the Router SPA now at `apps/native/console` and add Tauri 2; Cargo workspace, `kernel`, SQLite and migrations, tauri-specta, scripts. Commit `docs/reference/`. Add UI fonts. **Install the `dashboard-01` block as the app shell** (sidebar, header, routes), still on its sample data. | The Tauri window shows the dashboard-01 shell; a typed ping round-trips; all checks pass. |
+| M1  | **Projects & Wristbands.** CRUD plus wristband settings (security cut, add-ons). Wire the dashboard to real data: KPI cards, recent projects, the wristband `DataTable`, and the New Project quick-create.                                                                                                                                       | Data survives a restart; the dashboard shows live counts.                                 |
+| M2  | **Engine core + Artwork.** Bundled fonts, artwork import and validation, a single-wristband render with panels, QR, and text, and the rasterized preview. Pin the font weights.                                                                                                                                                                  | One wristband matches the references in all 4 add-on × 2 security-cut variants.           |
+| M3  | **Dataset.** Formats, generators, registry, import/manual entry, lock, codes CSV.                                                                                                                                                                                                                                                                | 10k unique codes, no cross-project duplicates.                                            |
+| M4  | **Merge UI.** Master canvas, record navigator, nudges and reset.                                                                                                                                                                                                                                                                                 | The preview of record N equals the export of record N.                                    |
+| M5  | **Imposition & Export.** Frame asset, slot assignment, "PAGE. n", streaming export, sheet ranges, preflight, export log.                                                                                                                                                                                                                         | All 8 reference sheets match; 10k export ≤ 60 s; every QR decodes to its text.            |
+| M6  | **Polish.** Project export/import, backup, NSIS installer, performance.                                                                                                                                                                                                                                                                          | Clean-PC install; full flow completes.                                                    |
 
 ## Calls made by Claude (please check while reading)
 
