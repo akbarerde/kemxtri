@@ -817,7 +817,7 @@ export const EYE_THICKNESS = 0.1
 
 /** Eye lengths come in steps of this many thicknesses. */
 const EYE_STEP = 0.25
-const EYE_LONGEST = 5
+const EYE_LONGEST = 3.5
 
 /** Eye sprites are drawn this thick, in sprite px. */
 const EYE_PX = 48
@@ -919,8 +919,8 @@ export const FACES = [
   "sad",
   "vee",
   "pillDot",
+  "dotPill",
   "dotDash",
-  "pillDash",
   "dashDot",
 ] as const
 
@@ -947,69 +947,70 @@ const FACE_EYES: Record<
     readonly [number, number, number, number],
   ]
 > = {
+  // Short, plump eyes like the reference: never long and thin.
   pills: [
-    [3, -0.1, 0, 0],
-    [3, 0.1, 0, 0],
+    [2.25, -0.1, 0, 0],
+    [2.25, 0.1, 0, 0],
   ],
   leanLeft: [
-    [3, -0.1, 0, -0.28],
-    [3, 0.1, 0, -0.28],
+    [2.25, -0.1, 0, -0.3],
+    [2.25, 0.1, 0, -0.3],
   ],
   leanRight: [
-    [3, -0.1, 0, 0.28],
-    [3, 0.1, 0, 0.28],
+    [2.25, -0.1, 0, 0.3],
+    [2.25, 0.1, 0, 0.3],
   ],
   dots: [
-    [1, -0.12, 0, 0],
-    [1, 0.12, 0, 0],
+    [1, -0.11, 0, 0],
+    [1, 0.11, 0, 0],
   ],
   ovals: [
-    [1.75, -0.12, 0, 0],
-    [1.75, 0.12, 0, 0],
+    [1.5, -0.11, 0, 0],
+    [1.5, 0.11, 0, 0],
   ],
   tall: [
-    [4, -0.08, -0.02, 0],
-    [4, 0.08, -0.02, 0],
+    [2.75, -0.09, -0.02, 0],
+    [2.75, 0.09, -0.02, 0],
   ],
   dashes: [
-    [2.5, -0.12, 0, SIDEWAYS],
-    [2.5, 0.12, 0, SIDEWAYS],
-  ],
-  shortDashes: [
-    [1.75, -0.11, 0.02, SIDEWAYS],
-    [1.75, 0.11, 0.02, SIDEWAYS],
-  ],
-  sleepy: [
-    [3, -0.14, 0.05, SIDEWAYS],
-    [3, 0.14, 0.05, SIDEWAYS],
-  ],
-  angry: [
-    [2, -0.12, 0.02, SIDEWAYS + 0.4],
-    [2, 0.12, 0.02, SIDEWAYS - 0.4],
-  ],
-  sad: [
-    [2, -0.12, 0.02, SIDEWAYS - 0.4],
-    [2, 0.12, 0.02, SIDEWAYS + 0.4],
-  ],
-  vee: [
-    [2.5, -0.11, 0, -0.5],
-    [2.5, 0.11, 0, 0.5],
-  ],
-  pillDot: [
-    [3, -0.1, 0, 0],
-    [1, 0.1, 0.02, 0],
-  ],
-  dotDash: [
-    [1, -0.11, 0, 0],
+    [2, -0.11, 0.01, SIDEWAYS],
     [2, 0.11, 0.01, SIDEWAYS],
   ],
-  pillDash: [
-    [3, -0.12, 0, 0],
-    [2, 0.11, -0.01, SIDEWAYS],
+  shortDashes: [
+    [1.5, -0.1, 0.02, SIDEWAYS],
+    [1.5, 0.1, 0.02, SIDEWAYS],
+  ],
+  sleepy: [
+    [2, -0.13, 0.05, SIDEWAYS],
+    [2, 0.13, 0.05, SIDEWAYS],
+  ],
+  angry: [
+    [1.75, -0.11, 0.02, SIDEWAYS + 0.35],
+    [1.75, 0.11, 0.02, SIDEWAYS - 0.35],
+  ],
+  sad: [
+    [1.75, -0.11, 0.02, SIDEWAYS - 0.35],
+    [1.75, 0.11, 0.02, SIDEWAYS + 0.35],
+  ],
+  vee: [
+    [2, -0.11, 0, -0.35],
+    [2, 0.11, 0, 0.35],
+  ],
+  pillDot: [
+    [2.25, -0.1, 0, 0],
+    [1, 0.1, 0.02, 0],
+  ],
+  dotPill: [
+    [1, -0.1, 0.02, 0],
+    [2.25, 0.1, 0, 0],
+  ],
+  dotDash: [
+    [1, -0.1, 0, 0],
+    [1.75, 0.1, 0.01, SIDEWAYS],
   ],
   dashDot: [
-    [2, -0.11, 0.01, SIDEWAYS],
-    [1, 0.11, 0, 0],
+    [1.75, -0.1, 0.01, SIDEWAYS],
+    [1, 0.1, 0, 0],
   ],
 }
 
@@ -1032,10 +1033,10 @@ export const CENTERED: FacePlace = { x: 0, y: 0, spread: 1, length: 1 }
 /** A random place for a face. */
 export function randomFacePlace(): FacePlace {
   return {
-    x: (Math.random() - 0.5) * 0.14,
-    y: (Math.random() - 0.5) * 0.16,
-    spread: 0.78 + Math.random() * 0.5,
-    length: 0.75 + Math.random() * 0.55,
+    x: (Math.random() - 0.5) * 0.1,
+    y: -0.07 + Math.random() * 0.12,
+    spread: 0.85 + Math.random() * 0.35,
+    length: 0.85 + Math.random() * 0.3,
   }
 }
 
@@ -1055,7 +1056,12 @@ export function drawFace(
   const s = size
   const pair = FACE_EYES[face].map(([length, x, y, angle]) =>
     closed
-      ? { length: eyeLength(2 * place.length), x, y: y + 0.02, angle: SIDEWAYS }
+      ? {
+          length: eyeLength(1.75 * place.length),
+          x,
+          y: y + 0.02,
+          angle: SIDEWAYS,
+        }
       : { length: eyeLength(length * place.length), x, y, angle }
   )
   // How far an eye reaches sideways from its center.
