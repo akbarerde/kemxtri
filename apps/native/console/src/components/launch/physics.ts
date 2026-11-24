@@ -521,7 +521,7 @@ export class PlushPile {
         ctx,
         toy.face,
         this.size * scale * (toy.kind === "x" ? 0.82 : 1),
-        this.size * EYE_THICKNESS,
+        this.size * scale * EYE_THICKNESS,
         now < toy.blinkUntil,
         toy.facePlace
       )

@@ -810,8 +810,8 @@ export function drawPlush(
 const EYE_COLOR: Rgb = [252, 240, 214]
 
 /**
- * Every eye is equally thick, as a share of the toys' base size; only its
- * length, angle and place change.
+ * Every eye's thickness as a share of its toy's size: eyes grow and shrink
+ * with the toy, so they stay in proportion on every one.
  */
 export const EYE_THICKNESS = 0.1
 
@@ -1016,7 +1016,8 @@ const FACE_EYES: Record<
 
 /**
  * Where a toy wears its face, so no two look alike: shifted aside, up or
- * down, eyes closer or wider apart, and longer or shorter (never thicker).
+ * down, and eyes closer or wider apart. Their size always follows the
+ * toy's.
  */
 export interface FacePlace {
   /** Shift across and down, as shares of the toy's size. */
@@ -1024,11 +1025,9 @@ export interface FacePlace {
   y: number
   /** How far apart the eyes are (1 = as designed). */
   spread: number
-  /** How long the eyes are (1 = as designed). */
-  length: number
 }
 
-export const CENTERED: FacePlace = { x: 0, y: 0, spread: 1, length: 1 }
+export const CENTERED: FacePlace = { x: 0, y: 0, spread: 1 }
 
 /** A random place for a face. */
 export function randomFacePlace(): FacePlace {
@@ -1036,7 +1035,6 @@ export function randomFacePlace(): FacePlace {
     x: (Math.random() - 0.5) * 0.1,
     y: -0.07 + Math.random() * 0.12,
     spread: 0.85 + Math.random() * 0.35,
-    length: 0.85 + Math.random() * 0.3,
   }
 }
 
@@ -1057,12 +1055,12 @@ export function drawFace(
   const pair = FACE_EYES[face].map(([length, x, y, angle]) =>
     closed
       ? {
-          length: eyeLength(1.75 * place.length),
+          length: eyeLength(1.75),
           x,
           y: y + 0.02,
           angle: SIDEWAYS,
         }
-      : { length: eyeLength(length * place.length), x, y, angle }
+      : { length: eyeLength(length), x, y, angle }
   )
   // How far an eye reaches sideways from its center.
   const reach = (one: (typeof pair)[number]) =>
