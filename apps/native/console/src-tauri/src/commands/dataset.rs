@@ -4,7 +4,9 @@
 
 use std::path::Path;
 
-use kemxtri_dataset::{ColumnInput, DataDto, RowsPageDto, TablePreviewDto, read_table};
+use kemxtri_dataset::{
+    AppendCheckDto, ColumnInput, DataDto, RowsPageDto, TablePreviewDto, read_table,
+};
 use tauri::State;
 
 use crate::error::CommandError;
@@ -38,6 +40,31 @@ pub async fn import_data_file(
     has_header: bool,
 ) -> Result<DataDto, CommandError> {
     dataset::import_file(&state, &wristband_id, &path, has_header)
+}
+
+/// What adding the file's rows to the imported data would do.
+#[tauri::command]
+#[specta::specta]
+pub async fn check_data_append(
+    state: State<'_, AppState>,
+    wristband_id: String,
+    path: String,
+    has_header: bool,
+) -> Result<AppendCheckDto, CommandError> {
+    dataset::check_append(&state, &wristband_id, &path, has_header)
+}
+
+/// Adds the file's rows after the imported data; the quantity grows by as
+/// many. Existing rows never change. Allowed while locked.
+#[tauri::command]
+#[specta::specta]
+pub async fn append_data_file(
+    state: State<'_, AppState>,
+    wristband_id: String,
+    path: String,
+    has_header: bool,
+) -> Result<DataDto, CommandError> {
+    dataset::append_file(&state, &wristband_id, &path, has_header)
 }
 
 /// Checks Create Data columns against the quantity without storing.

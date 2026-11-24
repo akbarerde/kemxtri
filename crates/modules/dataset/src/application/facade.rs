@@ -3,8 +3,11 @@
 use kemxtri_kernel::clock::Clock;
 use rusqlite::Connection;
 
+use std::collections::HashSet;
+
 use super::dto::{
-    ColumnDto, ColumnInput, ColumnKindDto, DataDto, DataSourceDto, RowDto, RowsPageDto,
+    AppendCheckDto, ColumnDto, ColumnInput, ColumnKindDto, DataDto, DataSourceDto, RowDto,
+    RowsPageDto,
 };
 use super::error::DatasetsError;
 use super::ports::{DatasetRepository, Source, SourceRow};
@@ -208,6 +211,131 @@ impl<'a> Datasets<'a> {
         })
     }
 
+    /// What adding `rows` (from a file with `header`, if it has one) to the
+    /// wristband's imported data would do, without storing anything.
+    pub fn check_append(
+        &self,
+        wristband_id: &str,
+        header: Option<&[String]>,
+        rows: &[Vec<String>],
+    ) -> Result<AppendCheckDto> {
+        let (source, columns) = self.append_target(wristband_id, header, rows)?;
+        let existing: HashSet<Vec<String>> = self
+            .all_rows(wristband_id, source.row_count)?
+            .into_iter()
+            .collect();
+        let width = columns.len();
+        let duplicate_count = rows
+            .iter()
+            .filter(|cells| existing.contains(&padded(cells, width)))
+            .count() as u32;
+        Ok(AppendCheckDto {
+            row_count: rows.len() as u32,
+            duplicate_count,
+        })
+    }
+
+    /// Adds `rows` after the last row of the wristband's imported data and
+    /// returns how many were added. Existing rows never change. Allowed
+    /// while locked.
+    pub fn append(
+        &self,
+        wristband_id: &str,
+        header: Option<&[String]>,
+        rows: Vec<Vec<String>>,
+    ) -> Result<u32> {
+        let (source, columns) = self.append_target(wristband_id, header, &rows)?;
+        let width = columns.len();
+        let rows: Vec<Vec<String>> = rows.iter().map(|cells| padded(cells, width)).collect();
+        let added = rows.len() as u32;
+        let now = self.clock.now_unix_ms();
+        self.repo.atomically(|| {
+            self.repo
+                .insert_rows(wristband_id, source.row_count + 1, &rows)?;
+            self.repo
+                .set_row_count(wristband_id, source.row_count + added, now)?;
+            Ok(added)
+        })
+    }
+
+    /// Checks that a file's rows can be added: imported data, the same
+    /// columns, and room for them.
+    fn append_target(
+        &self,
+        wristband_id: &str,
+        header: Option<&[String]>,
+        rows: &[Vec<String>],
+    ) -> Result<(SourceRow, Vec<Column>)> {
+        let source = self
+            .repo
+            .source(wristband_id)?
+            .filter(|s| s.kind == Source::Imported)
+            .ok_or_else(|| {
+                DatasetsError::invalid(
+                    "file",
+                    "Rows can be added only to imported data. Raise the quantity to add created rows.",
+                )
+            })?;
+        let columns = self.repo.columns(wristband_id)?;
+        if rows.is_empty() {
+            return Err(DatasetsError::invalid("file", "This file is empty."));
+        }
+        let width = header
+            .map(<[String]>::len)
+            .or_else(|| rows.iter().map(Vec::len).max())
+            .unwrap_or(0);
+        if width != columns.len() {
+            return Err(DatasetsError::invalid(
+                "file",
+                format!(
+                    "This file has {width} columns; the data has {}.",
+                    columns.len()
+                ),
+            ));
+        }
+        if let Some(header) = header {
+            let wanted: Vec<String> = columns.iter().map(|c| c.name.to_lowercase()).collect();
+            let given: Vec<String> = imported_names(header)
+                .iter()
+                .map(|n| n.to_lowercase())
+                .collect();
+            if wanted != given {
+                let names: Vec<&str> = columns.iter().map(|c| c.name.as_str()).collect();
+                return Err(DatasetsError::invalid(
+                    "file",
+                    format!(
+                        "The file's columns don't match the data ({}).",
+                        names.join(", ")
+                    ),
+                ));
+            }
+        }
+        if source.row_count as usize + rows.len() > MAX_ROWS {
+            return Err(DatasetsError::invalid(
+                "file",
+                "The data can have at most 100,000 rows.",
+            ));
+        }
+        Ok((source, columns))
+    }
+
+    /// Every row's cells, in order.
+    fn all_rows(&self, wristband_id: &str, total: u32) -> Result<Vec<Vec<String>>> {
+        let mut out = Vec::with_capacity(total as usize);
+        let mut first = 1;
+        while first <= total {
+            let last = (first + PAGE_MAX - 1).min(total);
+            out.extend(
+                self.repo
+                    .rows(wristband_id, first, last)?
+                    .into_iter()
+                    .map(|(_, cells)| cells),
+            );
+            first = last + 1;
+        }
+        Ok(out)
+    }
+
     /// Rows `offset + 1 ..= offset + limit` (`limit` at most 1,000).
     pub fn rows(&self, wristband_id: &str, offset: u32, limit: u32) -> Result<RowsPageDto> {
         let total = self.repo.source(wristband_id)?.map_or(0, |s| s.row_count);
@@ -374,6 +502,13 @@ fn created_columns(inputs: &[ColumnInput], rows: u32) -> Result<Vec<Column>> {
     crate::domain::column::check_created(&columns, rows)
         .map_err(DatasetsError::domain("columns"))?;
     Ok(columns)
+}
+
+/// `cells` padded with "" or cut to `width`.
+fn padded(cells: &[String], width: usize) -> Vec<String> {
+    let mut cells = cells.to_vec();
+    cells.resize(width, String::new());
+    cells
 }
 
 /// The UID cells of `rows` (cells at UID columns' positions).

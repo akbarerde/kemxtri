@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use kemxtri_dataset::{ColumnInput, DataDto, Datasets, RowsPageDto, table_data};
+use kemxtri_dataset::{AppendCheckDto, ColumnInput, DataDto, Datasets, RowsPageDto, table_data};
 use kemxtri_kernel::clock::SystemClock;
 use kemxtri_projects::{Projects, WristbandDto, WristbandInput};
 use rusqlite::Connection;
@@ -82,6 +82,59 @@ pub fn import_file(
         )?;
     }
     let data = datasets.data(id)?;
+    tx.commit()?;
+    Ok(data)
+}
+
+/// A file's header (when it has one) and its rows.
+type FileRows = (Option<Vec<String>>, Vec<Vec<String>>);
+
+/// Reads a file's header and rows, before the database is locked.
+fn file_rows(path: &str, has_header: bool) -> Result<FileRows, CommandError> {
+    let (header, rows) = table_data(Path::new(path), has_header)?;
+    Ok((has_header.then_some(header), rows))
+}
+
+/// What adding the file's rows to the imported data would do.
+pub fn check_append(
+    state: &AppState,
+    id: &str,
+    path: &str,
+    has_header: bool,
+) -> Result<AppendCheckDto, CommandError> {
+    let (header, rows) = file_rows(path, has_header)?;
+    let conn = state.lock_db()?;
+    wristband(&conn, id)?;
+    Ok(Datasets::new(&conn, &SystemClock).check_append(id, header.as_deref(), &rows)?)
+}
+
+/// Adds the file's rows after the imported data and sets the wristband's
+/// quantity to the new row count, all or nothing. Allowed while locked.
+pub fn append_file(
+    state: &AppState,
+    id: &str,
+    path: &str,
+    has_header: bool,
+) -> Result<DataDto, CommandError> {
+    let (header, rows) = file_rows(path, has_header)?;
+    let conn = state.lock_db()?;
+    let tx = conn.unchecked_transaction()?;
+    let projects = Projects::new(&conn, &SystemClock);
+    let datasets = Datasets::new(&conn, &SystemClock);
+    let current = projects.get_wristband(id)?;
+    datasets.append(id, header.as_deref(), rows)?;
+    let data = datasets.data(id)?;
+    projects.update_wristband(
+        id,
+        WristbandInput {
+            name: current.name,
+            description: current.description,
+            category: current.category,
+            material: current.material,
+            quantity: data.row_count,
+            security_cut: current.security_cut,
+        },
+    )?;
     tx.commit()?;
     Ok(data)
 }

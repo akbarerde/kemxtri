@@ -20,13 +20,15 @@ import { cn } from "@workspace/ui/lib/utils"
 import { CreateDataDialog } from "./create-data-dialog"
 import { DataTableView } from "./data-table-view"
 import { ImportDataDialog } from "./import-data-dialog"
+import type { ImportMode } from "./import-data-dialog"
 import { LockBanner } from "./lock-banner"
 import { dataQuery } from "./queries"
 import { projectQuery, wristbandQuery } from "@/features/projects/queries"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { DATA_EXTENSIONS, onFileDrop, pickDataFile } from "@/lib/ipc/files"
 
-type OpenDialog = { kind: "import"; path: string } | { kind: "create" } | null
+type OpenDialog =
+  { kind: "import"; path: string; mode: ImportMode } | { kind: "create" } | null
 
 /** The Data tab: import an XLSX/CSV file or create the data, then browse it. */
 export function DataStep({ wristbandId }: { wristbandId: string }) {
@@ -36,17 +38,22 @@ export function DataStep({ wristbandId }: { wristbandId: string }) {
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const [hover, setHover] = useState(false)
   const locked = data.locked
+  // Imported data grows from a file (also while locked); other data is
+  // replaced by one.
+  const imported = data.source === "imported"
+  const dropMode: ImportMode = imported ? "add" : "replace"
 
   // One listener for the page; it reads the latest state through a ref.
-  const canDrop = useRef(!locked)
-  canDrop.current = !locked && dialog === null
+  const canDrop = useRef<ImportMode | null>(null)
+  canDrop.current = dialog === null && (imported || !locked) ? dropMode : null
   useEffect(() => {
     let stop: (() => void) | undefined
     let disposed = false
     onFileDrop(DATA_EXTENSIONS, {
-      onHover: (over) => setHover(over && canDrop.current),
+      onHover: (over) => setHover(over && canDrop.current !== null),
       onDrop: (path) => {
-        if (canDrop.current) setDialog({ kind: "import", path })
+        const mode = canDrop.current
+        if (mode) setDialog({ kind: "import", path, mode })
       },
     })
       .then((unlisten) => {
@@ -60,10 +67,10 @@ export function DataStep({ wristbandId }: { wristbandId: string }) {
     }
   }, [])
 
-  const chooseFile = () => {
+  const chooseFile = (mode: ImportMode) => {
     pickDataFile()
       .then((path) => {
-        if (path) setDialog({ kind: "import", path })
+        if (path) setDialog({ kind: "import", path, mode })
       })
       .catch((error: unknown) => toast.error(commandErrorMessage(error)))
   }
@@ -92,7 +99,7 @@ export function DataStep({ wristbandId }: { wristbandId: string }) {
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent className="flex-row justify-center">
-            <Button variant="outline" onClick={chooseFile}>
+            <Button variant="outline" onClick={() => chooseFile("replace")}>
               <IconFileSpreadsheet data-icon="inline-start" />
               Choose file…
             </Button>
@@ -114,13 +121,14 @@ export function DataStep({ wristbandId }: { wristbandId: string }) {
             project={project}
             wristband={wristband}
             data={data}
+            onAddRows={imported ? () => chooseFile("add") : undefined}
             onReplace={
               locked
                 ? undefined
                 : (how) =>
                     how === "create"
                       ? setDialog({ kind: "create" })
-                      : chooseFile()
+                      : chooseFile("replace")
             }
           />
         </div>
@@ -130,6 +138,7 @@ export function DataStep({ wristbandId }: { wristbandId: string }) {
           wristband={wristband}
           data={data}
           path={dialog.path}
+          mode={dialog.mode}
           onClose={() => setDialog(null)}
         />
       )}

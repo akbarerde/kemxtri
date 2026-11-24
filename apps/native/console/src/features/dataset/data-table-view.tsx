@@ -2,7 +2,11 @@ import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { createColumnHelper, useTable } from "@tanstack/react-table"
 import type { PaginationState } from "@tanstack/react-table"
-import { IconChevronDown, IconFileExport } from "@tabler/icons-react"
+import {
+  IconChevronDown,
+  IconFileExport,
+  IconRowInsertBottom,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -117,6 +121,8 @@ interface DataTableViewProps {
   data: Data
   /** Opens the import (file chosen) or Create Data dialog; hidden when locked. */
   onReplace?: (how: "import" | "create") => void
+  /** Picks a file whose rows go after the last row; imported data only. */
+  onAddRows?: () => void
 }
 
 /** The wristband's rows, a page at a time, with CSV export. */
@@ -125,6 +131,7 @@ export function DataTableView({
   wristband,
   data,
   onReplace,
+  onAddRows,
 }: DataTableViewProps) {
   const total = data.rowCount
   const [pagination, setPagination] = useState<PaginationState>({
@@ -182,6 +189,12 @@ export function DataTableView({
         </div>
         <div className="flex items-center gap-2">
           <DataTableColumnsMenu table={table} />
+          {onAddRows && (
+            <Button variant="outline" size="sm" onClick={onAddRows}>
+              <IconRowInsertBottom data-icon="inline-start" />
+              Add rows
+            </Button>
+          )}
           {onReplace && (
             <DropdownMenu>
               <DropdownMenuTrigger

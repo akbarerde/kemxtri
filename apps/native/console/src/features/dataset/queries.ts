@@ -69,6 +69,23 @@ export function useImportData() {
   })
 }
 
+/** Adds a file's rows after the imported data (also while locked). */
+export function useAppendData() {
+  const onSuccess = useOnDataChange()
+  return useMutation({
+    mutationFn: ({
+      wristbandId,
+      path,
+      hasHeader,
+    }: {
+      wristbandId: string
+      path: string
+      hasHeader: boolean
+    }) => commands.appendDataFile(wristbandId, path, hasHeader),
+    onSuccess,
+  })
+}
+
 export function useCreateData() {
   const onSuccess = useOnDataChange()
   return useMutation({

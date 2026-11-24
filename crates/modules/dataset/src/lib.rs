@@ -7,8 +7,8 @@ mod domain;
 mod infrastructure;
 
 pub use application::dto::{
-    ColumnDto, ColumnInput, ColumnKindDto, DataDto, DataSourceDto, RowDto, RowsPageDto,
-    TablePreviewDto,
+    AppendCheckDto, ColumnDto, ColumnInput, ColumnKindDto, DataDto, DataSourceDto, RowDto,
+    RowsPageDto, TablePreviewDto,
 };
 pub use application::error::DatasetsError;
 pub use application::facade::Datasets;

@@ -81,6 +81,16 @@ pub struct RowsPageDto {
     pub rows: Vec<RowDto>,
 }
 
+/// What adding a file's rows would do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AppendCheckDto {
+    /// Rows the file adds.
+    pub row_count: u32,
+    /// Of those, rows identical to a row already in the data.
+    pub duplicate_count: u32,
+}
+
 /// A data file as the import dialog shows it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]

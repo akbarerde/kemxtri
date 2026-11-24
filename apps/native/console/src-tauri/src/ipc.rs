@@ -36,6 +36,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         commands::dataset::get_data,
         commands::dataset::preview_data_file,
         commands::dataset::import_data_file,
+        commands::dataset::check_data_append,
+        commands::dataset::append_data_file,
         commands::dataset::check_data_columns,
         commands::dataset::create_data,
         commands::dataset::list_data_rows,

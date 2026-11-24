@@ -49,6 +49,13 @@ export const commands = {
 	 *  count.
 	 */
 	importDataFile: (wristbandId: string, path: string, hasHeader: boolean, options?: InvokeOptions) => __TAURI_INVOKE<DataDto_Serialize>("import_data_file", { wristbandId, path, hasHeader }, options),
+	/**  What adding the file's rows to the imported data would do. */
+	checkDataAppend: (wristbandId: string, path: string, hasHeader: boolean, options?: InvokeOptions) => __TAURI_INVOKE<AppendCheckDto>("check_data_append", { wristbandId, path, hasHeader }, options),
+	/**
+	 *  Adds the file's rows after the imported data; the quantity grows by as
+	 *  many. Existing rows never change. Allowed while locked.
+	 */
+	appendDataFile: (wristbandId: string, path: string, hasHeader: boolean, options?: InvokeOptions) => __TAURI_INVOKE<DataDto_Serialize>("append_data_file", { wristbandId, path, hasHeader }, options),
 	/**  Checks Create Data columns against the quantity without storing. */
 	checkDataColumns: (wristbandId: string, columns: ColumnInput[], options?: InvokeOptions) => __TAURI_INVOKE<null>("check_data_columns", { wristbandId, columns }, options),
 	/**  Replaces the data with new columns, one row per wristband. */
@@ -70,6 +77,14 @@ export type AppInfo = {
 	dataDir: string,
 	/**  The highest applied migration per module. */
 	schema: SchemaVersion[],
+};
+
+/**  What adding a file's rows would do. */
+export type AppendCheckDto = {
+	/**  Rows the file adds. */
+	rowCount: number,
+	/**  Of those, rows identical to a row already in the data. */
+	duplicateCount: number,
 };
 
 /**  The artwork imported for one wristband. */
