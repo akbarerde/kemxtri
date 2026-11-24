@@ -24,6 +24,9 @@ pub enum EngineError {
     UnsupportedArtwork,
     #[error("the image can't be read: {0}")]
     UnreadableImage(String),
+    /// Decoded, the image would take more than 64 MB.
+    #[error("the image has too many pixels")]
+    ImageTooLarge,
     #[error("PDF writing failed: {0}")]
     Write(String),
     #[error("rendering failed: {0}")]

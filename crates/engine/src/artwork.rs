@@ -169,19 +169,16 @@ pub(crate) fn placement(placed: &PlacedArtwork<'_>) -> (f64, f64, f64, f64) {
 
 const PNG_SIGNATURE: &[u8] = &[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
 
-/// The kind and pixel size of a PNG or JPEG, without decoding the pixels
-/// of a JPEG.
+/// The kind and pixel size of a PNG or JPEG. A PNG is decoded in full, so
+/// a broken one or one too large to place is refused here; a JPEG's pixels
+/// are embedded as they are and not decoded.
 pub fn inspect_image(bytes: &[u8]) -> Result<ImageFacts, EngineError> {
     if bytes.starts_with(PNG_SIGNATURE) {
-        let decoder = png::Decoder::new(Cursor::new(bytes));
-        let reader = decoder
-            .read_info()
-            .map_err(|e| EngineError::UnreadableImage(e.to_string()))?;
-        let info = reader.info();
+        let image = decode_png(bytes)?;
         return Ok(ImageFacts {
             kind: ImageKind::Png,
-            width_px: info.width,
-            height_px: info.height,
+            width_px: image.width_px,
+            height_px: image.height_px,
         });
     }
     if bytes.starts_with(&[0xFF, 0xD8]) {
@@ -195,14 +192,22 @@ pub fn inspect_image(bytes: &[u8]) -> Result<ImageFacts, EngineError> {
     Err(EngineError::UnsupportedArtwork)
 }
 
+/// The most a PNG may take decoded (8-bit samples): a 5 MB file of one
+/// colour could otherwise unpack to gigabytes.
+const MAX_DECODED_BYTES: usize = 64 * 1024 * 1024;
+
 fn decode_png(bytes: &[u8]) -> Result<ArtworkImage, EngineError> {
-    let bad = |e: png::DecodingError| EngineError::UnreadableImage(e.to_string());
+    let bad = |e: png::DecodingError| match e {
+        png::DecodingError::LimitsExceeded => EngineError::ImageTooLarge,
+        e => EngineError::UnreadableImage(e.to_string()),
+    };
     let mut decoder = png::Decoder::new(Cursor::new(bytes));
     decoder.set_transformations(png::Transformations::normalize_to_color8());
     let mut reader = decoder.read_info().map_err(bad)?;
     let size = reader
         .output_buffer_size()
-        .ok_or_else(|| EngineError::UnreadableImage("the image is too large".into()))?;
+        .filter(|&size| size <= MAX_DECODED_BYTES)
+        .ok_or(EngineError::ImageTooLarge)?;
     let mut buffer = vec![0; size];
     let frame = reader.next_frame(&mut buffer).map_err(bad)?;
     let (width, height) = (frame.width, frame.height);

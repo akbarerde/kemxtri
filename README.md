@@ -43,7 +43,7 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri dev` starts the Vite dev server on port 3000 and opens the KEMXTRI Console window. Run the organizer web app with `pnpm --filter main dev` at [http://localhost:3001](http://localhost:3001). App data lives in `%APPDATA%\KEMXTRI`: the SQLite database `kemxtri.db`, and imported artwork in `assets\`, stored once per file under its SHA-256 (`<sha256>.pdf`).
+`pnpm tauri dev` starts the Vite dev server on port 3000 and opens the KEMXTRI Console window. Run the organizer web app with `pnpm --filter main dev` at [http://localhost:3001](http://localhost:3001). App data lives in `%APPDATA%\KEMXTRI`: the SQLite database `kemxtri.db`, and imported artwork (PDF, PNG or JPG, up to 5 MB) in `assets\`, stored once per file under its SHA-256 and type (`<sha256>.pdf`, `<sha256>.png`, `<sha256>.jpg`).
 
 ## Scripts
 
@@ -80,8 +80,9 @@ kemxtri/
 │           │   │                 #   …/wristbands/$wristbandId/artwork and …/data (add and
 │           │   │                 #   edit happen in modals)
 │           │   ├── features/     # Per-module UI: projects (modals, tables, tabs), dataset
-│           │   │                 #   (import, Create Data, data table, lock), artwork
-│           │   │                 #   (import, security cut, preview), dashboard
+│           │   │                 #   (import, add rows, Create Data, data table, lock),
+│           │   │                 #   artwork (import, Fill/Fit placement, security cut,
+│           │   │                 #   preview), dashboard
 │           │   ├── components/   # Data table shell (dashboard-01 style: views, columns,
 │           │   │                 #   selection, row actions, pages), and the app shell:
 │           │   │                 #   launch screen (plush toys on matter-js physics),
@@ -102,8 +103,9 @@ kemxtri/
 │   └── modules/
 │       ├── projects/             # Crate kemxtri-projects: projects and wristbands
 │       │                         #   (domain, application facade, SQLite repository)
-│       ├── artwork/              # Crate kemxtri-artwork: artwork import, 225 × 20 mm
-│       │                         #   validation, content-addressed asset store
+│       ├── artwork/              # Crate kemxtri-artwork: PDF/PNG/JPG artwork import,
+│       │                         #   225 × 20 mm placement (exact, Fill or Fit),
+│       │                         #   content-addressed asset store
 │       ├── dataset/              # Crate kemxtri-dataset: data columns and rows, imported
 │       │                         #   (XLSX/CSV) or created (UID, sequential, static), the
 │       │                         #   issued-UID registry, lock after export, data CSV

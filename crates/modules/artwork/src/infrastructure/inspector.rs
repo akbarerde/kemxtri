@@ -33,6 +33,7 @@ impl ArtworkInspector for EngineInspector {
                 height_px: facts.height_px,
             }),
             Err(EngineError::UnsupportedArtwork) => Err(InspectFailure::Unsupported),
+            Err(EngineError::ImageTooLarge) => Err(InspectFailure::ImageTooLarge),
             Err(_) => Err(InspectFailure::UnreadableImage),
         }
     }

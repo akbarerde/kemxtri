@@ -34,6 +34,9 @@ impl ArtworksError {
                 "Password-protected PDFs are not supported. Export the artwork without a password."
             }
             InspectFailure::UnreadableImage => "This image can't be read.",
+            InspectFailure::ImageTooLarge => {
+                "This image has too many pixels. Save it smaller: 225 × 20 mm at 300 dpi is 2,657 × 236 px."
+            }
         })
     }
 }

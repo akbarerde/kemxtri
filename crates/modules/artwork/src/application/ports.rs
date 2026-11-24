@@ -10,6 +10,8 @@ pub(crate) enum InspectFailure {
     UnreadablePdf,
     Encrypted,
     UnreadableImage,
+    /// Decoded, the image would take more than 64 MB.
+    ImageTooLarge,
 }
 
 /// Reads the facts the artwork rules need from a file's bytes.
