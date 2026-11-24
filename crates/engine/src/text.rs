@@ -83,21 +83,36 @@ impl Font {
         x_mm: f64,
         baseline_mm: f64,
     ) -> Result<Vec<Vec<PathOp>>, EngineError> {
+        self.outline_fills_kerned(text, size_pt, x_mm, baseline_mm, |_| 0.0)
+    }
+
+    /// As [`Font::outline_fills`], moving glyph `i` (and all after it) by
+    /// `kern(i)` mm.
+    pub(crate) fn outline_fills_kerned(
+        &self,
+        text: &str,
+        size_pt: f64,
+        x_mm: f64,
+        baseline_mm: f64,
+        kern: impl Fn(usize) -> f64,
+    ) -> Result<Vec<Vec<PathOp>>, EngineError> {
         let s = self.scale_mm(size_pt);
+        let mut shift = 0.0;
         let metrics = self
             .font
             .glyph_metrics(Size::unscaled(), LocationRef::default());
         let outlines = self.font.outline_glyphs();
         let mut pen_units = 0.0;
         let mut fills = Vec::new();
-        for ch in text.chars() {
+        for (i, ch) in text.chars().enumerate() {
             let gid = self.glyph(ch)?;
             let glyph = outlines
                 .get(gid)
                 .ok_or(EngineError::UnsupportedCharacter(ch))?;
+            shift += kern(i);
             let mut pen = MmPen {
                 ops: Vec::new(),
-                origin: (x_mm + pen_units * s, baseline_mm),
+                origin: (x_mm + shift + pen_units * s, baseline_mm),
                 scale: s,
                 last: (0.0, 0.0),
             };

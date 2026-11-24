@@ -9,7 +9,7 @@ use pdf_writer::types::{OverprintMode, RenderingIntent};
 use pdf_writer::{Content, Filter, Finish, Name, Pdf, Rect, Ref};
 
 use crate::artwork::{Artwork, ArtworkImage, ArtworkPdf, ImageData};
-use crate::assets::JAPAN_COLOR_2001_COATED;
+use crate::assets::{JAPAN_COLOR_2001_COATED, SHEET_FRAME};
 use crate::error::EngineError;
 use crate::wristband::{WristbandScene, draw_wristband};
 
@@ -155,6 +155,26 @@ impl DocumentWriter {
         self.pdf.finish()
     }
 
+    /// The sheet frame as a form XObject (`width_mm` × `height_mm`) on the
+    /// document's color space and graphics state.
+    pub(crate) fn frame_xobject(&mut self, width_mm: f64, height_mm: f64) -> Ref {
+        let reference = self.next.bump();
+        let data = compress_to_vec_zlib(SHEET_FRAME, COMPRESSION);
+        let mut form = self.pdf.form_xobject(reference, &data);
+        form.filter(Filter::FlateDecode);
+        form.bbox(Rect::new(0.0, 0.0, pt(width_mm), pt(height_mm)));
+        let mut resources = form.resources();
+        resources
+            .color_spaces()
+            .pair(Name(b"CS0"), self.color_space);
+        resources
+            .ext_g_states()
+            .pair(Name(b"GS0"), self.graphics_state);
+        resources.finish();
+        form.finish();
+        reference
+    }
+
     /// The XObject of `artwork`, embedding it on first use.
     fn artwork_xobject(&mut self, artwork: &Artwork) -> Result<Ref, EngineError> {
         let key = std::ptr::from_ref(artwork) as usize;
@@ -277,6 +297,19 @@ impl Canvas<'_> {
         let name = format!("Art{}", self.xobjects.len());
         self.xobjects.push((name.clone(), reference));
         Ok(name)
+    }
+
+    /// Draws the form XObject `reference` at the page origin.
+    pub(crate) fn draw_form(&mut self, reference: Ref) {
+        let name = match self.xobjects.iter().find(|(_, r)| *r == reference) {
+            Some((name, _)) => name.clone(),
+            None => {
+                let name = format!("Fm{}", self.xobjects.len());
+                self.xobjects.push((name.clone(), reference));
+                name
+            }
+        };
+        self.content.x_object(Name(name.as_bytes()));
     }
 
     /// Selects the CMYK fill color on the page's ICCBased space.

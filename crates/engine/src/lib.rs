@@ -14,6 +14,7 @@ pub mod layout;
 pub mod pdf;
 pub mod qr;
 pub mod raster;
+pub mod sheet;
 pub mod text;
 pub mod wristband;
 

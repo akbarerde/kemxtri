@@ -1,7 +1,7 @@
 //! One wristband: the artwork, then each element (its white panel, then
 //! its ink), all clipped to 225 × 20 mm.
 
-use pdf_writer::Name;
+use pdf_writer::{Content, Name};
 
 use crate::artwork::{Artwork, PlacedArtwork, placement};
 use crate::element::{Element, ElementShape, PathOp, element_shape};
@@ -161,8 +161,13 @@ fn draw_element(canvas: &mut Canvas<'_>, element: &Element<'_>, shape: &ElementS
         canvas.content.fill_nonzero();
     }
     canvas.set_cmyk(element.cmyk);
-    for fill in &shape.fills {
-        let c = &mut canvas.content;
+    fill_shapes(&mut canvas.content, &shape.fills);
+    canvas.content.restore_state();
+}
+
+/// Fills each path (millimetres, written as points in the current space).
+pub(crate) fn fill_shapes(c: &mut Content, fills: &[Vec<PathOp>]) {
+    for fill in fills {
         for op in fill {
             match *op {
                 PathOp::Move(x, y) => {
@@ -184,5 +189,4 @@ fn draw_element(canvas: &mut Canvas<'_>, element: &Element<'_>, shape: &ElementS
         }
         c.fill_nonzero();
     }
-    canvas.content.restore_state();
 }
