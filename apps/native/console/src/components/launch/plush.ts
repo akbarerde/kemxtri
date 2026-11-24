@@ -1,33 +1,30 @@
 /**
- * The launch screen's plush toys, in the style of needle-felted wool: the
- * shapes and their colors, the body sprite (a puffy, lit volume covered in
- * felt fibers with stray fibers around its outline, drawn once per shape)
- * and the felt faces.
+ * The launch screen's plush toys: fluffy pom-pom shapes with glossy cream
+ * eyes. Each shape's body sprite (a puffy lit volume covered in fine fur,
+ * with long backlit fur around its outline) is drawn once and reused.
  */
 
 export type ShapeKind =
-  "x" | "ball" | "square" | "hexagon" | "cloud" | "pill" | "triangle"
+  "x" | "square" | "hexagon" | "ball" | "triangle" | "pill"
 
 /** How often each shape falls. The lime X is KEMXTRI's mascot. */
 export const SHAPE_WEIGHTS: ReadonlyArray<[ShapeKind, number]> = [
-  ["x", 0.28],
-  ["ball", 0.12],
-  ["square", 0.12],
-  ["hexagon", 0.12],
-  ["cloud", 0.12],
-  ["pill", 0.12],
-  ["triangle", 0.12],
+  ["x", 0.26],
+  ["square", 0.16],
+  ["hexagon", 0.18],
+  ["ball", 0.13],
+  ["triangle", 0.14],
+  ["pill", 0.13],
 ]
 
-/** Each shape's wool color. */
+/** Each shape's fur colors. */
 export const SHAPE_COLORS: Record<ShapeKind, ReadonlyArray<string>> = {
   x: ["#a3e635"],
-  ball: ["#f3c22c"],
-  square: ["#c972d8"],
-  hexagon: ["#82b85a"],
-  cloud: ["#6c9ae6"],
-  pill: ["#ef5a4b"],
-  triangle: ["#f2953e"],
+  square: ["#f26a0c"],
+  hexagon: ["#1eb96b", "#f6b31c"],
+  ball: ["#8a3ef2"],
+  triangle: ["#e6278c"],
+  pill: ["#f2403a"],
 }
 
 export type Point = { x: number; y: number }
@@ -54,22 +51,23 @@ const LIGHT = (() => {
   return { x: v.x / n, y: v.y / n, z: v.z / n }
 })()
 
-function rgb(hex: string): [number, number, number] {
+type Rgb = [number, number, number]
+
+function rgb(hex: string): Rgb {
   const n = parseInt(hex.slice(1), 16)
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
 }
 
 /** `color` lit by `light` (1 = as is, < 1 darker, > 1 towards white). */
-function lit([r, g, b]: [number, number, number], light: number): string {
+function lit([r, g, b]: Rgb, light: number): string {
   const channel = (v: number) =>
     Math.round(
-      Math.min(255, light <= 1 ? v * light : v + (255 - v) * (light - 1))
+      Math.max(
+        0,
+        Math.min(255, light <= 1 ? v * light : v + (255 - v) * (light - 1))
+      )
     )
   return `rgb(${channel(r)}, ${channel(g)}, ${channel(b)})`
-}
-
-function context(canvas: HTMLCanvasElement, willRead = false) {
-  return canvas.getContext("2d", { willReadFrequently: willRead })
 }
 
 function newCanvas(width: number, height: number) {
@@ -79,14 +77,18 @@ function newCanvas(width: number, height: number) {
   return canvas
 }
 
-let feltTile: HTMLCanvasElement | null = null
+function context(canvas: HTMLCanvasElement, willRead = false) {
+  return canvas.getContext("2d", { willReadFrequently: willRead })
+}
+
+let furTile: HTMLCanvasElement | null = null
 
 /**
- * A seamless gray tile of tangled wool fibers. Blended over a color with
- * soft-light it reads as felt: lighter and darker fibers everywhere.
+ * A seamless gray tile of fine fur strands. Blended over a color it reads
+ * as fur everywhere on the body: lighter tips over darker roots.
  */
-function felt(): HTMLCanvasElement {
-  if (feltTile) return feltTile
+function fur(): HTMLCanvasElement {
+  if (furTile) return furTile
   const size = 320
   const tile = newCanvas(size, size)
   const ctx = context(tile)
@@ -95,14 +97,14 @@ function felt(): HTMLCanvasElement {
   ctx.fillRect(0, 0, size, size)
   const LEVELS = 10
   const levels = Array.from({ length: LEVELS }, () => new Path2D())
-  for (let i = 0; i < 22000; i++) {
+  for (let i = 0; i < 30000; i++) {
     const x = Math.random() * size
     const y = Math.random() * size
     const angle = Math.random() * Math.PI * 2
-    const length = 3 + Math.random() * 10
+    const length = 5 + Math.random() * 12
     const ex = x + Math.cos(angle) * length
     const ey = y + Math.sin(angle) * length
-    const curl = (Math.random() - 0.5) * 1.1
+    const curl = (Math.random() - 0.5) * 0.5
     const mx = (x + ex) / 2 - (ey - y) * curl
     const my = (y + ey) / 2 + (ex - x) * curl
     const level = levels[Math.floor(Math.random() * LEVELS)]
@@ -118,25 +120,26 @@ function felt(): HTMLCanvasElement {
   }
   ctx.lineCap = "round"
   levels.forEach((level, i) => {
-    const v = Math.round(45 + (i / (LEVELS - 1)) * 170)
+    const v = Math.round(40 + (i / (LEVELS - 1)) * 185)
     ctx.strokeStyle = `rgb(${v}, ${v}, ${v})`
-    ctx.lineWidth = 0.6 + (i % 3) * 0.3
-    ctx.globalAlpha = 0.5
+    ctx.lineWidth = 0.55 + (i % 3) * 0.2
+    ctx.globalAlpha = 0.55
     ctx.stroke(level)
   })
-  feltTile = tile
+  furTile = tile
   return tile
 }
 
-/** Covers `path` on `ctx` with felt fibers at `scale` (sprite px per tile px). */
-function feltOver(ctx: CanvasRenderingContext2D, path: Path2D, scale: number) {
-  const pattern = ctx.createPattern(felt(), "repeat")
+/** Covers `path` with fine fur at `scale` (sprite px per tile px). */
+function furOver(ctx: CanvasRenderingContext2D, path: Path2D, scale: number) {
+  const pattern = ctx.createPattern(fur(), "repeat")
   if (!pattern) return
   ctx.save()
   ctx.clip(path)
   for (const [mode, alpha] of [
     ["soft-light", 1],
-    ["overlay", 0.45],
+    ["overlay", 0.5],
+    ["soft-light", 0.7],
   ] as const) {
     pattern.setTransform(
       new DOMMatrix()
@@ -153,15 +156,14 @@ function feltOver(ctx: CanvasRenderingContext2D, path: Path2D, scale: number) {
 }
 
 /**
- * Lights a filled silhouette as a puffy volume: its height is the
- * silhouette blurred (high in the middle, falling off to the edge), and
- * each pixel is shaded by the slope of that height. Returns the light per
- * pixel (for coloring stray fibers).
+ * Lights a silhouette as a puffy volume: its height is the silhouette
+ * blurred (high in the middle, falling off to the edge), each pixel shaded
+ * by the slope. Returns the light per pixel, for coloring the outer fur.
  */
 function puff(
   canvas: HTMLCanvasElement,
   path: Path2D,
-  color: [number, number, number],
+  color: Rgb,
   softness: number
 ): Float32Array {
   const w = canvas.width
@@ -198,13 +200,12 @@ function puff(
       const ny = -(at(x, y + 1) - at(x, y - 1)) * slope
       const len = Math.hypot(nx, ny, 1)
       const diffuse = Math.max(0, (nx * LIGHT.x + ny * LIGHT.y + LIGHT.z) / len)
-      // Ambient, diffuse, and a little occlusion where the felt curves away.
-      const value = (0.58 + 0.6 * diffuse) * (0.86 + 0.14 * Math.sqrt(top))
+      const value = (0.7 + 0.5 * diffuse) * (0.88 + 0.12 * Math.sqrt(top))
       light[i] = value
       const channel = (c: number) =>
         Math.min(
           255,
-          value <= 1 ? c * value : c + (255 - c) * (value - 1) * 0.5
+          value <= 1 ? c * value : c + (255 - c) * (value - 1) * 0.45
         )
       px[i * 4] = channel(color[0])
       px[i * 4 + 1] = channel(color[1])
@@ -216,9 +217,9 @@ function puff(
   return light
 }
 
-/** Strands batched by light level, so the fibers draw in a few calls. */
+/** Strands batched by light level, so the fur draws in a few calls. */
 class Strands {
-  private static readonly LEVELS = 10
+  private static readonly LEVELS = 12
   private readonly levels = Array.from(
     { length: Strands.LEVELS },
     () => new Path2D()
@@ -229,7 +230,7 @@ class Strands {
       0,
       Math.min(
         Strands.LEVELS - 1,
-        Math.round(((light - 0.3) / 1.1) * (Strands.LEVELS - 1))
+        Math.round(((light - 0.3) / 1.2) * (Strands.LEVELS - 1))
       )
     )
     const path = this.levels[level]
@@ -246,7 +247,7 @@ class Strands {
 
   stroke(
     ctx: CanvasRenderingContext2D,
-    color: [number, number, number],
+    color: Rgb,
     width: number,
     alpha: number,
     lift: number
@@ -255,7 +256,7 @@ class Strands {
     ctx.lineWidth = width
     ctx.globalAlpha = alpha
     this.levels.forEach((path, i) => {
-      const light = 0.3 + (i / (Strands.LEVELS - 1)) * 1.1 + lift
+      const light = 0.3 + (i / (Strands.LEVELS - 1)) * 1.2 + lift
       ctx.strokeStyle = lit(color, light)
       ctx.stroke(path)
     })
@@ -279,9 +280,10 @@ function toScreen(
 }
 
 /**
- * Renders a shape as a needle-felted wool toy: a puffy lit body covered in
- * felt fibers, stray fibers around its outline, and a soft contact shadow.
- * `size` is the shape's size in CSS px.
+ * Renders a shape as a fluffy pom-pom toy: a puffy lit body covered in
+ * fine fur, a dense ring of long fur along the outline whose tips catch
+ * the light, a soft fuzzy glow, and a contact shadow. `size` is the toy's
+ * size in CSS px.
  */
 export function makePlushSprite(
   outline: Outline,
@@ -289,7 +291,7 @@ export function makePlushSprite(
   pixelRatio: number,
   size: number
 ): Sprite {
-  const pad = 14 + size * 0.08
+  const pad = 12 + size * 0.14
   const points = outline.flat()
   const minX = Math.min(...points.map((p) => p.x)) - pad
   const minY = Math.min(...points.map((p) => p.y)) - pad
@@ -299,8 +301,8 @@ export function makePlushSprite(
   const height = maxY - minY
   /** Sprite pixels per CSS px. */
   const k = pixelRatio * SUPERSAMPLE
-  /** Fiber lengths grow with the toy. */
-  const fiber = (size / 200) * k
+  /** Fur lengths grow with the toy. */
+  const strand = (size / 180) * k
   const base = rgb(color)
   const sprite = { originX: -minX, originY: -minY, width, height }
 
@@ -319,14 +321,16 @@ export function makePlushSprite(
     path.closePath()
   }
 
-  // A puffy, lit volume covered in felt fibers.
+  // A puffy, lit volume covered in fine fur.
   const light = puff(body, path, base, size * 0.2 * k)
-  feltOver(ctx, path, k * 0.55 * (size / 200 + 0.3))
+  furOver(ctx, path, k * 0.42 * (size / 180))
 
-  // Stray fibers along the outline, lit like the felt they grow from.
+  // Long fur all around the outline: darker underfur, lit strands, and
+  // bright tips where the light catches them from behind.
   const w = body.width
-  const back = new Strands()
-  const front = new Strands()
+  const under = new Strands()
+  const coat = new Strands()
+  const tips = new Strands()
   for (const polygon of polygons) {
     const cx = polygon.reduce((sum, p) => sum + p.x, 0) / polygon.length
     const cy = polygon.reduce((sum, p) => sum + p.y, 0) / polygon.length
@@ -340,139 +344,152 @@ export function makePlushSprite(
         nx = -nx
         ny = -ny
       }
-      const steps = Math.ceil(length / (0.9 * k))
+      const steps = Math.ceil(length / (0.35 * k))
       for (let step = 0; step < steps; step++) {
         const t = (step + Math.random()) / steps
         const x = a.x + (b.x - a.x) * t
         const y = a.y + (b.y - a.y) * t
-        // Skip seams where two parts overlap (inside the X or the cloud).
+        // Skip seams where two parts overlap (inside the X).
         if (ctx.isPointInPath(path, x + nx * 2 * k, y + ny * 2 * k)) continue
-        const depth = (1 + Math.random() * 5) * fiber
+        const depth = (1 + Math.random() * 9) * strand
         const rx = Math.round(x - nx * depth)
         const ry = Math.round(y - ny * depth)
-        const shade = light[ry * w + rx] || 0.7
-        const reach = (1.5 + Math.random() * 5) * fiber
-        const lean = (Math.random() - 0.5) * reach * 1.2
-        const curl = (Math.random() - 0.5) * 0.9
+        const shade = light[ry * w + rx] || 0.8
+        const reach = (3 + Math.random() * 10) * strand
+        const lean = (Math.random() - 0.5) * reach * 0.9
+        const curl = (Math.random() - 0.5) * 0.45
         const tip = {
           x: x + nx * reach - ny * lean,
           y: y + ny * reach + nx * lean,
         }
-        if (Math.random() < 0.45) back.add(shade, { x: rx, y: ry }, tip, curl)
-        else front.add(shade, { x: rx, y: ry }, tip, curl)
+        const roll = Math.random()
+        const strands = roll < 0.35 ? under : roll < 0.8 ? coat : tips
+        strands.add(shade, { x: rx, y: ry }, tip, curl)
       }
     })
   }
-  back.stroke(ctx, base, 0.8 * k, 0.3, 0.04)
-  front.stroke(ctx, base, 0.45 * k, 0.5, 0.16)
+  under.stroke(ctx, base, 1 * k, 0.28, 0.08)
+  coat.stroke(ctx, base, 0.55 * k, 0.5, 0.2)
+  tips.stroke(ctx, base, 0.36 * k, 0.65, 0.45)
 
-  // The finished toy over its soft contact shadow.
-  const shadowed = newCanvas(body.width, body.height)
-  const out = context(shadowed)
+  // A soft fuzzy glow behind the fur, then the toy over a contact shadow.
+  const finished = newCanvas(body.width, body.height)
+  const out = context(finished)
   if (!out)
     return { ...sprite, canvas: toScreen(body, width, height, pixelRatio) }
-  out.shadowColor = "rgba(0, 0, 0, 0.34)"
-  out.shadowBlur = 16 * k
-  out.shadowOffsetY = 7 * k
+  out.save()
+  out.shadowColor = "rgba(0, 0, 0, 0.4)"
+  out.shadowBlur = 14 * k
+  out.shadowOffsetY = 6 * k
   out.drawImage(body, 0, 0)
+  out.restore()
+  out.save()
+  out.globalAlpha = 0.35
+  out.filter = `blur(${3 * strand}px)`
+  out.globalCompositeOperation = "destination-over"
+  out.drawImage(body, 0, 0)
+  out.restore()
 
-  return { ...sprite, canvas: toScreen(shadowed, width, height, pixelRatio) }
+  return { ...sprite, canvas: toScreen(finished, width, height, pixelRatio) }
 }
 
-/** A felt eye: a pill in white or black wool, drawn once and reused. */
+/** A glossy cream eye: a capsule drawn once and reused at any size. */
 interface Eye {
   canvas: HTMLCanvasElement
-  /** The pill's own size on the canvas (the rest is shadow room). */
-  pillWidth: number
-  pillHeight: number
+  /** The capsule's own size on the canvas (the rest is shadow room). */
+  capsuleWidth: number
+  capsuleHeight: number
 }
 
-const eyes = new Map<string, Eye>()
+const eyes = new Map<number, Eye>()
 
-/** A pill eye `aspect` wide per 1 tall (1 = round), white or black wool. */
-function eye(aspect: number, wool: "white" | "black"): Eye {
-  const key = `${aspect}:${wool}`
-  const cached = eyes.get(key)
+/** A capsule eye `aspect` wide per 1 tall (1 = round). */
+function eye(aspect: number): Eye {
+  const cached = eyes.get(aspect)
   if (cached) return cached
-  const pillHeight = 96
-  const pillWidth = pillHeight * aspect
-  const pad = 16
-  const canvas = newCanvas(pillWidth + pad * 2, pillHeight + pad * 2)
+  const capsuleHeight = 96
+  const capsuleWidth = capsuleHeight * aspect
+  const pad = 14
+  const canvas = newCanvas(capsuleWidth + pad * 2, capsuleHeight + pad * 2)
+  const result = { canvas, capsuleWidth, capsuleHeight }
+  eyes.set(aspect, result)
   const ctx = context(canvas)
-  const result = { canvas, pillWidth, pillHeight }
-  eyes.set(key, result)
   if (!ctx) return result
   const path = new Path2D()
-  path.roundRect(pad, pad, pillWidth, pillHeight, pillWidth / 2)
-  const [highlight, middle, low] =
-    wool === "white"
-      ? ["#ffffff", "#f3eee4", "#d9d1c2"]
-      : ["#4a4a4a", "#1e1e1e", "#0b0b0b"]
-  const shading = ctx.createRadialGradient(
-    pad + pillWidth * 0.35,
-    pad + pillHeight * 0.3,
-    1,
-    pad + pillWidth * 0.5,
-    pad + pillHeight * 0.55,
-    Math.max(pillWidth, pillHeight) * 0.6
-  )
-  shading.addColorStop(0, highlight)
-  shading.addColorStop(0.55, middle)
-  shading.addColorStop(1, low)
+  path.roundRect(pad, pad, capsuleWidth, capsuleHeight, capsuleWidth / 2)
+  const body = ctx.createLinearGradient(0, pad, 0, pad + capsuleHeight)
+  body.addColorStop(0, "#fffaf0")
+  body.addColorStop(0.6, "#f3ead6")
+  body.addColorStop(1, "#d8cbb0")
   ctx.save()
-  ctx.shadowColor = "rgba(0, 0, 0, 0.3)"
+  ctx.shadowColor = "rgba(0, 0, 0, 0.35)"
   ctx.shadowBlur = 6
   ctx.shadowOffsetY = 3
-  ctx.fillStyle = shading
+  ctx.fillStyle = body
   ctx.fill(path)
   ctx.restore()
-  feltOver(ctx, path, 0.5)
+  // A soft gloss on the upper left.
+  ctx.save()
+  ctx.clip(path)
+  const gloss = ctx.createRadialGradient(
+    pad + capsuleWidth * 0.3,
+    pad + Math.min(capsuleWidth, capsuleHeight) * 0.3,
+    1,
+    pad + capsuleWidth * 0.3,
+    pad + Math.min(capsuleWidth, capsuleHeight) * 0.3,
+    Math.min(capsuleWidth, capsuleHeight) * 0.55
+  )
+  gloss.addColorStop(0, "rgba(255, 255, 255, 0.85)")
+  gloss.addColorStop(1, "rgba(255, 255, 255, 0)")
+  ctx.fillStyle = gloss
+  ctx.fill(path)
+  ctx.restore()
   return result
 }
 
-/** Draws `pill` centered on (x, y), `height` tall, turned by `angle`. */
+/** Draws a capsule eye centered on (x, y), `height` tall, turned by `angle`. */
 function drawEye(
   ctx: CanvasRenderingContext2D,
-  pill: Eye,
+  aspect: number,
   x: number,
   y: number,
   height: number,
   angle = 0
 ) {
-  const scale = height / pill.pillHeight
+  const capsule = eye(aspect)
+  const scale = height / capsule.capsuleHeight
   ctx.save()
   ctx.translate(x, y)
   ctx.rotate(angle)
   ctx.drawImage(
-    pill.canvas,
-    (-pill.canvas.width / 2) * scale,
-    (-pill.canvas.height / 2) * scale,
-    pill.canvas.width * scale,
-    pill.canvas.height * scale
+    capsule.canvas,
+    (-capsule.canvas.width / 2) * scale,
+    (-capsule.canvas.height / 2) * scale,
+    capsule.canvas.width * scale,
+    capsule.canvas.height * scale
   )
   ctx.restore()
 }
 
 export type Face =
-  "bars" | "dots" | "ovals" | "slant" | "dashes" | "angry" | "button" | "wink"
+  "pills" | "dots" | "pillDash" | "vee" | "slits" | "pillDot" | "dashes"
 
-export const FACES: ReadonlyArray<Face> = [
-  "bars",
-  "bars",
-  "dots",
-  "ovals",
-  "slant",
-  "dashes",
-  "angry",
-  "button",
-  "wink",
-]
+/** The faces each shape usually wears (others now and then). */
+export const SHAPE_FACES: Record<ShapeKind, ReadonlyArray<Face>> = {
+  x: ["pills", "dots", "pillDot"],
+  square: ["vee", "pills", "vee"],
+  hexagon: ["pillDash", "dots", "pills"],
+  ball: ["pillDot", "pills", "dashes"],
+  triangle: ["slits", "dashes"],
+  pill: ["dashes", "dots", "pills"],
+}
 
 const SIDEWAYS = Math.PI / 2
+const PILL = 0.34
 
 /**
- * Draws a felt face centered on the current origin; `size` is the toy's
- * size. Closed eyes (a blink) are short sideways bars.
+ * Draws a face centered on the current origin; `size` is the toy's size.
+ * Closed eyes (a blink) are short sideways capsules.
  */
 export function drawFace(
   ctx: CanvasRenderingContext2D,
@@ -481,45 +498,39 @@ export function drawFace(
   closed: boolean
 ) {
   const s = size
-  const bar = eye(0.34, "white")
-  const round = eye(1, "white")
   if (closed) {
-    drawEye(ctx, bar, -s * 0.11, 0, s * 0.15, SIDEWAYS)
-    drawEye(ctx, bar, s * 0.11, 0, s * 0.15, SIDEWAYS)
+    drawEye(ctx, PILL, -s * 0.11, s * 0.02, s * 0.12, SIDEWAYS)
+    drawEye(ctx, PILL, s * 0.11, s * 0.02, s * 0.12, SIDEWAYS)
     return
   }
   switch (face) {
-    case "bars":
-      drawEye(ctx, bar, -s * 0.1, 0, s * 0.24)
-      drawEye(ctx, bar, s * 0.1, 0, s * 0.24)
+    case "pills":
+      drawEye(ctx, PILL, -s * 0.1, 0, s * 0.27)
+      drawEye(ctx, PILL, s * 0.1, 0, s * 0.27)
       break
     case "dots":
-      drawEye(ctx, round, -s * 0.12, 0, s * 0.14)
-      drawEye(ctx, round, s * 0.12, 0, s * 0.14)
+      drawEye(ctx, 1, -s * 0.12, 0, s * 0.15)
+      drawEye(ctx, 1, s * 0.12, 0, s * 0.15)
       break
-    case "ovals":
-      drawEye(ctx, eye(0.6, "white"), -s * 0.11, 0, s * 0.2)
-      drawEye(ctx, eye(0.6, "white"), s * 0.11, 0, s * 0.2)
+    case "pillDash":
+      drawEye(ctx, PILL, -s * 0.12, 0, s * 0.22)
+      drawEye(ctx, PILL, s * 0.08, -s * 0.02, s * 0.2, SIDEWAYS)
       break
-    case "slant":
-      drawEye(ctx, bar, -s * 0.1, -s * 0.05, s * 0.22, 1.05)
-      drawEye(ctx, bar, s * 0.12, s * 0.05, s * 0.22, 1.05)
+    case "vee":
+      drawEye(ctx, PILL, -s * 0.11, 0, s * 0.2, -0.5)
+      drawEye(ctx, PILL, s * 0.11, 0, s * 0.2, 0.5)
+      break
+    case "slits":
+      drawEye(ctx, PILL, -s * 0.12, s * 0.02, s * 0.13, SIDEWAYS + 0.3)
+      drawEye(ctx, PILL, s * 0.12, s * 0.02, s * 0.13, SIDEWAYS - 0.3)
+      break
+    case "pillDot":
+      drawEye(ctx, PILL, -s * 0.09, 0, s * 0.22)
+      drawEye(ctx, 1, s * 0.1, s * 0.01, s * 0.1)
       break
     case "dashes":
-      drawEye(ctx, bar, -s * 0.12, 0, s * 0.2, SIDEWAYS)
-      drawEye(ctx, bar, s * 0.12, 0, s * 0.2, SIDEWAYS)
-      break
-    case "angry":
-      drawEye(ctx, bar, -s * 0.12, 0, s * 0.19, SIDEWAYS + 0.45)
-      drawEye(ctx, bar, s * 0.12, 0, s * 0.19, SIDEWAYS - 0.45)
-      break
-    case "button":
-      drawEye(ctx, eye(1, "black"), -s * 0.15, 0, s * 0.27)
-      drawEye(ctx, eye(1, "black"), s * 0.15, 0, s * 0.27)
-      break
-    case "wink":
-      drawEye(ctx, round, -s * 0.12, 0, s * 0.14)
-      drawEye(ctx, bar, s * 0.12, 0, s * 0.17, SIDEWAYS)
+      drawEye(ctx, PILL, -s * 0.11, 0, s * 0.13, SIDEWAYS)
+      drawEye(ctx, PILL, s * 0.11, 0, s * 0.13, SIDEWAYS)
       break
   }
 }

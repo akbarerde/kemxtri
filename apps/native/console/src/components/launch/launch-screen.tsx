@@ -8,13 +8,13 @@ import type { LaunchSound } from "./sound"
 import { releaseWindowOnTop, showWindowOnTop } from "@/lib/ipc/window"
 
 /** Toys keep falling this long, then the pile settles. */
-const SPAWN_MS = 1900
+const SPAWN_MS = 1400
 /** The launch screen stays at least this long before leaving. */
-const MIN_VISIBLE_MS = 3000
+const MIN_VISIBLE_MS = 2900
 const REDUCED_MIN_VISIBLE_MS = 1200
-/** Leaving: the pile is flung out while the app shows through. */
-const LEAVE_MS = 900
-const BACKDROP_FADE_MS = 500
+/** Leaving: the backdrop fades first, then the toys one by one. */
+const BACKDROP_FADE_MS = 250
+const LEAVE_MS = PlushPile.leaveMs + 60
 
 /** Shown once per app start; a page reload during development skips it. */
 const LAUNCHED_KEY = "kemxtri.launched"
@@ -39,9 +39,9 @@ const prefersReducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
 /**
- * The launch screen: plush toys (the lime X is KEMXTRI's mascot) fall from
- * above at random and pile up, with soft plops; when the app is ready they
- * are flung out and the app shows through. With reduced motion the mascot
+ * The launch screen: fluffy toys (the lime X is KEMXTRI's mascot) fall from
+ * above at random and pile up on a dark backdrop, with soft plops; when the
+ * app is ready the backdrop fades and the toys fade away one by one. With reduced motion the mascot
  * just sits in the middle, silently.
  *
  * The window starts hidden; it is shown once this has painted, in front of
@@ -117,7 +117,7 @@ export function LaunchScreen() {
   useEffect(() => {
     if (phase !== "shown" || !minTimePassed || loading) return
     markLaunched()
-    pile.current?.burst()
+    pile.current?.leave()
     sound.current?.whoosh()
     setPhase("leaving")
   }, [phase, minTimePassed, loading])
@@ -146,7 +146,8 @@ export function LaunchScreen() {
       aria-busy={phase === "shown"}
       aria-label="KEMXTRI"
       className={cn(
-        "fixed inset-0 z-100",
+        // Always on the dark backdrop, whatever the app's theme.
+        "dark fixed inset-0 z-100",
         phase === "leaving" && "pointer-events-none"
       )}
     >

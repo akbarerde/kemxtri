@@ -1,19 +1,20 @@
 /**
  * The launch screen's physics (matter-js): plush toys fall from above at
- * random, pile up inside the window, and are flung out at the end.
+ * random, land nearly upright and pile up until they fill the window, then
+ * fade away one by one.
  */
 import Matter from "matter-js"
 
 import {
-  FACES,
   SHAPE_COLORS,
+  SHAPE_FACES,
   SHAPE_WEIGHTS,
   drawFace,
   makePlushSprite,
 } from "./plush"
 import type { Face, Outline, ShapeKind, Sprite } from "./plush"
 
-const { Bodies, Body, Composite, Engine, Events, Sleeping } = Matter
+const { Bodies, Body, Composite, Engine, Events } = Matter
 
 interface Toy {
   body: Matter.Body
@@ -21,29 +22,36 @@ interface Toy {
   sprite: Sprite
   /** Size relative to the sprite's. */
   scale: number
-  /** The body's angle when the sprite was drawn. */
+  /** The body's angle when the sprite was drawn (upright). */
   baseAngle: number
   face: Face
   /** Where the face sits below the center, as a share of the size. */
   faceDrop: number
   nextBlink: number
   blinkUntil: number
+  nextFace: number
   /** Squash along `squashAxis` (0 = at rest), and how fast it changes. */
   squash: number
   squashSpeed: number
   squashAxis: number
   /** Offset of the slow "breathing" swell, so toys don't swell in step. */
   breath: number
+  /** When this toy starts fading out, after the pile starts leaving. */
+  leaveDelay: number
 }
 
 /** The squash spring: stiffness and damping per frame (at 60 fps). */
 const SPRING = { stiffness: 0.3, damping: 0.2 }
 const SQUASH_LIMIT = { min: -0.14, max: 0.24 }
+/** Toys tilt a little but stay nearly upright, like the reference. */
+const TILT = { limit: 0.32, righting: 0.012, damping: 0.86 }
+/** Each toy's fade when the pile leaves, and the spread of their starts. */
+const LEAVE = { fadeMs: 380, spreadMs: 260 }
 
 const BODY = {
-  friction: 0.45,
-  frictionStatic: 0.8,
-  restitution: 0.15,
+  friction: 0.5,
+  frictionStatic: 0.9,
+  restitution: 0.12,
   frictionAir: 0.012,
   density: 0.0015,
   // Toys may sink into each other a little: soft contacts, not hard ones.
@@ -56,47 +64,38 @@ function createBody(kind: ShapeKind, size: number, x: number, y: number) {
   switch (kind) {
     case "ball":
       return Bodies.circle(x, y, s * 0.48, BODY)
-    case "cloud":
-      // Three puffs over a rounded base.
-      return Body.create({
-        ...BODY,
-        parts: [
-          Bodies.circle(x - s * 0.26, y + s * 0.06, s * 0.24),
-          Bodies.circle(x, y - s * 0.1, s * 0.3),
-          Bodies.circle(x + s * 0.26, y + s * 0.05, s * 0.23),
-          Bodies.rectangle(x, y + s * 0.14, s * 0.62, s * 0.3, {
-            chamfer: { radius: s * 0.12 },
-          }),
-        ],
-      })
     case "square":
-      return Bodies.rectangle(x, y, s * 0.86, s * 0.86, {
+      return Bodies.rectangle(x, y, s * 0.88, s * 0.88, {
         ...BODY,
-        chamfer: { radius: s * 0.2 },
+        chamfer: { radius: s * 0.22 },
       })
-    case "hexagon":
-      return Bodies.polygon(x, y, 6, s * 0.5, {
+    case "hexagon": {
+      const hexagon = Bodies.polygon(x, y, 6, s * 0.52, {
         ...BODY,
         chamfer: { radius: s * 0.1 },
       })
+      // A flat top and bottom, like the reference.
+      Body.rotate(hexagon, Math.PI / 6)
+      return hexagon
+    }
     case "triangle": {
-      const triangle = Bodies.polygon(x, y, 3, s * 0.6, {
+      const triangle = Bodies.polygon(x, y, 3, s * 0.62, {
         ...BODY,
-        chamfer: { radius: s * 0.14 },
+        chamfer: { radius: s * 0.16 },
       })
       // matter-js points one corner left; turn it to point up.
       Body.rotate(triangle, Math.PI / 2)
       return triangle
     }
     case "pill":
-      return Bodies.rectangle(x, y, s * 1.1, s * 0.58, {
+      return Bodies.rectangle(x, y, s * 1.05, s * 0.62, {
         ...BODY,
-        chamfer: { radius: s * 0.29 },
+        chamfer: { radius: s * 0.24 },
       })
     case "x": {
       const arm = () =>
-        Bodies.rectangle(x, y, s * 1.02, s * 0.36, {
-          chamfer: { radius: s * 0.18 },
+        Bodies.rectangle(x, y, s * 1.02, s * 0.38, {
+          chamfer: { radius: s * 0.19 },
         })
       const a = arm()
       const b = arm()
@@ -145,10 +144,9 @@ export interface PlushPileOptions {
 /** A running pile of plush toys drawn on `canvas`. */
 export class PlushPile {
   private readonly engine = Engine.create({
-    gravity: { x: 0, y: 1.25 },
-    enableSleeping: true,
+    gravity: { x: 0, y: 1.35 },
+    enableSleeping: false,
   })
-  private readonly walls: Array<Matter.Body>
   private readonly toys = new Map<number, Toy>()
   private readonly sprites = new Map<string, Sprite>()
   private readonly ctx: CanvasRenderingContext2D | null
@@ -159,6 +157,7 @@ export class PlushPile {
   private frame = 0
   private last = 0
   private stopped = false
+  private leftAt: number | null = null
 
   constructor(private readonly options: PlushPileOptions) {
     const { canvas, width, height, pixelRatio } = options
@@ -166,13 +165,13 @@ export class PlushPile {
     canvas.height = Math.round(height * pixelRatio)
     this.ctx = canvas.getContext("2d")
 
-    // Big, like toys in a box: about a fifth of the window's height.
-    this.size = Math.max(96, Math.min(230, Math.min(width, height) / 5.2))
+    // About a sixth of the window's height, like the reference.
+    this.size = Math.max(96, Math.min(220, Math.min(width, height) / 5.8))
     // Enough to fill the window to the top.
-    this.total = Math.ceil((width * height) / (this.size * this.size * 0.8))
+    this.total = Math.ceil((width * height) / (this.size * this.size * 0.92))
 
     const thick = 200
-    this.walls = [
+    Composite.add(this.engine.world, [
       Bodies.rectangle(width / 2, height + thick / 2, width * 3, thick, {
         isStatic: true,
       }),
@@ -180,13 +179,7 @@ export class PlushPile {
       Bodies.rectangle(width + thick / 2, 0, thick, height * 4, {
         isStatic: true,
       }),
-    ]
-    Composite.add(this.engine.world, this.walls)
-
-    // Every sprite up front, so drawing one never stalls the animation.
-    for (const [kind] of SHAPE_WEIGHTS) {
-      for (const color of SHAPE_COLORS[kind]) this.spriteFor(kind, color)
-    }
+    ])
 
     Events.on(this.engine, "collisionStart", (event) => {
       for (const pair of event.pairs) {
@@ -216,6 +209,11 @@ export class PlushPile {
         }
       }
     })
+
+    // Every sprite up front, so drawing one never stalls the animation.
+    for (const [kind] of SHAPE_WEIGHTS) {
+      for (const color of SHAPE_COLORS[kind]) this.spriteFor(kind, color)
+    }
   }
 
   start() {
@@ -231,23 +229,15 @@ export class PlushPile {
     this.frame = requestAnimationFrame(tick)
   }
 
-  /** Flings every toy out of the window, away from the center. */
-  burst() {
-    const { width, height } = this.options
-    Composite.remove(this.engine.world, this.walls)
-    for (const toy of this.toys.values()) {
-      const { body } = toy
-      Sleeping.set(body, false)
-      const dx = body.position.x - width / 2
-      const dy = body.position.y - height / 2
-      const distance = Math.hypot(dx, dy) || 1
-      const speed = 14 + Math.random() * 10
-      Body.setVelocity(body, {
-        x: (dx / distance) * speed,
-        y: (dy / distance) * speed - 6,
-      })
-      Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.4)
-    }
+  /** Fades the toys out one by one, each swelling and drifting outwards. */
+  leave() {
+    this.leftAt = performance.now()
+    this.spawned = this.total
+  }
+
+  /** How long `leave` takes until the last toy is gone. */
+  static get leaveMs() {
+    return LEAVE.fadeMs + LEAVE.spreadMs
   }
 
   stop() {
@@ -271,6 +261,18 @@ export class PlushPile {
     Engine.update(this.engine, dt)
     const frames = dt / (1000 / 60)
     for (const toy of this.toys.values()) {
+      const { body } = toy
+      // Keep the toy close to upright: a gentle righting spin, and never
+      // tipped further than the limit.
+      const tilt = body.angle - toy.baseAngle
+      Body.setAngularVelocity(
+        body,
+        (body.angularVelocity - tilt * TILT.righting * frames) *
+          Math.pow(TILT.damping, frames)
+      )
+      if (Math.abs(tilt) > TILT.limit) {
+        Body.setAngle(body, toy.baseAngle + Math.sign(tilt) * TILT.limit)
+      }
       const force =
         -SPRING.stiffness * toy.squash - SPRING.damping * toy.squashSpeed
       toy.squashSpeed += force * frames
@@ -284,9 +286,9 @@ export class PlushPile {
   private spawn(x: number, now: number) {
     const kind = pickKind()
     const color = pick(SHAPE_COLORS[kind])
-    const scale = 0.88 + Math.random() * 0.24
+    const scale = 0.9 + Math.random() * 0.2
     const size = this.size
-    const y = -size * (0.8 + Math.random() * 1.5)
+    const y = -size * (0.7 + Math.random() * 1.2)
     const left = size * 0.6
     const body = createBody(
       kind,
@@ -296,12 +298,11 @@ export class PlushPile {
     )
     const sprite = this.spriteFor(kind, color)
     const baseAngle = body.angle
-    Body.setAngle(body, baseAngle + (Math.random() - 0.5) * 1.2)
+    Body.setAngle(body, baseAngle + (Math.random() - 0.5) * 0.4)
     Body.setVelocity(body, {
-      x: (Math.random() - 0.5) * 3,
-      y: 2 + Math.random() * 3,
+      x: (Math.random() - 0.5) * 2,
+      y: 3 + Math.random() * 3,
     })
-    Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.12)
     body.plugin = { landed: false }
     this.toys.set(body.id, {
       body,
@@ -309,14 +310,16 @@ export class PlushPile {
       sprite,
       scale,
       baseAngle,
-      face: kind === "x" ? "bars" : pick(FACES),
-      faceDrop: kind === "triangle" ? 0.1 : kind === "cloud" ? 0.04 : 0,
-      nextBlink: now + 1200 + Math.random() * 3000,
+      face: pick(SHAPE_FACES[kind]),
+      faceDrop: kind === "triangle" ? 0.12 : 0,
+      nextBlink: now + 900 + Math.random() * 2500,
       blinkUntil: 0,
+      nextFace: now + 1500 + Math.random() * 3000,
       squash: 0,
       squashSpeed: 0,
       squashAxis: Math.PI / 2,
       breath: Math.random() * Math.PI * 2,
+      leaveDelay: Math.random() * LEAVE.spreadMs,
     })
     Composite.add(this.engine.world, body)
   }
@@ -351,15 +354,38 @@ export class PlushPile {
       const { body, sprite, scale } = toy
       const { x, y } = body.position
       if (y < -this.size * 3 || y > height + this.size * 3) continue
+
+      // Leaving: fade, swell and drift away from the middle.
+      let fade = 0
+      if (this.leftAt !== null) {
+        fade = Math.min(
+          1,
+          Math.max(0, (now - this.leftAt - toy.leaveDelay) / LEAVE.fadeMs)
+        )
+        if (fade >= 1) continue
+      }
+      const eased = fade * fade
+      const dx = x - width / 2
+      const dy = y - height / 2
+      const distance = Math.hypot(dx, dy) || 1
+      const drift = eased * this.size * 0.35
+
       if (now > toy.nextBlink) {
         toy.blinkUntil = now + 130
-        toy.nextBlink = now + 1500 + Math.random() * 3500
+        toy.nextBlink = now + 1600 + Math.random() * 3200
       }
+      if (now > toy.nextFace) {
+        toy.face = pick(SHAPE_FACES[toy.kind])
+        toy.nextFace = now + 1800 + Math.random() * 3500
+      }
+
       ctx.save()
-      ctx.translate(x, y)
+      ctx.globalAlpha = 1 - fade
+      ctx.translate(x + (dx / distance) * drift, y + (dy / distance) * drift)
       // Soft body: squash along the last impact, keeping its volume, plus
-      // a slow swell so the pile looks alive.
-      const swell = 1 + 0.014 * Math.sin(now / 650 + toy.breath)
+      // a slow swell so the pile looks alive, and the swell when leaving.
+      const swell =
+        (1 + 0.014 * Math.sin(now / 650 + toy.breath)) * (1 + eased * 0.25)
       ctx.rotate(toy.squashAxis)
       ctx.scale((1 - toy.squash) * swell, (1 + toy.squash * 0.7) * swell)
       ctx.rotate(-toy.squashAxis)
@@ -371,12 +397,11 @@ export class PlushPile {
         sprite.width * scale,
         sprite.height * scale
       )
-      // The face stays upright relative to the toy as drawn.
       ctx.translate(0, this.size * scale * toy.faceDrop)
       drawFace(
         ctx,
         toy.face,
-        this.size * scale * (toy.kind === "x" ? 0.8 : 1),
+        this.size * scale * (toy.kind === "x" ? 0.82 : 1),
         now < toy.blinkUntil
       )
       ctx.restore()
@@ -412,5 +437,5 @@ export function drawStillMascot(
     sprite.width,
     sprite.height
   )
-  drawFace(ctx, "bars", size * 0.8, false)
+  drawFace(ctx, "pills", size * 0.82, false)
 }
