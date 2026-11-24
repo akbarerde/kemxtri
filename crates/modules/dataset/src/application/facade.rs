@@ -155,8 +155,14 @@ impl<'a> Datasets<'a> {
     /// Grows or shrinks created data to `rows` rows: new rows get fresh
     /// UIDs, continuing numbers and the static texts; removed rows' UIDs
     /// are retired. Nothing to do without data or at the same count.
-    /// Imported data can't be resized.
+    /// Imported data can't be resized; locked data can only grow.
     pub fn resize(&self, wristband_id: &str, project_id: &str, rows: u32) -> Result<()> {
+        if rows == 0 || rows as usize > MAX_ROWS {
+            return Err(DatasetsError::invalid(
+                "quantity",
+                "A wristband can have 1 to 100,000 rows.",
+            ));
+        }
         let Some(source) = self.repo.source(wristband_id)? else {
             return Ok(());
         };
@@ -169,7 +175,11 @@ impl<'a> Datasets<'a> {
                 "The quantity follows the imported data. Import a new file to change it.",
             ));
         }
-        self.ensure_unlocked(wristband_id, "quantity")?;
+        // While locked, extra wristbands can still be added (new rows
+        // continue the data); existing rows stay as printed.
+        if rows < source.row_count {
+            self.ensure_unlocked(wristband_id, "quantity")?;
+        }
         let columns = self.repo.columns(wristband_id)?;
         for column in &columns {
             column

@@ -119,3 +119,10 @@ pub async fn delete_wristband(state: State<'_, AppState>, id: String) -> Result<
 pub async fn list_categories(state: State<'_, AppState>) -> Result<Vec<String>, CommandError> {
     with_projects(&state, |p| p.list_categories())
 }
+
+/// Materials already in use, for suggestions.
+#[tauri::command]
+#[specta::specta]
+pub async fn list_materials(state: State<'_, AppState>) -> Result<Vec<String>, CommandError> {
+    with_projects(&state, |p| p.list_materials())
+}

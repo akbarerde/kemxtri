@@ -19,6 +19,8 @@ export const commands = {
 	updateWristband: (id: string, input: WristbandInput, options?: InvokeOptions) => __TAURI_INVOKE<WristbandDto>("update_wristband", { id, input }, options),
 	deleteWristband: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_wristband", { id }, options),
 	listCategories: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("list_categories", undefined, options),
+	/**  Materials already in use, for suggestions. */
+	listMaterials: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("list_materials", undefined, options),
 	dashboardOverview: (options?: InvokeOptions) => __TAURI_INVOKE<DashboardOverview>("dashboard_overview", undefined, options),
 	/**
 	 *  Imports the PDF at `path` as the artwork of `wristband_id`, replacing any
@@ -32,27 +34,26 @@ export const commands = {
 	 *  400–4000).
 	 */
 	wristbandPreview: (wristbandId: string, widthPx: number, options?: InvokeOptions) => __TAURI_INVOKE<PreviewImage>("wristband_preview", { wristbandId, widthPx }, options),
-	getDataset: (wristbandId: string, options?: InvokeOptions) => __TAURI_INVOKE<DatasetDto_Serialize>("get_dataset", { wristbandId }, options),
-	setNumberFormat: (wristbandId: string, format: NumberFormatDto, options?: InvokeOptions) => __TAURI_INVOKE<DatasetDto_Serialize>("set_number_format", { wristbandId, format }, options),
-	/**  Replaces the QR codes with as many new random codes as the quantity. */
-	generateQrCodes: (wristbandId: string, format: QrFormatDto, options?: InvokeOptions) => __TAURI_INVOKE<DatasetDto_Serialize>("generate_qr_codes", { wristbandId, format }, options),
-	/**  The columns of a CSV or spreadsheet file, for choosing the code column. */
-	readCodeTable: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<TableDto>("read_code_table", { path }, options),
-	checkCodeFile: (wristbandId: string, path: string, column: number, hasHeader: boolean, append: boolean, options?: InvokeOptions) => __TAURI_INVOKE<CodeCheckDto>("check_code_file", { wristbandId, path, column, hasHeader, append }, options),
-	checkTypedCodes: (wristbandId: string, text: string, append: boolean, options?: InvokeOptions) => __TAURI_INVOKE<CodeCheckDto>("check_typed_codes", { wristbandId, text, append }, options),
-	/**  Stores a file's codes (replacing or adding) and sets the quantity. */
-	putCodeFile: (wristbandId: string, path: string, column: number, hasHeader: boolean, append: boolean, options?: InvokeOptions) => __TAURI_INVOKE<DatasetDto_Serialize>("put_code_file", { wristbandId, path, column, hasHeader, append }, options),
+	getData: (wristbandId: string, options?: InvokeOptions) => __TAURI_INVOKE<DataDto_Serialize>("get_data", { wristbandId }, options),
+	/**  A CSV or spreadsheet file as the import dialog shows it. */
+	previewDataFile: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<TablePreviewDto>("preview_data_file", { path }, options),
 	/**
-	 *  Stores typed or pasted codes (replacing or adding) and sets the
-	 *  quantity.
+	 *  Replaces the data with the file's rows; the quantity becomes the row
+	 *  count.
 	 */
-	putTypedCodes: (wristbandId: string, text: string, append: boolean, options?: InvokeOptions) => __TAURI_INVOKE<DatasetDto_Serialize>("put_typed_codes", { wristbandId, text, append }, options),
-	/**  A page of the code list (`limit` is capped at 1,000). */
-	listRecords: (wristbandId: string, offset: number, limit: number, options?: InvokeOptions) => __TAURI_INVOKE<RecordsPageDto_Serialize>("list_records", { wristbandId, offset, limit }, options),
-	/**  Writes the code list as CSV to `path`. */
-	exportCodesCsv: (wristbandId: string, path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("export_codes_csv", { wristbandId, path }, options),
+	importDataFile: (wristbandId: string, path: string, hasHeader: boolean, options?: InvokeOptions) => __TAURI_INVOKE<DataDto_Serialize>("import_data_file", { wristbandId, path, hasHeader }, options),
+	/**  Checks Create Data columns against the quantity without storing. */
+	checkDataColumns: (wristbandId: string, columns: ColumnInput[], options?: InvokeOptions) => __TAURI_INVOKE<null>("check_data_columns", { wristbandId, columns }, options),
+	/**  Replaces the data with new columns, one row per wristband. */
+	createData: (wristbandId: string, columns: ColumnInput[], options?: InvokeOptions) => __TAURI_INVOKE<DataDto_Serialize>("create_data", { wristbandId, columns }, options),
+	/**  A page of rows (`limit` is capped at 1,000). */
+	listDataRows: (wristbandId: string, offset: number, limit: number, options?: InvokeOptions) => __TAURI_INVOKE<RowsPageDto>("list_data_rows", { wristbandId, offset, limit }, options),
+	/**  Writes the data as CSV to `path` (chosen in a save dialog). */
+	exportDataCsv: (wristbandId: string, path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("export_data_csv", { wristbandId, path }, options),
 	/**  Unlocks an exported wristband (the UI confirms first); logged. */
-	unlockDataset: (wristbandId: string, options?: InvokeOptions) => __TAURI_INVOKE<DatasetDto_Serialize>("unlock_dataset", { wristbandId }, options),
+	unlockData: (wristbandId: string, options?: InvokeOptions) => __TAURI_INVOKE<DataDto_Serialize>("unlock_data", { wristbandId }, options),
+	/**  The default UID and number prefix for a category. */
+	defaultPrefix: (category: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("default_prefix", { category }, options),
 };
 
 /* Types */
@@ -79,26 +80,34 @@ export type ArtworkDto = {
 	importedAtMs: number | null,
 };
 
-/**  The result of checking codes before they are stored. */
-export type CodeCheckDto = {
-	/**  Codes that can be stored (when there are no problems). */
-	codeCount: number,
-	/**  Empty cells, which are skipped. */
-	skippedEmpty: number,
-	problems: RowProblemDto[],
-	/**  Usable codes that another project also has: a warning only. */
-	otherProjectCount: number,
+/**  A stored column. */
+export type ColumnDto = {
+	name: string,
+	kind: ColumnKindDto,
 };
 
-/**  One column of a code file. */
-export type ColumnDto = {
-	/**  The file's column index (0 = A). */
-	index: number,
-	/**  The header cell, or "Column A", "Column B", … without a header. */
-	header: string,
-	/**  The first non-empty values below the header, at most 5. */
-	samples: string[],
+/**  A column to create. */
+export type ColumnInput = {
+	name: string,
+	kind: ColumnKindDto,
 };
+
+/**  What a column holds. */
+export type ColumnKindDto = 
+/**
+ *  `prefix-` (when the prefix is not empty) and `length` random
+ *  hexadecimal characters, unique on this PC.
+ */
+{ kind: "uid"; prefix: string; length: number } | 
+/**
+ *  `prefix-` (when not empty) and a number from `start`, zero-padded to
+ *  `digits`.
+ */
+{ kind: "sequential"; prefix: string; digits: number; start: number } | 
+/**  The same text on every row. */
+{ kind: "static"; value: string } | 
+/**  Cells from an imported file. */
+{ kind: "imported" };
 
 /**
  *  A command failure, serialized as `{ kind, message }` plus `field` for
@@ -114,9 +123,7 @@ export type CommandError =
 /**  The input collides with an existing record. */
 { kind: "Conflict"; field: string; message: string } | 
 /**  The print engine could not compose or render (for example a preview). */
-{ kind: "Render"; message: string } | 
-/**  Some imported or typed codes can't be used; `check` lists the rows. */
-{ kind: "RowProblems"; message: string; check: CodeCheckDto };
+{ kind: "Render"; message: string };
 
 /**  Export totals for one calendar day. */
 export type DailyExports = {
@@ -132,7 +139,7 @@ export type DashboardOverview = {
 	activeProjects: number,
 	/**  Wristbands whose status is `in_progress`. */
 	wristbandsInProgress: number,
-	/**  Unique QR codes issued. Always 0 until the `dataset` module (M3). */
+	/**  UIDs in use across all projects. */
 	codesIssued: number,
 	/**
 	 *  Sheets exported in the last 30 days. Always 0 until the `export`
@@ -143,47 +150,39 @@ export type DashboardOverview = {
 	exportsPerDay: DailyExports[],
 };
 
-/**  A wristband's data settings and state. */
-export type DatasetDto = DatasetDto_Serialize | DatasetDto_Deserialize;
+/**  A wristband's data: its columns, row count and lock state. */
+export type DataDto = DataDto_Serialize | DataDto_Deserialize;
 
-/**  A wristband's data settings and state. */
-export type DatasetDto_Deserialize = {
+/**  A wristband's data: its columns, row count and lock state. */
+export type DataDto_Deserialize = {
 	wristbandId: string,
-	/**  `None` until codes are generated, imported or typed in. */
-	qrSource?: QrSourceDto | null,
-	/**  The stored format of generated codes, or the default one. */
-	qrFormat: QrFormatDto,
-	/**  How many records have a QR code. */
-	qrCount: number,
-	/**  The stored number format, or the default one. */
-	numberFormat: NumberFormatDto,
-	/**  Locked after export: codes and print settings can't change. */
+	/**  `None` until data is imported or created. */
+	source?: DataSourceDto | null,
+	/**  The imported file's name (without folders). */
+	fileName?: string | null,
+	columns: ColumnDto[],
+	rowCount: number,
+	/**  Locked after export: data and print settings can't change. */
 	locked: boolean,
 	lockedAtMs?: number | null,
 };
 
-/**  A wristband's data settings and state. */
-export type DatasetDto_Serialize = {
+/**  A wristband's data: its columns, row count and lock state. */
+export type DataDto_Serialize = {
 	wristbandId: string,
-	/**  `None` until codes are generated, imported or typed in. */
-	qrSource: QrSourceDto | null,
-	/**  The stored format of generated codes, or the default one. */
-	qrFormat: QrFormatDto,
-	/**  How many records have a QR code. */
-	qrCount: number,
-	/**  The stored number format, or the default one. */
-	numberFormat: NumberFormatDto,
-	/**  Locked after export: codes and print settings can't change. */
+	/**  `None` until data is imported or created. */
+	source: DataSourceDto | null,
+	/**  The imported file's name (without folders). */
+	fileName: string | null,
+	columns: ColumnDto[],
+	rowCount: number,
+	/**  Locked after export: data and print settings can't change. */
 	locked: boolean,
 	lockedAtMs: number | null,
 };
 
-/**  The format of sequential numbers: `prefix` plus a zero-padded number. */
-export type NumberFormatDto = {
-	prefix: string,
-	digits: number,
-	start: number,
-};
+/**  Where a wristband's data came from. */
+export type DataSourceDto = "imported" | "created";
 
 /**
  *  A rendered preview. The PNG travels as base64 because
@@ -211,65 +210,17 @@ export type ProjectInput = {
 	description: string,
 };
 
-/**  The symbols the random part of a QR code is drawn from. */
-export type QrCharsetDto = "hex" | "digits" | "alphanumeric";
-
-/**  The format of generated QR codes: `prefix` plus `length` random symbols. */
-export type QrFormatDto = {
-	prefix: string,
-	charset: QrCharsetDto,
-	length: number,
-};
-
-/**  Where a wristband's QR codes come from. */
-export type QrSourceDto = "generated" | "imported" | "manual";
-
-/**  One record of the code list. */
-export type RecordRowDto = RecordRowDto_Serialize | RecordRowDto_Deserialize;
-
-/**  One record of the code list. */
-export type RecordRowDto_Deserialize = {
+/**  One row: its number (from 1) and a cell per column. */
+export type RowDto = {
 	no: number,
-	/**  `None` when the number add-on is off. */
-	number?: string | null,
-	/**  `None` when the QR add-on is off or the record has no code yet. */
-	qrCode?: string | null,
+	cells: string[],
 };
 
-/**  One record of the code list. */
-export type RecordRowDto_Serialize = {
-	no: number,
-	/**  `None` when the number add-on is off. */
-	number: string | null,
-	/**  `None` when the QR add-on is off or the record has no code yet. */
-	qrCode: string | null,
-};
-
-/**  A page of the code list. */
-export type RecordsPageDto = RecordsPageDto_Serialize | RecordsPageDto_Deserialize;
-
-/**  A page of the code list. */
-export type RecordsPageDto_Deserialize = {
-	/**  The wristband's quantity. */
+/**  A page of rows. */
+export type RowsPageDto = {
+	/**  Every row of the wristband. */
 	total: number,
-	rows: RecordRowDto_Deserialize[],
-};
-
-/**  A page of the code list. */
-export type RecordsPageDto_Serialize = {
-	/**  The wristband's quantity. */
-	total: number,
-	rows: RecordRowDto_Serialize[],
-};
-
-/**  Rows of an import that share one problem. */
-export type RowProblemDto = {
-	/**  Shown after the row numbers, for example "repeats row 3". */
-	reason: string,
-	/**  The first 10 row numbers. */
-	rows: number[],
-	/**  How many more rows have this problem. */
-	more: number,
+	rows: RowDto[],
 };
 
 /**  The applied schema version of one module. */
@@ -281,16 +232,22 @@ export type SchemaVersion = {
 /**  Which end of the artwork carries the security-cut closure tab. */
 export type SecurityCutDto = "left" | "right";
 
-/**  The columns of a code file, for choosing the one with the codes. */
-export type TableDto = {
-	columns: ColumnDto[],
-	/**  Rows below the header. */
-	rowCount: number,
+/**  A data file as the import dialog shows it. */
+export type TablePreviewDto = {
 	/**
-	 *  Whether the first row looks like a header: every cell filled, and a
-	 *  column whose first cell can't be a code ("Ticket ID") while a cell
-	 *  below it is one.
+	 *  Names from the header row when `has_header`, otherwise "Column A",
+	 *  "Column B", …
 	 */
+	columns: string[],
+	/**  The column names when the first row is not a header ("Column A", …). */
+	plainColumns: string[],
+	/**  The first row's cells (the header names when it is one). */
+	firstRow: string[],
+	/**  Up to 3 rows below the first one. */
+	samples: string[][],
+	/**  Rows including the first one. */
+	rowCount: number,
+	/**  Whether the first row looks like a header. */
 	hasHeader: boolean,
 };
 
@@ -300,11 +257,12 @@ export type WristbandDto = {
 	projectId: string,
 	projectName: string,
 	name: string,
+	description: string,
 	category: string,
+	/**  Empty for wristbands added before materials existed. */
+	material: string,
 	quantity: number,
 	securityCut: SecurityCutDto,
-	qrCode: boolean,
-	sequentialNumber: boolean,
 	status: WristbandStatusDto,
 	createdAtMs: number | null,
 	updatedAtMs: number | null,
@@ -313,11 +271,11 @@ export type WristbandDto = {
 /**  Editable settings of a wristband. */
 export type WristbandInput = {
 	name: string,
+	description: string,
 	category: string,
+	material: string,
 	quantity: number,
 	securityCut: SecurityCutDto,
-	qrCode: boolean,
-	sequentialNumber: boolean,
 };
 
 /**  Where a wristband is in the production flow. */

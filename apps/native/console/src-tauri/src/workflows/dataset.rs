@@ -1,11 +1,10 @@
-//! Dataset use cases that need the wristband's settings (project,
-//! category, quantity, add-ons) from the projects module, and imports that
-//! also set the wristband's quantity, in one transaction.
+//! Data use cases that need the wristband (its project and quantity) from
+//! the projects module, and imports that also set the wristband's
+//! quantity, in one transaction.
 
-use kemxtri_dataset::{
-    AddOnsInput, CodeCheckDto, DatasetDto, Datasets, NumberFormatDto, QrFormatDto, QrSourceDto,
-    RecordsPageDto,
-};
+use std::path::Path;
+
+use kemxtri_dataset::{ColumnInput, DataDto, Datasets, RowsPageDto, table_data};
 use kemxtri_kernel::clock::SystemClock;
 use kemxtri_projects::{Projects, WristbandDto, WristbandInput};
 use rusqlite::Connection;
@@ -13,132 +12,101 @@ use rusqlite::Connection;
 use crate::error::CommandError;
 use crate::state::AppState;
 
-pub fn add_ons(wristband: &WristbandDto) -> AddOnsInput {
-    AddOnsInput {
-        qr_code: wristband.qr_code,
-        sequential_number: wristband.sequential_number,
-    }
-}
-
 fn wristband(conn: &Connection, id: &str) -> Result<WristbandDto, CommandError> {
     Ok(Projects::new(conn, &SystemClock).get_wristband(id)?)
 }
 
-fn dataset_of(conn: &Connection, wristband: &WristbandDto) -> Result<DatasetDto, CommandError> {
-    Ok(Datasets::new(conn, &SystemClock).dataset(&wristband.id, &wristband.category)?)
-}
-
-pub fn dataset(state: &AppState, id: &str) -> Result<DatasetDto, CommandError> {
+pub fn data(state: &AppState, id: &str) -> Result<DataDto, CommandError> {
     let conn = state.lock_db()?;
-    let wristband = wristband(&conn, id)?;
-    dataset_of(&conn, &wristband)
+    wristband(&conn, id)?;
+    Ok(Datasets::new(&conn, &SystemClock).data(id)?)
 }
 
-pub fn set_number_format(
+/// Checks columns for Create Data against the wristband's quantity.
+pub fn check_columns(
     state: &AppState,
     id: &str,
-    format: NumberFormatDto,
-) -> Result<DatasetDto, CommandError> {
+    columns: &[ColumnInput],
+) -> Result<(), CommandError> {
     let conn = state.lock_db()?;
     let wristband = wristband(&conn, id)?;
-    Datasets::new(&conn, &SystemClock).set_number_format(id, format, wristband.quantity)?;
-    dataset_of(&conn, &wristband)
+    Ok(Datasets::new(&conn, &SystemClock).check_columns(columns, wristband.quantity)?)
 }
 
-pub fn generate_qr(
+/// Replaces the data with as many rows of new columns as the quantity.
+pub fn create(
     state: &AppState,
     id: &str,
-    format: QrFormatDto,
-) -> Result<DatasetDto, CommandError> {
+    columns: &[ColumnInput],
+) -> Result<DataDto, CommandError> {
     let conn = state.lock_db()?;
     let wristband = wristband(&conn, id)?;
-    Datasets::new(&conn, &SystemClock).generate_qr(
-        id,
-        &wristband.project_id,
-        format,
-        wristband.quantity,
-    )?;
-    dataset_of(&conn, &wristband)
+    let datasets = Datasets::new(&conn, &SystemClock);
+    datasets.create(id, &wristband.project_id, columns, wristband.quantity)?;
+    Ok(datasets.data(id)?)
 }
 
-/// A dry run of [`put_rows`].
-pub fn check_rows(
+/// Replaces the data with the file at `path` and sets the wristband's
+/// quantity to its row count, all or nothing. The file is read before the
+/// database is locked.
+pub fn import_file(
     state: &AppState,
     id: &str,
-    rows: Vec<(u32, String)>,
-    append: bool,
-) -> Result<CodeCheckDto, CommandError> {
-    let conn = state.lock_db()?;
-    let wristband = wristband(&conn, id)?;
-    Ok(Datasets::new(&conn, &SystemClock).check_codes(id, &wristband.project_id, rows, append)?)
-}
-
-/// Stores imported or typed codes and sets the wristband's quantity to
-/// the new record count, all or nothing.
-pub fn put_rows(
-    state: &AppState,
-    id: &str,
-    rows: Vec<(u32, String)>,
-    source: QrSourceDto,
-    append: bool,
-) -> Result<DatasetDto, CommandError> {
+    path: &str,
+    has_header: bool,
+) -> Result<DataDto, CommandError> {
+    let path = Path::new(path);
+    let (header, rows) = table_data(path, has_header)?;
+    let file_name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
     let conn = state.lock_db()?;
     let tx = conn.unchecked_transaction()?;
     let projects = Projects::new(&conn, &SystemClock);
     let datasets = Datasets::new(&conn, &SystemClock);
     let current = projects.get_wristband(id)?;
-    let count = datasets.put_codes(id, &current.project_id, rows, source, append)?;
-    if current.sequential_number {
-        datasets.check_number_width(id, &current.category, count)?;
+    let count = rows.len() as u32;
+    datasets.import(id, &current.project_id, &file_name, &header, rows)?;
+    if count != current.quantity {
+        projects.update_wristband(
+            id,
+            WristbandInput {
+                name: current.name,
+                description: current.description,
+                category: current.category,
+                material: current.material,
+                quantity: count,
+                security_cut: current.security_cut,
+            },
+        )?;
     }
-    let updated = projects.update_wristband(
-        id,
-        WristbandInput {
-            name: current.name,
-            category: current.category,
-            quantity: count,
-            security_cut: current.security_cut,
-            qr_code: current.qr_code,
-            sequential_number: current.sequential_number,
-        },
-    )?;
-    let dataset = dataset_of(&conn, &updated)?;
+    let data = datasets.data(id)?;
     tx.commit()?;
-    Ok(dataset)
+    Ok(data)
 }
 
-pub fn records(
+pub fn rows(
     state: &AppState,
     id: &str,
     offset: u32,
     limit: u32,
-) -> Result<RecordsPageDto, CommandError> {
+) -> Result<RowsPageDto, CommandError> {
     let conn = state.lock_db()?;
-    let wristband = wristband(&conn, id)?;
-    Ok(Datasets::new(&conn, &SystemClock).records(
-        id,
-        &wristband.category,
-        add_ons(&wristband),
-        wristband.quantity,
-        offset,
-        limit,
-    )?)
+    wristband(&conn, id)?;
+    Ok(Datasets::new(&conn, &SystemClock).rows(id, offset, limit)?)
 }
 
-pub fn codes_csv(state: &AppState, id: &str) -> Result<String, CommandError> {
+pub fn csv(state: &AppState, id: &str) -> Result<String, CommandError> {
     let conn = state.lock_db()?;
-    let wristband = wristband(&conn, id)?;
-    Ok(Datasets::new(&conn, &SystemClock).codes_csv(
-        id,
-        &wristband.category,
-        add_ons(&wristband),
-        wristband.quantity,
-    )?)
+    wristband(&conn, id)?;
+    Ok(Datasets::new(&conn, &SystemClock).csv(id)?)
 }
 
-pub fn unlock(state: &AppState, id: &str) -> Result<DatasetDto, CommandError> {
+pub fn unlock(state: &AppState, id: &str) -> Result<DataDto, CommandError> {
     let conn = state.lock_db()?;
-    let wristband = wristband(&conn, id)?;
-    Datasets::new(&conn, &SystemClock).unlock(id)?;
-    dataset_of(&conn, &wristband)
+    wristband(&conn, id)?;
+    let datasets = Datasets::new(&conn, &SystemClock);
+    datasets.unlock(id)?;
+    Ok(datasets.data(id)?)
 }
