@@ -2,6 +2,11 @@
 
 > **Status:** Approved on 2026-11-23. Each milestone gets its own detailed
 > implementation plan in `docs/superpowers/plans/`.
+>
+> **Amended 2026-11-24** by `2026-11-24-flow-redesign-design.md`: modals,
+> Artwork · Data tabs, data columns (import or UID / Sequential / Static), a
+> free canvas and Generate. Where they disagree, the redesign wins; the
+> sheet, imposition, color, font and precision rules here still hold.
 
 ## Context
 

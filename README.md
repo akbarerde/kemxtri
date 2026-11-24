@@ -77,11 +77,11 @@ kemxtri/
 │       └── console/              # Package "console": KEMXTRI Console (Tauri)
 │           ├── src/              # React frontend (TanStack Router SPA, port 3000)
 │           │   ├── routes/       # File-based routes: /, /projects, /projects/$projectId,
-│           │   │                 #   …/wristbands/new, …/wristbands/$wristbandId (settings),
-│           │   │                 #   …/wristbands/$wristbandId/data and …/artwork
-│           │   ├── features/     # Per-module UI: projects (forms, tables, steps), dataset
-│           │   │                 #   (QR codes, numbers, import, code list, lock), artwork
-│           │   │                 #   (import, preview), dashboard
+│           │   │                 #   …/wristbands/$wristbandId/artwork and …/data (add and
+│           │   │                 #   edit happen in modals)
+│           │   ├── features/     # Per-module UI: projects (modals, tables, tabs), dataset
+│           │   │                 #   (import, Create Data, data table, lock), artwork
+│           │   │                 #   (import, security cut, preview), dashboard
 │           │   ├── components/   # Data table shell (dashboard-01 style: views, columns,
 │           │   │                 #   selection, row actions, pages), and the app shell:
 │           │   │                 #   launch screen (plush toys on matter-js physics),
@@ -104,9 +104,9 @@ kemxtri/
 │       │                         #   (domain, application facade, SQLite repository)
 │       ├── artwork/              # Crate kemxtri-artwork: artwork import, 225 × 20 mm
 │       │                         #   validation, content-addressed asset store
-│       ├── dataset/              # Crate kemxtri-dataset: QR code and number formats,
-│       │                         #   generator, CSV/spreadsheet import, issued-code registry,
-│       │                         #   lock after export, codes CSV
+│       ├── dataset/              # Crate kemxtri-dataset: data columns and rows, imported
+│       │                         #   (XLSX/CSV) or created (UID, sequential, static), the
+│       │                         #   issued-UID registry, lock after export, data CSV
 │       └── merge/                # Crate kemxtri-merge: standard add-on placement presets
 ├── packages/
 │   └── ui/                       # Shared design system, imported as @workspace/ui
