@@ -24,6 +24,7 @@ kemxtri-projects = { path = "../../../../crates/modules/projects" }
 rfd.workspace = true
 rusqlite.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 specta.workspace = true
 specta-typescript.workspace = true
 tauri.workspace = true
@@ -32,6 +33,7 @@ tauri-plugin-single-instance.workspace = true
 tauri-specta.workspace = true
 thiserror.workspace = true
 time.workspace = true
+zip.workspace = true
 
 [lints]
 workspace = true

@@ -2417,6 +2417,7 @@ dependencies = [
  "rfd",
  "rusqlite",
  "serde",
+ "serde_json",
  "specta",
  "specta-typescript",
  "tauri",
@@ -2426,6 +2427,7 @@ dependencies = [
  "tauri-specta",
  "thiserror 2.0.21",
  "time",
+ "zip 9.8.2",
 ]
 
 [[package]]

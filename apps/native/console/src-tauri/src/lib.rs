@@ -60,6 +60,8 @@ pub fn run() {
                 data_dir,
                 generation: Default::default(),
             });
+            let handle = app.handle().clone();
+            std::thread::spawn(move || workflows::backup::daily(&handle.state::<AppState>()));
             // The window starts hidden; the launch screen shows it once it
             // has painted, so it never flashes blank. Should the page fail
             // to load, show the window anyway.

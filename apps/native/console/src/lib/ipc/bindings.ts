@@ -7,6 +7,17 @@ import type { InvokeOptions } from "@tauri-apps/api/core";
 export const commands = {
 	/**  IPC: returns [`AppInfo`]. */
 	appInfo: (options?: InvokeOptions) => __TAURI_INVOKE<AppInfo>("app_info", undefined, options),
+	/**  The data and backup folders and the newest backup. */
+	backupInfo: (options?: InvokeOptions) => __TAURI_INVOKE<BackupInfoDto_Serialize>("backup_info", undefined, options),
+	/**  Writes a backup of all data to `path` (a `.zip`). */
+	backupNow: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<BackupFileDto>("backup_now", { path }, options),
+	/**  Checks that `path` is a backup this version can restore. */
+	inspectBackup: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<BackupSummaryDto>("inspect_backup", { path }, options),
+	/**
+	 *  Replaces all data with the backup at `path`, backing up the current
+	 *  data first.
+	 */
+	restoreBackup: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("restore_backup", { path }, options),
 	listProjects: (options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto[]>("list_projects", undefined, options),
 	recentProjects: (options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto[]>("recent_projects", undefined, options),
 	getProject: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto>("get_project", { id }, options),
@@ -203,6 +214,45 @@ export type ArtworkFitDto =
 
 /**  What an artwork file is. */
 export type ArtworkKindDto = "pdf" | "png" | "jpeg";
+
+/**  A backup file. */
+export type BackupFileDto = {
+	path: string,
+	/**  When it was written (Unix ms). */
+	createdAtMs: number | null,
+	sizeBytes: number | null,
+};
+
+/**  Where the data and its backups live, and the newest backup. */
+export type BackupInfoDto = BackupInfoDto_Serialize | BackupInfoDto_Deserialize;
+
+/**  Where the data and its backups live, and the newest backup. */
+export type BackupInfoDto_Deserialize = {
+	dataDir: string,
+	backupDir: string,
+	/**  The newest `.zip` in the backup folder. */
+	latest?: BackupFileDto | null,
+	/**  Automatic daily backups in the folder (at most 14 are kept). */
+	automaticCount: number,
+};
+
+/**  Where the data and its backups live, and the newest backup. */
+export type BackupInfoDto_Serialize = {
+	dataDir: string,
+	backupDir: string,
+	/**  The newest `.zip` in the backup folder. */
+	latest: BackupFileDto | null,
+	/**  Automatic daily backups in the folder (at most 14 are kept). */
+	automaticCount: number,
+};
+
+/**  What a backup holds, read before restoring it. */
+export type BackupSummaryDto = {
+	/**  When the backup was made (Unix ms). */
+	createdAtMs: number | null,
+	/**  The KEMXTRI Console version that made it. */
+	version: string,
+};
 
 /**  CMYK percentages, 0 to 100. */
 export type ColorDto = {

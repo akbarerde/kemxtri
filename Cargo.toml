@@ -52,6 +52,7 @@ calamine = "0.38"
 rust_xlsxwriter = "0.92"
 rfd = { version = "0.17", default-features = false }
 time = { version = "0.3", features = ["local-offset"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 
 # Heavy dependencies (PDF rendering) are too slow unoptimized; this keeps
 # `pnpm tauri dev` previews usable. Workspace crates stay at opt-level 0.
