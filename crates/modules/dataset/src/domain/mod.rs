@@ -8,6 +8,7 @@ mod import_rules;
 mod number_format;
 mod qr_format;
 
+pub(crate) use alphabet::is_code_text;
 pub(crate) use defaults::{default_number_format, default_qr_format};
 pub(crate) use error::DomainError;
 pub(crate) use generator::{RandomSource, generate};

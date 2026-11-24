@@ -17,6 +17,7 @@ pub use application::dto::{
 };
 pub use application::error::DatasetsError;
 pub use application::facade::Datasets;
+pub use application::table::{ColumnDto, TableDto, column_rows, read_table};
 
 /// Module name, also the prefix of every table this module owns.
 pub const MODULE: &str = "dataset";
