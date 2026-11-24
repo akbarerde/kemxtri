@@ -89,9 +89,11 @@ pub fn backup_dir(state: &AppState) -> PathBuf {
     state.data_dir.join(BACKUP_FOLDER)
 }
 
-/// The folders and the newest backup.
+/// The folders and the newest backup. The backup folder is created here so
+/// the file dialogs can open in it before the first backup.
 pub fn info(state: &AppState) -> Result<BackupInfoDto, CommandError> {
     let dir = backup_dir(state);
+    let _ = fs::create_dir_all(&dir);
     let mut latest: Option<BackupFileDto> = None;
     let mut automatic_count = 0;
     for (name, path) in zip_files(&dir) {

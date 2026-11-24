@@ -4,6 +4,7 @@ import type { MessageKey } from "./en"
 export const id: Record<MessageKey, string> = {
   "nav.dashboard": "Dasbor",
   "nav.projects": "Proyek",
+  "nav.settings": "Pengaturan",
   "nav.recentProjects": "Proyek terbaru",
   "nav.noProjects": "Belum ada proyek",
   "nav.projectsUnavailable": "Proyek tidak dapat dimuat",

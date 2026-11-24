@@ -54,6 +54,28 @@ export async function pickCsvSavePath(
   })
 }
 
+const BACKUP_FILTER = { name: "KEMXTRI backup", extensions: ["zip"] }
+
+/** Asks where to save a backup, starting at `defaultPath`; `null` when cancelled. */
+export async function pickBackupSavePath(
+  defaultPath: string
+): Promise<string | null> {
+  return save({ defaultPath, filters: [BACKUP_FILTER] })
+}
+
+/** Asks for a backup file, starting in `defaultPath`; `null` when cancelled. */
+export async function pickBackupFile(
+  defaultPath?: string
+): Promise<string | null> {
+  const path = await open({
+    multiple: false,
+    directory: false,
+    defaultPath,
+    filters: [BACKUP_FILTER],
+  })
+  return typeof path === "string" ? path : null
+}
+
 interface FileDropHandlers {
   /** A single matching file is being dragged over the window (or not). */
   onHover: (over: boolean) => void

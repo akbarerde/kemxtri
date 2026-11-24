@@ -13,18 +13,20 @@ import type { MessageKey } from "@/lib/i18n"
 /** The main pages. Collapsed to icons, each shows its title as a tooltip. */
 export function NavMain({
   items,
+  className,
 }: {
   items: ReadonlyArray<{
     titleKey: MessageKey
-    to: "/" | "/projects"
+    to: "/" | "/projects" | "/settings"
     icon?: React.ReactNode
   }>
+  className?: string
 }) {
   const pathname = useLocation({ select: (location) => location.pathname })
   const t = useT()
 
   return (
-    <SidebarGroup>
+    <SidebarGroup className={className}>
       <SidebarGroupContent className="flex flex-col gap-2">
         <SidebarMenu>
           {items.map((item) => (
