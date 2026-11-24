@@ -100,7 +100,10 @@ pub fn info(state: &AppState) -> Result<BackupInfoDto, CommandError> {
         if is_automatic(&name) {
             automatic_count += 1;
         }
-        let file = file_dto(&path)?;
+        // A file deleted while the folder is read is skipped.
+        let Ok(file) = file_dto(&path) else {
+            continue;
+        };
         if latest
             .as_ref()
             .is_none_or(|l| file.created_at_ms > l.created_at_ms)
@@ -136,12 +139,20 @@ pub fn inspect(state: &AppState, path: &Path) -> Result<BackupSummaryDto, Comman
 /// Replaces all data with the backup at `path`. The current data is backed
 /// up first; nothing changes unless every step before the swap succeeds.
 pub fn restore(state: &AppState, path: &Path) -> Result<(), CommandError> {
-    if state.generation.running.load(Ordering::SeqCst) {
+    // Holding the generation slot keeps Generate from starting meanwhile: a
+    // run would record its export into the data being replaced.
+    if state
+        .generation
+        .running
+        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+        .is_err()
+    {
         return Err(CommandError::Conflict {
             field: "file".into(),
             message: "Wait for Generate to finish, then restore.".into(),
         });
     }
+    let _slot = GenerationSlot(state);
     let mut opened = open_backup(state, path)?;
     let _busy = busy();
 
@@ -233,6 +244,15 @@ pub fn daily(state: &AppState) {
         Err(error) => startup::log(&format!("Automatic backup failed: {error}")),
     }
     prune(&dir);
+}
+
+/// Frees the generation slot however a restore ends.
+struct GenerationSlot<'a>(&'a AppState);
+
+impl Drop for GenerationSlot<'_> {
+    fn drop(&mut self) {
+        self.0.generation.running.store(false, Ordering::SeqCst);
+    }
 }
 
 fn busy() -> MutexGuard<'static, ()> {
@@ -536,13 +556,15 @@ fn prune(dir: &Path) {
     }
 }
 
-/// Leftovers of a backup or restore cut short (the app runs once at a time).
+/// Leftovers of a backup or restore cut short in an earlier run (the app
+/// runs once at a time). This run's own folders are left alone.
 fn remove_stale_temp(data_dir: &Path) {
+    let own = format!("{TEMP_PREFIX}{}-", std::process::id());
     for entry in fs::read_dir(data_dir).into_iter().flatten().flatten() {
         let stale = entry
             .file_name()
             .to_str()
-            .is_some_and(|name| name.starts_with(TEMP_PREFIX));
+            .is_some_and(|name| name.starts_with(TEMP_PREFIX) && !name.starts_with(&own));
         if stale && entry.path().is_dir() {
             let _ = fs::remove_dir_all(entry.path());
         }
