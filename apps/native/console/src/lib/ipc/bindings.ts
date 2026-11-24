@@ -41,6 +41,23 @@ export const commands = {
 	 *  400–4000).
 	 */
 	wristbandPreview: (wristbandId: string, widthPx: number, options?: InvokeOptions) => __TAURI_INVOKE<PreviewImage>("wristband_preview", { wristbandId, widthPx }, options),
+	getLayout: (wristbandId: string, options?: InvokeOptions) => __TAURI_INVOKE<LayoutDto_Serialize>("get_layout", { wristbandId }, options),
+	/**  Saves the layout; refused while the wristband is locked. */
+	saveLayout: (wristbandId: string, elements: ElementDto_Deserialize[], options?: InvokeOptions) => __TAURI_INVOKE<LayoutDto_Serialize>("save_layout", { wristbandId, elements }, options),
+	/**  The elements of a standard preset for the wristband's security cut. */
+	layoutPresets: (wristbandId: string, preset: PresetDto, column: string, withQr: boolean, options?: InvokeOptions) => __TAURI_INVOKE<ElementDto_Serialize[]>("layout_presets", { wristbandId, preset, column, withQr }, options),
+	/**
+	 *  Each element's outline (SVG path data in element-local mm) for its
+	 *  value, with what is wrong with it, if anything.
+	 */
+	elementShapes: (elements: ElementDto_Deserialize[], values: string[], options?: InvokeOptions) => __TAURI_INVOKE<ElementShapeDto_Serialize[]>("element_shapes", { elements, values }, options),
+	/**
+	 *  Row `row_no` (from 1) on the wristband with the saved layout, as it
+	 *  prints, `width_px` wide (clamped to 400–4000).
+	 */
+	recordPreview: (wristbandId: string, rowNo: number, widthPx: number, options?: InvokeOptions) => __TAURI_INVOKE<RecordPreviewDto>("record_preview", { wristbandId, rowNo, widthPx }, options),
+	/**  Problems the saved layout has with the data, over every row. */
+	checkLayout: (wristbandId: string, options?: InvokeOptions) => __TAURI_INVOKE<PreflightIssueDto[]>("check_layout", { wristbandId }, options),
 	getData: (wristbandId: string, options?: InvokeOptions) => __TAURI_INVOKE<DataDto_Serialize>("get_data", { wristbandId }, options),
 	/**  A CSV or spreadsheet file as the import dialog shows it. */
 	previewDataFile: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<TablePreviewDto>("preview_data_file", { path }, options),
@@ -69,6 +86,8 @@ export const commands = {
 };
 
 /* Types */
+export type AlignDto = "left" | "center" | "right";
+
 /**  What the app reports about itself. */
 export type AppInfo = {
 	/**  The app version from `Cargo.toml`. */
@@ -172,6 +191,14 @@ export type ArtworkFitDto =
 
 /**  What an artwork file is. */
 export type ArtworkKindDto = "pdf" | "png" | "jpeg";
+
+/**  CMYK percentages, 0 to 100. */
+export type ColorDto = {
+	c: number | null,
+	m: number | null,
+	y: number | null,
+	k: number | null,
+};
 
 /**  A stored column. */
 export type ColumnDto = {
@@ -278,6 +305,141 @@ export type DataDto_Serialize = {
 export type DataSourceDto = "imported" | "created";
 
 /**
+ *  One canvas element. `x_mm`, `y_mm` is the unrotated box's top-left on
+ *  the wristband (mm, y down); `rotation_deg` is counter-clockwise about
+ *  the box centre.
+ */
+export type ElementDto = ElementDto_Serialize | ElementDto_Deserialize;
+
+/**
+ *  One canvas element. `x_mm`, `y_mm` is the unrotated box's top-left on
+ *  the wristband (mm, y down); `rotation_deg` is counter-clockwise about
+ *  the box centre.
+ */
+export type ElementDto_Deserialize = {
+	id: string,
+	/**  The data column, matched by name ignoring case. */
+	column: string,
+	xMm: number | null,
+	yMm: number | null,
+	widthMm: number | null,
+	heightMm: number | null,
+	rotationDeg: number | null,
+	color: ColorDto,
+	panel?: PanelDto | null,
+	kind: ElementKindDto,
+};
+
+/**
+ *  One canvas element. `x_mm`, `y_mm` is the unrotated box's top-left on
+ *  the wristband (mm, y down); `rotation_deg` is counter-clockwise about
+ *  the box centre.
+ */
+export type ElementDto_Serialize = {
+	id: string,
+	/**  The data column, matched by name ignoring case. */
+	column: string,
+	xMm: number | null,
+	yMm: number | null,
+	widthMm: number | null,
+	heightMm: number | null,
+	rotationDeg: number | null,
+	color: ColorDto,
+	panel: PanelDto | null,
+	kind: ElementKindDto,
+};
+
+/**  What an element shows. */
+export type ElementKindDto = { kind: "text"; font: FontDto; sizePt: number | null; align: AlignDto } | 
+/**  A square QR code: width = height = its size. */
+{ kind: "qr" };
+
+/**  An element's outline for the editor. */
+export type ElementShapeDto = ElementShapeDto_Serialize | ElementShapeDto_Deserialize;
+
+/**  An element's outline for the editor. */
+export type ElementShapeDto_Deserialize = {
+	/**
+	 *  SVG path data in element-local mm (y down); empty when the value
+	 *  can't be drawn.
+	 */
+	path: string,
+	textWidthMm?: number | null,
+	qrModuleMm?: number | null,
+	/**  What is wrong with the value, as a sentence. */
+	problem?: string | null,
+};
+
+/**  An element's outline for the editor. */
+export type ElementShapeDto_Serialize = {
+	/**
+	 *  SVG path data in element-local mm (y down); empty when the value
+	 *  can't be drawn.
+	 */
+	path: string,
+	textWidthMm: number | null,
+	qrModuleMm: number | null,
+	/**  What is wrong with the value, as a sentence. */
+	problem: string | null,
+};
+
+export type FontDto = "geistMonoBold" | "geistBold";
+
+/**  A wristband's canvas layout. */
+export type LayoutDto = LayoutDto_Serialize | LayoutDto_Deserialize;
+
+/**  A wristband's canvas layout. */
+export type LayoutDto_Deserialize = {
+	wristbandId: string,
+	/**  Drawn in this order, after the artwork. */
+	elements: ElementDto_Deserialize[],
+	/**  `None` until the layout is first saved. */
+	savedAtMs?: number | null,
+};
+
+/**  A wristband's canvas layout. */
+export type LayoutDto_Serialize = {
+	wristbandId: string,
+	/**  Drawn in this order, after the artwork. */
+	elements: ElementDto_Serialize[],
+	/**  `None` until the layout is first saved. */
+	savedAtMs: number | null,
+};
+
+/**
+ *  A white knock-out behind an element, relative to its box's top-left in
+ *  the element's own (rotated) frame.
+ */
+export type PanelDto = {
+	offsetXMm: number | null,
+	offsetYMm: number | null,
+	widthMm: number | null,
+	heightMm: number | null,
+};
+
+/**  Rows of one element with one kind of problem. */
+export type PreflightIssueDto = {
+	/**  The element's number, from 1. */
+	element: number,
+	kind: PreflightKindDto,
+	column: string,
+	/**  Rows affected (every row for a missing column). */
+	count: number,
+	/**  The first affected row numbers (none for a missing column). */
+	rows: number[],
+};
+
+/**  What a preflight issue is about. */
+export type PreflightKindDto = "missingColumn" | "empty" | "unsupportedCharacter" | "tooWide" | "qrTooDense";
+
+/**  A standard preset. */
+export type PresetDto = 
+/**  White 18 × 20 panel, 16 mm QR, the code text under it. */
+"qrPanel" | 
+/**  White 5 × 20 panel, the text rotated 90°. */
+"numberPanel";
+
+/**
  *  A rendered preview. The PNG travels as base64 because
  *  `tauri::ipc::Response` cannot appear in the typed bindings.
  */
@@ -301,6 +463,13 @@ export type ProjectDto = {
 export type ProjectInput = {
 	name: string,
 	description: string,
+};
+
+/**  A row rendered with the saved layout. */
+export type RecordPreviewDto = {
+	image: PreviewImage,
+	/**  "Element {n}: {problem}"; elements that can't be drawn are left out. */
+	problems: string[],
 };
 
 /**  One row: its number (from 1) and a cell per column. */

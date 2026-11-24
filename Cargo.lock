@@ -2411,6 +2411,7 @@ dependencies = [
  "kemxtri-dataset",
  "kemxtri-engine",
  "kemxtri-kernel",
+ "kemxtri-merge",
  "kemxtri-projects",
  "rusqlite",
  "serde",

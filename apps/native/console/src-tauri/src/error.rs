@@ -3,6 +3,7 @@
 use kemxtri_artwork::ArtworksError;
 use kemxtri_dataset::DatasetsError;
 use kemxtri_engine::EngineError;
+use kemxtri_merge::LayoutsError;
 use kemxtri_projects::ProjectsError;
 use serde::Serialize;
 
@@ -88,6 +89,19 @@ impl From<DatasetsError> for CommandError {
                 message,
             },
             DatasetsError::Storage(_) => Self::Database { message },
+        }
+    }
+}
+
+impl From<LayoutsError> for CommandError {
+    fn from(error: LayoutsError) -> Self {
+        let message = error.to_string();
+        match error {
+            LayoutsError::Invalid { field, .. } => Self::Validation {
+                field: field.into(),
+                message,
+            },
+            LayoutsError::Storage(_) => Self::Database { message },
         }
     }
 }

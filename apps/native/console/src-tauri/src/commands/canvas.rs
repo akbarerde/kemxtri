@@ -1,0 +1,79 @@
+//! The canvas: a wristband's layout of text and QR elements, the standard
+//! presets, element outlines for the editor, a row's preview and the
+//! preflight over every row.
+
+use kemxtri_merge::{ElementDto, LayoutDto};
+use tauri::State;
+
+use crate::error::CommandError;
+use crate::state::AppState;
+use crate::workflows::canvas::{
+    self, ElementShapeDto, PreflightIssueDto, PresetDto, RecordPreviewDto,
+};
+
+#[tauri::command]
+#[specta::specta]
+pub async fn get_layout(
+    state: State<'_, AppState>,
+    wristband_id: String,
+) -> Result<LayoutDto, CommandError> {
+    canvas::layout(&state, &wristband_id)
+}
+
+/// Saves the layout; refused while the wristband is locked.
+#[tauri::command]
+#[specta::specta]
+pub async fn save_layout(
+    state: State<'_, AppState>,
+    wristband_id: String,
+    elements: Vec<ElementDto>,
+) -> Result<LayoutDto, CommandError> {
+    canvas::save(&state, &wristband_id, elements)
+}
+
+/// The elements of a standard preset for the wristband's security cut.
+#[tauri::command]
+#[specta::specta]
+pub async fn layout_presets(
+    state: State<'_, AppState>,
+    wristband_id: String,
+    preset: PresetDto,
+    column: String,
+    with_qr: bool,
+) -> Result<Vec<ElementDto>, CommandError> {
+    canvas::presets(&state, &wristband_id, preset, &column, with_qr)
+}
+
+/// Each element's outline (SVG path data in element-local mm) for its
+/// value, with what is wrong with it, if anything.
+#[tauri::command]
+#[specta::specta]
+pub async fn element_shapes(
+    elements: Vec<ElementDto>,
+    values: Vec<String>,
+) -> Result<Vec<ElementShapeDto>, CommandError> {
+    Ok(canvas::shapes(&elements, &values))
+}
+
+/// Row `row_no` (from 1) on the wristband with the saved layout, as it
+/// prints, `width_px` wide (clamped to 400–4000).
+#[tauri::command]
+#[specta::specta]
+pub async fn record_preview(
+    state: State<'_, AppState>,
+    wristband_id: String,
+    row_no: u32,
+    width_px: u32,
+) -> Result<RecordPreviewDto, CommandError> {
+    canvas::record_preview(&state, &wristband_id, row_no, width_px).await
+}
+
+/// Problems the saved layout has with the data, over every row.
+#[tauri::command]
+#[specta::specta]
+pub async fn check_layout(
+    state: State<'_, AppState>,
+    wristband_id: String,
+) -> Result<Vec<PreflightIssueDto>, CommandError> {
+    canvas::check(&state, &wristband_id).await
+}

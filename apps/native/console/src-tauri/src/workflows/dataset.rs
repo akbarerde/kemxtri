@@ -11,6 +11,7 @@ use rusqlite::Connection;
 
 use crate::error::CommandError;
 use crate::state::AppState;
+use crate::workflows::status;
 
 fn wristband(conn: &Connection, id: &str) -> Result<WristbandDto, CommandError> {
     Ok(Projects::new(conn, &SystemClock).get_wristband(id)?)
@@ -43,6 +44,7 @@ pub fn create(
     let wristband = wristband(&conn, id)?;
     let datasets = Datasets::new(&conn, &SystemClock);
     datasets.create(id, &wristband.project_id, columns, wristband.quantity)?;
+    status::sync(&conn, &state.assets_dir, id)?;
     Ok(datasets.data(id)?)
 }
 
@@ -81,6 +83,7 @@ pub fn import_file(
             },
         )?;
     }
+    status::sync(&conn, &state.assets_dir, id)?;
     let data = datasets.data(id)?;
     tx.commit()?;
     Ok(data)
@@ -135,6 +138,7 @@ pub fn append_file(
             security_cut: current.security_cut,
         },
     )?;
+    status::sync(&conn, &state.assets_dir, id)?;
     tx.commit()?;
     Ok(data)
 }
@@ -161,5 +165,6 @@ pub fn unlock(state: &AppState, id: &str) -> Result<DataDto, CommandError> {
     wristband(&conn, id)?;
     let datasets = Datasets::new(&conn, &SystemClock);
     datasets.unlock(id)?;
+    status::sync(&conn, &state.assets_dir, id)?;
     Ok(datasets.data(id)?)
 }

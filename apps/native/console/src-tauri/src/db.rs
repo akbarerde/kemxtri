@@ -61,6 +61,10 @@ pub fn all_migrations() -> Vec<ModuleMigrations> {
             module: kemxtri_dataset::MODULE,
             steps: kemxtri_dataset::migrations(),
         },
+        ModuleMigrations {
+            module: kemxtri_merge::MODULE,
+            steps: kemxtri_merge::migrations(),
+        },
     ]
 }
 

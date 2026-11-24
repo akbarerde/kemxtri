@@ -159,6 +159,33 @@ impl<'a> Projects<'a> {
         })
     }
 
+    /// Sets where the wristband is in the production flow (the composition
+    /// root derives it from artwork, data, layout and lock). No-op when
+    /// unchanged.
+    pub fn set_status(&self, id: &str, status: WristbandStatusDto) -> Result<(), ProjectsError> {
+        let id = wristband_id(id)?;
+        let status = match status {
+            WristbandStatusDto::InProgress => WristbandStatus::InProgress,
+            WristbandStatusDto::ReadyToExport => WristbandStatus::ReadyToExport,
+            WristbandStatusDto::Exported => WristbandStatus::Exported,
+        };
+        self.repo.atomically(|| {
+            let mut wristband = self
+                .repo
+                .find_wristband(id)?
+                .ok_or_else(|| missing_wristband(id))?;
+            if wristband.status == status {
+                return Ok(());
+            }
+            let now = self.clock.now_unix_ms();
+            wristband.status = status;
+            wristband.updated_at_ms = now;
+            self.repo.update_wristband(&wristband)?;
+            self.repo.touch_project(wristband.project_id, now)?;
+            Ok::<_, ProjectsError>(())
+        })
+    }
+
     pub fn get_wristband(&self, id: &str) -> Result<WristbandDto, ProjectsError> {
         self.wristband_dto(wristband_id(id)?)
     }

@@ -18,6 +18,7 @@ kemxtri-artwork = { path = "../../../../crates/modules/artwork" }
 kemxtri-dataset = { path = "../../../../crates/modules/dataset" }
 kemxtri-engine = { path = "../../../../crates/engine" }
 kemxtri-kernel = { path = "../../../../crates/kernel" }
+kemxtri-merge = { path = "../../../../crates/modules/merge" }
 kemxtri-projects = { path = "../../../../crates/modules/projects" }
 rusqlite.workspace = true
 serde.workspace = true

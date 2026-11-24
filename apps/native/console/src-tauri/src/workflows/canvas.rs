@@ -1,0 +1,385 @@
+//! Canvas use cases that span modules: the layout (merge), the wristband's
+//! security cut (projects), its lock and row values (dataset), its artwork
+//! (artwork) and the engine.
+
+use kemxtri_artwork::Artworks;
+use kemxtri_dataset::{ColumnDto, Datasets, DatasetsError};
+use kemxtri_engine::EngineError;
+use kemxtri_engine::artwork::PlacedArtwork;
+use kemxtri_engine::element::{Element, ElementContent, element_shape};
+use kemxtri_engine::qr::QrSymbol;
+use kemxtri_engine::text::Font;
+use kemxtri_engine::wristband::{WristbandScene, render_wristband_pdf};
+use kemxtri_kernel::clock::SystemClock;
+use kemxtri_merge::{CutDto, ElementDto, LayoutDto, Layouts, MIN_QR_MODULE_MM, engine_element};
+use kemxtri_projects::{Projects, SecurityCutDto};
+use serde::{Deserialize, Serialize};
+
+use crate::error::CommandError;
+use crate::state::AppState;
+use crate::workflows::preview::{PreviewImage, clamp_width, load_artwork, png_image};
+use crate::workflows::status;
+
+/// Rows read per query when checking every row.
+const PAGE: u32 = 1000;
+/// Row numbers listed per preflight issue.
+const LISTED_ROWS: usize = 5;
+
+const QR_TOO_SMALL: &str = "Doesn't fit a QR code of this size.";
+const TOO_WIDE: &str = "Wider than the box.";
+
+/// A standard preset.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum PresetDto {
+    /// White 18 × 20 panel, 16 mm QR, the code text under it.
+    QrPanel,
+    /// White 5 × 20 panel, the text rotated 90°.
+    NumberPanel,
+}
+
+/// An element's outline for the editor.
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ElementShapeDto {
+    /// SVG path data in element-local mm (y down); empty when the value
+    /// can't be drawn.
+    pub path: String,
+    pub text_width_mm: Option<f64>,
+    pub qr_module_mm: Option<f64>,
+    /// What is wrong with the value, as a sentence.
+    pub problem: Option<String>,
+}
+
+/// A row rendered with the saved layout.
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct RecordPreviewDto {
+    pub image: PreviewImage,
+    /// "Element {n}: {problem}"; elements that can't be drawn are left out.
+    pub problems: Vec<String>,
+}
+
+/// What a preflight issue is about.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum PreflightKindDto {
+    MissingColumn,
+    Empty,
+    UnsupportedCharacter,
+    TooWide,
+    QrTooDense,
+}
+
+const KINDS: [PreflightKindDto; 5] = [
+    PreflightKindDto::MissingColumn,
+    PreflightKindDto::Empty,
+    PreflightKindDto::UnsupportedCharacter,
+    PreflightKindDto::TooWide,
+    PreflightKindDto::QrTooDense,
+];
+
+/// Rows of one element with one kind of problem.
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PreflightIssueDto {
+    /// The element's number, from 1.
+    pub element: u32,
+    pub kind: PreflightKindDto,
+    pub column: String,
+    /// Rows affected (every row for a missing column).
+    pub count: u32,
+    /// The first affected row numbers (none for a missing column).
+    pub rows: Vec<u32>,
+}
+
+pub fn layout(state: &AppState, id: &str) -> Result<LayoutDto, CommandError> {
+    let conn = state.lock_db()?;
+    Projects::new(&conn, &SystemClock).get_wristband(id)?;
+    Ok(Layouts::new(&conn, &SystemClock).get(id)?)
+}
+
+/// Saves the layout and the status it leads to; refused while locked.
+pub fn save(
+    state: &AppState,
+    id: &str,
+    elements: Vec<ElementDto>,
+) -> Result<LayoutDto, CommandError> {
+    let conn = state.lock_db()?;
+    Projects::new(&conn, &SystemClock).get_wristband(id)?;
+    if Datasets::new(&conn, &SystemClock).is_locked(id)? {
+        return Err(DatasetsError::Locked { what: "canvas" }.into());
+    }
+    let tx = conn.unchecked_transaction()?;
+    let layout = Layouts::new(&conn, &SystemClock).save(id, elements)?;
+    status::sync(&conn, &state.assets_dir, id)?;
+    tx.commit()?;
+    Ok(layout)
+}
+
+/// A preset's elements for the wristband's current security cut.
+pub fn presets(
+    state: &AppState,
+    id: &str,
+    preset: PresetDto,
+    column: &str,
+    with_qr: bool,
+) -> Result<Vec<ElementDto>, CommandError> {
+    let conn = state.lock_db()?;
+    let wristband = Projects::new(&conn, &SystemClock).get_wristband(id)?;
+    let cut = match wristband.security_cut {
+        SecurityCutDto::Left => CutDto::Left,
+        SecurityCutDto::Right => CutDto::Right,
+    };
+    let layouts = Layouts::new(&conn, &SystemClock);
+    Ok(match preset {
+        PresetDto::QrPanel => layouts.qr_panel_preset(cut, column),
+        PresetDto::NumberPanel => vec![layouts.number_panel_preset(cut, with_qr, column)],
+    })
+}
+
+/// The problem with a value the engine refused, as a sentence.
+fn problem(error: &EngineError) -> String {
+    match error {
+        EngineError::EmptyText => "Empty value.".to_owned(),
+        EngineError::UnsupportedCharacter(c) => format!("“{c}” can't be printed in this font."),
+        EngineError::QrTooDense { .. } => QR_TOO_SMALL.to_owned(),
+        other => format!("{other}."),
+    }
+}
+
+/// What is wrong with a value that does draw: text wider than its box, or
+/// QR modules under the minimum.
+fn soft_problem(
+    element: &Element<'_>,
+    text_width: Option<f64>,
+    module: Option<f64>,
+) -> Option<&'static str> {
+    if text_width.is_some_and(|w| w > element.width_mm + 1e-6) {
+        return Some(TOO_WIDE);
+    }
+    if module.is_some_and(|m| m < MIN_QR_MODULE_MM) {
+        return Some(QR_TOO_SMALL);
+    }
+    None
+}
+
+/// Each element's outline for its value (`""` when `values` is short).
+pub fn shapes(elements: &[ElementDto], values: &[String]) -> Vec<ElementShapeDto> {
+    elements
+        .iter()
+        .enumerate()
+        .map(|(i, dto)| {
+            let value = values.get(i).map_or("", String::as_str);
+            let element = engine_element(dto, value);
+            match element_shape(&element) {
+                Ok(shape) => ElementShapeDto {
+                    path: shape.svg_path(),
+                    text_width_mm: shape.text_width_mm,
+                    qr_module_mm: shape.qr_module_mm,
+                    problem: soft_problem(&element, shape.text_width_mm, shape.qr_module_mm)
+                        .map(str::to_owned),
+                },
+                Err(error) => ElementShapeDto {
+                    path: String::new(),
+                    text_width_mm: None,
+                    qr_module_mm: None,
+                    problem: Some(problem(&error)),
+                },
+            }
+        })
+        .collect()
+}
+
+/// Where `name` is among the data's columns, ignoring case.
+fn column_index(columns: &[ColumnDto], name: &str) -> Option<usize> {
+    let name = name.trim().to_lowercase();
+    columns.iter().position(|c| c.name.to_lowercase() == name)
+}
+
+/// Renders row `row_no` with the saved layout. Elements whose value can't
+/// be drawn are left out and named in `problems`.
+pub async fn record_preview(
+    state: &AppState,
+    id: &str,
+    row_no: u32,
+    width_px: u32,
+) -> Result<RecordPreviewDto, CommandError> {
+    let (artwork, layout, columns, cells) = {
+        let conn = state.lock_db()?;
+        Projects::new(&conn, &SystemClock).get_wristband(id)?;
+        let datasets = Datasets::new(&conn, &SystemClock);
+        let data = datasets.data(id)?;
+        if row_no == 0 || row_no > data.row_count {
+            return Err(CommandError::NotFound {
+                message: format!("Row {row_no} is not in the data."),
+            });
+        }
+        let cells = datasets
+            .rows(id, row_no - 1, 1)?
+            .rows
+            .into_iter()
+            .next()
+            .map(|row| row.cells)
+            .unwrap_or_default();
+        (
+            Artworks::new(&conn, &SystemClock, &state.assets_dir).bytes(id)?,
+            Layouts::new(&conn, &SystemClock).get(id)?,
+            data.columns,
+            cells,
+        )
+    };
+    let width = clamp_width(width_px);
+    tauri::async_runtime::spawn_blocking(move || {
+        let artwork = load_artwork(artwork)?;
+        let mut problems = Vec::new();
+        let mut values = Vec::new();
+        for (i, dto) in layout.elements.iter().enumerate() {
+            match column_index(&columns, &dto.column) {
+                Some(index) => values.push(Some(cells.get(index).cloned().unwrap_or_default())),
+                None => {
+                    problems.push(format!(
+                        "Element {}: “{}” is not in the data.",
+                        i + 1,
+                        dto.column
+                    ));
+                    values.push(None);
+                }
+            }
+        }
+        let mut elements = Vec::new();
+        for (i, (dto, value)) in layout.elements.iter().zip(&values).enumerate() {
+            let Some(value) = value else { continue };
+            let element = engine_element(dto, value);
+            match element_shape(&element) {
+                Ok(shape) => {
+                    if let Some(p) = soft_problem(&element, shape.text_width_mm, shape.qr_module_mm)
+                    {
+                        problems.push(format!("Element {}: {p}", i + 1));
+                    }
+                    elements.push(element);
+                }
+                Err(error) => problems.push(format!("Element {}: {}", i + 1, problem(&error))),
+            }
+        }
+        let scene = WristbandScene {
+            artwork: artwork
+                .as_ref()
+                .map(|(artwork, fit)| PlacedArtwork { artwork, fit: *fit }),
+            elements: &elements,
+        };
+        let image = png_image(&render_wristband_pdf(&scene, false)?, width)?;
+        Ok(RecordPreviewDto { image, problems })
+    })
+    .await
+    .map_err(|e| CommandError::Render {
+        message: format!("Preview failed: {e}."),
+    })?
+}
+
+/// Checks every row against the saved layout.
+pub async fn check(state: &AppState, id: &str) -> Result<Vec<PreflightIssueDto>, CommandError> {
+    let (layout, columns, rows) = {
+        let conn = state.lock_db()?;
+        Projects::new(&conn, &SystemClock).get_wristband(id)?;
+        let datasets = Datasets::new(&conn, &SystemClock);
+        let data = datasets.data(id)?;
+        let mut rows = Vec::with_capacity(data.row_count as usize);
+        let mut offset = 0;
+        while offset < data.row_count {
+            rows.extend(
+                datasets
+                    .rows(id, offset, PAGE)?
+                    .rows
+                    .into_iter()
+                    .map(|r| r.cells),
+            );
+            offset += PAGE;
+        }
+        (
+            Layouts::new(&conn, &SystemClock).get(id)?,
+            data.columns,
+            rows,
+        )
+    };
+    tauri::async_runtime::spawn_blocking(move || preflight(&layout.elements, &columns, &rows))
+        .await
+        .map_err(|e| CommandError::Render {
+            message: format!("Checking failed: {e}."),
+        })
+}
+
+/// One element's problems over `rows`, by kind.
+#[derive(Default)]
+struct Tally {
+    count: u32,
+    rows: Vec<u32>,
+}
+
+fn preflight(
+    elements: &[ElementDto],
+    columns: &[ColumnDto],
+    rows: &[Vec<String>],
+) -> Vec<PreflightIssueDto> {
+    let mut issues = Vec::new();
+    for (i, dto) in elements.iter().enumerate() {
+        let n = i as u32 + 1;
+        let Some(index) = column_index(columns, &dto.column) else {
+            issues.push(PreflightIssueDto {
+                element: n,
+                kind: PreflightKindDto::MissingColumn,
+                column: dto.column.clone(),
+                count: rows.len() as u32,
+                rows: Vec::new(),
+            });
+            continue;
+        };
+        let mut tallies: [Tally; 5] = Default::default();
+        for (r, cells) in rows.iter().enumerate() {
+            let value = cells.get(index).map_or("", String::as_str);
+            if let Some(kind) = row_problem(dto, value) {
+                let tally = &mut tallies[KINDS.iter().position(|k| *k == kind).unwrap_or(0)];
+                tally.count += 1;
+                if tally.rows.len() < LISTED_ROWS {
+                    tally.rows.push(r as u32 + 1);
+                }
+            }
+        }
+        for (kind, tally) in KINDS.iter().zip(tallies) {
+            if tally.count > 0 {
+                issues.push(PreflightIssueDto {
+                    element: n,
+                    kind: *kind,
+                    column: dto.column.clone(),
+                    count: tally.count,
+                    rows: tally.rows,
+                });
+            }
+        }
+    }
+    issues
+}
+
+/// The problem one value has in one element, if any.
+fn row_problem(dto: &ElementDto, value: &str) -> Option<PreflightKindDto> {
+    if value.is_empty() {
+        return Some(PreflightKindDto::Empty);
+    }
+    match engine_element(dto, value).content {
+        ElementContent::Text { font, size_pt, .. } => {
+            match Font::get(font).text_width_mm(value, size_pt) {
+                Ok(width) if width > dto.width_mm + 1e-6 => Some(PreflightKindDto::TooWide),
+                Ok(_) => None,
+                Err(_) => Some(PreflightKindDto::UnsupportedCharacter),
+            }
+        }
+        // The version alone: building every symbol would take minutes.
+        ElementContent::Qr { .. } => match QrSymbol::modules_for(value) {
+            Ok(modules) if dto.width_mm / (modules as f64) < MIN_QR_MODULE_MM => {
+                Some(PreflightKindDto::QrTooDense)
+            }
+            Ok(_) => None,
+            Err(_) => Some(PreflightKindDto::QrTooDense),
+        },
+    }
+}

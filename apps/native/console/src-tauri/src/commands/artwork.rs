@@ -11,6 +11,7 @@ use tauri::State;
 
 use crate::error::CommandError;
 use crate::state::AppState;
+use crate::workflows::status;
 
 /// Runs `f` against the artwork facade over the locked database.
 pub fn with_artworks<T>(
@@ -70,9 +71,14 @@ pub async fn import_artwork(
     let conn = state.lock_db()?;
     Projects::new(&conn, &SystemClock).get_wristband(&wristband_id)?;
     ensure_unlocked(&conn, &wristband_id)?;
-    Artworks::new(&conn, &SystemClock, &state.assets_dir)
-        .import(&wristband_id, &file_name, &bytes, fit)
-        .map_err(CommandError::from)
+    let artwork = Artworks::new(&conn, &SystemClock, &state.assets_dir).import(
+        &wristband_id,
+        &file_name,
+        &bytes,
+        fit,
+    )?;
+    status::sync(&conn, &state.assets_dir, &wristband_id)?;
+    Ok(artwork)
 }
 
 /// Switches a non-exact artwork between Fill and Fit.
@@ -107,9 +113,8 @@ pub async fn remove_artwork(
 ) -> Result<(), CommandError> {
     let conn = state.lock_db()?;
     ensure_unlocked(&conn, &wristband_id)?;
-    Artworks::new(&conn, &SystemClock, &state.assets_dir)
-        .remove(&wristband_id)
-        .map_err(CommandError::from)
+    Artworks::new(&conn, &SystemClock, &state.assets_dir).remove(&wristband_id)?;
+    status::sync(&conn, &state.assets_dir, &wristband_id)
 }
 
 /// An exported (locked) wristband keeps its artwork.
