@@ -23,11 +23,18 @@ export const commands = {
 	listMaterials: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("list_materials", undefined, options),
 	dashboardOverview: (options?: InvokeOptions) => __TAURI_INVOKE<DashboardOverview>("dashboard_overview", undefined, options),
 	/**
-	 *  Imports the PDF at `path` as the artwork of `wristband_id`, replacing any
-	 *  earlier one.
+	 *  Checks the PDF, PNG or JPG at `path` without importing it: its kind,
+	 *  size and whether it is already 225 × 20 mm.
 	 */
-	importArtwork: (wristbandId: string, path: string, options?: InvokeOptions) => __TAURI_INVOKE<ArtworkDto>("import_artwork", { wristbandId, path }, options),
-	getArtwork: (wristbandId: string, options?: InvokeOptions) => __TAURI_INVOKE<ArtworkDto | null>("get_artwork", { wristbandId }, options),
+	inspectArtworkFile: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<ArtworkFileDto_Serialize>("inspect_artwork_file", { path }, options),
+	/**
+	 *  Imports the file at `path` as the artwork of `wristband_id`, replacing
+	 *  any earlier one. Artwork that is not 225 × 20 mm needs `fit`.
+	 */
+	importArtwork: (wristbandId: string, path: string, fit: ArtworkFitDto | null, options?: InvokeOptions) => __TAURI_INVOKE<ArtworkDto_Serialize>("import_artwork", { wristbandId, path, fit }, options),
+	/**  Switches a non-exact artwork between Fill and Fit. */
+	setArtworkFit: (wristbandId: string, fit: ArtworkFitDto, options?: InvokeOptions) => __TAURI_INVOKE<ArtworkDto_Serialize>("set_artwork_fit", { wristbandId, fit }, options),
+	getArtwork: (wristbandId: string, options?: InvokeOptions) => __TAURI_INVOKE<ArtworkDto_Serialize | null>("get_artwork", { wristbandId }, options),
 	removeArtwork: (wristbandId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("remove_artwork", { wristbandId }, options),
 	/**
 	 *  A PNG of the wristband as it will print, `width_px` wide (clamped to
@@ -66,17 +73,90 @@ export type AppInfo = {
 };
 
 /**  The artwork imported for one wristband. */
-export type ArtworkDto = {
+export type ArtworkDto = ArtworkDto_Serialize | ArtworkDto_Deserialize;
+
+/**  The artwork imported for one wristband. */
+export type ArtworkDto_Deserialize = {
 	wristbandId: string,
 	/**  Base name of the imported file, for display. */
 	fileName: string,
 	byteSize: number,
 	/**  Lowercase hex SHA-256 of the file; also its asset file name. */
 	sha256: string,
-	trimWidthMm: number | null,
-	trimHeightMm: number | null,
+	kind: ArtworkKindDto,
+	fit: ArtworkFitDto,
+	/**  A PDF's trim box. */
+	widthMm?: number | null,
+	heightMm?: number | null,
+	/**  An image's pixels. */
+	widthPx?: number | null,
+	heightPx?: number | null,
 	importedAtMs: number | null,
 };
+
+/**  The artwork imported for one wristband. */
+export type ArtworkDto_Serialize = {
+	wristbandId: string,
+	/**  Base name of the imported file, for display. */
+	fileName: string,
+	byteSize: number,
+	/**  Lowercase hex SHA-256 of the file; also its asset file name. */
+	sha256: string,
+	kind: ArtworkKindDto,
+	fit: ArtworkFitDto,
+	/**  A PDF's trim box. */
+	widthMm: number | null,
+	heightMm: number | null,
+	/**  An image's pixels. */
+	widthPx: number | null,
+	heightPx: number | null,
+	importedAtMs: number | null,
+};
+
+/**  A file before it is imported, for choosing its fit. */
+export type ArtworkFileDto = ArtworkFileDto_Serialize | ArtworkFileDto_Deserialize;
+
+/**  A file before it is imported, for choosing its fit. */
+export type ArtworkFileDto_Deserialize = {
+	/**  Base name of the file, for display. */
+	fileName: string,
+	kind: ArtworkKindDto,
+	/**  Whether it is already 225 × 20 mm (no fit needed). */
+	exact: boolean,
+	/**  A PDF's trim box. */
+	widthMm?: number | null,
+	heightMm?: number | null,
+	/**  An image's pixels. */
+	widthPx?: number | null,
+	heightPx?: number | null,
+};
+
+/**  A file before it is imported, for choosing its fit. */
+export type ArtworkFileDto_Serialize = {
+	/**  Base name of the file, for display. */
+	fileName: string,
+	kind: ArtworkKindDto,
+	/**  Whether it is already 225 × 20 mm (no fit needed). */
+	exact: boolean,
+	/**  A PDF's trim box. */
+	widthMm: number | null,
+	heightMm: number | null,
+	/**  An image's pixels. */
+	widthPx: number | null,
+	heightPx: number | null,
+};
+
+/**  How the artwork goes on the 225 × 20 mm wristband. */
+export type ArtworkFitDto = 
+/**  Already 225 × 20 mm (an image: those proportions within 1%). */
+"exact" | 
+/**  Scaled to cover the wristband, centred, the overflow cut. */
+"fill" | 
+/**  Scaled so all of it shows, centred, white around it. */
+"fit";
+
+/**  What an artwork file is. */
+export type ArtworkKindDto = "pdf" | "png" | "jpeg";
 
 /**  A stored column. */
 export type ColumnDto = {

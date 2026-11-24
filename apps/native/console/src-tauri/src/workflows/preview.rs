@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use kemxtri_artwork::Artworks;
+use kemxtri_artwork::{ArtworkFitDto, ArtworkKindDto, Artworks};
 use kemxtri_engine::artwork::{Artwork, ArtworkFit, PlacedArtwork};
 use kemxtri_engine::raster::{HayroRasterizer, Rasterizer};
 use kemxtri_engine::wristband::{WristbandScene, render_wristband_pdf};
@@ -38,7 +38,7 @@ pub async fn wristband_preview(
     let artwork = {
         let conn = state.lock_db()?;
         Projects::new(&conn, &SystemClock).get_wristband(wristband_id)?;
-        Artworks::new(&conn, &SystemClock, &state.assets_dir).pdf_bytes(wristband_id)?
+        Artworks::new(&conn, &SystemClock, &state.assets_dir).bytes(wristband_id)?
     };
     let width = width_px.clamp(MIN_WIDTH_PX, MAX_WIDTH_PX);
     tauri::async_runtime::spawn_blocking(move || render(artwork, width))
@@ -48,14 +48,21 @@ pub async fn wristband_preview(
         })?
 }
 
-fn render(artwork: Option<Vec<u8>>, width_px: u32) -> Result<PreviewImage, CommandError> {
+fn render(
+    artwork: Option<(ArtworkKindDto, ArtworkFitDto, Vec<u8>)>,
+    width_px: u32,
+) -> Result<PreviewImage, CommandError> {
     let artwork = artwork
-        .map(|bytes| Artwork::from_bytes(Arc::new(bytes)))
+        .map(|(_, fit, bytes)| Artwork::from_bytes(Arc::new(bytes)).map(|a| (a, fit)))
         .transpose()?;
     let scene = WristbandScene {
-        artwork: artwork.as_ref().map(|artwork| PlacedArtwork {
+        artwork: artwork.as_ref().map(|(artwork, fit)| PlacedArtwork {
             artwork,
-            fit: ArtworkFit::Exact,
+            fit: match fit {
+                ArtworkFitDto::Exact => ArtworkFit::Exact,
+                ArtworkFitDto::Fill => ArtworkFit::Fill,
+                ArtworkFitDto::Fit => ArtworkFit::Fit,
+            },
         }),
         qr: None,
         number: None,

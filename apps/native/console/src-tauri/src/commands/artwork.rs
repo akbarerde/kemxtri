@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use kemxtri_artwork::{ArtworkDto, Artworks, ArtworksError};
+use kemxtri_artwork::{ArtworkDto, ArtworkFileDto, ArtworkFitDto, Artworks, ArtworksError};
 use kemxtri_dataset::{Datasets, DatasetsError};
 use kemxtri_kernel::clock::SystemClock;
 use kemxtri_projects::Projects;
@@ -22,23 +22,16 @@ pub fn with_artworks<T>(
     f(&artworks).map_err(CommandError::from)
 }
 
-/// Imports the PDF at `path` as the artwork of `wristband_id`, replacing any
-/// earlier one.
-#[tauri::command]
-#[specta::specta]
-pub async fn import_artwork(
-    state: State<'_, AppState>,
-    wristband_id: String,
-    path: String,
-) -> Result<ArtworkDto, CommandError> {
-    let path = Path::new(&path);
-    let metadata = std::fs::metadata(path).map_err(|_| CommandError::NotFound {
+/// Reads the file at `path` after checking it exists and is at most 5 MB.
+/// Returns its base name and bytes.
+fn read_file(path: &str) -> Result<(String, Vec<u8>), CommandError> {
+    let path = Path::new(path);
+    let not_found = || CommandError::NotFound {
         message: "File not found".into(),
-    })?;
+    };
+    let metadata = std::fs::metadata(path).map_err(|_| not_found())?;
     if !metadata.is_file() {
-        return Err(CommandError::NotFound {
-            message: "File not found".into(),
-        });
+        return Err(not_found());
     }
     Artworks::check_size(metadata.len())?;
     let bytes = std::fs::read(path).map_err(|e| CommandError::NotFound {
@@ -48,12 +41,52 @@ pub async fn import_artwork(
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
+    Ok((file_name, bytes))
+}
 
+/// Checks the PDF, PNG or JPG at `path` without importing it: its kind,
+/// size and whether it is already 225 × 20 mm.
+#[tauri::command]
+#[specta::specta]
+pub async fn inspect_artwork_file(
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<ArtworkFileDto, CommandError> {
+    let (file_name, bytes) = read_file(&path)?;
+    with_artworks(&state, |a| a.inspect(&file_name, &bytes))
+}
+
+/// Imports the file at `path` as the artwork of `wristband_id`, replacing
+/// any earlier one. Artwork that is not 225 × 20 mm needs `fit`.
+#[tauri::command]
+#[specta::specta]
+pub async fn import_artwork(
+    state: State<'_, AppState>,
+    wristband_id: String,
+    path: String,
+    fit: Option<ArtworkFitDto>,
+) -> Result<ArtworkDto, CommandError> {
+    let (file_name, bytes) = read_file(&path)?;
     let conn = state.lock_db()?;
     Projects::new(&conn, &SystemClock).get_wristband(&wristband_id)?;
     ensure_unlocked(&conn, &wristband_id)?;
     Artworks::new(&conn, &SystemClock, &state.assets_dir)
-        .import(&wristband_id, &file_name, &bytes)
+        .import(&wristband_id, &file_name, &bytes, fit)
+        .map_err(CommandError::from)
+}
+
+/// Switches a non-exact artwork between Fill and Fit.
+#[tauri::command]
+#[specta::specta]
+pub async fn set_artwork_fit(
+    state: State<'_, AppState>,
+    wristband_id: String,
+    fit: ArtworkFitDto,
+) -> Result<ArtworkDto, CommandError> {
+    let conn = state.lock_db()?;
+    ensure_unlocked(&conn, &wristband_id)?;
+    Artworks::new(&conn, &SystemClock, &state.assets_dir)
+        .set_fit(&wristband_id, fit)
         .map_err(CommandError::from)
 }
 

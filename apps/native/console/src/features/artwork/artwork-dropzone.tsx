@@ -1,4 +1,4 @@
-import { IconFileTypePdf } from "@tabler/icons-react"
+import { IconPhoto } from "@tabler/icons-react"
 import { Button } from "@workspace/ui/components/button"
 import {
   Empty,
@@ -12,13 +12,13 @@ import { Spinner } from "@workspace/ui/components/spinner"
 import { cn } from "@workspace/ui/lib/utils"
 
 interface ArtworkDropzoneProps {
-  /** A PDF is being dragged over the window. */
+  /** An artwork file is being dragged over the window. */
   hover: boolean
   importing: boolean
   onChoose: () => void
 }
 
-/** The empty Artwork step: drop a PDF anywhere or choose one. */
+/** The empty Artwork tab: drop a PDF, PNG or JPG anywhere or choose one. */
 export function ArtworkDropzone({
   hover,
   importing,
@@ -33,11 +33,11 @@ export function ArtworkDropzone({
     >
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          {importing ? <Spinner /> : <IconFileTypePdf />}
+          {importing ? <Spinner /> : <IconPhoto />}
         </EmptyMedia>
-        <EmptyTitle>Drop the artwork PDF here</EmptyTitle>
+        <EmptyTitle>Drop the artwork here</EmptyTitle>
         <EmptyDescription>
-          One page · 225 × 20 mm trim box · up to 50 MB
+          PDF, PNG or JPG · up to 5 MB · 225 × 20 mm, or fitted to it
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>

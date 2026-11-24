@@ -13,12 +13,17 @@ const hasExtension = (path: string, extensions: ReadonlyArray<string>) => {
   return extensions.some((extension) => lower.endsWith(`.${extension}`))
 }
 
-/** Opens the system file dialog for one PDF; `null` when cancelled. */
-export async function pickPdf(): Promise<string | null> {
+/** Extensions of the artwork files Import accepts. */
+export const ARTWORK_EXTENSIONS = ["pdf", "png", "jpg", "jpeg"]
+
+/** Opens the system file dialog for one artwork; `null` when cancelled. */
+export async function pickArtwork(): Promise<string | null> {
   const path = await open({
     multiple: false,
     directory: false,
-    filters: [{ name: "PDF", extensions: ["pdf"] }],
+    filters: [
+      { name: "Artwork (PDF, PNG, JPG)", extensions: ARTWORK_EXTENSIONS },
+    ],
   })
   return typeof path === "string" ? path : null
 }
@@ -73,7 +78,7 @@ export function onFileDrop(
   })
 }
 
-/** {@link onFileDrop} for one PDF. */
-export function onPdfDrop(handlers: FileDropHandlers): Promise<() => void> {
-  return onFileDrop(["pdf"], handlers)
+/** {@link onFileDrop} for one artwork file (PDF, PNG or JPG). */
+export function onArtworkDrop(handlers: FileDropHandlers): Promise<() => void> {
+  return onFileDrop(ARTWORK_EXTENSIONS, handlers)
 }
