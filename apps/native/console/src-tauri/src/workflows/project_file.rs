@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use kemxtri_artwork::{ArtworkKindDto, Artworks};
 use kemxtri_dataset::Datasets;
 use kemxtri_kernel::clock::{Clock, SystemClock};
-use kemxtri_kernel::portable::{Owner, PortableTable};
+use kemxtri_kernel::portable::{OnImport, Owner, PortableTable};
 use kemxtri_projects::{Projects, ProjectsError};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
@@ -266,8 +266,17 @@ pub fn import(
     attach(&conn, &opened.db, "src")?;
     let imported = (|| -> Result<(), CommandError> {
         let tx = conn.unchecked_transaction().map_err(DbError::from)?;
+        // Codes issued here stay registered: retired first, then the
+        // file's entries (merged) bring back the ones it holds.
+        let datasets = Datasets::new(&conn, &SystemClock);
+        for id in &cleared {
+            datasets.remove(id)?;
+        }
         let tables = tables();
         for table in tables.iter().rev() {
+            if table.on_import == OnImport::Merge {
+                continue;
+            }
             let keys = match table.owner {
                 Owner::Project => std::slice::from_ref(&project_id),
                 Owner::Wristband => cleared.as_slice(),
@@ -457,7 +466,8 @@ fn placeholders(count: usize) -> String {
     vec!["?"; count].join(", ")
 }
 
-/// Copies `table`'s rows whose key is in `keys` from `from` to `to`.
+/// Copies `table`'s rows whose key is in `keys` from `from` to `to`; a
+/// merged table overwrites rows with the same primary key.
 fn copy_rows(
     conn: &Connection,
     from: &str,
@@ -474,7 +484,11 @@ fn copy_rows(
         .collect::<Vec<_>>()
         .join(", ");
     let sql = format!(
-        "INSERT INTO {to}.\"{t}\" ({list}) SELECT {list} FROM {from}.\"{t}\" WHERE \"{k}\" IN ({p})",
+        "{verb} INTO {to}.\"{t}\" ({list}) SELECT {list} FROM {from}.\"{t}\" WHERE \"{k}\" IN ({p})",
+        verb = match table.on_import {
+            OnImport::Replace => "INSERT",
+            OnImport::Merge => "INSERT OR REPLACE",
+        },
         t = table.table,
         k = table.key,
         p = placeholders(keys.len()),

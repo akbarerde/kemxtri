@@ -82,6 +82,10 @@ duplicates across projects warn, they don't block.
 
 **Older files.** A file from an older version is migrated up first.
 
+**Code registry.** The registry of issued codes is merged, never replaced.
+Codes this PC issued after the file was made stay registered (retired), so
+they are never issued again.
+
 **Atomicity.** The rows go in within one transaction. The artwork files
 are added before it, and existing files are kept.
 

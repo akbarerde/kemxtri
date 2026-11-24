@@ -10,7 +10,7 @@ mod infrastructure;
 
 pub use application::{dto::*, error::ProjectsError, facade::Projects};
 
-use kemxtri_kernel::portable::{Owner, PortableTable};
+use kemxtri_kernel::portable::{OnImport, Owner, PortableTable};
 
 /// Module name, also the prefix of every table this module owns.
 pub const MODULE: &str = "projects";
@@ -27,11 +27,13 @@ pub fn portable_tables() -> &'static [PortableTable] {
             table: "projects_projects",
             key: "id",
             owner: Owner::Project,
+            on_import: OnImport::Replace,
         },
         PortableTable {
             table: "projects_wristbands",
             key: "project_id",
             owner: Owner::Project,
+            on_import: OnImport::Replace,
         },
     ];
     TABLES

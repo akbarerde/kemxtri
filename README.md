@@ -66,6 +66,16 @@ Everything KEMXTRI Console stores is in `%APPDATA%\KEMXTRI`:
 
 A backup `.zip` holds `backup.json` (app version, time and schema version per module), a consistent snapshot of `kemxtri.db`, and `assets\`. Back up and restore from **Settings → Data**. A restore first backs up the current data. It refuses a file that isn't a KEMXTRI backup, or one made by a newer version. A backup from an older version is migrated up.
 
+One project can move on its own as a `.kemxtri` file. Use **Export…** on the project page, and **Import…** on the Projects page. The file holds `project.json`, a `project.db` with only that project's rows (wristbands, artwork records, data, the code registry, lock, canvases and export runs), and its artwork files. Each module lists its per-project tables in `portable_tables()`.
+
+An import keeps the project's IDs, so a reprint after an import is identical:
+
+- A project that is already on this PC is replaced only after you confirm.
+- The remains of a deleted project are replaced.
+- Codes shared with another project on this PC raise a warning.
+- The code registry is merged, never replaced: codes this PC issued after the file was made stay registered, retired.
+- The rows go in within one transaction.
+
 If the app can't start, it shows the reason and the log path in a dialog. Data saved by a newer KEMXTRI Console is refused rather than changed. Set `KEMXTRI_DATA_DIR` to use another data folder, for example to try something without touching the real data.
 
 ## Scripts

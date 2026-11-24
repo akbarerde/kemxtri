@@ -32,13 +32,14 @@ pub fn default_prefix(category: &str) -> String {
 
 /// Tables holding one project's rows, in insert order (for project files).
 /// The code registry travels too, so an imported project's codes are never
-/// issued again here.
+/// issued again here. It is merged, never replaced: codes issued here
+/// after the file was made stay registered (retired).
 pub fn portable_tables() -> &'static [PortableTable] {
     const TABLES: &[PortableTable] = &[
         PortableTable::by_wristband("dataset_sources"),
         PortableTable::by_wristband("dataset_columns"),
         PortableTable::by_wristband("dataset_rows"),
-        PortableTable::by_wristband("dataset_issued_codes"),
+        PortableTable::merged_by_wristband("dataset_issued_codes"),
         PortableTable::by_wristband("dataset_locks"),
         PortableTable::by_wristband("dataset_lock_events"),
     ];
