@@ -1,5 +1,12 @@
-//! Pure placement rules.
+//! Pure layout rules: elements, their limits, and the standard presets.
 
-mod placement;
+mod element;
+mod error;
+mod presets;
 
-pub use placement::{AddOns, Placement, SecurityCut, standard_placement};
+pub(crate) use element::{Align, Color, Element, Font, Kind, Panel, validate};
+pub(crate) use error::DomainError;
+pub(crate) use presets::{SecurityCut, number_panel, qr_panel};
+
+/// A QR module smaller than this (mm) is a preflight problem.
+pub(crate) const MIN_QR_MODULE_MM: f64 = 0.5;

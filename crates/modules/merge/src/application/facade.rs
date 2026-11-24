@@ -1,0 +1,94 @@
+//! The public use cases of the merge module.
+
+use kemxtri_kernel::clock::Clock;
+use kemxtri_kernel::uuid::Uuid;
+use rusqlite::Connection;
+
+use super::dto::{CutDto, ElementDto, LayoutDto};
+use super::error::LayoutsError;
+use super::ports::{LayoutRecord, LayoutRepository, TextMetrics};
+use crate::domain::{Element, Font, number_panel, qr_panel, validate};
+use crate::infrastructure::metrics::EngineMetrics;
+use crate::infrastructure::sqlite::SqliteLayoutRepository;
+
+/// Layout use cases over one SQLite connection.
+pub struct Layouts<'a> {
+    repo: SqliteLayoutRepository<'a>,
+    metrics: EngineMetrics,
+    clock: &'a dyn Clock,
+}
+
+fn new_id() -> String {
+    Uuid::now_v7().to_string()
+}
+
+impl<'a> Layouts<'a> {
+    /// The facade over `conn` (schema from [`crate::migrations`]).
+    pub fn new(conn: &'a Connection, clock: &'a dyn Clock) -> Self {
+        Self {
+            repo: SqliteLayoutRepository::new(conn),
+            metrics: EngineMetrics,
+            clock,
+        }
+    }
+
+    /// The wristband's layout; no elements and no save time when it has
+    /// never been saved.
+    pub fn get(&self, wristband_id: &str) -> Result<LayoutDto, LayoutsError> {
+        let record = self.repo.get(wristband_id).map_err(LayoutsError::Storage)?;
+        Ok(match record {
+            Some(r) => LayoutDto {
+                wristband_id: wristband_id.to_owned(),
+                elements: r.elements,
+                saved_at_ms: Some(r.saved_at_ms as f64),
+            },
+            None => LayoutDto {
+                wristband_id: wristband_id.to_owned(),
+                elements: Vec::new(),
+                saved_at_ms: None,
+            },
+        })
+    }
+
+    /// Checks and stores the layout, replacing the earlier one. Nothing is
+    /// stored when a rule is broken.
+    pub fn save(
+        &self,
+        wristband_id: &str,
+        elements: Vec<ElementDto>,
+    ) -> Result<LayoutDto, LayoutsError> {
+        let domain: Vec<Element> = elements.iter().map(Element::from).collect();
+        validate(&domain)?;
+        let record = LayoutRecord {
+            elements,
+            saved_at_ms: self.clock.now_unix_ms(),
+        };
+        self.repo
+            .put(wristband_id, &record)
+            .map_err(LayoutsError::Storage)?;
+        self.get(wristband_id)
+    }
+
+    /// Deletes the wristband's layout (no-op when it has none).
+    pub fn remove(&self, wristband_id: &str) -> Result<(), LayoutsError> {
+        self.repo
+            .remove(wristband_id)
+            .map_err(LayoutsError::Storage)
+    }
+
+    /// The standard QR panel for `cut`: the QR (with its white panel) and
+    /// the code text under it, both bound to `column`.
+    pub fn qr_panel_preset(&self, cut: CutDto, column: &str) -> Vec<ElementDto> {
+        let cap5 = self.metrics.cap_height_mm(Font::GeistMonoBold, 5.0);
+        qr_panel(cut.into(), column, cap5, [new_id(), new_id()])
+            .into_iter()
+            .map(ElementDto::from)
+            .collect()
+    }
+
+    /// The standard number panel for `cut`, at the far end when the layout
+    /// has a QR, bound to `column`.
+    pub fn number_panel_preset(&self, cut: CutDto, with_qr: bool, column: &str) -> ElementDto {
+        number_panel(cut.into(), with_qr, column, new_id()).into()
+    }
+}

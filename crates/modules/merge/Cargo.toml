@@ -1,12 +1,19 @@
 [package]
 name = "kemxtri-merge"
-description = "Merge module: where the add-on panels go on a wristband."
+description = "Merge module: the canvas layout of each wristband (text and QR elements bound to data columns) and the standard presets."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+kemxtri-engine = { path = "../../engine" }
+kemxtri-kernel = { path = "../../kernel" }
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+specta.workspace = true
+thiserror.workspace = true
 
 [lints]
 workspace = true

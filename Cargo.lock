@@ -2465,6 +2465,15 @@ dependencies = [
 [[package]]
 name = "kemxtri-merge"
 version = "0.0.1"
+dependencies = [
+ "kemxtri-engine",
+ "kemxtri-kernel",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "specta",
+ "thiserror 2.0.21",
+]
 
 [[package]]
 name = "kemxtri-projects"
