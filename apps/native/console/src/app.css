@@ -1,0 +1,14 @@
+/*
+ * KEMXTRI Console is a desktop window, not a web page: no rubber-band
+ * overscroll that pulls the app away and shows the empty canvas behind it.
+ * Should the canvas ever show (a resize, for example), it has the color
+ * of the app's frame instead of black or white.
+ */
+html {
+  overscroll-behavior: none;
+  background-color: var(--sidebar);
+}
+
+body {
+  overscroll-behavior: none;
+}
