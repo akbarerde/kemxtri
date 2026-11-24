@@ -93,9 +93,11 @@ wherever the user chooses.
 - **Confirmation.** The user confirms the message "This replaces all projects,
   wristbands, data, canvases and artwork with the backup from {date}. The
   current data is backed up first."
-- **Order of work.** The current data is saved as an automatic backup. Then
-  the database is replaced, migrated up to this version, and the assets are
-  restored (files are added; existing ones are kept). The UI reloads all its
+- **Order of work.** The backup's database is migrated up to this version
+  outside the live one, and its missing artwork files are added (existing ones
+  are kept). Then, under one database lock, the current data is saved as a
+  "before restore" backup and the backup's pages are copied into the open
+  database. A restore waits for Generate to finish. The UI reloads all its
   data.
 
 ### Settings page
