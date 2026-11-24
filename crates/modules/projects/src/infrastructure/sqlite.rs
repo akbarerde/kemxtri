@@ -51,13 +51,25 @@ impl From<DomainError> for RepoError {
 
 impl ProjectRepository for SqliteProjectRepository<'_> {
     fn atomically<T, E: From<RepoError>>(&self, f: impl FnOnce() -> Result<T, E>) -> Result<T, E> {
-        let tx = self
-            .0
-            .unchecked_transaction()
+        // A savepoint, so it also works inside the caller's transaction
+        // (the composition root runs multi-module workflows in one).
+        self.0
+            .execute_batch("SAVEPOINT projects_op")
             .map_err(|e| E::from(e.into()))?;
-        let out = f()?;
-        tx.commit().map_err(|e| E::from(e.into()))?;
-        Ok(out)
+        match f() {
+            Ok(out) => {
+                self.0
+                    .execute_batch("RELEASE projects_op")
+                    .map_err(|e| E::from(e.into()))?;
+                Ok(out)
+            }
+            Err(error) => {
+                let _ = self
+                    .0
+                    .execute_batch("ROLLBACK TO projects_op; RELEASE projects_op");
+                Err(error)
+            }
+        }
     }
 
     fn insert_project(&self, p: &Project) -> Result<(), RepoError> {

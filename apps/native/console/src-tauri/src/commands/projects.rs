@@ -9,7 +9,7 @@ use tauri::State;
 
 use crate::error::CommandError;
 use crate::state::AppState;
-use crate::workflows::cascade;
+use crate::workflows::{cascade, wristband};
 
 /// How many projects the sidebar lists under "Recent projects".
 const RECENT_PROJECTS: u32 = 5;
@@ -105,7 +105,7 @@ pub async fn update_wristband(
     id: String,
     input: WristbandInput,
 ) -> Result<WristbandDto, CommandError> {
-    with_projects(&state, |p| p.update_wristband(&id, input))
+    wristband::update(&state, &id, input)
 }
 
 #[tauri::command]

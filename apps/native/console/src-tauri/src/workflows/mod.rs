@@ -3,4 +3,6 @@
 
 pub mod cascade;
 pub mod dashboard;
+pub mod dataset;
 pub mod preview;
+pub mod wristband;

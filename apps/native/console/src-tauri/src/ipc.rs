@@ -30,6 +30,17 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         commands::artwork::get_artwork,
         commands::artwork::remove_artwork,
         commands::preview::wristband_preview,
+        commands::dataset::get_dataset,
+        commands::dataset::set_number_format,
+        commands::dataset::generate_qr_codes,
+        commands::dataset::read_code_table,
+        commands::dataset::check_code_file,
+        commands::dataset::check_typed_codes,
+        commands::dataset::put_code_file,
+        commands::dataset::put_typed_codes,
+        commands::dataset::list_records,
+        commands::dataset::export_codes_csv,
+        commands::dataset::unlock_dataset,
     ])
 }
 

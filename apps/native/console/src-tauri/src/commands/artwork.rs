@@ -4,6 +4,7 @@
 use std::path::Path;
 
 use kemxtri_artwork::{ArtworkDto, Artworks, ArtworksError};
+use kemxtri_dataset::{Datasets, DatasetsError};
 use kemxtri_kernel::clock::SystemClock;
 use kemxtri_projects::Projects;
 use tauri::State;
@@ -50,6 +51,7 @@ pub async fn import_artwork(
 
     let conn = state.lock_db()?;
     Projects::new(&conn, &SystemClock).get_wristband(&wristband_id)?;
+    ensure_unlocked(&conn, &wristband_id)?;
     Artworks::new(&conn, &SystemClock, &state.assets_dir)
         .import(&wristband_id, &file_name, &bytes)
         .map_err(CommandError::from)
@@ -70,5 +72,17 @@ pub async fn remove_artwork(
     state: State<'_, AppState>,
     wristband_id: String,
 ) -> Result<(), CommandError> {
-    with_artworks(&state, |a| a.remove(&wristband_id))
+    let conn = state.lock_db()?;
+    ensure_unlocked(&conn, &wristband_id)?;
+    Artworks::new(&conn, &SystemClock, &state.assets_dir)
+        .remove(&wristband_id)
+        .map_err(CommandError::from)
+}
+
+/// An exported (locked) wristband keeps its artwork.
+fn ensure_unlocked(conn: &rusqlite::Connection, wristband_id: &str) -> Result<(), CommandError> {
+    if Datasets::new(conn, &SystemClock).is_locked(wristband_id)? {
+        return Err(DatasetsError::Locked { what: "artwork" }.into());
+    }
+    Ok(())
 }

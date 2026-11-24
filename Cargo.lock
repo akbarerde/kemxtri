@@ -2408,6 +2408,7 @@ version = "0.0.1"
 dependencies = [
  "base64 0.22.1",
  "kemxtri-artwork",
+ "kemxtri-dataset",
  "kemxtri-engine",
  "kemxtri-kernel",
  "kemxtri-merge",

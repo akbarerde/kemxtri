@@ -1,6 +1,7 @@
 //! Errors returned to the frontend over IPC.
 
 use kemxtri_artwork::ArtworksError;
+use kemxtri_dataset::{CodeCheckDto, DatasetsError};
 use kemxtri_engine::EngineError;
 use kemxtri_projects::ProjectsError;
 use serde::Serialize;
@@ -27,6 +28,12 @@ pub enum CommandError {
     /// The print engine could not compose or render (for example a preview).
     #[error("{message}")]
     Render { message: String },
+    /// Some imported or typed codes can't be used; `check` lists the rows.
+    #[error("{message}")]
+    RowProblems {
+        message: String,
+        check: CodeCheckDto,
+    },
 }
 
 impl CommandError {
@@ -71,6 +78,30 @@ impl From<ArtworksError> for CommandError {
             },
             ArtworksError::Storage(_) => Self::Database { message },
         }
+    }
+}
+
+impl From<DatasetsError> for CommandError {
+    fn from(error: DatasetsError) -> Self {
+        let message = error.to_string();
+        match error {
+            DatasetsError::Invalid { field, .. } => Self::Validation {
+                field: field.into(),
+                message,
+            },
+            DatasetsError::Locked { .. } => Self::Conflict {
+                field: "locked".into(),
+                message,
+            },
+            DatasetsError::RowProblems(check) => Self::RowProblems { message, check },
+            DatasetsError::Storage(_) => Self::Database { message },
+        }
+    }
+}
+
+impl From<rusqlite::Error> for CommandError {
+    fn from(error: rusqlite::Error) -> Self {
+        Self::database(error.to_string())
     }
 }
 
