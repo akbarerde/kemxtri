@@ -43,21 +43,45 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri dev` starts the Vite dev server on port 3000 and opens the KEMXTRI Console window. Run the organizer web app with `pnpm --filter main dev` at [http://localhost:3001](http://localhost:3001). App data lives in `%APPDATA%\KEMXTRI`: the SQLite database `kemxtri.db`, and imported artwork (PDF, PNG or JPG, up to 5 MB) in `assets\`, stored once per file under its SHA-256 and type (`<sha256>.pdf`, `<sha256>.png`, `<sha256>.jpg`).
+`pnpm tauri dev` starts the Vite dev server on port 3000 and opens the KEMXTRI Console window. Run the organizer web app with `pnpm --filter main dev` at [http://localhost:3001](http://localhost:3001).
+
+### Build the installer
+
+```bash
+pnpm tauri build
+```
+
+This writes `target\release\bundle\nsis\KEMXTRI Console_<version>_x64-setup.exe`. The installer is unsigned. It installs for the current Windows user, so it doesn't need administrator rights, and adds a Start menu shortcut. It carries the WebView2 bootstrapper: on a PC without WebView2 (rare on Windows 10, never on Windows 11), the installer downloads WebView2. Uninstalling keeps the data folder.
+
+## Data, backups and logs
+
+Everything KEMXTRI Console stores is in `%APPDATA%\KEMXTRI`:
+
+| Path         | Contents                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `kemxtri.db` | The SQLite database. Each module migrates its own tables at startup.                                                                                         |
+| `assets\`    | Imported artwork (PDF, PNG or JPG, up to 5 MB). Each file is stored once, named by its SHA-256 and type, for example `<sha256>.pdf`.                         |
+| `backups\`   | `KEMXTRI backup YYYY-MM-DD.zip`: made once a day at startup when there is data. The newest 14 are kept. Restores also leave a `… before restore ….zip` here. |
+| `logs\`      | `kemxtri.log`: startup lines, failures and panics. Past 1 MB it moves to `kemxtri.old.log`.                                                                  |
+
+A backup `.zip` holds `backup.json` (app version, time and schema version per module), a consistent snapshot of `kemxtri.db`, and `assets\`. Back up and restore from **Settings → Data**. A restore first backs up the current data. It refuses a file that isn't a KEMXTRI backup, or one made by a newer version. A backup from an older version is migrated up.
+
+If the app can't start, it shows the reason and the log path in a dialog. Data saved by a newer KEMXTRI Console is refused rather than changed. Set `KEMXTRI_DATA_DIR` to use another data folder, for example to try something without touching the real data.
 
 ## Scripts
 
 Run from the repository root. Turborepo runs the JavaScript tasks across all workspaces.
 
-| Command          | Description                                             |
-| ---------------- | ------------------------------------------------------- |
-| `pnpm tauri dev` | Run KEMXTRI Console in development mode                 |
-| `pnpm dev`       | Start the dev servers (desktop UI on 3000, web on 3001) |
-| `pnpm build`     | Build all workspaces for production                     |
-| `pnpm typecheck` | Type-check all workspaces with `tsc --noEmit`           |
-| `pnpm lint`      | Lint all workspaces with ESLint                         |
-| `pnpm format`    | Format `.ts`/`.tsx` files with Prettier                 |
-| `pnpm rust:lint` | Run Clippy with warnings as errors and check rustfmt    |
+| Command            | Description                                             |
+| ------------------ | ------------------------------------------------------- |
+| `pnpm tauri dev`   | Run KEMXTRI Console in development mode                 |
+| `pnpm tauri build` | Build the release app and its NSIS installer            |
+| `pnpm dev`         | Start the dev servers (desktop UI on 3000, web on 3001) |
+| `pnpm build`       | Build all workspaces for production                     |
+| `pnpm typecheck`   | Type-check all workspaces with `tsc --noEmit`           |
+| `pnpm lint`        | Lint all workspaces with ESLint                         |
+| `pnpm format`      | Format `.ts`/`.tsx` files with Prettier                 |
+| `pnpm rust:lint`   | Run Clippy with warnings as errors and check rustfmt    |
 
 To run a script in a single workspace, use a filter, e.g. `pnpm --filter console dev` or `pnpm --filter @workspace/ui typecheck`.
 

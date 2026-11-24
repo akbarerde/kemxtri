@@ -18,7 +18,7 @@ Polish. The decisions marked *(call)* are mine; the user can correct them.
 ## Goals
 
 - One installer that puts KEMXTRI Console on a Windows PC without admin
-  rights and works offline.
+  rights, offline when WebView2 is present.
 - A startup failure is explained, never silent.
 - The data (database and artwork files) is backed up every day, can be
   backed up on demand, and can be restored.
@@ -42,8 +42,10 @@ Polish. The decisions marked *(call)* are mine; the user can correct them.
 ### Installer
 
 - **Format:** NSIS, installed per user (no admin) *(call)*.
-- **WebView2:** the bootstrapper is embedded, so installing needs no internet
-  *(call)*.
+- **WebView2:** the bootstrapper is embedded *(call)*. Installing needs no
+  internet when WebView2 is already there (always on Windows 11, nearly always
+  on Windows 10); otherwise the bootstrapper downloads it. The offline
+  installer would add about 130 MB to every installer.
 - **Version:** 0.1.0 *(call)*.
 - **Shortcut:** in the Start menu.
 - **Uninstall:** keeps `%APPDATA%\KEMXTRI` (the NSIS default).
