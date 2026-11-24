@@ -809,6 +809,19 @@ export function drawPlush(
 /** The eyes' felt: a warm cream. */
 const EYE_COLOR: Rgb = [252, 240, 214]
 
+/**
+ * Every eye is equally thick, as a share of the toys' base size; only its
+ * length, angle and place change.
+ */
+export const EYE_THICKNESS = 0.1
+
+/** Eye lengths come in steps of this many thicknesses. */
+const EYE_STEP = 0.25
+const EYE_LONGEST = 5
+
+/** Eye sprites are drawn this thick, in sprite px. */
+const EYE_PX = 48
+
 /** An eye: a felted capsule drawn once and reused at any size. */
 interface Eye {
   canvas: HTMLCanvasElement
@@ -819,31 +832,32 @@ interface Eye {
 
 const eyes = new Map<number, Eye>()
 
-/** A capsule eye `aspect` wide per 1 tall (1 = round). */
-function eye(aspect: number): Eye {
-  const cached = eyes.get(aspect)
+/** An eye's length in thicknesses, rounded to a step (1 = round). */
+function eyeLength(length: number) {
+  return Math.min(
+    EYE_LONGEST,
+    Math.max(1, Math.round(length / EYE_STEP) * EYE_STEP)
+  )
+}
+
+/** A capsule eye `length` thicknesses long (upright). */
+function eye(length: number): Eye {
+  const cached = eyes.get(length)
   if (cached) return cached
-  const capsuleHeight = 120
-  const capsuleWidth = capsuleHeight * aspect
-  const pad = 18
+  const capsuleWidth = EYE_PX
+  const capsuleHeight = EYE_PX * length
+  const pad = 16
   const canvas = newCanvas(capsuleWidth + pad * 2, capsuleHeight + pad * 2)
   const result = { canvas, capsuleWidth, capsuleHeight }
-  eyes.set(aspect, result)
+  eyes.set(length, result)
   const shape = new Path2D()
-  shape.roundRect(
-    pad,
-    pad,
-    capsuleWidth,
-    capsuleHeight,
-    Math.min(capsuleWidth, capsuleHeight) / 2
-  )
+  shape.roundRect(pad, pad, capsuleWidth, capsuleHeight, capsuleWidth / 2)
   const piece = newCanvas(canvas.width, canvas.height)
-  const narrow = Math.min(capsuleWidth, capsuleHeight)
   feltPiece(piece, shape, EYE_COLOR, SUPERSAMPLE, {
-    bevel: narrow * 0.35,
-    dome: narrow * 0.25,
+    bevel: EYE_PX * 0.35,
+    dome: EYE_PX * 0.25,
     bump: 0.7,
-    fuzz: narrow * 0.05,
+    fuzz: EYE_PX * 0.05,
     fuzzDensity: 0.8,
     surface: 0.0015,
   })
@@ -851,24 +865,32 @@ function eye(aspect: number): Eye {
   if (!ctx) return result
   // Sewn on: a soft shadow under the felt piece.
   ctx.shadowColor = "rgba(0, 0, 0, 0.38)"
-  ctx.shadowBlur = 7
-  ctx.shadowOffsetY = 4
+  ctx.shadowBlur = 5
+  ctx.shadowOffsetY = 3
   ctx.drawImage(piece, 0, 0)
   release(piece)
   return result
 }
 
-/** Draws an eye centered on (x, y), `height` tall, turned by `angle`. */
+/** Draws every eye length up front, so a new face never stalls a frame. */
+export function prepareEyes() {
+  for (let length = 1; length <= EYE_LONGEST; length += EYE_STEP) eye(length)
+}
+
+/**
+ * Draws an eye centered on (x, y): `thickness` thick and `length`
+ * thicknesses long, turned by `angle` (0 = upright).
+ */
 function drawEye(
   ctx: CanvasRenderingContext2D,
-  aspect: number,
+  length: number,
   x: number,
   y: number,
-  height: number,
-  angle = 0
+  thickness: number,
+  angle: number
 ) {
-  const capsule = eye(aspect)
-  const scale = height / capsule.capsuleHeight
+  const capsule = eye(eyeLength(length))
+  const scale = thickness / capsule.capsuleWidth
   ctx.save()
   ctx.translate(x, y)
   ctx.rotate(angle)
@@ -882,16 +904,16 @@ function drawEye(
   ctx.restore()
 }
 
-/** The sixteen faces; any toy can wear any of them. */
+/** The sixteen expressions; any toy can wear any of them. */
 export const FACES = [
   "pills",
   "leanLeft",
   "leanRight",
   "dots",
   "ovals",
-  "smallDots",
+  "tall",
   "dashes",
-  "smallDashes",
+  "shortDashes",
   "sleepy",
   "angry",
   "sad",
@@ -913,98 +935,153 @@ export const MASCOT_FACES: ReadonlyArray<Face> = [
 ]
 
 const SIDEWAYS = Math.PI / 2
-const PILL = 0.34
-const ROUND = 1
-const OVAL = 0.72
 
-/** Each face's two eyes: [aspect, x, y, height, angle], as shares of size. */
+/**
+ * Each face's two eyes: [length in thicknesses, x, y, angle], with x and y
+ * as shares of the toy's size.
+ */
 const FACE_EYES: Record<
   Face,
-  ReadonlyArray<readonly [number, number, number, number, number]>
+  readonly [
+    readonly [number, number, number, number],
+    readonly [number, number, number, number],
+  ]
 > = {
   pills: [
-    [PILL, -0.1, 0, 0.27, 0],
-    [PILL, 0.1, 0, 0.27, 0],
+    [3, -0.1, 0, 0],
+    [3, 0.1, 0, 0],
   ],
   leanLeft: [
-    [PILL, -0.1, 0, 0.26, -0.28],
-    [PILL, 0.1, 0, 0.26, -0.28],
+    [3, -0.1, 0, -0.28],
+    [3, 0.1, 0, -0.28],
   ],
   leanRight: [
-    [PILL, -0.1, 0, 0.26, 0.28],
-    [PILL, 0.1, 0, 0.26, 0.28],
+    [3, -0.1, 0, 0.28],
+    [3, 0.1, 0, 0.28],
   ],
   dots: [
-    [ROUND, -0.12, 0, 0.15, 0],
-    [ROUND, 0.12, 0, 0.15, 0],
+    [1, -0.12, 0, 0],
+    [1, 0.12, 0, 0],
   ],
   ovals: [
-    [OVAL, -0.12, 0, 0.21, 0],
-    [OVAL, 0.12, 0, 0.21, 0],
+    [1.75, -0.12, 0, 0],
+    [1.75, 0.12, 0, 0],
   ],
-  smallDots: [
-    [ROUND, -0.11, 0.01, 0.1, 0],
-    [ROUND, 0.11, 0.01, 0.1, 0],
+  tall: [
+    [4, -0.08, -0.02, 0],
+    [4, 0.08, -0.02, 0],
   ],
   dashes: [
-    [PILL, -0.11, 0, 0.13, SIDEWAYS],
-    [PILL, 0.11, 0, 0.13, SIDEWAYS],
+    [2.5, -0.12, 0, SIDEWAYS],
+    [2.5, 0.12, 0, SIDEWAYS],
   ],
-  smallDashes: [
-    [PILL, -0.1, 0.03, 0.09, SIDEWAYS],
-    [PILL, 0.1, 0.03, 0.09, SIDEWAYS],
+  shortDashes: [
+    [1.75, -0.11, 0.02, SIDEWAYS],
+    [1.75, 0.11, 0.02, SIDEWAYS],
   ],
   sleepy: [
-    [0.28, -0.12, 0.04, 0.17, SIDEWAYS],
-    [0.28, 0.12, 0.04, 0.17, SIDEWAYS],
+    [3, -0.14, 0.05, SIDEWAYS],
+    [3, 0.14, 0.05, SIDEWAYS],
   ],
   angry: [
-    [PILL, -0.12, 0.02, 0.14, SIDEWAYS + 0.35],
-    [PILL, 0.12, 0.02, 0.14, SIDEWAYS - 0.35],
+    [2, -0.12, 0.02, SIDEWAYS + 0.4],
+    [2, 0.12, 0.02, SIDEWAYS - 0.4],
   ],
   sad: [
-    [PILL, -0.12, 0.02, 0.14, SIDEWAYS - 0.35],
-    [PILL, 0.12, 0.02, 0.14, SIDEWAYS + 0.35],
+    [2, -0.12, 0.02, SIDEWAYS - 0.4],
+    [2, 0.12, 0.02, SIDEWAYS + 0.4],
   ],
   vee: [
-    [PILL, -0.11, 0, 0.2, -0.5],
-    [PILL, 0.11, 0, 0.2, 0.5],
+    [2.5, -0.11, 0, -0.5],
+    [2.5, 0.11, 0, 0.5],
   ],
   pillDot: [
-    [PILL, -0.09, 0, 0.22, 0],
-    [ROUND, 0.1, 0.01, 0.1, 0],
+    [3, -0.1, 0, 0],
+    [1, 0.1, 0.02, 0],
   ],
   dotDash: [
-    [ROUND, -0.1, 0, 0.12, 0],
-    [PILL, 0.1, 0.01, 0.13, SIDEWAYS],
+    [1, -0.11, 0, 0],
+    [2, 0.11, 0.01, SIDEWAYS],
   ],
   pillDash: [
-    [PILL, -0.12, 0, 0.22, 0],
-    [PILL, 0.1, -0.02, 0.2, SIDEWAYS],
+    [3, -0.12, 0, 0],
+    [2, 0.11, -0.01, SIDEWAYS],
   ],
   dashDot: [
-    [PILL, -0.1, 0.01, 0.13, SIDEWAYS],
-    [ROUND, 0.1, 0, 0.12, 0],
+    [2, -0.11, 0.01, SIDEWAYS],
+    [1, 0.11, 0, 0],
   ],
 }
 
 /**
- * Draws a face centered on the current origin; `size` is the toy's size.
- * Closed eyes (a blink) are short sideways capsules.
+ * Where a toy wears its face, so no two look alike: shifted aside, up or
+ * down, eyes closer or wider apart, and longer or shorter (never thicker).
+ */
+export interface FacePlace {
+  /** Shift across and down, as shares of the toy's size. */
+  x: number
+  y: number
+  /** How far apart the eyes are (1 = as designed). */
+  spread: number
+  /** How long the eyes are (1 = as designed). */
+  length: number
+}
+
+export const CENTERED: FacePlace = { x: 0, y: 0, spread: 1, length: 1 }
+
+/** A random place for a face. */
+export function randomFacePlace(): FacePlace {
+  return {
+    x: (Math.random() - 0.5) * 0.14,
+    y: (Math.random() - 0.5) * 0.16,
+    spread: 0.78 + Math.random() * 0.5,
+    length: 0.75 + Math.random() * 0.55,
+  }
+}
+
+/**
+ * Draws a face centered on the current origin: `size` is the toy's size,
+ * `thickness` every eye's thickness (in the same units). Closed eyes (a
+ * blink) are short sideways capsules.
  */
 export function drawFace(
   ctx: CanvasRenderingContext2D,
   face: Face,
   size: number,
-  closed: boolean
+  thickness: number,
+  closed: boolean,
+  place: FacePlace = CENTERED
 ) {
   const s = size
-  if (closed) {
-    drawEye(ctx, PILL, -s * 0.11, s * 0.02, s * 0.12, SIDEWAYS)
-    drawEye(ctx, PILL, s * 0.11, s * 0.02, s * 0.12, SIDEWAYS)
-    return
+  const pair = FACE_EYES[face].map(([length, x, y, angle]) =>
+    closed
+      ? { length: eyeLength(2 * place.length), x, y: y + 0.02, angle: SIDEWAYS }
+      : { length: eyeLength(length * place.length), x, y, angle }
+  )
+  // How far an eye reaches sideways from its center.
+  const reach = (one: (typeof pair)[number]) =>
+    thickness / 2 +
+    ((one.length - 1) * thickness * Math.abs(Math.sin(one.angle))) / 2
+  // Eyes drawn closer or longer never touch: keep a gap between them.
+  let leftX = pair[0].x * place.spread * s
+  let rightX = pair[1].x * place.spread * s
+  const gap = rightX - leftX - reach(pair[0]) - reach(pair[1])
+  const minGap = thickness * 0.9
+  if (gap < minGap) {
+    leftX -= (minGap - gap) / 2
+    rightX += (minGap - gap) / 2
   }
-  for (const [aspect, x, y, height, angle] of FACE_EYES[face]) {
-    drawEye(ctx, aspect, x * s, y * s, height * s, angle)
+  for (const [one, x] of [
+    [pair[0], leftX],
+    [pair[1], rightX],
+  ] as const) {
+    drawEye(
+      ctx,
+      one.length,
+      x + place.x * s,
+      (one.y + place.y) * s,
+      thickness,
+      one.angle
+    )
   }
 }

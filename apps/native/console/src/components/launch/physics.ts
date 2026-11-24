@@ -6,6 +6,8 @@
 import Matter from "matter-js"
 
 import {
+  CENTERED,
+  EYE_THICKNESS,
   FACES,
   MASCOT,
   MASCOT_FACES,
@@ -14,8 +16,10 @@ import {
   drawFace,
   drawPlush,
   makePlushSprite,
+  prepareEyes,
+  randomFacePlace,
 } from "./plush"
-import type { Face, Outline, ShapeKind, Sprite } from "./plush"
+import type { Face, FacePlace, Outline, ShapeKind, Sprite } from "./plush"
 
 const { Bodies, Body, Composite, Engine, Events } = Matter
 
@@ -30,6 +34,8 @@ interface Toy {
   face: Face
   /** Where the face sits below the center, as a share of the size. */
   faceDrop: number
+  /** Where this toy wears its face (the mascot's is always centered). */
+  facePlace: FacePlace
   nextBlink: number
   blinkUntil: number
   nextFace: number
@@ -290,6 +296,7 @@ export class PlushPile {
     for (const look of [MASCOT, ...this.looks]) {
       this.spriteFor(look.kind, look.color)
     }
+    prepareEyes()
   }
 
   start() {
@@ -378,6 +385,7 @@ export class PlushPile {
       baseAngle,
       face: pickFace(kind),
       faceDrop: kind === "triangle" ? 0.12 : kind === "pentagon" ? 0.04 : 0,
+      facePlace: kind === MASCOT.kind ? CENTERED : randomFacePlace(),
       nextBlink: now + 900 + Math.random() * 2500,
       blinkUntil: 0,
       nextFace: now + 1500 + Math.random() * 3000,
@@ -484,7 +492,9 @@ export class PlushPile {
         ctx,
         toy.face,
         this.size * scale * (toy.kind === "x" ? 0.82 : 1),
-        now < toy.blinkUntil
+        this.size * EYE_THICKNESS,
+        now < toy.blinkUntil,
+        toy.facePlace
       )
       ctx.restore()
     }
@@ -521,5 +531,5 @@ export function drawStillMascot(
     sprite.height,
     0
   )
-  drawFace(ctx, "pills", size * 0.82, false)
+  drawFace(ctx, "pills", size * 0.82, size * EYE_THICKNESS, false)
 }
