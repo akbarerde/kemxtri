@@ -39,24 +39,24 @@ export const TOY_SHAPES: ReadonlyArray<ShapeKind> = [
   "pentagon",
 ]
 
-/** The toys' wool colors (lime is the mascot's own). */
+/** The toys' bright wool colors (lime is the mascot's own). */
 export const TOY_COLORS: ReadonlyArray<string> = [
-  "#e8453c", // red
-  "#f28c28", // orange
-  "#f4b62a", // yellow
-  "#36c27a", // green
-  "#26b3a0", // teal
-  "#3cb7ef", // sky
-  "#3d8ff0", // blue
-  "#2f3c8f", // navy
-  "#5c63e8", // indigo
-  "#8b54e8", // violet
-  "#d9449f", // magenta
-  "#f07ca2", // pink
-  "#a32b42", // crimson
-  "#8a5a33", // brown
-  "#d8b98b", // tan
-  "#a5a5a5", // gray
+  "#ff4d4d", // red
+  "#ff7a59", // coral
+  "#ff9a1f", // orange
+  "#ffc21a", // yellow
+  "#ffe14d", // lemon
+  "#2ed47a", // green
+  "#4fe0b0", // mint
+  "#1cc7b5", // teal
+  "#2fd0f5", // aqua
+  "#4ab8ff", // sky
+  "#4d8dff", // blue
+  "#6f6bff", // indigo
+  "#a066ff", // violet
+  "#f04fc0", // magenta
+  "#ff7eb3", // pink
+  "#ff4f8b", // rose
 ]
 
 export type Point = { x: number; y: number }
@@ -486,7 +486,7 @@ function feltPiece(
       let value: number
       let sheen: number
       if (slopes) {
-        value = (0.34 + 0.66 * facingViewer) * surface
+        value = (0.44 + 0.64 * facingViewer) * surface
         sheen = rim * 0.14
         const facingSmooth =
           1 / Math.sqrt(smoothX * smoothX + smoothY * smoothY + 1)
@@ -629,7 +629,7 @@ function sideLight(
     g + (255 - g) * 0.65,
     b + (255 - b) * 0.65,
   ]
-  const deep = [r * 0.12, g * 0.1, b * 0.14]
+  const deep = [r * 0.38, g * 0.34, b * 0.42]
   // Where each layer pixel samples the sprite.
   const samples = new Int32Array(lw * lh).fill(-1)
   for (let ly = 0; ly < lh; ly++) {
