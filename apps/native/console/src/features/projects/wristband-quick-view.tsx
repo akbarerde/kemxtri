@@ -17,19 +17,17 @@ import { STATUS_LABELS } from "./status"
 import type { WristbandDto } from "@/lib/ipc/bindings"
 import { formatDate } from "@/lib/format"
 
-const onOff = (on: boolean) => (on ? "On" : "Off")
-
 /** A read-only summary of one wristband, opened from its table row. */
 export function WristbandQuickView({ row }: { row: WristbandDto }) {
   const isMobile = useIsMobile()
   const details: Array<[string, string]> = [
     ["Project", row.projectName],
     ["Category", row.category],
+    ["Material", row.material || "—"],
     ["Quantity", formatQuantity(row.quantity)],
     ["Security cut", row.securityCut === "left" ? "Left" : "Right"],
-    ["QR code", onOff(row.qrCode)],
-    ["Sequential number", onOff(row.sequentialNumber)],
     ["Status", STATUS_LABELS[row.status]],
+    ["Description", row.description || "—"],
     ["Created", formatDate(row.createdAtMs)],
     ["Updated", formatDate(row.updatedAtMs)],
   ]
@@ -63,7 +61,7 @@ export function WristbandQuickView({ row }: { row: WristbandDto }) {
           <Button
             render={
               <Link
-                to="/projects/$projectId/wristbands/$wristbandId"
+                to="/projects/$projectId/wristbands/$wristbandId/artwork"
                 params={{ projectId: row.projectId, wristbandId: row.id }}
               />
             }

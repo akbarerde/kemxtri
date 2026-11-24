@@ -19,21 +19,21 @@ import {
 } from "@workspace/ui/components/alert-dialog"
 import { Button } from "@workspace/ui/components/button"
 
-import { useUnlockDataset } from "./queries"
+import { useUnlockData } from "./queries"
 import type { WristbandDto } from "@/lib/ipc/bindings"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 
 /**
- * Shown on every step of an exported wristband: its codes and print
+ * Shown on every tab of an exported wristband: its data and print
  * settings are locked so reprints match. Unlock asks first.
  */
 export function LockBanner({ wristband }: { wristband: WristbandDto }) {
-  const unlock = useUnlockDataset()
+  const unlock = useUnlockData()
 
   return (
     <Alert>
       <IconLock />
-      <AlertTitle>Exported — codes and print settings are locked.</AlertTitle>
+      <AlertTitle>Exported — data and print settings are locked.</AlertTitle>
       <AlertDescription>
         Reprints stay identical. The quantity can still grow.
       </AlertDescription>

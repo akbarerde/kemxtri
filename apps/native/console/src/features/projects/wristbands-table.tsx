@@ -45,6 +45,7 @@ import {
   filterByStatus,
 } from "./status"
 import type { StatusTab } from "./status"
+import { WristbandDialog } from "./wristband-dialog"
 import { WristbandQuickView } from "./wristband-quick-view"
 import {
   DataTable,
@@ -73,10 +74,12 @@ const STATUS_ICONS: Record<WristbandStatusDto, React.ReactNode> = {
   ),
 }
 
-function buildColumns(
-  showProject: boolean,
+interface RowHandlers {
+  onEdit: (row: WristbandDto) => void
   onDelete: (rows: Array<WristbandDto>) => void
-) {
+}
+
+function buildColumns(showProject: boolean, { onEdit, onDelete }: RowHandlers) {
   return columnHelper.columns([
     selectColumn<WristbandDto>(),
     columnHelper.accessor("name", {
@@ -108,6 +111,11 @@ function buildColumns(
         </Badge>
       ),
     }),
+    columnHelper.accessor("material", {
+      header: "Material",
+      cell: ({ getValue }) =>
+        getValue() || <span className="text-muted-foreground">—</span>,
+    }),
     columnHelper.accessor("quantity", {
       header: "Qty",
       cell: ({ getValue }) => formatQuantity(getValue()),
@@ -116,22 +124,6 @@ function buildColumns(
     columnHelper.accessor("securityCut", {
       header: "Security cut",
       cell: ({ getValue }) => (getValue() === "left" ? "Left" : "Right"),
-    }),
-    columnHelper.display({
-      id: "addOns",
-      header: "Add-ons",
-      cell: ({ row }) => {
-        const { qrCode, sequentialNumber } = row.original
-        if (!qrCode && !sequentialNumber) {
-          return <span className="text-muted-foreground">—</span>
-        }
-        return (
-          <div className="flex gap-1">
-            {qrCode && <Badge variant="secondary">QR</Badge>}
-            {sequentialNumber && <Badge variant="secondary">No.</Badge>}
-          </div>
-        )
-      },
     }),
     columnHelper.accessor("status", {
       header: "Status",
@@ -159,12 +151,12 @@ function buildColumns(
             <DropdownMenuItem
               render={
                 <Link
-                  to="/projects/$projectId/wristbands/$wristbandId"
+                  to="/projects/$projectId/wristbands/$wristbandId/artwork"
                   params={params}
                 />
               }
             >
-              Settings
+              Artwork
             </DropdownMenuItem>
             <DropdownMenuItem
               render={
@@ -176,15 +168,8 @@ function buildColumns(
             >
               Data
             </DropdownMenuItem>
-            <DropdownMenuItem
-              render={
-                <Link
-                  to="/projects/$projectId/wristbands/$wristbandId/artwork"
-                  params={params}
-                />
-              }
-            >
-              Artwork
+            <DropdownMenuItem onClick={() => onEdit(row.original)}>
+              Edit…
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
@@ -221,10 +206,15 @@ export function WristbandsTable({
 }: WristbandsTableProps) {
   const [tab, setTab] = useState<StatusTab>("all")
   const [toDelete, setToDelete] = useState<Array<WristbandDto> | null>(null)
+  const [editing, setEditing] = useState<WristbandDto | null>(null)
   const counts = countByStatus(rows)
   const visible = useMemo(() => filterByStatus(rows, tab), [rows, tab])
   const columns = useMemo(
-    () => buildColumns(showProject, setToDelete),
+    () =>
+      buildColumns(showProject, {
+        onEdit: setEditing,
+        onDelete: setToDelete,
+      }),
     [showProject]
   )
   const table = useTable({
@@ -287,6 +277,16 @@ export function WristbandsTable({
       </DataTableToolbar>
       <DataTable table={table} emptyMessage="No wristbands with this status." />
       <DataTablePagination table={table} />
+      {editing && (
+        <WristbandDialog
+          projectId={editing.projectId}
+          wristband={editing}
+          open
+          onOpenChange={(open) => {
+            if (!open) setEditing(null)
+          }}
+        />
+      )}
       <DeleteWristbandsDialog
         wristbands={toDelete}
         onDone={(deleted) => {

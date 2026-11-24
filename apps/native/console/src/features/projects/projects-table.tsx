@@ -27,6 +27,7 @@ import { Spinner } from "@workspace/ui/components/spinner"
 
 import { deleteQuestion } from "./delete-question"
 import { useDeleteProjects } from "./queries"
+import { WristbandDialog } from "./wristband-dialog"
 import {
   DataTable,
   DataTablePagination,
@@ -45,7 +46,12 @@ import { commandErrorMessage } from "@/lib/ipc/errors"
 
 const columnHelper = createColumnHelper<DataTableFeatures, ProjectDto>()
 
-function buildColumns(onDelete: (rows: Array<ProjectDto>) => void) {
+interface RowHandlers {
+  onAddWristband: (row: ProjectDto) => void
+  onDelete: (rows: Array<ProjectDto>) => void
+}
+
+function buildColumns({ onAddWristband, onDelete }: RowHandlers) {
   return columnHelper.columns([
     selectColumn<ProjectDto>(),
     columnHelper.accessor("name", {
@@ -95,15 +101,8 @@ function buildColumns(onDelete: (rows: Array<ProjectDto>) => void) {
             >
               Open
             </DropdownMenuItem>
-            <DropdownMenuItem
-              render={
-                <Link
-                  to="/projects/$projectId/wristbands/new"
-                  params={params}
-                />
-              }
-            >
-              Add wristband
+            <DropdownMenuItem onClick={() => onAddWristband(row.original)}>
+              Add wristband…
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
@@ -139,7 +138,11 @@ export function ProjectsTable({ rows, action }: ProjectsTableProps) {
     () => (query ? rows.filter((row) => matches(row, query)) : rows),
     [rows, query]
   )
-  const columns = useMemo(() => buildColumns(setToDelete), [])
+  const [addingTo, setAddingTo] = useState<ProjectDto | null>(null)
+  const columns = useMemo(
+    () => buildColumns({ onAddWristband: setAddingTo, onDelete: setToDelete }),
+    []
+  )
   const table = useTable({
     features: dataTableFeatures,
     data: visible,
@@ -185,6 +188,15 @@ export function ProjectsTable({ rows, action }: ProjectsTableProps) {
       </DataTableToolbar>
       <DataTable table={table} emptyMessage="No projects match the filter." />
       <DataTablePagination table={table} />
+      {addingTo && (
+        <WristbandDialog
+          projectId={addingTo.id}
+          open
+          onOpenChange={(open) => {
+            if (!open) setAddingTo(null)
+          }}
+        />
+      )}
       <DeleteProjectsDialog
         projects={toDelete}
         onDone={(deleted) => {

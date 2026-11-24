@@ -43,15 +43,21 @@ export const categoriesQuery = queryOptions({
   queryFn: () => commands.listCategories(),
 })
 
+export const materialsQuery = queryOptions({
+  queryKey: ["materials"],
+  queryFn: () => commands.listMaterials(),
+})
+
 /** Every key a project or wristband change can affect. */
 const AFFECTED_KEYS = [
   ["projects"],
   ["wristbands"],
   ["categories"],
+  ["materials"],
   ["dashboard"],
-  // A new quantity resizes the codes, and record 1 drives the preview.
-  ["dataset"],
-  ["records"],
+  // A new quantity resizes created data.
+  ["data"],
+  ["rows"],
   ["preview"],
 ]
 

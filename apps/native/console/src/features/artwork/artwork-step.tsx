@@ -19,7 +19,16 @@ import {
   AlertDialogTrigger,
 } from "@workspace/ui/components/alert-dialog"
 import { Button } from "@workspace/ui/components/button"
+import {
+  Field,
+  FieldDescription,
+  FieldLabel,
+} from "@workspace/ui/components/field"
 import { Spinner } from "@workspace/ui/components/spinner"
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@workspace/ui/components/toggle-group"
 import { cn } from "@workspace/ui/lib/utils"
 
 import { ArtworkDropzone } from "./artwork-dropzone"
@@ -27,9 +36,8 @@ import { formatFileSize } from "./file-size"
 import { artworkQuery, useImportArtwork, useRemoveArtwork } from "./queries"
 import { WristbandPreview } from "./wristband-preview"
 import { LockBanner } from "@/features/dataset/lock-banner"
-import { datasetQuery } from "@/features/dataset/queries"
-import type { Dataset } from "@/features/dataset/queries"
-import { wristbandQuery } from "@/features/projects/queries"
+import { dataQuery } from "@/features/dataset/queries"
+import { useUpdateWristband, wristbandQuery } from "@/features/projects/queries"
 import { formatDate } from "@/lib/format"
 import type { ArtworkDto, WristbandDto } from "@/lib/ipc/bindings"
 import { commandErrorMessage } from "@/lib/ipc/errors"
@@ -41,12 +49,12 @@ const mm = (value: number | null) => (value === null ? "—" : value.toFixed(2))
 export function ArtworkStep({ wristbandId }: { wristbandId: string }) {
   const { data: wristband } = useSuspenseQuery(wristbandQuery(wristbandId))
   const { data: artwork } = useSuspenseQuery(artworkQuery(wristbandId))
-  const { data: dataset } = useSuspenseQuery(datasetQuery(wristbandId))
+  const { data } = useSuspenseQuery(dataQuery(wristbandId))
   const importArtwork = useImportArtwork()
   const [hover, setHover] = useState(false)
 
   // An exported wristband keeps its artwork until it is unlocked.
-  const locked = dataset.locked
+  const locked = data.locked
   const importing = importArtwork.isPending
   const importPath = (path: string) =>
     importArtwork.mutate({ wristbandId, path })
@@ -100,7 +108,7 @@ export function ArtworkStep({ wristbandId }: { wristbandId: string }) {
       {artwork ? (
         <ArtworkDetails
           wristband={wristband}
-          dataset={dataset}
+          locked={locked}
           artwork={artwork}
           hover={hover}
           importing={importing}
@@ -119,27 +127,16 @@ export function ArtworkStep({ wristbandId }: { wristbandId: string }) {
 
 interface ArtworkDetailsProps {
   wristband: WristbandDto
-  dataset: Dataset
+  locked: boolean
   artwork: ArtworkDto
   hover: boolean
   importing: boolean
   onReplace: () => void
 }
 
-/** What the codes on the preview are. */
-function previewCaption(wristband: WristbandDto, dataset: Dataset): string {
-  if (!wristband.qrCode && !wristband.sequentialNumber) {
-    return "As it will print."
-  }
-  if (wristband.qrCode && dataset.qrCount === 0) {
-    return "Placeholder QR code. Generate or import the codes in the Data step."
-  }
-  return "Record 1's codes."
-}
-
 function ArtworkDetails({
   wristband,
-  dataset,
+  locked,
   artwork,
   hover,
   importing,
@@ -164,13 +161,15 @@ function ArtworkDetails({
           wristbandId={wristband.id}
           name={wristband.name}
           revision={`${wristband.updatedAtMs}-${artwork.sha256}`}
+          securityCut={wristband.securityCut}
         />
         <p className="text-xs text-muted-foreground">
           {hover
             ? "Drop to replace the artwork."
-            : previewCaption(wristband, dataset)}
+            : "As it will print. Fields from the data are placed on the canvas."}
         </p>
       </section>
+      <SecurityCutField wristband={wristband} locked={locked} />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
           {details.map(([label, value]) => (
@@ -180,7 +179,7 @@ function ArtworkDetails({
             </div>
           ))}
         </dl>
-        {!dataset.locked && (
+        {!locked && (
           <div className="flex gap-2">
             <Button variant="outline" onClick={onReplace} disabled={importing}>
               {importing ? (
@@ -240,5 +239,58 @@ function RemoveArtworkButton({
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+  )
+}
+
+/** Which end carries the closure tab; saved as soon as it changes. */
+function SecurityCutField({
+  wristband,
+  locked,
+}: {
+  wristband: WristbandDto
+  locked: boolean
+}) {
+  const update = useUpdateWristband()
+  const choose = (next: unknown) => {
+    if (
+      (next !== "left" && next !== "right") ||
+      next === wristband.securityCut
+    ) {
+      return
+    }
+    update.mutate(
+      {
+        id: wristband.id,
+        input: {
+          name: wristband.name,
+          description: wristband.description,
+          category: wristband.category,
+          material: wristband.material,
+          quantity: wristband.quantity,
+          securityCut: next,
+        },
+      },
+      { onError: (error) => toast.error(commandErrorMessage(error)) }
+    )
+  }
+
+  return (
+    <Field>
+      <FieldLabel id="security-cut">Security cut position</FieldLabel>
+      <ToggleGroup
+        aria-labelledby="security-cut"
+        variant="outline"
+        disabled={locked || update.isPending}
+        value={[wristband.securityCut]}
+        onValueChange={(next: Array<unknown>) => choose(next[0])}
+      >
+        <ToggleGroupItem value="left">Left</ToggleGroupItem>
+        <ToggleGroupItem value="right">Right</ToggleGroupItem>
+      </ToggleGroup>
+      <FieldDescription>
+        The end of the artwork that carries the closure tab: the 25 mm zone
+        shaded above. It always faces the middle of the sheet.
+      </FieldDescription>
+    </Field>
   )
 }

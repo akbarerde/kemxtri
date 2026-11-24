@@ -1,6 +1,26 @@
+import { useState } from "react"
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { Link, Outlet, createFileRoute, notFound } from "@tanstack/react-router"
-import { IconTagOff } from "@tabler/icons-react"
+import {
+  Link,
+  Outlet,
+  createFileRoute,
+  notFound,
+  useNavigate,
+} from "@tanstack/react-router"
+import { IconPencil, IconTagOff, IconTrash } from "@tabler/icons-react"
+import { toast } from "sonner"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@workspace/ui/components/alert-dialog"
+import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import {
   Empty,
@@ -11,12 +31,14 @@ import {
   EmptyTitle,
 } from "@workspace/ui/components/empty"
 
-import { datasetQuery } from "@/features/dataset/queries"
-import { wristbandQuery } from "@/features/projects/queries"
+import { dataQuery } from "@/features/dataset/queries"
+import { formatQuantity } from "@/features/projects/quantity"
+import { useDeleteWristband, wristbandQuery } from "@/features/projects/queries"
 import { STATUS_LABELS } from "@/features/projects/status"
-import { WristbandSteps } from "@/features/projects/wristband-steps"
+import { WristbandDialog } from "@/features/projects/wristband-dialog"
+import { WristbandTabs } from "@/features/projects/wristband-tabs"
 import type { WristbandDto } from "@/lib/ipc/bindings"
-import { isNotFound } from "@/lib/ipc/errors"
+import { commandErrorMessage, isNotFound } from "@/lib/ipc/errors"
 
 export const Route = createFileRoute(
   "/projects/$projectId/wristbands/$wristbandId"
@@ -33,7 +55,7 @@ export const Route = createFileRoute(
     }
     // A link that pairs a wristband with the wrong project is stale too.
     if (wristband.projectId !== params.projectId) throw notFound()
-    await context.queryClient.ensureQueryData(datasetQuery(params.wristbandId))
+    await context.queryClient.ensureQueryData(dataQuery(params.wristbandId))
   },
   notFoundComponent: WristbandNotFound,
   component: WristbandLayout,
@@ -42,20 +64,94 @@ export const Route = createFileRoute(
 function WristbandLayout() {
   const { projectId, wristbandId } = Route.useParams()
   const { data: wristband } = useSuspenseQuery(wristbandQuery(wristbandId))
+  const [editing, setEditing] = useState(false)
+  const details = [
+    wristband.category,
+    wristband.material,
+    `${formatQuantity(wristband.quantity)} pcs`,
+  ].filter((part) => part !== "")
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-4 lg:p-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">
-          {wristband.name}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {STATUS_LABELS[wristband.status]}
-        </p>
-      </div>
-      <WristbandSteps projectId={projectId} wristbandId={wristbandId} />
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex max-w-2xl flex-col gap-1">
+          <div className="flex items-center gap-2">
+            <h1 className="font-heading text-2xl font-semibold tracking-tight">
+              {wristband.name}
+            </h1>
+            <Badge variant="outline" className="text-muted-foreground">
+              {STATUS_LABELS[wristband.status]}
+            </Badge>
+          </div>
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {details.join(" · ")}
+          </p>
+          {wristband.description && (
+            <p className="text-sm whitespace-pre-line text-muted-foreground">
+              {wristband.description}
+            </p>
+          )}
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setEditing(true)}>
+            <IconPencil data-icon="inline-start" />
+            Edit
+          </Button>
+          <DeleteWristbandButton wristband={wristband} />
+        </div>
+      </header>
+      <WristbandTabs projectId={projectId} wristbandId={wristbandId} />
       <Outlet />
+      <WristbandDialog
+        projectId={projectId}
+        wristband={wristband}
+        open={editing}
+        onOpenChange={setEditing}
+      />
     </div>
+  )
+}
+
+function DeleteWristbandButton({ wristband }: { wristband: WristbandDto }) {
+  const remove = useDeleteWristband()
+  const navigate = useNavigate()
+
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger render={<Button variant="destructive" />}>
+        <IconTrash data-icon="inline-start" />
+        Delete
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete wristband</AlertDialogTitle>
+          <AlertDialogDescription>
+            Delete “{wristband.name}”? This cannot be undone.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            disabled={remove.isPending}
+            onClick={() =>
+              remove.mutate(wristband.id, {
+                onSuccess: () => {
+                  toast.success(`Wristband “${wristband.name}” deleted`)
+                  void navigate({
+                    to: "/projects/$projectId",
+                    params: { projectId: wristband.projectId },
+                  })
+                },
+                onError: (error) => toast.error(commandErrorMessage(error)),
+              })
+            }
+          >
+            Delete
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }
 

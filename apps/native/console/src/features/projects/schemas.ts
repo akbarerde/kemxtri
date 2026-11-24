@@ -6,7 +6,7 @@
  */
 import { z } from "zod"
 
-import type { WristbandInput } from "../../lib/ipc/bindings"
+import type { SecurityCutDto, WristbandInput } from "../../lib/ipc/bindings"
 import { formatQuantity, parseQuantity } from "./quantity"
 
 function boundedText(label: string, max: number, required: boolean) {
@@ -29,37 +29,41 @@ export type ProjectFormValues = z.input<typeof projectFormSchema>
 
 export const wristbandFormSchema = z.object({
   name: boundedText("Name", 120, true),
+  description: boundedText("Description", 500, false),
   category: boundedText("Category", 40, true),
+  material: boundedText("Material", 40, true),
   quantity: z.string().superRefine((value, ctx) => {
     const parsed = parseQuantity(value)
     if (!parsed.ok) ctx.addIssue({ code: "custom", message: parsed.error })
   }),
-  securityCut: z.enum(["left", "right"]),
-  qrCode: z.boolean(),
-  sequentialNumber: z.boolean(),
 })
 
 export type WristbandFormValues = z.input<typeof wristbandFormSchema>
 
 export const WRISTBAND_DEFAULTS: WristbandFormValues = {
   name: "",
+  description: "",
   category: "",
+  material: "",
   quantity: "",
-  securityCut: "left",
-  qrCode: true,
-  sequentialNumber: true,
 }
 
-/** Converts valid form values to the IPC input; throws on a bad quantity. */
-export function toWristbandInput(values: WristbandFormValues): WristbandInput {
+/**
+ * Converts valid form values to the IPC input; the security cut is set on
+ * the Artwork tab, so it is passed through. Throws on a bad quantity.
+ */
+export function toWristbandInput(
+  values: WristbandFormValues,
+  securityCut: SecurityCutDto
+): WristbandInput {
   const quantity = parseQuantity(values.quantity)
   if (!quantity.ok) throw new Error(quantity.error)
   return {
     name: values.name.trim(),
+    description: values.description.trim(),
     category: values.category.trim(),
+    material: values.material.trim(),
     quantity: quantity.value,
-    securityCut: values.securityCut,
-    qrCode: values.qrCode,
-    sequentialNumber: values.sequentialNumber,
+    securityCut,
   }
 }

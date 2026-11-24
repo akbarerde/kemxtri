@@ -1,34 +1,39 @@
-import { useQuery } from "@tanstack/react-query"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 
-import { categoriesQuery } from "./queries"
 import { suggestCategories } from "./suggest-categories"
 
-interface CategoryFieldProps {
+interface SuggestionFieldProps {
   id: string
   name: string
   value: string
   invalid: boolean
+  /** Values already in use, most relevant first. */
+  options: ReadonlyArray<string>
+  /** For screen readers, for example "Suggested categories". */
+  suggestionsLabel: string
+  placeholder: string
   onChange: (value: string) => void
   onBlur: () => void
 }
 
 /**
- * Free-text category input with chips for categories already in use, so
- * "VVIP" is not typed three different ways. Chips stand in for a combobox
+ * Free-text input with chips for values already in use, so "VVIP" or
+ * "Tyvek" is not typed three different ways. Chips stand in for a combobox
  * popup on purpose: every option stays visible at once.
  */
-export function CategoryField({
+export function SuggestionField({
   id,
   name,
   value,
   invalid,
+  options,
+  suggestionsLabel,
+  placeholder,
   onChange,
   onBlur,
-}: CategoryFieldProps) {
-  const { data: categories = [] } = useQuery(categoriesQuery)
-  const suggestions = suggestCategories(categories, value)
+}: SuggestionFieldProps) {
+  const suggestions = suggestCategories(options, value)
 
   return (
     <div className="flex flex-col gap-2">
@@ -40,23 +45,23 @@ export function CategoryField({
         onBlur={onBlur}
         aria-invalid={invalid}
         autoComplete="off"
-        placeholder="For example VVIP, Crew, GA"
+        placeholder={placeholder}
       />
       {suggestions.length > 0 && (
         <div
           className="flex flex-wrap gap-1.5"
           role="group"
-          aria-label="Suggested categories"
+          aria-label={suggestionsLabel}
         >
-          {suggestions.map((category) => (
+          {suggestions.map((option) => (
             <Button
-              key={category}
+              key={option}
               type="button"
               variant="outline"
               size="xs"
-              onClick={() => onChange(category)}
+              onClick={() => onChange(option)}
             >
-              {category}
+              {option}
             </Button>
           ))}
         </div>

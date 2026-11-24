@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 
 import { DataStep } from "@/features/dataset/data-step"
-import { datasetQuery } from "@/features/dataset/queries"
+import { dataQuery } from "@/features/dataset/queries"
 import { projectQuery } from "@/features/projects/queries"
 
 export const Route = createFileRoute(
@@ -9,7 +9,7 @@ export const Route = createFileRoute(
 )({
   loader: async ({ context, params }) => {
     await Promise.all([
-      context.queryClient.ensureQueryData(datasetQuery(params.wristbandId)),
+      context.queryClient.ensureQueryData(dataQuery(params.wristbandId)),
       context.queryClient.ensureQueryData(projectQuery(params.projectId)),
     ])
   },

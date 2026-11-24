@@ -1,41 +1,35 @@
 import { Link, useLocation } from "@tanstack/react-router"
 import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
 
-type Step = "settings" | "data" | "artwork"
+type Tab = "artwork" | "data"
 
-interface WristbandStepsProps {
+interface WristbandTabsProps {
   projectId: string
   wristbandId: string
 }
 
-/** The wristband's steps as tabs; the active tab follows the URL. */
-export function WristbandSteps({
-  projectId,
-  wristbandId,
-}: WristbandStepsProps) {
+/** The wristband's tabs: Artwork · Data. The active tab follows the URL. */
+export function WristbandTabs({ projectId, wristbandId }: WristbandTabsProps) {
   const pathname = useLocation({ select: (location) => location.pathname })
-  const path = pathname.replace(/\/$/, "")
-  const step: Step = path.endsWith("/artwork")
-    ? "artwork"
-    : path.endsWith("/data")
-      ? "data"
-      : "settings"
+  const tab: Tab = pathname.replace(/\/$/, "").endsWith("/data")
+    ? "data"
+    : "artwork"
   const params = { projectId, wristbandId }
 
   return (
-    <Tabs value={step}>
+    <Tabs value={tab}>
       <TabsList>
         <TabsTrigger
-          value="settings"
+          value="artwork"
           nativeButton={false}
           render={
             <Link
-              to="/projects/$projectId/wristbands/$wristbandId"
+              to="/projects/$projectId/wristbands/$wristbandId/artwork"
               params={params}
             />
           }
         >
-          Settings
+          Artwork
         </TabsTrigger>
         <TabsTrigger
           value="data"
@@ -48,18 +42,6 @@ export function WristbandSteps({
           }
         >
           Data
-        </TabsTrigger>
-        <TabsTrigger
-          value="artwork"
-          nativeButton={false}
-          render={
-            <Link
-              to="/projects/$projectId/wristbands/$wristbandId/artwork"
-              params={params}
-            />
-          }
-        >
-          Artwork
         </TabsTrigger>
       </TabsList>
     </Tabs>

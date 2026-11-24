@@ -1,17 +1,13 @@
 import { useState } from "react"
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { Link, createFileRoute } from "@tanstack/react-router"
+import { createFileRoute } from "@tanstack/react-router"
 import { IconPencil, IconPlus } from "@tabler/icons-react"
-import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 
 import { DeleteProjectButton } from "@/features/projects/delete-project-button"
-import { ProjectForm } from "@/features/projects/project-form"
-import {
-  projectQuery,
-  useUpdateProject,
-  wristbandsQuery,
-} from "@/features/projects/queries"
+import { EditProjectDialog } from "@/features/projects/edit-project-dialog"
+import { projectQuery, wristbandsQuery } from "@/features/projects/queries"
+import { WristbandDialog } from "@/features/projects/wristband-dialog"
 import { WristbandsTable } from "@/features/projects/wristbands-table"
 
 export const Route = createFileRoute("/projects/$projectId/")({
@@ -20,21 +16,14 @@ export const Route = createFileRoute("/projects/$projectId/")({
   component: ProjectPage,
 })
 
-const EDIT_FORM_ID = "edit-project"
-
 function ProjectPage() {
   const { projectId } = Route.useParams()
   const { data: project } = useSuspenseQuery(projectQuery(projectId))
   const { data: wristbands } = useSuspenseQuery(wristbandsQuery(projectId))
-  const update = useUpdateProject()
   const [editing, setEditing] = useState(false)
+  const [adding, setAdding] = useState(false)
   const addWristband = (size: "sm" | "default") => (
-    <Button
-      size={size}
-      render={
-        <Link to="/projects/$projectId/wristbands/new" params={{ projectId }} />
-      }
-    >
+    <Button size={size} onClick={() => setAdding(true)}>
       <IconPlus data-icon="inline-start" />
       Add wristband
     </Button>
@@ -42,71 +31,25 @@ function ProjectPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-4 lg:p-6">
-      {editing ? (
-        <section className="flex max-w-lg flex-col gap-4">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex max-w-2xl flex-col gap-1">
           <h1 className="font-heading text-2xl font-semibold tracking-tight">
-            Edit project
+            {project.name}
           </h1>
-          <ProjectForm
-            id={EDIT_FORM_ID}
-            defaultValues={{
-              name: project.name,
-              description: project.description,
-            }}
-            serverError={update.error}
-            onSubmit={(input) =>
-              update.mutate(
-                { id: project.id, input },
-                {
-                  onSuccess: () => {
-                    setEditing(false)
-                    update.reset()
-                    toast.success("Saved")
-                  },
-                }
-              )
-            }
-          />
-          <div className="flex gap-2">
-            <Button
-              type="submit"
-              form={EDIT_FORM_ID}
-              disabled={update.isPending}
-            >
-              Save
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setEditing(false)
-                update.reset()
-              }}
-            >
-              Cancel
-            </Button>
-          </div>
-        </section>
-      ) : (
-        <header className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex max-w-2xl flex-col gap-1">
-            <h1 className="font-heading text-2xl font-semibold tracking-tight">
-              {project.name}
-            </h1>
-            {project.description && (
-              <p className="text-sm whitespace-pre-line text-muted-foreground">
-                {project.description}
-              </p>
-            )}
-          </div>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setEditing(true)}>
-              <IconPencil data-icon="inline-start" />
-              Edit
-            </Button>
-            <DeleteProjectButton project={project} />
-          </div>
-        </header>
-      )}
+          {project.description && (
+            <p className="text-sm whitespace-pre-line text-muted-foreground">
+              {project.description}
+            </p>
+          )}
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setEditing(true)}>
+            <IconPencil data-icon="inline-start" />
+            Edit
+          </Button>
+          <DeleteProjectButton project={project} />
+        </div>
+      </header>
       <section className="flex flex-col gap-4">
         <h2 className="font-heading text-lg font-medium">Wristbands</h2>
         <WristbandsTable
@@ -116,6 +59,16 @@ function ProjectPage() {
           emptyAction={addWristband("default")}
         />
       </section>
+      <EditProjectDialog
+        project={project}
+        open={editing}
+        onOpenChange={setEditing}
+      />
+      <WristbandDialog
+        projectId={projectId}
+        open={adding}
+        onOpenChange={setAdding}
+      />
     </div>
   )
 }
