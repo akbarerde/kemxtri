@@ -14,10 +14,18 @@ mod infrastructure;
 pub use application::dto::{DayTotals, RunDto, RunInput, ScopeDto};
 pub use application::{error::ExportsError, facade::Exports};
 
+use kemxtri_kernel::portable::PortableTable;
+
 /// Module name, also the prefix of every table this module owns.
 pub const MODULE: &str = "export";
 
 /// This module's ordered `(version, sql)` schema steps.
 pub fn migrations() -> &'static [(u32, &'static str)] {
     infrastructure::migrations::MIGRATIONS
+}
+
+/// Tables holding one project's rows, in insert order (for project files).
+pub fn portable_tables() -> &'static [PortableTable] {
+    const TABLES: &[PortableTable] = &[PortableTable::by_wristband("export_runs")];
+    TABLES
 }

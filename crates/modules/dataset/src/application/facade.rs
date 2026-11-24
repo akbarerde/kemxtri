@@ -493,6 +493,12 @@ impl<'a> Datasets<'a> {
         Ok(self.repo.active_count()?)
     }
 
+    /// How many active codes of `wristband_ids` were also issued to other
+    /// wristbands on this PC (after a project import, for its warning).
+    pub fn codes_issued_elsewhere(&self, wristband_ids: &[String]) -> Result<u32> {
+        Ok(self.repo.issued_elsewhere(wristband_ids)?)
+    }
+
     /// Adds rows `first..=last` of created columns, in batches: UIDs are
     /// drawn (unique against the registry, including earlier columns of
     /// this batch, which are issued first) and issued.

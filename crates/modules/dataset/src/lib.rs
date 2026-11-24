@@ -14,6 +14,8 @@ pub use application::error::DatasetsError;
 pub use application::facade::Datasets;
 pub use application::table::{read_table, table_data};
 
+use kemxtri_kernel::portable::PortableTable;
+
 /// Module name, also the prefix of every table this module owns.
 pub const MODULE: &str = "dataset";
 
@@ -26,4 +28,19 @@ pub fn migrations() -> &'static [(u32, &'static str)] {
 /// letters and digits, upper case, first 4 (`Day Pass` → `DAYP`).
 pub fn default_prefix(category: &str) -> String {
     domain::default_prefix(category)
+}
+
+/// Tables holding one project's rows, in insert order (for project files).
+/// The code registry travels too, so an imported project's codes are never
+/// issued again here.
+pub fn portable_tables() -> &'static [PortableTable] {
+    const TABLES: &[PortableTable] = &[
+        PortableTable::by_wristband("dataset_sources"),
+        PortableTable::by_wristband("dataset_columns"),
+        PortableTable::by_wristband("dataset_rows"),
+        PortableTable::by_wristband("dataset_issued_codes"),
+        PortableTable::by_wristband("dataset_locks"),
+        PortableTable::by_wristband("dataset_lock_events"),
+    ];
+    TABLES
 }

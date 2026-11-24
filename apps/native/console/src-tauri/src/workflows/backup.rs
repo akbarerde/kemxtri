@@ -141,18 +141,7 @@ pub fn inspect(state: &AppState, path: &Path) -> Result<BackupSummaryDto, Comman
 pub fn restore(state: &AppState, path: &Path) -> Result<(), CommandError> {
     // Holding the generation slot keeps Generate from starting meanwhile: a
     // run would record its export into the data being replaced.
-    if state
-        .generation
-        .running
-        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
-        .is_err()
-    {
-        return Err(CommandError::Conflict {
-            field: "file".into(),
-            message: "Wait for Generate to finish, then restore.".into(),
-        });
-    }
-    let _slot = GenerationSlot(state);
+    let _slot = claim_generation(state, "Wait for Generate to finish, then restore.")?;
     let mut opened = open_backup(state, path)?;
     let _busy = busy();
 
@@ -163,28 +152,7 @@ pub fn restore(state: &AppState, path: &Path) -> Result<(), CommandError> {
     }
 
     // Artwork files first: adding files never harms the current data.
-    fs::create_dir_all(&state.assets_dir).map_err(file_error)?;
-    for index in 0..opened.archive.len() {
-        let mut entry = opened.archive.by_index(index).map_err(|_| not_a_backup())?;
-        let full_name = entry.name().map_err(|_| not_a_backup())?.into_owned();
-        let Some(name) = full_name.strip_prefix(ASSETS_PREFIX) else {
-            continue;
-        };
-        if !is_asset_name(name) {
-            continue;
-        }
-        let target = state.assets_dir.join(name);
-        if !target.exists() {
-            let partial = state.assets_dir.join(format!("{name}.restore.tmp"));
-            let written = File::create(&partial)
-                .and_then(|mut out| io::copy(&mut entry, &mut out).and_then(|_| out.sync_all()))
-                .and_then(|()| fs::rename(&partial, &target));
-            if let Err(error) = written {
-                let _ = fs::remove_file(&partial);
-                return Err(file_error(error));
-            }
-        }
-    }
+    add_missing_assets(&mut opened.archive, &state.assets_dir)?;
 
     // From the safety backup to the swap, the database stays locked, so no
     // change can slip in between and be lost.
@@ -246,8 +214,25 @@ pub fn daily(state: &AppState) {
     prune(&dir);
 }
 
-/// Frees the generation slot however a restore ends.
-struct GenerationSlot<'a>(&'a AppState);
+/// Takes the slot Generate uses, so no run starts while data is replaced
+/// (a run would record its export into data that is going away).
+pub(crate) fn claim_generation<'a>(
+    state: &'a AppState,
+    busy_message: &str,
+) -> Result<GenerationSlot<'a>, CommandError> {
+    state
+        .generation
+        .running
+        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+        .map_err(|_| CommandError::Conflict {
+            field: "file".into(),
+            message: busy_message.into(),
+        })?;
+    Ok(GenerationSlot(state))
+}
+
+/// Frees the generation slot when dropped.
+pub(crate) struct GenerationSlot<'a>(&'a AppState);
 
 impl Drop for GenerationSlot<'_> {
     fn drop(&mut self) {
@@ -453,8 +438,39 @@ fn asset_files(dir: &Path) -> Vec<(String, PathBuf)> {
     files
 }
 
+/// Copies the `assets/` entries of `archive` that `assets_dir` lacks;
+/// existing files are kept. Each file goes through a partial name.
+pub(crate) fn add_missing_assets(
+    archive: &mut ZipArchive<File>,
+    assets_dir: &Path,
+) -> Result<(), CommandError> {
+    fs::create_dir_all(assets_dir).map_err(file_error)?;
+    for index in 0..archive.len() {
+        let mut entry = archive.by_index(index).map_err(file_error)?;
+        let full_name = entry.name().map_err(file_error)?.into_owned();
+        let Some(name) = full_name.strip_prefix(ASSETS_PREFIX) else {
+            continue;
+        };
+        if !is_asset_name(name) {
+            continue;
+        }
+        let target = assets_dir.join(name);
+        if !target.exists() {
+            let partial = assets_dir.join(format!("{name}.restore.tmp"));
+            let written = File::create(&partial)
+                .and_then(|mut out| io::copy(&mut entry, &mut out).and_then(|_| out.sync_all()))
+                .and_then(|()| fs::rename(&partial, &target));
+            if let Err(error) = written {
+                let _ = fs::remove_file(&partial);
+                return Err(file_error(error));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// `<64 hex>.pdf|png|jpg`: the only names the asset store writes.
-fn is_asset_name(name: &str) -> bool {
+pub(crate) fn is_asset_name(name: &str) -> bool {
     name.split_once('.').is_some_and(|(hash, extension)| {
         hash.len() == 64
             && hash.bytes().all(|b| b.is_ascii_hexdigit())
@@ -572,16 +588,21 @@ fn remove_stale_temp(data_dir: &Path) {
 }
 
 /// A private temporary folder in the data folder, removed when dropped.
-struct Scratch(PathBuf);
+pub(crate) struct Scratch(PathBuf);
 
 impl Scratch {
-    fn new(data_dir: &Path) -> Result<Self, CommandError> {
+    pub(crate) fn new(data_dir: &Path) -> Result<Self, CommandError> {
         let nanos = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| d.as_nanos());
         let path = data_dir.join(format!("{TEMP_PREFIX}{}-{nanos}", std::process::id()));
         fs::create_dir_all(&path).map_err(file_error)?;
         Ok(Self(path))
+    }
+
+    /// The folder.
+    pub(crate) fn path(&self) -> &Path {
+        &self.0
     }
 }
 
@@ -605,8 +626,6 @@ fn newer_backup() -> CommandError {
     }
 }
 
-fn file_error(error: impl std::fmt::Display) -> CommandError {
-    CommandError::database(format!(
-        "A backup file couldn't be read or written: {error}"
-    ))
+pub(crate) fn file_error(error: impl std::fmt::Display) -> CommandError {
+    CommandError::database(format!("A file couldn't be read or written: {error}"))
 }

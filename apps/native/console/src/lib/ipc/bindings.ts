@@ -24,6 +24,15 @@ export const commands = {
 	createProject: (input: ProjectInput, options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto>("create_project", { input }, options),
 	updateProject: (id: string, input: ProjectInput, options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto>("update_project", { id, input }, options),
 	deleteProject: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_project", { id }, options),
+	/**  Writes the project to `path` (a `.kemxtri` file). */
+	exportProject: (projectId: string, path: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectFileDto>("export_project", { projectId, path }, options),
+	/**  Checks a project file and says what it holds. */
+	inspectProjectFile: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectFileSummaryDto>("inspect_project_file", { path }, options),
+	/**
+	 *  Imports the project in `path`; a project already here is replaced only
+	 *  with `replace`.
+	 */
+	importProject: (path: string, replace: boolean, options?: InvokeOptions) => __TAURI_INVOKE<ImportedProjectDto>("import_project", { path, replace }, options),
 	listWristbands: (projectId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<WristbandDto[]>("list_wristbands", { projectId }, options),
 	getWristband: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<WristbandDto>("get_wristband", { id }, options),
 	addWristband: (projectId: string, input: WristbandInput, options?: InvokeOptions) => __TAURI_INVOKE<WristbandDto>("add_wristband", { projectId, input }, options),
@@ -501,6 +510,13 @@ export type GenerateResultDto = {
 	lastSheet: number,
 };
 
+/**  The result of an import. */
+export type ImportedProjectDto = {
+	projectId: string,
+	/**  Active codes of the project also issued to another project here. */
+	sharedCodes: number,
+};
+
 /**  A wristband's canvas layout. */
 export type LayoutDto = LayoutDto_Serialize | LayoutDto_Deserialize;
 
@@ -580,6 +596,25 @@ export type ProjectDto = {
 	wristbandCount: number,
 	createdAtMs: number | null,
 	updatedAtMs: number | null,
+};
+
+/**  A written project file. */
+export type ProjectFileDto = {
+	path: string,
+	sizeBytes: number | null,
+};
+
+/**  What a project file holds, read before importing it. */
+export type ProjectFileSummaryDto = {
+	projectId: string,
+	name: string,
+	wristbands: number,
+	/**  When the file was written (Unix ms). */
+	createdAtMs: number | null,
+	/**  The KEMXTRI Console version that wrote it. */
+	version: string,
+	/**  A project with the same ID is already on this PC. */
+	exists: boolean,
 };
 
 /**  Editable fields of a project. */

@@ -90,6 +90,9 @@ pub(crate) trait DatasetRepository {
     /// Marks every active entry of the wristband retired.
     fn retire_all(&self, wristband_id: &str, now_ms: i64) -> Result<(), String>;
     fn active_count(&self) -> Result<u32, String>;
+    /// Distinct active codes of `wristband_ids` also issued, in any status,
+    /// to a wristband outside the list.
+    fn issued_elsewhere(&self, wristband_ids: &[String]) -> Result<u32, String>;
 
     fn locked_at(&self, wristband_id: &str) -> Result<Option<i64>, String>;
     /// Locks (`Some`) or unlocks (`None`) and logs the action.

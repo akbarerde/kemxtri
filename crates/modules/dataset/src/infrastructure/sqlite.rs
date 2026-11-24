@@ -353,6 +353,23 @@ impl DatasetRepository for SqliteDatasetRepository<'_> {
             .map_err(text)
     }
 
+    fn issued_elsewhere(&self, wristband_ids: &[String]) -> Result<u32, String> {
+        if wristband_ids.is_empty() {
+            return Ok(0);
+        }
+        let list = vec!["?"; wristband_ids.len()].join(", ");
+        let sql = format!(
+            "SELECT COUNT(DISTINCT a.code) FROM dataset_issued_codes a
+             WHERE a.status = 'active' AND a.wristband_id IN ({list})
+               AND EXISTS (SELECT 1 FROM dataset_issued_codes b
+                           WHERE b.code = a.code AND b.wristband_id NOT IN ({list}))"
+        );
+        let params = wristband_ids.iter().chain(wristband_ids);
+        self.0
+            .query_row(&sql, rusqlite::params_from_iter(params), |r| r.get(0))
+            .map_err(text)
+    }
+
     fn locked_at(&self, wristband_id: &str) -> Result<Option<i64>, String> {
         self.0
             .query_row(
