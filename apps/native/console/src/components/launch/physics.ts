@@ -6,9 +6,11 @@
 import Matter from "matter-js"
 
 import {
-  SHAPE_COLORS,
-  SHAPE_FACES,
-  SHAPE_WEIGHTS,
+  FACES,
+  MASCOT,
+  MASCOT_FACES,
+  TOY_COLORS,
+  TOY_SHAPES,
   drawFace,
   drawPlush,
   makePlushSprite,
@@ -67,37 +69,69 @@ const BODY = {
 /** A body for `kind`, `size` px across, centered on (x, y). */
 function createBody(kind: ShapeKind, size: number, x: number, y: number) {
   const s = size
+  const rounded = (width: number, height: number, radius: number) =>
+    Bodies.rectangle(x, y, s * width, s * height, {
+      ...BODY,
+      chamfer: { radius: s * radius },
+    })
+  /** A regular polygon with a corner pointing up. */
+  const polygon = (sides: number, radius: number, chamfer: number) => {
+    const body = Bodies.polygon(x, y, sides, s * radius, {
+      ...BODY,
+      chamfer: { radius: s * chamfer },
+    })
+    // matter-js points one corner left; turn it to point up.
+    Body.rotate(body, Math.PI / 2)
+    return body
+  }
   switch (kind) {
-    case "ball":
+    case "circle":
       return Bodies.circle(x, y, s * 0.48, BODY)
-    case "square":
-      return Bodies.rectangle(x, y, s * 0.88, s * 0.88, {
-        ...BODY,
-        chamfer: { radius: s * 0.26 },
-      })
+    case "oval": {
+      // A pebble: a circle pressed wider than tall.
+      const oval = Bodies.circle(x, y, s * 0.48, BODY)
+      Body.scale(oval, 1.14, 0.86)
+      return oval
+    }
+    case "squircle":
+      return rounded(0.86, 0.94, 0.32)
+    case "pill":
+      return rounded(1.05, 0.62, 0.3)
+    case "triangle":
+      return polygon(3, 0.62, 0.16)
     case "hexagon": {
       const hexagon = Bodies.polygon(x, y, 6, s * 0.52, {
         ...BODY,
         chamfer: { radius: s * 0.1 },
       })
-      // A flat top and bottom, like the reference.
+      // A flat top and bottom.
       Body.rotate(hexagon, Math.PI / 6)
       return hexagon
     }
-    case "triangle": {
-      const triangle = Bodies.polygon(x, y, 3, s * 0.62, {
-        ...BODY,
-        chamfer: { radius: s * 0.16 },
-      })
-      // matter-js points one corner left; turn it to point up.
-      Body.rotate(triangle, Math.PI / 2)
-      return triangle
+    case "cloud": {
+      // A round middle with six bumps around it.
+      const parts = [Bodies.circle(x, y, s * 0.3)]
+      for (let i = 0; i < 6; i++) {
+        const angle = (i / 6) * Math.PI * 2 - Math.PI / 2
+        parts.push(
+          Bodies.circle(
+            x + Math.cos(angle) * s * 0.29,
+            y + Math.sin(angle) * s * 0.29,
+            s * 0.2
+          )
+        )
+      }
+      return Body.create({ ...BODY, parts })
     }
-    case "pill":
-      return Bodies.rectangle(x, y, s * 1.05, s * 0.62, {
-        ...BODY,
-        chamfer: { radius: s * 0.3 },
-      })
+    case "square":
+      return rounded(0.84, 0.84, 0.2)
+    case "diamond": {
+      const diamond = rounded(0.76, 0.76, 0.18)
+      Body.rotate(diamond, Math.PI / 4)
+      return diamond
+    }
+    case "pentagon":
+      return polygon(5, 0.56, 0.12)
     case "x": {
       const arm = () =>
         Bodies.rectangle(x, y, s * 1.02, s * 0.38, {
@@ -112,7 +146,6 @@ function createBody(kind: ShapeKind, size: number, x: number, y: number) {
   }
 }
 
-/** The body's outline around its center, as drawn at its current angle. */
 function outlineOf(body: Matter.Body): Outline {
   const parts = body.parts.length > 1 ? body.parts.slice(1) : [body]
   return parts.map((part) =>
@@ -127,13 +160,26 @@ function pick<T>(items: ReadonlyArray<T>): T {
   return items[Math.floor(Math.random() * items.length)]
 }
 
-function pickKind(): ShapeKind {
-  let roll = Math.random()
-  for (const [kind, weight] of SHAPE_WEIGHTS) {
-    roll -= weight
-    if (roll <= 0) return kind
+/** The mascot keeps to its own faces; the others wear any. */
+function pickFace(kind: ShapeKind): Face {
+  return pick(kind === MASCOT.kind ? MASCOT_FACES : FACES)
+}
+
+function shuffled<T>(items: ReadonlyArray<T>): Array<T> {
+  const result = [...items]
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[result[i], result[j]] = [result[j], result[i]]
   }
-  return "x"
+  return result
+}
+
+/** About this share of the toys is the mascot. */
+const MASCOT_SHARE = 0.22
+
+interface Look {
+  kind: ShapeKind
+  color: string
 }
 
 export interface PlushPileOptions {
@@ -155,6 +201,8 @@ export class PlushPile {
   })
   private readonly toys = new Map<number, Toy>()
   private readonly sprites = new Map<string, Sprite>()
+  /** The shapes and colors this launch's toys take. */
+  private readonly looks: Array<Look>
   private readonly ctx: CanvasRenderingContext2D | null
   private readonly size: number
   private readonly total: number
@@ -232,9 +280,15 @@ export class PlushPile {
       }
     })
 
-    // Every sprite up front, so drawing one never stalls the animation.
-    for (const [kind] of SHAPE_WEIGHTS) {
-      for (const color of SHAPE_COLORS[kind]) this.spriteFor(kind, color)
+    // This launch's toys: every shape, each in its own color. Every sprite
+    // is drawn up front, so drawing one never stalls the animation.
+    const colors = shuffled(TOY_COLORS)
+    this.looks = TOY_SHAPES.map((kind, i) => ({
+      kind,
+      color: colors[i % colors.length],
+    }))
+    for (const look of [MASCOT, ...this.looks]) {
+      this.spriteFor(look.kind, look.color)
     }
   }
 
@@ -293,8 +347,8 @@ export class PlushPile {
   }
 
   private spawn(x: number, now: number) {
-    const kind = pickKind()
-    const color = pick(SHAPE_COLORS[kind])
+    const { kind, color } =
+      Math.random() < MASCOT_SHARE ? MASCOT : pick(this.looks)
     const scale =
       SIZE_RANGE.min + Math.random() * (SIZE_RANGE.max - SIZE_RANGE.min)
     const size = this.size
@@ -322,8 +376,8 @@ export class PlushPile {
       sprite,
       scale,
       baseAngle,
-      face: pick(SHAPE_FACES[kind]),
-      faceDrop: kind === "triangle" ? 0.12 : 0,
+      face: pickFace(kind),
+      faceDrop: kind === "triangle" ? 0.12 : kind === "pentagon" ? 0.04 : 0,
       nextBlink: now + 900 + Math.random() * 2500,
       blinkUntil: 0,
       nextFace: now + 1500 + Math.random() * 3000,
@@ -390,7 +444,7 @@ export class PlushPile {
         toy.nextBlink = now + 1600 + Math.random() * 3200
       }
       if (now > toy.nextFace) {
-        toy.face = pick(SHAPE_FACES[toy.kind])
+        toy.face = pickFace(toy.kind)
         toy.nextFace = now + 1800 + Math.random() * 3500
       }
 
@@ -451,7 +505,7 @@ export function drawStillMascot(
   const size = Math.max(120, Math.min(260, Math.min(width, height) / 4))
   const sprite = makePlushSprite(
     outlineOf(createBody("x", size, 0, 0)),
-    SHAPE_COLORS.x[0],
+    MASCOT.color,
     pixelRatio,
     size
   )

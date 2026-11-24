@@ -5,28 +5,59 @@
  * once and reused.
  */
 
+/** The toys' shapes. The X is KEMXTRI's mascot, and only the mascot. */
 export type ShapeKind =
-  "x" | "square" | "hexagon" | "ball" | "triangle" | "pill"
+  | "x"
+  | "circle"
+  | "oval"
+  | "squircle"
+  | "pill"
+  | "triangle"
+  | "hexagon"
+  | "cloud"
+  | "square"
+  | "diamond"
+  | "pentagon"
 
-/** How often each shape falls. The lime X is KEMXTRI's mascot. */
-export const SHAPE_WEIGHTS: ReadonlyArray<[ShapeKind, number]> = [
-  ["x", 0.26],
-  ["square", 0.16],
-  ["hexagon", 0.18],
-  ["ball", 0.13],
-  ["triangle", 0.14],
-  ["pill", 0.13],
+/** The mascot: the X in KEMXTRI's lime. */
+export const MASCOT: { kind: ShapeKind; color: string } = {
+  kind: "x",
+  color: "#a3e635",
+}
+
+/** The other toys take any of these shapes, any eyes and any color. */
+export const TOY_SHAPES: ReadonlyArray<ShapeKind> = [
+  "circle",
+  "oval",
+  "squircle",
+  "pill",
+  "triangle",
+  "hexagon",
+  "cloud",
+  "square",
+  "diamond",
+  "pentagon",
 ]
 
-/** Each shape's wool colors. */
-export const SHAPE_COLORS: Record<ShapeKind, ReadonlyArray<string>> = {
-  x: ["#a3e635"],
-  square: ["#f26a0c"],
-  hexagon: ["#1eb96b", "#f6b31c"],
-  ball: ["#8a3ef2"],
-  triangle: ["#e6278c"],
-  pill: ["#f2403a"],
-}
+/** The toys' wool colors (lime is the mascot's own). */
+export const TOY_COLORS: ReadonlyArray<string> = [
+  "#e8453c", // red
+  "#f28c28", // orange
+  "#f4b62a", // yellow
+  "#36c27a", // green
+  "#26b3a0", // teal
+  "#3cb7ef", // sky
+  "#3d8ff0", // blue
+  "#2f3c8f", // navy
+  "#5c63e8", // indigo
+  "#8b54e8", // violet
+  "#d9449f", // magenta
+  "#f07ca2", // pink
+  "#a32b42", // crimson
+  "#8a5a33", // brown
+  "#d8b98b", // tan
+  "#a5a5a5", // gray
+]
 
 export type Point = { x: number; y: number }
 
@@ -775,14 +806,8 @@ export function drawPlush(
   ctx.globalAlpha = alpha
 }
 
-/** Felted cream eyes; yarn eyes are embroidered with black yarn. */
-type EyeTone = "cream" | "yarn" | "dark"
-
-const EYE_COLORS: Record<EyeTone, Rgb> = {
-  cream: [252, 240, 214],
-  yarn: [44, 40, 48],
-  dark: [44, 40, 48],
-}
+/** The eyes' felt: a warm cream. */
+const EYE_COLOR: Rgb = [252, 240, 214]
 
 /** An eye: a felted capsule drawn once and reused at any size. */
 interface Eye {
@@ -792,82 +817,29 @@ interface Eye {
   capsuleHeight: number
 }
 
-const eyes = new Map<string, Eye>()
+const eyes = new Map<number, Eye>()
 
-/** Satin stitches over a yarn eye, like embroidery. */
-function stitch(
-  canvas: HTMLCanvasElement,
-  shape: Path2D,
-  x: number,
-  y: number,
-  width: number,
-  height: number
-) {
-  const ctx = context(canvas)
-  if (!ctx) return
-  const radius = Math.max(width, height) / 2
-  const gap = (radius * 2) / 10
-  ctx.save()
-  ctx.clip(shape)
-  ctx.translate(x + width / 2, y + height / 2)
-  const yarn = ctx.createLinearGradient(-radius, -radius, radius, radius)
-  yarn.addColorStop(0, "#4d4852")
-  yarn.addColorStop(0.55, "#29252c")
-  yarn.addColorStop(1, "#0e0d10")
-  const strands = new Path2D()
-  const grooves = new Path2D()
-  for (let line = -6; line <= 6; line++) {
-    for (const [path, offset] of [
-      [strands, 0],
-      [grooves, 0.5],
-    ] as const) {
-      const at = (line + offset) * gap
-      path.moveTo(-radius * 1.2, at)
-      path.quadraticCurveTo(0, at - radius * 0.22, radius * 1.2, at)
-    }
-  }
-  ctx.lineCap = "round"
-  ctx.strokeStyle = yarn
-  ctx.lineWidth = gap * 0.8
-  ctx.globalAlpha = 0.8
-  ctx.stroke(strands)
-  ctx.globalAlpha = 1
-  ctx.strokeStyle = "rgba(0, 0, 0, 0.5)"
-  ctx.lineWidth = gap * 0.16
-  ctx.stroke(grooves)
-  // Shade the stitches as one rounded piece.
-  const shade = ctx.createRadialGradient(
-    -radius * 0.35,
-    -radius * 0.4,
-    radius * 0.1,
-    0,
-    0,
-    radius * 1.15
-  )
-  shade.addColorStop(0, "rgba(0, 0, 0, 0)")
-  shade.addColorStop(0.6, "rgba(0, 0, 0, 0.05)")
-  shade.addColorStop(1, "rgba(0, 0, 0, 0.55)")
-  ctx.fillStyle = shade
-  ctx.fillRect(-radius * 1.3, -radius * 1.3, radius * 2.6, radius * 2.6)
-  ctx.restore()
-}
-
-/** An eye of `tone`, `aspect` wide per 1 tall (1 = round). */
-function eye(tone: EyeTone, aspect: number): Eye {
-  const key = `${tone}:${aspect}`
-  const cached = eyes.get(key)
+/** A capsule eye `aspect` wide per 1 tall (1 = round). */
+function eye(aspect: number): Eye {
+  const cached = eyes.get(aspect)
   if (cached) return cached
   const capsuleHeight = 120
   const capsuleWidth = capsuleHeight * aspect
   const pad = 18
   const canvas = newCanvas(capsuleWidth + pad * 2, capsuleHeight + pad * 2)
   const result = { canvas, capsuleWidth, capsuleHeight }
-  eyes.set(key, result)
+  eyes.set(aspect, result)
   const shape = new Path2D()
-  shape.roundRect(pad, pad, capsuleWidth, capsuleHeight, capsuleWidth / 2)
+  shape.roundRect(
+    pad,
+    pad,
+    capsuleWidth,
+    capsuleHeight,
+    Math.min(capsuleWidth, capsuleHeight) / 2
+  )
   const piece = newCanvas(canvas.width, canvas.height)
   const narrow = Math.min(capsuleWidth, capsuleHeight)
-  feltPiece(piece, shape, EYE_COLORS[tone], SUPERSAMPLE, {
+  feltPiece(piece, shape, EYE_COLOR, SUPERSAMPLE, {
     bevel: narrow * 0.35,
     dome: narrow * 0.25,
     bump: 0.7,
@@ -875,9 +847,6 @@ function eye(tone: EyeTone, aspect: number): Eye {
     fuzzDensity: 0.8,
     surface: 0.0015,
   })
-  if (tone === "yarn") {
-    stitch(piece, shape, pad, pad, capsuleWidth, capsuleHeight)
-  }
   const ctx = context(canvas)
   if (!ctx) return result
   // Sewn on: a soft shadow under the felt piece.
@@ -892,14 +861,13 @@ function eye(tone: EyeTone, aspect: number): Eye {
 /** Draws an eye centered on (x, y), `height` tall, turned by `angle`. */
 function drawEye(
   ctx: CanvasRenderingContext2D,
-  tone: EyeTone,
   aspect: number,
   x: number,
   y: number,
   height: number,
   angle = 0
 ) {
-  const capsule = eye(tone, aspect)
+  const capsule = eye(aspect)
   const scale = height / capsule.capsuleHeight
   ctx.save()
   ctx.translate(x, y)
@@ -914,28 +882,111 @@ function drawEye(
   ctx.restore()
 }
 
-export type Face =
-  | "pills"
-  | "dots"
-  | "pillDash"
-  | "vee"
-  | "slits"
-  | "pillDot"
-  | "dashes"
-  | "yarn"
+/** The sixteen faces; any toy can wear any of them. */
+export const FACES = [
+  "pills",
+  "leanLeft",
+  "leanRight",
+  "dots",
+  "ovals",
+  "smallDots",
+  "dashes",
+  "smallDashes",
+  "sleepy",
+  "angry",
+  "sad",
+  "vee",
+  "pillDot",
+  "dotDash",
+  "pillDash",
+  "dashDot",
+] as const
 
-/** The faces each shape usually wears (others now and then). */
-export const SHAPE_FACES: Record<ShapeKind, ReadonlyArray<Face>> = {
-  x: ["pills", "dots", "pillDot"],
-  square: ["vee", "pills", "yarn"],
-  hexagon: ["pillDash", "dots", "pills"],
-  ball: ["yarn", "pills", "yarn", "pillDot"],
-  triangle: ["slits", "dashes"],
-  pill: ["dashes", "dots", "pills"],
-}
+export type Face = (typeof FACES)[number]
+
+/** The mascot keeps to its own few faces, so it is always recognizable. */
+export const MASCOT_FACES: ReadonlyArray<Face> = [
+  "pills",
+  "dots",
+  "pillDot",
+  "leanRight",
+]
 
 const SIDEWAYS = Math.PI / 2
 const PILL = 0.34
+const ROUND = 1
+const OVAL = 0.72
+
+/** Each face's two eyes: [aspect, x, y, height, angle], as shares of size. */
+const FACE_EYES: Record<
+  Face,
+  ReadonlyArray<readonly [number, number, number, number, number]>
+> = {
+  pills: [
+    [PILL, -0.1, 0, 0.27, 0],
+    [PILL, 0.1, 0, 0.27, 0],
+  ],
+  leanLeft: [
+    [PILL, -0.1, 0, 0.26, -0.28],
+    [PILL, 0.1, 0, 0.26, -0.28],
+  ],
+  leanRight: [
+    [PILL, -0.1, 0, 0.26, 0.28],
+    [PILL, 0.1, 0, 0.26, 0.28],
+  ],
+  dots: [
+    [ROUND, -0.12, 0, 0.15, 0],
+    [ROUND, 0.12, 0, 0.15, 0],
+  ],
+  ovals: [
+    [OVAL, -0.12, 0, 0.21, 0],
+    [OVAL, 0.12, 0, 0.21, 0],
+  ],
+  smallDots: [
+    [ROUND, -0.11, 0.01, 0.1, 0],
+    [ROUND, 0.11, 0.01, 0.1, 0],
+  ],
+  dashes: [
+    [PILL, -0.11, 0, 0.13, SIDEWAYS],
+    [PILL, 0.11, 0, 0.13, SIDEWAYS],
+  ],
+  smallDashes: [
+    [PILL, -0.1, 0.03, 0.09, SIDEWAYS],
+    [PILL, 0.1, 0.03, 0.09, SIDEWAYS],
+  ],
+  sleepy: [
+    [0.28, -0.12, 0.04, 0.17, SIDEWAYS],
+    [0.28, 0.12, 0.04, 0.17, SIDEWAYS],
+  ],
+  angry: [
+    [PILL, -0.12, 0.02, 0.14, SIDEWAYS + 0.35],
+    [PILL, 0.12, 0.02, 0.14, SIDEWAYS - 0.35],
+  ],
+  sad: [
+    [PILL, -0.12, 0.02, 0.14, SIDEWAYS - 0.35],
+    [PILL, 0.12, 0.02, 0.14, SIDEWAYS + 0.35],
+  ],
+  vee: [
+    [PILL, -0.11, 0, 0.2, -0.5],
+    [PILL, 0.11, 0, 0.2, 0.5],
+  ],
+  pillDot: [
+    [PILL, -0.09, 0, 0.22, 0],
+    [ROUND, 0.1, 0.01, 0.1, 0],
+  ],
+  dotDash: [
+    [ROUND, -0.1, 0, 0.12, 0],
+    [PILL, 0.1, 0.01, 0.13, SIDEWAYS],
+  ],
+  pillDash: [
+    [PILL, -0.12, 0, 0.22, 0],
+    [PILL, 0.1, -0.02, 0.2, SIDEWAYS],
+  ],
+  dashDot: [
+    [PILL, -0.1, 0.01, 0.13, SIDEWAYS],
+    [ROUND, 0.1, 0, 0.12, 0],
+  ],
+}
 
 /**
  * Draws a face centered on the current origin; `size` is the toy's size.
@@ -949,51 +1000,11 @@ export function drawFace(
 ) {
   const s = size
   if (closed) {
-    const tone = face === "yarn" ? "dark" : "cream"
-    drawEye(ctx, tone, PILL, -s * 0.11, s * 0.02, s * 0.12, SIDEWAYS)
-    drawEye(ctx, tone, PILL, s * 0.11, s * 0.02, s * 0.12, SIDEWAYS)
+    drawEye(ctx, PILL, -s * 0.11, s * 0.02, s * 0.12, SIDEWAYS)
+    drawEye(ctx, PILL, s * 0.11, s * 0.02, s * 0.12, SIDEWAYS)
     return
   }
-  const cream = (
-    aspect: number,
-    x: number,
-    y: number,
-    height: number,
-    angle = 0
-  ) => drawEye(ctx, "cream", aspect, x, y, height, angle)
-  switch (face) {
-    case "pills":
-      cream(PILL, -s * 0.1, 0, s * 0.27)
-      cream(PILL, s * 0.1, 0, s * 0.27)
-      break
-    case "dots":
-      cream(1, -s * 0.12, 0, s * 0.15)
-      cream(1, s * 0.12, 0, s * 0.15)
-      break
-    case "pillDash":
-      cream(PILL, -s * 0.12, 0, s * 0.22)
-      cream(PILL, s * 0.08, -s * 0.02, s * 0.2, SIDEWAYS)
-      break
-    case "vee":
-      cream(PILL, -s * 0.11, 0, s * 0.2, -0.5)
-      cream(PILL, s * 0.11, 0, s * 0.2, 0.5)
-      break
-    case "slits":
-      cream(PILL, -s * 0.12, s * 0.02, s * 0.13, SIDEWAYS + 0.3)
-      cream(PILL, s * 0.12, s * 0.02, s * 0.13, SIDEWAYS - 0.3)
-      break
-    case "pillDot":
-      cream(PILL, -s * 0.09, 0, s * 0.22)
-      cream(1, s * 0.1, s * 0.01, s * 0.1)
-      break
-    case "dashes":
-      cream(PILL, -s * 0.11, 0, s * 0.13, SIDEWAYS)
-      cream(PILL, s * 0.11, 0, s * 0.13, SIDEWAYS)
-      break
-    case "yarn":
-      // Embroidered: the stitches run differently in each eye.
-      drawEye(ctx, "yarn", 1, -s * 0.13, 0, s * 0.24, -0.6)
-      drawEye(ctx, "yarn", 1, s * 0.13, 0, s * 0.24, 0.8)
-      break
+  for (const [aspect, x, y, height, angle] of FACE_EYES[face]) {
+    drawEye(ctx, aspect, x * s, y * s, height * s, angle)
   }
 }
