@@ -20,6 +20,10 @@ pub enum EngineError {
     QrTooDense { version: i16 },
     #[error("a panel at x = {x_mm} mm does not fit on the wristband")]
     PanelOutOfBounds { x_mm: f64 },
+    #[error("the file is not a PDF, PNG or JPEG")]
+    UnsupportedArtwork,
+    #[error("the image can't be read: {0}")]
+    UnreadableImage(String),
     #[error("PDF writing failed: {0}")]
     Write(String),
     #[error("rendering failed: {0}")]

@@ -8,7 +8,7 @@ use miniz_oxide::deflate::compress_to_vec_zlib;
 use pdf_writer::types::{OverprintMode, RenderingIntent};
 use pdf_writer::{Content, Filter, Finish, Name, Pdf, Rect, Ref};
 
-use crate::artwork::ArtworkPdf;
+use crate::artwork::{Artwork, ArtworkImage, ArtworkPdf, ImageData};
 use crate::assets::JAPAN_COLOR_2001_COATED;
 use crate::error::EngineError;
 use crate::wristband::{WristbandScene, draw_wristband};
@@ -46,7 +46,7 @@ pub struct DocumentWriter {
     pages: Vec<Ref>,
     color_space: Ref,
     graphics_state: Ref,
-    /// Embedded artwork XObjects, keyed by the `ArtworkPdf`'s address.
+    /// Embedded artwork XObjects, keyed by the `Artwork`'s address.
     artworks: Vec<(usize, Ref)>,
 }
 
@@ -155,13 +155,77 @@ impl DocumentWriter {
         self.pdf.finish()
     }
 
-    /// The XObject of `artwork`, embedding it on first use. Its transparency
-    /// group uses the document's CMYK space, never RGB.
-    fn artwork_xobject(&mut self, artwork: &ArtworkPdf) -> Result<Ref, EngineError> {
+    /// The XObject of `artwork`, embedding it on first use.
+    fn artwork_xobject(&mut self, artwork: &Artwork) -> Result<Ref, EngineError> {
         let key = std::ptr::from_ref(artwork) as usize;
         if let Some((_, reference)) = self.artworks.iter().find(|(k, _)| *k == key) {
             return Ok(*reference);
         }
+        let reference = match artwork {
+            Artwork::Pdf(pdf) => self.pdf_xobject(pdf)?,
+            Artwork::Image(image) => self.image_xobject(image),
+        };
+        self.artworks.push((key, reference));
+        Ok(reference)
+    }
+
+    /// An image XObject (unit square): JPEG passed through as DCT, raw
+    /// samples Flate-compressed, alpha as a soft mask.
+    fn image_xobject(&mut self, image: &ArtworkImage) -> Ref {
+        let reference = self.next.bump();
+        let (width, height) = (image.width_px as i32, image.height_px as i32);
+        match &image.data {
+            ImageData::Jpeg {
+                bytes,
+                components,
+                inverted,
+            } => {
+                let mut xobject = self.pdf.image_xobject(reference, bytes);
+                xobject.filter(Filter::DctDecode);
+                xobject.width(width).height(height).bits_per_component(8);
+                match components {
+                    1 => xobject.color_space().device_gray(),
+                    3 => xobject.color_space().device_rgb(),
+                    _ => xobject.color_space().device_cmyk(),
+                };
+                if *inverted {
+                    xobject.decode([1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0]);
+                }
+            }
+            ImageData::Raw {
+                samples,
+                components,
+                alpha,
+            } => {
+                let mask = alpha.as_ref().map(|alpha| {
+                    let mask = self.next.bump();
+                    let data = compress_to_vec_zlib(alpha, COMPRESSION);
+                    let mut xobject = self.pdf.image_xobject(mask, &data);
+                    xobject.filter(Filter::FlateDecode);
+                    xobject.width(width).height(height).bits_per_component(8);
+                    xobject.color_space().device_gray();
+                    mask
+                });
+                let data = compress_to_vec_zlib(samples, COMPRESSION);
+                let mut xobject = self.pdf.image_xobject(reference, &data);
+                xobject.filter(Filter::FlateDecode);
+                xobject.width(width).height(height).bits_per_component(8);
+                if *components == 1 {
+                    xobject.color_space().device_gray();
+                } else {
+                    xobject.color_space().device_rgb();
+                }
+                if let Some(mask) = mask {
+                    xobject.s_mask(mask);
+                }
+            }
+        }
+        reference
+    }
+
+    /// Page 1 of `artwork` as a form XObject. Its transparency group uses
+    /// the document's CMYK space, never RGB.
+    fn pdf_xobject(&mut self, artwork: &ArtworkPdf) -> Result<Ref, EngineError> {
         let color_space = self.color_space;
         let mut next = self.next;
         let extracted = hayro_write::extract(
@@ -182,7 +246,6 @@ impl DocumentWriter {
             .ok_or(EngineError::NoPages)?
             .map_err(|e| EngineError::Write(format!("{e:?}")))?;
         self.pdf.extend(&extracted.chunk);
-        self.artworks.push((key, reference));
         Ok(reference)
     }
 }
@@ -206,7 +269,7 @@ impl Canvas<'_> {
     }
 
     /// The resource name of `artwork`'s XObject on this page.
-    pub(crate) fn artwork_name(&mut self, artwork: &ArtworkPdf) -> Result<String, EngineError> {
+    pub(crate) fn artwork_name(&mut self, artwork: &Artwork) -> Result<String, EngineError> {
         let reference = self.writer.artwork_xobject(artwork)?;
         if let Some((name, _)) = self.xobjects.iter().find(|(_, r)| *r == reference) {
             return Ok(name.clone());

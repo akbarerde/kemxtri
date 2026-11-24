@@ -2448,6 +2448,7 @@ dependencies = [
  "hayro-write",
  "miniz_oxide 0.8.9",
  "pdf-writer",
+ "png",
  "qrcode",
  "skrifa",
  "thiserror 2.0.21",

@@ -41,6 +41,7 @@ hayro-syntax = "0.7"
 skrifa = "0.42"
 qrcode = { version = "=0.14.1", default-features = false }
 miniz_oxide = "0.8"
+png = "0.18"
 sha2 = "0.10"
 base64 = "0.22"
 tauri-plugin-dialog = "2.8"

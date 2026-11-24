@@ -6,7 +6,7 @@ use std::sync::Arc;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use kemxtri_artwork::Artworks;
-use kemxtri_engine::artwork::ArtworkPdf;
+use kemxtri_engine::artwork::{Artwork, ArtworkFit, PlacedArtwork};
 use kemxtri_engine::raster::{HayroRasterizer, Rasterizer};
 use kemxtri_engine::wristband::{WristbandScene, render_wristband_pdf};
 use kemxtri_kernel::clock::SystemClock;
@@ -50,10 +50,13 @@ pub async fn wristband_preview(
 
 fn render(artwork: Option<Vec<u8>>, width_px: u32) -> Result<PreviewImage, CommandError> {
     let artwork = artwork
-        .map(|bytes| ArtworkPdf::from_bytes(Arc::new(bytes)))
+        .map(|bytes| Artwork::from_bytes(Arc::new(bytes)))
         .transpose()?;
     let scene = WristbandScene {
-        artwork: artwork.as_ref(),
+        artwork: artwork.as_ref().map(|artwork| PlacedArtwork {
+            artwork,
+            fit: ArtworkFit::Exact,
+        }),
         qr: None,
         number: None,
     };

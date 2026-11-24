@@ -2,7 +2,7 @@
 
 use pdf_writer::Name;
 
-use crate::artwork::ArtworkPdf;
+use crate::artwork::{Artwork, PlacedArtwork, placement};
 use crate::error::EngineError;
 use crate::layout::{
     NUMBER_PANEL_WIDTH, NUMBER_TEXT_CENTER_ACROSS, NUMBER_TEXT_CENTER_ALONG, NUMBER_TEXT_MAX,
@@ -20,7 +20,7 @@ const K100: [f32; 4] = [0.0, 0.0, 0.0, 1.0];
 /// placement rules (the `merge` module).
 #[derive(Clone, Copy, Default)]
 pub struct WristbandScene<'a> {
-    pub artwork: Option<&'a ArtworkPdf>,
+    pub artwork: Option<PlacedArtwork<'a>>,
     pub qr: Option<QrPanel<'a>>,
     pub number: Option<NumberPanel<'a>>,
 }
@@ -79,7 +79,7 @@ pub(crate) fn draw_wristband(
         font.check(panel.text, NUMBER_TEXT_MAX)?;
     }
     let artwork = match scene.artwork {
-        Some(artwork) => Some((artwork, canvas.artwork_name(artwork)?)),
+        Some(placed) => Some((placed, canvas.artwork_name(placed.artwork)?)),
         None => None,
     };
 
@@ -107,14 +107,28 @@ pub(crate) fn draw_wristband(
     canvas.content.save_state();
     canvas.content.transform(matrix);
 
-    if let Some((artwork, name)) = artwork {
-        let (dx, dy) = artwork.trim_offset_pt;
+    if let Some((placed, name)) = artwork {
+        let (sx, sy, ox, oy) = placement(&placed);
         let c = &mut canvas.content;
         c.save_state();
         c.rect(0.0, 0.0, pt(WRISTBAND_WIDTH), pt(WRISTBAND_HEIGHT));
         c.clip_nonzero();
         c.end_path();
-        c.transform([1.0, 0.0, 0.0, 1.0, -dx as f32, -dy as f32]);
+        match placed.artwork {
+            Artwork::Pdf(pdf) => {
+                // Trim-box coordinates onto the wristband, then the crop
+                // box origin (the XObject's) onto the trim box origin.
+                let (dx, dy) = pdf.trim_offset_pt;
+                c.transform([sx as f32, 0.0, 0.0, sy as f32, ox as f32, oy as f32]);
+                c.transform([1.0, 0.0, 0.0, 1.0, -dx as f32, -dy as f32]);
+            }
+            Artwork::Image(image) => {
+                // The image XObject is the unit square.
+                let w = f64::from(image.width_px) * sx;
+                let h = f64::from(image.height_px) * sy;
+                c.transform([w as f32, 0.0, 0.0, h as f32, ox as f32, oy as f32]);
+            }
+        }
         c.x_object(Name(name.as_bytes()));
         c.restore_state();
     }

@@ -12,6 +12,7 @@ hayro-syntax.workspace = true
 hayro-write.workspace = true
 miniz_oxide.workspace = true
 pdf-writer.workspace = true
+png.workspace = true
 qrcode.workspace = true
 skrifa.workspace = true
 thiserror.workspace = true
