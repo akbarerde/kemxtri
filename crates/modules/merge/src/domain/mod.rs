@@ -2,10 +2,12 @@
 
 mod element;
 mod error;
+mod imposition;
 mod presets;
 
 pub(crate) use element::{Align, Color, Element, Font, Kind, Panel, validate};
 pub(crate) use error::DomainError;
+pub(crate) use imposition::{SLOTS_PER_SHEET, Slot, sheet_count, slot};
 pub(crate) use presets::{SecurityCut, number_panel, qr_panel};
 
 /// A QR module smaller than this (mm) is a preflight problem.

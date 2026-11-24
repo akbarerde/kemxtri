@@ -17,6 +17,34 @@ pub use application::dto::{
 pub use application::{error::LayoutsError, facade::Layouts};
 pub use infrastructure::engine::engine_element;
 
+/// Wristbands per sheet.
+pub const SLOTS_PER_SHEET: u32 = domain::SLOTS_PER_SHEET;
+
+/// A slot's top-left on the sheet (mm, y down) and whether its wristband is
+/// turned 180°.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SlotDto {
+    pub x_mm: f64,
+    pub y_mm: f64,
+    pub rotate_180: bool,
+}
+
+/// The slot of the record at `position` (0 to 29) on its sheet, for the
+/// wristband's security cut.
+pub fn slot(position: u32, cut: CutDto) -> SlotDto {
+    let s: domain::Slot = domain::slot(position, cut.into());
+    SlotDto {
+        x_mm: s.x,
+        y_mm: s.y,
+        rotate_180: s.rotate_180,
+    }
+}
+
+/// Sheets needed for `rows` records.
+pub fn sheet_count(rows: u32) -> u32 {
+    domain::sheet_count(rows)
+}
+
 /// Module name, also the prefix of every table this module owns.
 pub const MODULE: &str = "merge";
 
