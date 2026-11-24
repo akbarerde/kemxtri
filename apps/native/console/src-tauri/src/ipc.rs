@@ -39,7 +39,6 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         commands::dataset::list_data_rows,
         commands::dataset::export_data_csv,
         commands::dataset::unlock_data,
-        commands::dataset::default_prefix,
     ])
 }
 

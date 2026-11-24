@@ -33,14 +33,6 @@ export const rowsPageQuery = (
     placeholderData: keepPreviousData,
   })
 
-/** The default UID and number prefix for a category. */
-export const defaultPrefixQuery = (category: string) =>
-  queryOptions({
-    queryKey: ["default-prefix", category],
-    queryFn: () => commands.defaultPrefix(category),
-    staleTime: Infinity,
-  })
-
 /**
  * After a data change: the data itself, its rows, the wristband (imports
  * set its quantity), project lists and the dashboard.

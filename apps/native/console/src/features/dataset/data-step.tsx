@@ -1,16 +1,145 @@
+import { useEffect, useRef, useState } from "react"
 import { useSuspenseQuery } from "@tanstack/react-query"
+import {
+  IconFileSpreadsheet,
+  IconTablePlus,
+  IconUpload,
+} from "@tabler/icons-react"
+import { toast } from "sonner"
+import { Button } from "@workspace/ui/components/button"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@workspace/ui/components/empty"
+import { cn } from "@workspace/ui/lib/utils"
 
+import { CreateDataDialog } from "./create-data-dialog"
+import { DataTableView } from "./data-table-view"
+import { ImportDataDialog } from "./import-data-dialog"
 import { LockBanner } from "./lock-banner"
 import { dataQuery } from "./queries"
-import { wristbandQuery } from "@/features/projects/queries"
+import { projectQuery, wristbandQuery } from "@/features/projects/queries"
+import { commandErrorMessage } from "@/lib/ipc/errors"
+import { DATA_EXTENSIONS, onFileDrop, pickDataFile } from "@/lib/ipc/files"
 
-/** The Data tab: rebuilt in the next task. */
+type OpenDialog = { kind: "import"; path: string } | { kind: "create" } | null
+
+/** The Data tab: import an XLSX/CSV file or create the data, then browse it. */
 export function DataStep({ wristbandId }: { wristbandId: string }) {
   const { data: wristband } = useSuspenseQuery(wristbandQuery(wristbandId))
+  const { data: project } = useSuspenseQuery(projectQuery(wristband.projectId))
   const { data } = useSuspenseQuery(dataQuery(wristbandId))
+  const [dialog, setDialog] = useState<OpenDialog>(null)
+  const [hover, setHover] = useState(false)
+  const locked = data.locked
+
+  // One listener for the page; it reads the latest state through a ref.
+  const canDrop = useRef(!locked)
+  canDrop.current = !locked && dialog === null
+  useEffect(() => {
+    let stop: (() => void) | undefined
+    let disposed = false
+    onFileDrop(DATA_EXTENSIONS, {
+      onHover: (over) => setHover(over && canDrop.current),
+      onDrop: (path) => {
+        if (canDrop.current) setDialog({ kind: "import", path })
+      },
+    })
+      .then((unlisten) => {
+        if (disposed) unlisten()
+        else stop = unlisten
+      })
+      .catch((error: unknown) => toast.error(commandErrorMessage(error)))
+    return () => {
+      disposed = true
+      stop?.()
+    }
+  }, [])
+
+  const chooseFile = () => {
+    pickDataFile()
+      .then((path) => {
+        if (path) setDialog({ kind: "import", path })
+      })
+      .catch((error: unknown) => toast.error(commandErrorMessage(error)))
+  }
+
   return (
     <div className="flex flex-col gap-6">
-      {data.locked && <LockBanner wristband={wristband} />}
+      {locked && <LockBanner wristband={wristband} />}
+      {data.source === null ? (
+        <Empty
+          className={cn(
+            "border border-dashed transition-colors",
+            hover && "border-primary bg-primary/5"
+          )}
+        >
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              {hover ? <IconUpload /> : <IconFileSpreadsheet />}
+            </EmptyMedia>
+            <EmptyTitle>
+              {hover ? "Drop to import" : "Drop an XLSX or CSV file here"}
+            </EmptyTitle>
+            <EmptyDescription>
+              Every column is imported and the quantity becomes the number of
+              rows. Or create the data: UIDs, sequential numbers and static
+              texts, one row per wristband.
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent className="flex-row justify-center">
+            <Button variant="outline" onClick={chooseFile}>
+              <IconFileSpreadsheet data-icon="inline-start" />
+              Choose file…
+            </Button>
+            <Button onClick={() => setDialog({ kind: "create" })}>
+              <IconTablePlus data-icon="inline-start" />
+              Create Data
+            </Button>
+          </EmptyContent>
+        </Empty>
+      ) : (
+        <div
+          className={cn(
+            "rounded-lg transition-shadow",
+            hover && "ring-2 ring-primary ring-offset-4 ring-offset-background"
+          )}
+        >
+          <DataTableView
+            key={data.columns.map((c) => c.name).join("\n")}
+            project={project}
+            wristband={wristband}
+            data={data}
+            onReplace={
+              locked
+                ? undefined
+                : (how) =>
+                    how === "create"
+                      ? setDialog({ kind: "create" })
+                      : chooseFile()
+            }
+          />
+        </div>
+      )}
+      {dialog?.kind === "import" && (
+        <ImportDataDialog
+          wristband={wristband}
+          data={data}
+          path={dialog.path}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === "create" && (
+        <CreateDataDialog
+          wristband={wristband}
+          data={data}
+          onClose={() => setDialog(null)}
+        />
+      )}
     </div>
   )
 }

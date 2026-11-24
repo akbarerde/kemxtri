@@ -98,10 +98,3 @@ pub async fn unlock_data(
 ) -> Result<DataDto, CommandError> {
     dataset::unlock(&state, &wristband_id)
 }
-
-/// The default UID and number prefix for a category.
-#[tauri::command]
-#[specta::specta]
-pub async fn default_prefix(category: String) -> Result<String, CommandError> {
-    Ok(kemxtri_dataset::default_prefix(&category))
-}

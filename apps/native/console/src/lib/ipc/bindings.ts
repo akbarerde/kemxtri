@@ -52,8 +52,6 @@ export const commands = {
 	exportDataCsv: (wristbandId: string, path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("export_data_csv", { wristbandId, path }, options),
 	/**  Unlocks an exported wristband (the UI confirms first); logged. */
 	unlockData: (wristbandId: string, options?: InvokeOptions) => __TAURI_INVOKE<DataDto_Serialize>("unlock_data", { wristbandId }, options),
-	/**  The default UID and number prefix for a category. */
-	defaultPrefix: (category: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("default_prefix", { category }, options),
 };
 
 /* Types */
