@@ -12,6 +12,7 @@ import {
   EmptyTitle,
 } from "@workspace/ui/components/empty"
 
+import { ImportProjectButton } from "@/features/projects/import-project-button"
 import { NewProjectDialog } from "@/features/projects/new-project-dialog"
 import { ProjectsTable } from "@/features/projects/projects-table"
 import { projectsQuery } from "@/features/projects/queries"
@@ -36,6 +37,7 @@ function ProjectsPage() {
             Each project groups the wristbands of one event or client.
           </p>
         </div>
+        <ImportProjectButton />
       </div>
       {projects.length > 0 ? (
         <ProjectsTable

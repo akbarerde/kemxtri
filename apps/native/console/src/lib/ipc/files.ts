@@ -76,6 +76,42 @@ export async function pickBackupFile(
   return typeof path === "string" ? path : null
 }
 
+const PROJECT_FILTER = { name: "KEMXTRI project", extensions: ["kemxtri"] }
+
+/** Characters Windows forbids in file names. */
+const FORBIDDEN = '\\/:*?"<>|'
+
+/**
+ * A name safe as a Windows file name: characters Windows forbids become
+ * "-", and trailing dots and spaces go (like the backend's rule).
+ */
+export function fileSafeName(name: string, fallback: string): string {
+  const safe = Array.from(name, (c) =>
+    c.charCodeAt(0) < 32 || FORBIDDEN.includes(c) ? "-" : c
+  )
+    .join("")
+    .trim()
+    .replace(/[. ]+$/, "")
+  return safe || fallback
+}
+
+/** Asks where to save a project file; `null` when cancelled. */
+export async function pickProjectSavePath(
+  defaultName: string
+): Promise<string | null> {
+  return save({ defaultPath: defaultName, filters: [PROJECT_FILTER] })
+}
+
+/** Asks for a project file; `null` when cancelled. */
+export async function pickProjectFile(): Promise<string | null> {
+  const path = await open({
+    multiple: false,
+    directory: false,
+    filters: [PROJECT_FILTER],
+  })
+  return typeof path === "string" ? path : null
+}
+
 interface FileDropHandlers {
   /** A single matching file is being dragged over the window (or not). */
   onHover: (over: boolean) => void

@@ -6,6 +6,7 @@ import { Button } from "@workspace/ui/components/button"
 
 import { DeleteProjectButton } from "@/features/projects/delete-project-button"
 import { EditProjectDialog } from "@/features/projects/edit-project-dialog"
+import { ExportProjectButton } from "@/features/projects/export-project-button"
 import { projectQuery, wristbandsQuery } from "@/features/projects/queries"
 import { WristbandDialog } from "@/features/projects/wristband-dialog"
 import { WristbandsTable } from "@/features/projects/wristbands-table"
@@ -47,6 +48,7 @@ function ProjectPage() {
             <IconPencil data-icon="inline-start" />
             Edit
           </Button>
+          <ExportProjectButton project={project} />
           <DeleteProjectButton project={project} />
         </div>
       </header>
