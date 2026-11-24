@@ -43,7 +43,7 @@ export interface Sprite {
 }
 
 /** Sprites are drawn this much sharper than shown, then scaled down. */
-const SUPERSAMPLE = 2
+const SUPERSAMPLE = 1.5
 /** Light comes from the top left, a little in front. */
 const LIGHT = (() => {
   const v = { x: -0.45, y: -0.65, z: 0.62 }
@@ -172,45 +172,57 @@ function puff(
   const maskCtx = context(mask, true)
   const height = newCanvas(w, h)
   const heightCtx = context(height, true)
-  const ctx = context(canvas, true)
+  const ctx = context(canvas)
   const light = new Float32Array(w * h)
   if (!maskCtx || !heightCtx || !ctx) return light
   maskCtx.fillStyle = "#fff"
   maskCtx.fill(path)
-  heightCtx.filter = `blur(${softness}px)`
-  heightCtx.drawImage(mask, 0, 0)
+  // A wide blur is slow at full size: blur a smaller copy, then scale it
+  // back up smoothly (the height map has no fine detail to lose). All on
+  // the CPU, so reading it back never waits for the GPU.
+  const shrink = Math.max(1, softness / 14)
+  const small = newCanvas(w / shrink, h / shrink)
+  const smallCtx = context(small, true)
+  if (smallCtx) {
+    smallCtx.filter = `blur(${softness / shrink}px)`
+    smallCtx.drawImage(mask, 0, 0, small.width, small.height)
+    heightCtx.imageSmoothingQuality = "high"
+    heightCtx.drawImage(small, 0, 0, w, h)
+  }
   const m = maskCtx.getImageData(0, 0, w, h).data
   const hm = heightCtx.getImageData(0, 0, w, h).data
   const out = ctx.createImageData(w, h)
   const px = out.data
-  const at = (x: number, y: number) =>
-    hm[
-      (Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))) *
-        4 +
-        3
-    ] / 255
-  const slope = softness * 1.6
+  const [r, g, b] = color
+  const slope = (softness * 1.6) / 255
   for (let y = 0; y < h; y++) {
+    const up = y > 0 ? -w : 0
+    const down = y < h - 1 ? w : 0
     for (let x = 0; x < w; x++) {
       const i = y * w + x
       const alpha = m[i * 4 + 3]
       if (alpha === 0) continue
-      const top = at(x, y)
-      const nx = -(at(x + 1, y) - at(x - 1, y)) * slope
-      const ny = -(at(x, y + 1) - at(x, y - 1)) * slope
-      const len = Math.hypot(nx, ny, 1)
+      const left = x > 0 ? i - 1 : i
+      const right = x < w - 1 ? i + 1 : i
+      const nx = -(hm[right * 4 + 3] - hm[left * 4 + 3]) * slope
+      const ny = -(hm[(i + down) * 4 + 3] - hm[(i + up) * 4 + 3]) * slope
+      const len = Math.sqrt(nx * nx + ny * ny + 1)
       const diffuse = Math.max(0, (nx * LIGHT.x + ny * LIGHT.y + LIGHT.z) / len)
+      const top = hm[i * 4 + 3] / 255
       const value = (0.7 + 0.5 * diffuse) * (0.88 + 0.12 * Math.sqrt(top))
       light[i] = value
-      const channel = (c: number) =>
-        Math.min(
-          255,
-          value <= 1 ? c * value : c + (255 - c) * (value - 1) * 0.45
-        )
-      px[i * 4] = channel(color[0])
-      px[i * 4 + 1] = channel(color[1])
-      px[i * 4 + 2] = channel(color[2])
-      px[i * 4 + 3] = alpha
+      const o = i * 4
+      if (value <= 1) {
+        px[o] = r * value
+        px[o + 1] = g * value
+        px[o + 2] = b * value
+      } else {
+        const lift = (value - 1) * 0.45
+        px[o] = r + (255 - r) * lift
+        px[o + 1] = g + (255 - g) * lift
+        px[o + 2] = b + (255 - b) * lift
+      }
+      px[o + 3] = alpha
     }
   }
   ctx.putImageData(out, 0, 0)
@@ -307,7 +319,7 @@ export function makePlushSprite(
   const sprite = { originX: -minX, originY: -minY, width, height }
 
   const body = newCanvas(width * k, height * k)
-  const ctx = context(body, true)
+  const ctx = context(body)
   if (!ctx) return { ...sprite, canvas: body }
   const polygons = outline.map((polygon) =>
     polygon.map((p) => ({ x: (p.x - minX) * k, y: (p.y - minY) * k }))
@@ -373,24 +385,25 @@ export function makePlushSprite(
   tips.stroke(ctx, base, 0.36 * k, 0.65, 0.45)
 
   // A soft fuzzy glow behind the fur, then the toy over a contact shadow.
-  const finished = newCanvas(body.width, body.height)
+  // Both are soft, so they are added at screen size (much faster).
+  const screen = toScreen(body, width, height, pixelRatio)
+  const finished = newCanvas(screen.width, screen.height)
   const out = context(finished)
-  if (!out)
-    return { ...sprite, canvas: toScreen(body, width, height, pixelRatio) }
+  if (!out) return { ...sprite, canvas: screen }
   out.save()
   out.shadowColor = "rgba(0, 0, 0, 0.4)"
-  out.shadowBlur = 14 * k
-  out.shadowOffsetY = 6 * k
-  out.drawImage(body, 0, 0)
+  out.shadowBlur = 14 * pixelRatio
+  out.shadowOffsetY = 6 * pixelRatio
+  out.drawImage(screen, 0, 0)
   out.restore()
   out.save()
   out.globalAlpha = 0.35
-  out.filter = `blur(${3 * strand}px)`
+  out.filter = `blur(${(3 * strand) / SUPERSAMPLE}px)`
   out.globalCompositeOperation = "destination-over"
-  out.drawImage(body, 0, 0)
+  out.drawImage(screen, 0, 0)
   out.restore()
 
-  return { ...sprite, canvas: toScreen(finished, width, height, pixelRatio) }
+  return { ...sprite, canvas: finished }
 }
 
 /** A glossy cream eye: a capsule drawn once and reused at any size. */

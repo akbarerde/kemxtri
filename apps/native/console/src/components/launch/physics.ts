@@ -38,24 +38,29 @@ interface Toy {
   breath: number
   /** When this toy starts fading out, after the pile starts leaving. */
   leaveDelay: number
+  /** How the toy is turned in depth: foreshortening and where it looks. */
+  yaw: number
+  pitch: number
 }
 
 /** The squash spring: stiffness and damping per frame (at 60 fps). */
-const SPRING = { stiffness: 0.3, damping: 0.2 }
-const SQUASH_LIMIT = { min: -0.14, max: 0.24 }
-/** Toys tilt a little but stay nearly upright, like the reference. */
-const TILT = { limit: 0.32, righting: 0.012, damping: 0.86 }
+const SPRING = { stiffness: 0.45, damping: 0.85 }
+const SQUASH_LIMIT = { min: -0.03, max: 0.09 }
+/** Sprites are drawn for the biggest toy, so none is ever upscaled. */
+const SPRITE_SCALE = 1.35
+/** Toy sizes vary this much around the base size. */
+const SIZE_RANGE = { min: 0.75, max: 1.35 }
 /** Each toy's fade when the pile leaves, and the spread of their starts. */
 const LEAVE = { fadeMs: 380, spreadMs: 260 }
 
 const BODY = {
-  friction: 0.5,
-  frictionStatic: 0.9,
-  restitution: 0.12,
-  frictionAir: 0.012,
+  friction: 0.4,
+  frictionStatic: 0.7,
+  restitution: 0.18,
+  frictionAir: 0.006,
   density: 0.0015,
   // Toys may sink into each other a little: soft contacts, not hard ones.
-  slop: 0.35,
+  slop: 0.12,
 }
 
 /** A body for `kind`, `size` px across, centered on (x, y). */
@@ -144,7 +149,7 @@ export interface PlushPileOptions {
 /** A running pile of plush toys drawn on `canvas`. */
 export class PlushPile {
   private readonly engine = Engine.create({
-    gravity: { x: 0, y: 1.35 },
+    gravity: { x: 0, y: 1 },
     enableSleeping: false,
   })
   private readonly toys = new Map<number, Toy>()
@@ -152,6 +157,8 @@ export class PlushPile {
   private readonly ctx: CanvasRenderingContext2D | null
   private readonly size: number
   private readonly total: number
+  /** When each toy drops, in ms: irregular, in loose waves. */
+  private readonly schedule: Array<number>
   private spawned = 0
   private elapsed = 0
   private frame = 0
@@ -165,10 +172,23 @@ export class PlushPile {
     canvas.height = Math.round(height * pixelRatio)
     this.ctx = canvas.getContext("2d")
 
-    // About a sixth of the window's height, like the reference.
-    this.size = Math.max(96, Math.min(220, Math.min(width, height) / 5.8))
+    // Big toys: about a quarter of the window's height.
+    this.size = Math.max(120, Math.min(300, Math.min(width, height) / 4.2))
     // Enough to fill the window to the top.
-    this.total = Math.ceil((width * height) / (this.size * this.size * 0.92))
+    this.total = Math.ceil((width * height) / (this.size * this.size * 1.05))
+    // Random gaps (some short, some long) so toys drop in loose waves.
+    const gaps = Array.from(
+      { length: this.total },
+      () => -Math.log(1 - Math.random() * 0.98) * (0.6 + Math.random())
+    )
+    const sum = gaps.reduce((total, gap) => total + gap, 0)
+    // The first toy drops right away.
+    let at = 0
+    this.schedule = gaps.map((gap) => {
+      const when = at
+      at += (gap / sum) * options.spawnMs
+      return when
+    })
 
     const thick = 200
     Composite.add(this.engine.world, [
@@ -194,8 +214,9 @@ export class PlushPile {
         for (const body of [a, b]) {
           const toy = this.toys.get(body.id)
           if (!toy) continue
-          // Squash along the normal; the spring makes it wobble back.
-          toy.squashSpeed += Math.min(impact, 22) * 0.011
+          // A firm plush: a slight squash along the normal that settles
+          // back without wobbling.
+          toy.squashSpeed += Math.min(impact, 22) * 0.004
           toy.squashAxis = Math.atan2(normal.y, normal.x)
           if (!toy.body.plugin.landed) {
             toy.body.plugin.landed = true
@@ -250,29 +271,16 @@ export class PlushPile {
   private step(dt: number, now: number) {
     const { width, spawnMs } = this.options
     this.elapsed += dt
-    const due = Math.min(
-      this.total,
-      Math.floor((this.elapsed / spawnMs) * this.total)
-    )
-    while (this.spawned < due) {
+    while (
+      this.spawned < this.total &&
+      this.schedule[this.spawned] <= Math.min(this.elapsed, spawnMs)
+    ) {
       this.spawn(Math.random() * width, now)
       this.spawned++
     }
     Engine.update(this.engine, dt)
     const frames = dt / (1000 / 60)
     for (const toy of this.toys.values()) {
-      const { body } = toy
-      // Keep the toy close to upright: a gentle righting spin, and never
-      // tipped further than the limit.
-      const tilt = body.angle - toy.baseAngle
-      Body.setAngularVelocity(
-        body,
-        (body.angularVelocity - tilt * TILT.righting * frames) *
-          Math.pow(TILT.damping, frames)
-      )
-      if (Math.abs(tilt) > TILT.limit) {
-        Body.setAngle(body, toy.baseAngle + Math.sign(tilt) * TILT.limit)
-      }
       const force =
         -SPRING.stiffness * toy.squash - SPRING.damping * toy.squashSpeed
       toy.squashSpeed += force * frames
@@ -286,10 +294,11 @@ export class PlushPile {
   private spawn(x: number, now: number) {
     const kind = pickKind()
     const color = pick(SHAPE_COLORS[kind])
-    const scale = 0.9 + Math.random() * 0.2
+    const scale =
+      SIZE_RANGE.min + Math.random() * (SIZE_RANGE.max - SIZE_RANGE.min)
     const size = this.size
-    const y = -size * (0.7 + Math.random() * 1.2)
-    const left = size * 0.6
+    const y = -size * scale * (0.6 + Math.random() * 0.9)
+    const left = size * scale * 0.55
     const body = createBody(
       kind,
       size * scale,
@@ -298,11 +307,13 @@ export class PlushPile {
     )
     const sprite = this.spriteFor(kind, color)
     const baseAngle = body.angle
-    Body.setAngle(body, baseAngle + (Math.random() - 0.5) * 0.4)
+    // Every toy tumbles in differently.
+    Body.setAngle(body, baseAngle + (Math.random() - 0.5) * 2.2)
     Body.setVelocity(body, {
-      x: (Math.random() - 0.5) * 2,
-      y: 3 + Math.random() * 3,
+      x: (Math.random() - 0.5) * 7,
+      y: 2 + Math.random() * 4,
     })
+    Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.22)
     body.plugin = { landed: false }
     this.toys.set(body.id, {
       body,
@@ -320,6 +331,8 @@ export class PlushPile {
       squashAxis: Math.PI / 2,
       breath: Math.random() * Math.PI * 2,
       leaveDelay: Math.random() * LEAVE.spreadMs,
+      yaw: (Math.random() - 0.5) * 1.2,
+      pitch: (Math.random() - 0.5) * 0.9,
     })
     Composite.add(this.engine.world, body)
   }
@@ -332,11 +345,12 @@ export class PlushPile {
     const key = `${kind}:${color}`
     let sprite = this.sprites.get(key)
     if (!sprite) {
+      const size = this.size * SPRITE_SCALE
       sprite = makePlushSprite(
-        outlineOf(createBody(kind, this.size, 0, 0)),
+        outlineOf(createBody(kind, size, 0, 0)),
         color,
         this.options.pixelRatio,
-        this.size
+        size
       )
       this.sprites.set(key, sprite)
     }
@@ -390,14 +404,25 @@ export class PlushPile {
       ctx.scale((1 - toy.squash) * swell, (1 + toy.squash * 0.7) * swell)
       ctx.rotate(-toy.squashAxis)
       ctx.rotate(body.angle - toy.baseAngle)
+      // Turned in depth: the body narrows the way it faces, and its face
+      // shifts towards that side.
+      ctx.scale(
+        1 - Math.abs(Math.sin(toy.yaw)) * 0.32,
+        1 - Math.abs(Math.sin(toy.pitch)) * 0.26
+      )
+      const drawScale = scale / SPRITE_SCALE
       ctx.drawImage(
         sprite.canvas,
-        -sprite.originX * scale,
-        -sprite.originY * scale,
-        sprite.width * scale,
-        sprite.height * scale
+        -sprite.originX * drawScale,
+        -sprite.originY * drawScale,
+        sprite.width * drawScale,
+        sprite.height * drawScale
       )
-      ctx.translate(0, this.size * scale * toy.faceDrop)
+      const s = this.size * scale
+      ctx.translate(
+        Math.sin(toy.yaw) * s * 0.17,
+        Math.sin(toy.pitch) * s * 0.14 + s * toy.faceDrop
+      )
       drawFace(
         ctx,
         toy.face,
