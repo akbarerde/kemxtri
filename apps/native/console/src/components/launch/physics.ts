@@ -10,6 +10,7 @@ import {
   SHAPE_FACES,
   SHAPE_WEIGHTS,
   drawFace,
+  drawPlush,
   makePlushSprite,
 } from "./plush"
 import type { Face, Outline, ShapeKind, Sprite } from "./plush"
@@ -72,7 +73,7 @@ function createBody(kind: ShapeKind, size: number, x: number, y: number) {
     case "square":
       return Bodies.rectangle(x, y, s * 0.88, s * 0.88, {
         ...BODY,
-        chamfer: { radius: s * 0.22 },
+        chamfer: { radius: s * 0.26 },
       })
     case "hexagon": {
       const hexagon = Bodies.polygon(x, y, 6, s * 0.52, {
@@ -95,7 +96,7 @@ function createBody(kind: ShapeKind, size: number, x: number, y: number) {
     case "pill":
       return Bodies.rectangle(x, y, s * 1.05, s * 0.62, {
         ...BODY,
-        chamfer: { radius: s * 0.24 },
+        chamfer: { radius: s * 0.3 },
       })
     case "x": {
       const arm = () =>
@@ -411,12 +412,14 @@ export class PlushPile {
         1 - Math.abs(Math.sin(toy.pitch)) * 0.26
       )
       const drawScale = scale / SPRITE_SCALE
-      ctx.drawImage(
-        sprite.canvas,
+      drawPlush(
+        ctx,
+        sprite,
         -sprite.originX * drawScale,
         -sprite.originY * drawScale,
         sprite.width * drawScale,
-        sprite.height * drawScale
+        sprite.height * drawScale,
+        body.angle - toy.baseAngle
       )
       const s = this.size * scale
       ctx.translate(
@@ -455,12 +458,14 @@ export function drawStillMascot(
   ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0)
   ctx.imageSmoothingQuality = "high"
   ctx.translate(width / 2, height / 2)
-  ctx.drawImage(
-    sprite.canvas,
+  drawPlush(
+    ctx,
+    sprite,
     -sprite.originX,
     -sprite.originY,
     sprite.width,
-    sprite.height
+    sprite.height,
+    0
   )
   drawFace(ctx, "pills", size * 0.82, false)
 }
