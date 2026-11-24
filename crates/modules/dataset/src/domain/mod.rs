@@ -8,11 +8,10 @@ mod import_rules;
 mod number_format;
 mod qr_format;
 
-pub(crate) use alphabet::{CODE_SYMBOLS_HINT, is_code_char};
-pub(crate) use defaults::{default_number_format, default_prefix, default_qr_format};
+pub(crate) use defaults::{default_number_format, default_qr_format};
 pub(crate) use error::DomainError;
 pub(crate) use generator::{RandomSource, generate};
-pub(crate) use import_rules::{CodeCheck, ProblemReason, RowProblem, check_codes};
+pub(crate) use import_rules::{CodeCheck, check_codes};
 pub(crate) use number_format::NumberFormat;
 pub(crate) use qr_format::{QrCharset, QrFormat};
 
