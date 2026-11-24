@@ -64,8 +64,7 @@ fn render(
                 ArtworkFitDto::Fit => ArtworkFit::Fit,
             },
         }),
-        qr: None,
-        number: None,
+        elements: &[],
     };
     let pdf = render_wristband_pdf(&scene, false)?;
     let png = HayroRasterizer.render_png(&pdf, 0, width_px)?;

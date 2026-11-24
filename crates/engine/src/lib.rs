@@ -7,6 +7,7 @@
 
 pub mod artwork;
 pub mod assets;
+pub mod element;
 pub mod error;
 pub mod inspect;
 pub mod layout;

@@ -1,42 +1,23 @@
-//! One wristband: artwork, white add-on panels, QR symbol and text.
+//! One wristband: the artwork, then each element (its white panel, then
+//! its ink), all clipped to 225 × 20 mm.
 
 use pdf_writer::Name;
 
 use crate::artwork::{Artwork, PlacedArtwork, placement};
+use crate::element::{Element, ElementShape, PathOp, element_shape};
 use crate::error::EngineError;
-use crate::layout::{
-    NUMBER_PANEL_WIDTH, NUMBER_TEXT_CENTER_ACROSS, NUMBER_TEXT_CENTER_ALONG, NUMBER_TEXT_MAX,
-    NUMBER_TEXT_SIZE_PT, QR_PANEL_WIDTH, QR_SYMBOL_OFFSET, QR_SYMBOL_SIZE, QR_TEXT_BASELINE,
-    QR_TEXT_CENTER_X, QR_TEXT_MAX, QR_TEXT_SIZE_PT, WRISTBAND_HEIGHT, WRISTBAND_WIDTH,
-};
+use crate::layout::{WRISTBAND_HEIGHT, WRISTBAND_WIDTH};
 use crate::pdf::{Canvas, DocumentWriter, SlotTransform, pt};
-use crate::qr::QrSymbol;
-use crate::text::MonoFont;
 
 const WHITE: [f32; 4] = [0.0, 0.0, 0.0, 0.0];
-const K100: [f32; 4] = [0.0, 0.0, 0.0, 1.0];
 
-/// What to draw on one wristband. Panel positions come from the caller's
-/// placement rules (the `merge` module).
+/// What to draw on one wristband. Element positions come from the
+/// caller's layout (the `merge` module).
 #[derive(Clone, Copy, Default)]
 pub struct WristbandScene<'a> {
     pub artwork: Option<PlacedArtwork<'a>>,
-    pub qr: Option<QrPanel<'a>>,
-    pub number: Option<NumberPanel<'a>>,
-}
-
-/// The QR panel's left edge (mm from the wristband's left) and its code.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct QrPanel<'a> {
-    pub x_mm: f64,
-    pub text: &'a str,
-}
-
-/// The sequential-number panel's left edge (mm) and its text.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct NumberPanel<'a> {
-    pub x_mm: f64,
-    pub text: &'a str,
+    /// Drawn in order, after the artwork.
+    pub elements: &'a [Element<'a>],
 }
 
 /// A one-page PDF (225 × 20 mm) holding just this wristband.
@@ -59,25 +40,17 @@ pub fn render_wristband_pdf(
 }
 
 /// Draws in wristband-local space: points, y-up, origin at the wristband's
-/// bottom-left. Validates everything before writing anything.
+/// bottom-left. Shapes every element before writing anything.
 pub(crate) fn draw_wristband(
     canvas: &mut Canvas<'_>,
     scene: &WristbandScene<'_>,
     slot: SlotTransform,
 ) -> Result<(), EngineError> {
-    let font = MonoFont::geist_mono_bold();
-    let qr = match scene.qr {
-        Some(panel) => {
-            check_panel(panel.x_mm, QR_PANEL_WIDTH)?;
-            font.check(panel.text, QR_TEXT_MAX)?;
-            Some((panel, QrSymbol::encode(panel.text)?))
-        }
-        None => None,
-    };
-    if let Some(panel) = scene.number {
-        check_panel(panel.x_mm, NUMBER_PANEL_WIDTH)?;
-        font.check(panel.text, NUMBER_TEXT_MAX)?;
-    }
+    let shapes = scene
+        .elements
+        .iter()
+        .map(element_shape)
+        .collect::<Result<Vec<_>, _>>()?;
     let artwork = match scene.artwork {
         Some(placed) => Some((placed, canvas.artwork_name(placed.artwork)?)),
         None => None,
@@ -104,16 +77,18 @@ pub(crate) fn draw_wristband(
             (page_h - f64::from(pt(slot.y_mm + WRISTBAND_HEIGHT))) as f32,
         ]
     };
-    canvas.content.save_state();
-    canvas.content.transform(matrix);
+    let c = &mut canvas.content;
+    c.save_state();
+    c.transform(matrix);
+    // Nothing leaves the wristband: slots on a sheet touch.
+    c.rect(0.0, 0.0, pt(WRISTBAND_WIDTH), pt(WRISTBAND_HEIGHT));
+    c.clip_nonzero();
+    c.end_path();
 
     if let Some((placed, name)) = artwork {
         let (sx, sy, ox, oy) = placement(&placed);
         let c = &mut canvas.content;
         c.save_state();
-        c.rect(0.0, 0.0, pt(WRISTBAND_WIDTH), pt(WRISTBAND_HEIGHT));
-        c.clip_nonzero();
-        c.end_path();
         match placed.artwork {
             Artwork::Pdf(pdf) => {
                 // Trim-box coordinates onto the wristband, then the crop
@@ -133,62 +108,81 @@ pub(crate) fn draw_wristband(
         c.restore_state();
     }
 
-    if let Some((panel, symbol)) = qr {
-        white_panel(canvas, panel.x_mm, QR_PANEL_WIDTH);
-        canvas.set_cmyk(K100);
-        let n = symbol.modules();
-        let module = QR_SYMBOL_SIZE / n as f64;
-        let left = panel.x_mm + QR_SYMBOL_OFFSET;
-        for row in 0..n {
-            for col in 0..n {
-                if symbol.is_dark(row, col) {
-                    let top = QR_SYMBOL_OFFSET + row as f64 * module;
-                    canvas.content.rect(
-                        pt(left + col as f64 * module),
-                        pt(WRISTBAND_HEIGHT - top - module),
-                        pt(module),
-                        pt(module),
-                    );
-                }
-            }
-        }
-        canvas.content.fill_nonzero();
-
-        let s = (QR_TEXT_SIZE_PT / f64::from(font.units_per_em())) as f32;
-        let len = panel.text.chars().count() as f32;
-        let ox = pt(panel.x_mm + QR_TEXT_CENTER_X) - len * font.advance_units() * s / 2.0;
-        let oy = pt(WRISTBAND_HEIGHT - QR_TEXT_BASELINE);
-        font.fill_text(&mut canvas.content, panel.text, [s, 0.0, 0.0, s, ox, oy])?;
-    }
-
-    if let Some(panel) = scene.number {
-        white_panel(canvas, panel.x_mm, NUMBER_PANEL_WIDTH);
-        canvas.set_cmyk(K100);
-        let s = (NUMBER_TEXT_SIZE_PT / f64::from(font.units_per_em())) as f32;
-        let len = panel.text.chars().count() as f32;
-        let ox = pt(panel.x_mm + NUMBER_TEXT_CENTER_ACROSS) + font.cap_height_units() * s / 2.0;
-        let oy =
-            pt(WRISTBAND_HEIGHT - NUMBER_TEXT_CENTER_ALONG) - len * font.advance_units() * s / 2.0;
-        // 90° CCW: glyph x runs up the page, glyph up points to −x.
-        font.fill_text(&mut canvas.content, panel.text, [0.0, s, -s, 0.0, ox, oy])?;
+    for (element, shape) in scene.elements.iter().zip(&shapes) {
+        draw_element(canvas, element, shape);
     }
 
     canvas.content.restore_state();
     Ok(())
 }
 
-fn check_panel(x_mm: f64, width_mm: f64) -> Result<(), EngineError> {
-    if (0.0..=WRISTBAND_WIDTH - width_mm).contains(&x_mm) {
-        Ok(())
-    } else {
-        Err(EngineError::PanelOutOfBounds { x_mm })
+/// Cosine and sine of a counter-clockwise rotation, exact at quarter turns.
+fn cos_sin(deg: f64) -> (f64, f64) {
+    let quarter = deg.rem_euclid(360.0) / 90.0;
+    if quarter.fract() == 0.0 {
+        return match quarter as u8 {
+            0 => (1.0, 0.0),
+            1 => (0.0, 1.0),
+            2 => (-1.0, 0.0),
+            _ => (0.0, -1.0),
+        };
     }
+    let rad = deg.to_radians();
+    (rad.cos(), rad.sin())
 }
 
-fn white_panel(canvas: &mut Canvas<'_>, x_mm: f64, width_mm: f64) {
-    canvas.set_cmyk(WHITE);
-    canvas
-        .content
-        .rect(pt(x_mm), 0.0, pt(width_mm), pt(WRISTBAND_HEIGHT));
-    canvas.content.fill_nonzero();
+/// Draws one element in its own frame: element-local points, y down,
+/// origin at the box's top-left, turned about the box centre.
+fn draw_element(canvas: &mut Canvas<'_>, element: &Element<'_>, shape: &ElementShape) {
+    let (cos, sin) = cos_sin(element.rotation_deg);
+    let cx = element.x_mm + element.width_mm / 2.0;
+    let cy = element.y_mm + element.height_mm / 2.0;
+    let c = &mut canvas.content;
+    c.save_state();
+    c.transform([1.0, 0.0, 0.0, 1.0, pt(cx), pt(WRISTBAND_HEIGHT - cy)]);
+    c.transform([cos as f32, sin as f32, -sin as f32, cos as f32, 0.0, 0.0]);
+    c.transform([1.0, 0.0, 0.0, -1.0, 0.0, 0.0]);
+    c.transform([
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        -pt(element.width_mm / 2.0),
+        -pt(element.height_mm / 2.0),
+    ]);
+    if let Some(panel) = element.panel {
+        canvas.set_cmyk(WHITE);
+        canvas.content.rect(
+            pt(panel.offset_x_mm),
+            pt(panel.offset_y_mm),
+            pt(panel.width_mm),
+            pt(panel.height_mm),
+        );
+        canvas.content.fill_nonzero();
+    }
+    canvas.set_cmyk(element.cmyk);
+    for fill in &shape.fills {
+        let c = &mut canvas.content;
+        for op in fill {
+            match *op {
+                PathOp::Move(x, y) => {
+                    c.move_to(pt(x), pt(y));
+                }
+                PathOp::Line(x, y) => {
+                    c.line_to(pt(x), pt(y));
+                }
+                PathOp::Cubic(a, b, d, e, x, y) => {
+                    c.cubic_to(pt(a), pt(b), pt(d), pt(e), pt(x), pt(y));
+                }
+                PathOp::Rect(x, y, w, h) => {
+                    c.rect(pt(x), pt(y), pt(w), pt(h));
+                }
+                PathOp::Close => {
+                    c.close_path();
+                }
+            }
+        }
+        c.fill_nonzero();
+    }
+    canvas.content.restore_state();
 }

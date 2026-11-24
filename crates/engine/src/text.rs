@@ -1,103 +1,118 @@
-//! Monospaced text drawn as glyph outlines, so output PDFs carry no fonts.
+//! The bundled fonts as glyph outlines: text is measured by advance widths
+//! (no kerning) and drawn as filled paths, so a PDF never depends on fonts.
 
 use std::sync::OnceLock;
 
-use pdf_writer::Content;
 use skrifa::instance::{LocationRef, Size};
 use skrifa::outline::{DrawSettings, OutlinePen};
 use skrifa::{FontRef, GlyphId, MetadataProvider};
 
-use crate::assets::GEIST_MONO_BOLD;
+use crate::assets::{GEIST_BOLD, GEIST_MONO_BOLD};
+use crate::element::PathOp;
 use crate::error::EngineError;
 
-/// A bundled monospaced font with its fixed metrics in font units.
-pub struct MonoFont {
-    font: FontRef<'static>,
-    units_per_em: f32,
-    advance: f32,
-    cap_height: f32,
+/// Millimetres per point.
+const MM_PER_PT: f64 = 25.4 / 72.0;
+
+/// A bundled typeface.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FontFace {
+    GeistMonoBold,
+    GeistBold,
 }
 
-impl MonoFont {
-    /// Geist Mono Bold, loaded once.
-    pub fn geist_mono_bold() -> &'static MonoFont {
-        static FONT: OnceLock<MonoFont> = OnceLock::new();
-        FONT.get_or_init(|| MonoFont::load(GEIST_MONO_BOLD))
+/// A bundled font, parsed once.
+pub struct Font {
+    font: FontRef<'static>,
+    units_per_em: f64,
+    cap_height: f64,
+}
+
+impl Font {
+    /// The font of `face`.
+    pub fn get(face: FontFace) -> &'static Font {
+        static MONO: OnceLock<Font> = OnceLock::new();
+        static BOLD: OnceLock<Font> = OnceLock::new();
+        match face {
+            FontFace::GeistMonoBold => MONO.get_or_init(|| Font::load(GEIST_MONO_BOLD)),
+            FontFace::GeistBold => BOLD.get_or_init(|| Font::load(GEIST_BOLD)),
+        }
     }
 
-    fn load(data: &'static [u8]) -> MonoFont {
+    fn load(data: &'static [u8]) -> Font {
         let font = FontRef::new(data).expect("bundled font is valid");
         let metrics = font.metrics(Size::unscaled(), LocationRef::default());
-        let zero = font.charmap().map('0').expect("bundled font maps '0'");
-        let advance = font
-            .glyph_metrics(Size::unscaled(), LocationRef::default())
-            .advance_width(zero)
-            .expect("bundled font has advances");
-        MonoFont {
-            units_per_em: f32::from(metrics.units_per_em),
-            advance,
-            cap_height: metrics.cap_height.expect("bundled font has a cap height"),
+        Font {
+            units_per_em: f64::from(metrics.units_per_em),
+            cap_height: f64::from(metrics.cap_height.expect("bundled font has a cap height")),
             font,
         }
     }
 
-    pub fn units_per_em(&self) -> f32 {
-        self.units_per_em
+    /// Millimetres per font unit at `size_pt`.
+    fn scale_mm(&self, size_pt: f64) -> f64 {
+        size_pt * MM_PER_PT / self.units_per_em
     }
 
-    /// Advance width of every glyph.
-    pub fn advance_units(&self) -> f32 {
-        self.advance
+    /// The cap height at `size_pt`, in mm.
+    pub fn cap_height_mm(&self, size_pt: f64) -> f64 {
+        self.cap_height * self.scale_mm(size_pt)
     }
 
-    pub fn cap_height_units(&self) -> f32 {
-        self.cap_height
-    }
-
-    /// Checks that `text` is non-empty, has at most `max` characters, and
-    /// that the font can draw every one of them.
-    pub fn check(&self, text: &str, max: usize) -> Result<(), EngineError> {
-        let len = text.chars().count();
-        if len == 0 {
+    /// The sum of the advance widths of `text` at `size_pt`, in mm.
+    pub fn text_width_mm(&self, text: &str, size_pt: f64) -> Result<f64, EngineError> {
+        if text.is_empty() {
             return Err(EngineError::EmptyText);
         }
-        if len > max {
-            return Err(EngineError::TextTooLong { max, len });
-        }
+        let metrics = self
+            .font
+            .glyph_metrics(Size::unscaled(), LocationRef::default());
+        let mut units = 0.0;
         for ch in text.chars() {
-            self.glyph(ch)?;
+            units += f64::from(metrics.advance_width(self.glyph(ch)?).unwrap_or(0.0));
         }
-        Ok(())
+        Ok(units * self.scale_mm(size_pt))
     }
 
-    /// Fills `text` as outlines. `matrix` maps font units of the run, with
-    /// the origin at the first glyph's origin on the baseline, to the
-    /// content's user space. One `q cm … f Q` per glyph.
-    pub(crate) fn fill_text(
+    /// One filled path per glyph, in mm with y down: the first glyph's
+    /// origin at `x_mm`, the baseline at `baseline_mm`.
+    pub(crate) fn outline_fills(
         &self,
-        content: &mut Content,
         text: &str,
-        matrix: [f32; 6],
-    ) -> Result<(), EngineError> {
+        size_pt: f64,
+        x_mm: f64,
+        baseline_mm: f64,
+    ) -> Result<Vec<Vec<PathOp>>, EngineError> {
+        let s = self.scale_mm(size_pt);
+        let metrics = self
+            .font
+            .glyph_metrics(Size::unscaled(), LocationRef::default());
         let outlines = self.font.outline_glyphs();
-        let [a, b, c, d, e, f] = matrix;
-        for (i, ch) in text.chars().enumerate() {
+        let mut pen_units = 0.0;
+        let mut fills = Vec::new();
+        for ch in text.chars() {
+            let gid = self.glyph(ch)?;
             let glyph = outlines
-                .get(self.glyph(ch)?)
+                .get(gid)
                 .ok_or(EngineError::UnsupportedCharacter(ch))?;
-            let x = i as f32 * self.advance;
-            content.save_state();
-            content.transform([a, b, c, d, e + a * x, f + b * x]);
+            let mut pen = MmPen {
+                ops: Vec::new(),
+                origin: (x_mm + pen_units * s, baseline_mm),
+                scale: s,
+                last: (0.0, 0.0),
+            };
             glyph
                 .draw(
                     DrawSettings::unhinted(Size::unscaled(), LocationRef::default()),
-                    &mut ContentPen::new(content),
+                    &mut pen,
                 )
                 .map_err(|e| EngineError::Write(e.to_string()))?;
-            content.fill_nonzero();
-            content.restore_state();
+            if !pen.ops.is_empty() {
+                fills.push(pen.ops);
+            }
+            pen_units += f64::from(metrics.advance_width(gid).unwrap_or(0.0));
         }
-        Ok(())
+        Ok(fills)
     }
 
     fn glyph(&self, ch: char) -> Result<GlyphId, EngineError> {
@@ -109,51 +124,58 @@ impl MonoFont {
     }
 }
 
-/// Writes outline segments to a content stream; quadratics become cubics.
-struct ContentPen<'a> {
-    content: &'a mut Content,
+/// Collects a glyph outline as path operations in mm (y down). Quadratic
+/// curves become cubic ones.
+struct MmPen {
+    ops: Vec<PathOp>,
+    origin: (f64, f64),
+    scale: f64,
+    /// The last point, in font units.
     last: (f32, f32),
 }
 
-impl<'a> ContentPen<'a> {
-    fn new(content: &'a mut Content) -> Self {
-        Self {
-            content,
-            last: (0.0, 0.0),
-        }
+impl MmPen {
+    fn at(&self, x: f32, y: f32) -> (f64, f64) {
+        (
+            self.origin.0 + f64::from(x) * self.scale,
+            self.origin.1 - f64::from(y) * self.scale,
+        )
     }
 }
 
-impl OutlinePen for ContentPen<'_> {
+impl OutlinePen for MmPen {
     fn move_to(&mut self, x: f32, y: f32) {
-        self.content.move_to(x, y);
+        let (px, py) = self.at(x, y);
+        self.ops.push(PathOp::Move(px, py));
         self.last = (x, y);
     }
 
     fn line_to(&mut self, x: f32, y: f32) {
-        self.content.line_to(x, y);
+        let (px, py) = self.at(x, y);
+        self.ops.push(PathOp::Line(px, py));
         self.last = (x, y);
     }
 
     fn quad_to(&mut self, cx: f32, cy: f32, x: f32, y: f32) {
         let (x0, y0) = self.last;
-        self.content.cubic_to(
-            x0 + 2.0 / 3.0 * (cx - x0),
-            y0 + 2.0 / 3.0 * (cy - y0),
-            x + 2.0 / 3.0 * (cx - x),
-            y + 2.0 / 3.0 * (cy - y),
-            x,
-            y,
-        );
+        let c1 = self.at(x0 + 2.0 / 3.0 * (cx - x0), y0 + 2.0 / 3.0 * (cy - y0));
+        let c2 = self.at(x + 2.0 / 3.0 * (cx - x), y + 2.0 / 3.0 * (cy - y));
+        let end = self.at(x, y);
+        self.ops
+            .push(PathOp::Cubic(c1.0, c1.1, c2.0, c2.1, end.0, end.1));
         self.last = (x, y);
     }
 
     fn curve_to(&mut self, cx0: f32, cy0: f32, cx1: f32, cy1: f32, x: f32, y: f32) {
-        self.content.cubic_to(cx0, cy0, cx1, cy1, x, y);
+        let c1 = self.at(cx0, cy0);
+        let c2 = self.at(cx1, cy1);
+        let end = self.at(x, y);
+        self.ops
+            .push(PathOp::Cubic(c1.0, c1.1, c2.0, c2.1, end.0, end.1));
         self.last = (x, y);
     }
 
     fn close(&mut self) {
-        self.content.close_path();
+        self.ops.push(PathOp::Close);
     }
 }

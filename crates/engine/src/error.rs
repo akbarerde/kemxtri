@@ -11,15 +11,12 @@ pub enum EngineError {
     NoPages,
     #[error("the text is empty")]
     EmptyText,
-    #[error("the text has {len} characters; at most {max} fit")]
-    TextTooLong { max: usize, len: usize },
     #[error("the character “{0}” cannot be printed")]
     UnsupportedCharacter(char),
     /// The QR symbol would not be Version 1 (41 means it does not fit at all).
-    #[error("the QR code needs version {version}; only version 1 fits the panel")]
+    /// No QR version (up to 40) holds the text; `version` is 41.
+    #[error("the text is too long for a QR code")]
     QrTooDense { version: i16 },
-    #[error("a panel at x = {x_mm} mm does not fit on the wristband")]
-    PanelOutOfBounds { x_mm: f64 },
     #[error("the file is not a PDF, PNG or JPEG")]
     UnsupportedArtwork,
     #[error("the image can't be read: {0}")]

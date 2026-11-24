@@ -8,7 +8,8 @@ use crate::error::EngineError;
 /// The QR alphanumeric character set.
 const ALPHANUMERIC: &str = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:";
 
-/// A Version 1 QR symbol at error-correction level Q.
+/// A QR symbol at error-correction level Q, at the smallest version that
+/// holds the text.
 #[derive(Debug, Clone, PartialEq)]
 pub struct QrSymbol {
     modules: usize,
@@ -16,8 +17,8 @@ pub struct QrSymbol {
 }
 
 impl QrSymbol {
-    /// Encodes `text`. Anything that would not be Version 1 is rejected, so
-    /// modules always stay 16/21 mm wide in the panel.
+    /// Encodes `text` at the smallest version; fails only when no version
+    /// (up to 40) holds it.
     ///
     /// Alphanumeric text is encoded as one alphanumeric segment first: the
     /// `qrcode` crate's segment optimizer can split digit runs into costlier
@@ -38,12 +39,6 @@ impl QrSymbol {
             None => QrCode::with_error_correction_level(text, EcLevel::Q)
                 .map_err(|_| EngineError::QrTooDense { version: 41 })?,
         };
-        match code.version() {
-            Version::Normal(1) => {}
-            Version::Normal(version) | Version::Micro(version) => {
-                return Err(EngineError::QrTooDense { version });
-            }
-        }
         Ok(QrSymbol {
             modules: code.width(),
             dark: code
