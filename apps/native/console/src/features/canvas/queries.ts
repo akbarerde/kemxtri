@@ -78,3 +78,27 @@ export function useSaveLayout() {
     },
   })
 }
+
+/** Row `rowNo` rendered with the saved layout (`savedAtMs` keys the save). */
+export const recordPreviewQuery = (
+  wristbandId: string,
+  rowNo: number,
+  widthPx: number,
+  savedAtMs: number
+) =>
+  queryOptions({
+    queryKey: ["record-preview", wristbandId, rowNo, widthPx, savedAtMs],
+    queryFn: () => commands.recordPreview(wristbandId, rowNo, widthPx),
+    placeholderData: keepPreviousData,
+    // Rendered again on every open: the data or artwork may have changed.
+    gcTime: 0,
+  })
+
+/** The saved layout checked against every row. */
+export const preflightQuery = (wristbandId: string, savedAtMs: number) =>
+  queryOptions({
+    queryKey: ["preflight", wristbandId, savedAtMs],
+    queryFn: () => commands.checkLayout(wristbandId),
+    // Checked again on every open: the data may have changed.
+    gcTime: 0,
+  })

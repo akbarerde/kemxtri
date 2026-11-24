@@ -1,12 +1,7 @@
 import { useMemo, useState } from "react"
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { Link, useBlocker } from "@tanstack/react-router"
-import {
-  IconChevronLeft,
-  IconChevronRight,
-  IconDeviceFloppy,
-  IconLayoutBoard,
-} from "@tabler/icons-react"
+import { IconDeviceFloppy, IconEye, IconLayoutBoard } from "@tabler/icons-react"
 import { toast } from "sonner"
 import {
   AlertDialog,
@@ -19,7 +14,6 @@ import {
   AlertDialogTitle,
 } from "@workspace/ui/components/alert-dialog"
 import { Button } from "@workspace/ui/components/button"
-import { ButtonGroup } from "@workspace/ui/components/button-group"
 import {
   Empty,
   EmptyContent,
@@ -35,6 +29,8 @@ import { AddElementMenu } from "./add-element-menu"
 import type { AddChoice } from "./add-element-menu"
 import { CanvasStage } from "./canvas-stage"
 import { ElementInspector } from "./element-inspector"
+import { PreviewDialog } from "./preview-dialog"
+import { RowNavigator } from "./row-navigator"
 import { columnFor, elementLabel, fromDto, newQr, newText } from "./element"
 import type { CanvasElement } from "./element"
 import {
@@ -49,7 +45,6 @@ import { LockBanner } from "@/features/dataset/lock-banner"
 import { dataQuery, rowsPageQuery } from "@/features/dataset/queries"
 import type { Data } from "@/features/dataset/queries"
 import { wristbandQuery } from "@/features/projects/queries"
-import { formatCount } from "@/lib/format"
 import type { LayoutDto_Serialize, WristbandDto } from "@/lib/ipc/bindings"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 
@@ -61,6 +56,9 @@ export function CanvasStep({ wristbandId }: { wristbandId: string }) {
   const { data: artwork } = useSuspenseQuery(artworkQuery(wristbandId))
   const { data } = useSuspenseQuery(dataQuery(wristbandId))
   const { data: layout } = useSuspenseQuery(layoutQuery(wristbandId))
+  // Kept here: the editor starts afresh after every save.
+  const [rowNo, setRowNo] = useState(1)
+  const [previewing, setPreviewing] = useState(false)
 
   if (!artwork || data.source === null) {
     const params = { projectId: wristband.projectId, wristbandId }
@@ -107,15 +105,34 @@ export function CanvasStep({ wristbandId }: { wristbandId: string }) {
     )
   }
 
+  const savedAtMs = layout.savedAtMs
   return (
-    <CanvasEditor
-      // A fresh draft after every save.
-      key={layout.savedAtMs ?? "new"}
-      wristband={wristband}
-      artwork={artwork}
-      data={data}
-      layout={layout}
-    />
+    <>
+      <CanvasEditor
+        // A fresh draft after every save.
+        key={savedAtMs ?? "new"}
+        wristband={wristband}
+        artwork={artwork}
+        data={data}
+        layout={layout}
+        rowNo={Math.min(rowNo, data.rowCount)}
+        onRowChange={setRowNo}
+        onPreview={() => setPreviewing(true)}
+      />
+      {savedAtMs !== null && (
+        <PreviewDialog
+          wristbandId={wristbandId}
+          name={wristband.name}
+          elements={layout.elements.map(fromDto)}
+          savedAtMs={savedAtMs}
+          total={data.rowCount}
+          rowNo={Math.min(rowNo, data.rowCount)}
+          onRowChange={setRowNo}
+          open={previewing}
+          onOpenChange={setPreviewing}
+        />
+      )}
+    </>
   )
 }
 
@@ -124,13 +141,24 @@ interface CanvasEditorProps {
   artwork: Artwork
   data: Data
   layout: LayoutDto_Serialize
+  rowNo: number
+  onRowChange: (rowNo: number) => void
+  /** Opens the Preview of the saved canvas. */
+  onPreview: () => void
 }
 
-function CanvasEditor({ wristband, artwork, data, layout }: CanvasEditorProps) {
+function CanvasEditor({
+  wristband,
+  artwork,
+  data,
+  layout,
+  rowNo,
+  onRowChange,
+  onPreview,
+}: CanvasEditorProps) {
   const saved = useMemo(() => layout.elements.map(fromDto), [layout])
   const [draft, setDraft] = useState<Array<CanvasElement>>(saved)
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [rowNo, setRowNo] = useState(1)
   const save = useSaveLayout()
   const readOnly = data.locked
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved)
@@ -184,7 +212,10 @@ function CanvasEditor({ wristband, artwork, data, layout }: CanvasEditorProps) {
     save.mutate(
       { wristbandId: wristband.id, elements: draft },
       {
-        onSuccess: () => toast.success("Canvas saved"),
+        onSuccess: () => {
+          toast.success("Canvas saved")
+          onPreview()
+        },
         onError: (error) => toast.error(commandErrorMessage(error)),
       }
     )
@@ -199,25 +230,35 @@ function CanvasEditor({ wristband, artwork, data, layout }: CanvasEditorProps) {
             onAdd={add}
             disabled={readOnly}
           />
-          <RowNavigator rowNo={rowNo} total={total} onChange={setRowNo} />
+          <RowNavigator rowNo={rowNo} total={total} onChange={onRowChange} />
         </div>
-        {!readOnly && (
-          <div className="flex items-center gap-3">
-            {dirty && (
-              <span className="text-sm text-muted-foreground">
-                Unsaved changes
-              </span>
-            )}
-            <Button disabled={!dirty || save.isPending} onClick={submit}>
-              {save.isPending ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <IconDeviceFloppy data-icon="inline-start" />
+        <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            disabled={layout.savedAtMs === null}
+            onClick={onPreview}
+          >
+            <IconEye data-icon="inline-start" />
+            Preview
+          </Button>
+          {!readOnly && (
+            <div className="flex items-center gap-3">
+              {dirty && (
+                <span className="text-sm text-muted-foreground">
+                  Unsaved changes
+                </span>
               )}
-              Save
-            </Button>
-          </div>
-        )}
+              <Button disabled={!dirty || save.isPending} onClick={submit}>
+                {save.isPending ? (
+                  <Spinner data-icon="inline-start" />
+                ) : (
+                  <IconDeviceFloppy data-icon="inline-start" />
+                )}
+                Save
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
@@ -312,46 +353,6 @@ function SelectedInspector({
       ? `“${element.column}” is not in the data.`
       : (shape.data?.problem ?? null)
   return <ElementInspector element={element} problem={problem} {...props} />
-}
-
-/** ◀ row n of total ▶ */
-function RowNavigator({
-  rowNo,
-  total,
-  onChange,
-}: {
-  rowNo: number
-  total: number
-  onChange: (rowNo: number) => void
-}) {
-  return (
-    <ButtonGroup aria-label="Row">
-      <Button
-        variant="outline"
-        size="icon"
-        aria-label="Previous row"
-        disabled={rowNo <= 1}
-        onClick={() => onChange(rowNo - 1)}
-      >
-        <IconChevronLeft />
-      </Button>
-      <span
-        className="flex h-8 items-center border-y px-3 text-sm tabular-nums"
-        data-slot="row-position"
-      >
-        Row {formatCount(rowNo)} / {formatCount(total)}
-      </span>
-      <Button
-        variant="outline"
-        size="icon"
-        aria-label="Next row"
-        disabled={rowNo >= total}
-        onClick={() => onChange(rowNo + 1)}
-      >
-        <IconChevronRight />
-      </Button>
-    </ButtonGroup>
-  )
 }
 
 /** Every element by name, so hidden or off-band ones can be selected. */
