@@ -54,8 +54,21 @@ const BODY = {
 function createBody(kind: ShapeKind, size: number, x: number, y: number) {
   const s = size
   switch (kind) {
-    case "circle":
+    case "ball":
       return Bodies.circle(x, y, s * 0.48, BODY)
+    case "cloud":
+      // Three puffs over a rounded base.
+      return Body.create({
+        ...BODY,
+        parts: [
+          Bodies.circle(x - s * 0.26, y + s * 0.06, s * 0.24),
+          Bodies.circle(x, y - s * 0.1, s * 0.3),
+          Bodies.circle(x + s * 0.26, y + s * 0.05, s * 0.23),
+          Bodies.rectangle(x, y + s * 0.14, s * 0.62, s * 0.3, {
+            chamfer: { radius: s * 0.12 },
+          }),
+        ],
+      })
     case "square":
       return Bodies.rectangle(x, y, s * 0.86, s * 0.86, {
         ...BODY,
@@ -296,8 +309,8 @@ export class PlushPile {
       sprite,
       scale,
       baseAngle,
-      face: kind === "x" ? "dots" : pick(FACES),
-      faceDrop: kind === "triangle" ? 0.1 : 0,
+      face: kind === "x" ? "bars" : pick(FACES),
+      faceDrop: kind === "triangle" ? 0.1 : kind === "cloud" ? 0.04 : 0,
       nextBlink: now + 1200 + Math.random() * 3000,
       blinkUntil: 0,
       squash: 0,
@@ -399,5 +412,5 @@ export function drawStillMascot(
     sprite.width,
     sprite.height
   )
-  drawFace(ctx, "dots", size * 0.8, false)
+  drawFace(ctx, "bars", size * 0.8, false)
 }
