@@ -81,7 +81,8 @@ kemxtri/
 │           │   │                 #   and …/wristbands/$wristbandId/artwork
 │           │   ├── features/     # Per-module UI: projects (forms, tables, steps), artwork
 │           │   │                 #   (import, preview), dashboard
-│           │   ├── components/   # App shell: launch screen, icon-collapsible sidebar, header with
+│           │   ├── components/   # App shell: launch screen (plush toys on matter-js physics),
+│           │   │                 #   icon-collapsible sidebar, header with
 │           │   │                 #   Back/Forward, language menu, dark mode switch and window
 │           │   │                 #   buttons (custom title bar)
 │           │   ├── lib/i18n/     # UI copy per language (English default, Bahasa Indonesia)

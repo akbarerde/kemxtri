@@ -6,7 +6,7 @@ import { Toaster } from "@workspace/ui/components/sonner"
 import { TooltipProvider } from "@workspace/ui/components/tooltip"
 
 import { AppSidebar } from "@/components/app-sidebar"
-import { LaunchScreen } from "@/components/launch-screen"
+import { LaunchScreen } from "@/components/launch/launch-screen"
 import { SiteHeader } from "@/components/site-header"
 import { useTheme } from "@/lib/theme"
 
