@@ -77,11 +77,14 @@ kemxtri/
 │       └── console/              # Package "console": KEMXTRI Console (Tauri)
 │           ├── src/              # React frontend (TanStack Router SPA, port 3000)
 │           │   ├── routes/       # File-based routes: /, /projects, /projects/$projectId,
-│           │   │                 #   …/wristbands/new, …/wristbands/$wristbandId (settings)
-│           │   │                 #   and …/wristbands/$wristbandId/artwork
-│           │   ├── features/     # Per-module UI: projects (forms, tables, steps), artwork
+│           │   │                 #   …/wristbands/new, …/wristbands/$wristbandId (settings),
+│           │   │                 #   …/wristbands/$wristbandId/data and …/artwork
+│           │   ├── features/     # Per-module UI: projects (forms, tables, steps), dataset
+│           │   │                 #   (QR codes, numbers, import, code list, lock), artwork
 │           │   │                 #   (import, preview), dashboard
-│           │   ├── components/   # App shell: launch screen (plush toys on matter-js physics),
+│           │   ├── components/   # Data table shell (dashboard-01 style: views, columns,
+│           │   │                 #   selection, row actions, pages), and the app shell:
+│           │   │                 #   launch screen (plush toys on matter-js physics),
 │           │   │                 #   icon-collapsible sidebar, header with
 │           │   │                 #   Back/Forward, language menu, dark mode switch and window
 │           │   │                 #   buttons (custom title bar)
@@ -101,6 +104,9 @@ kemxtri/
 │       │                         #   (domain, application facade, SQLite repository)
 │       ├── artwork/              # Crate kemxtri-artwork: artwork import, 225 × 20 mm
 │       │                         #   validation, content-addressed asset store
+│       ├── dataset/              # Crate kemxtri-dataset: QR code and number formats,
+│       │                         #   generator, CSV/spreadsheet import, issued-code registry,
+│       │                         #   lock after export, codes CSV
 │       └── merge/                # Crate kemxtri-merge: standard add-on placement presets
 ├── packages/
 │   └── ui/                       # Shared design system, imported as @workspace/ui
@@ -122,7 +128,7 @@ kemxtri/
 ### Architecture rules
 
 - `crates/kernel` and each module's `domain` layer must stay pure: no IO, serialization, database, or framework crates, and no `kemxtri-engine`. Modules reach the engine through their `infrastructure` adapters (for example, the artwork module's PDF inspector).
-- Module crates never depend on each other; the composition root (`src-tauri`) wires them together. Cross-module read models and use cases (the dashboard overview, the wristband preview, and delete cascades) live in `src-tauri/src/workflows/`.
+- Module crates never depend on each other; the composition root (`src-tauri`) wires them together. Cross-module read models and use cases (the dashboard overview, the wristband preview, dataset commands that change the quantity, and delete cascades) live in `src-tauri/src/workflows/`.
 - Each module owns its tables, prefixed with the module name (`projects_…`), and registers its migrations in `src-tauri/src/db.rs`.
 - The frontend calls Tauri only through `src/lib/ipc/` (the generated bindings, plus `files.ts` for the file dialog and file drops and `window.ts` for the window buttons); ESLint rejects `@tauri-apps/api/core` imports elsewhere.
 - These rules are checked in code review.
