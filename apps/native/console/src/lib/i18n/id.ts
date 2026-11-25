@@ -4,8 +4,12 @@
  */
 import type { en } from "./en"
 import { shell } from "./id/shell"
+import { common } from "./id/common"
+import { errors } from "./id/errors"
 import type { Messages } from "./translator"
 
 export const id: Messages<typeof en> = {
   ...shell,
+  ...common,
+  ...errors,
 }

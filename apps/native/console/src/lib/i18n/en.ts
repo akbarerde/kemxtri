@@ -4,9 +4,13 @@
  * the same keys (TypeScript checks it).
  */
 import { shell } from "./en/shell"
+import { common } from "./en/common"
+import { errors } from "./en/errors"
 
 export const en = {
   ...shell,
+  ...common,
+  ...errors,
 } as const
 
 export type MessageKey = keyof typeof en

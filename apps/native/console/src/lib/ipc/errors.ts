@@ -4,6 +4,9 @@
  * Commands reject with a `CommandError` (`{ kind, message, field? }`);
  * Tauri itself may reject with a plain string or an `Error`.
  */
+import { translate } from "@/lib/i18n"
+import { translateMessage } from "@/lib/i18n/error-match"
+
 import type { CommandError } from "./bindings"
 
 const KINDS: ReadonlySet<string> = new Set([
@@ -26,12 +29,12 @@ export function isCommandError(e: unknown): e is CommandError {
   )
 }
 
-/** A message that can be shown to the operator as-is. */
+/** A message that can be shown to the operator, in the UI language. */
 export function commandErrorMessage(e: unknown): string {
-  if (isCommandError(e)) return e.message
-  if (e instanceof Error && e.message) return e.message
-  if (typeof e === "string" && e) return e
-  return "Something went wrong"
+  if (isCommandError(e)) return translateMessage(e.message)
+  if (e instanceof Error && e.message) return translateMessage(e.message)
+  if (typeof e === "string" && e) return translateMessage(e)
+  return translate("common.somethingWrong")
 }
 
 /** The message of a `Validation` or `Conflict` error on `field`. */
@@ -41,7 +44,7 @@ export function fieldError(e: unknown, field: string): string | undefined {
     (e.kind === "Validation" || e.kind === "Conflict") &&
     e.field === field
   ) {
-    return e.message
+    return translateMessage(e.message)
   }
   return undefined
 }

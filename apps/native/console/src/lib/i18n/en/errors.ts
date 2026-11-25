@@ -1,0 +1,166 @@
+/**
+ * The backend's error messages, exactly as Rust writes them, with `{slot}`s
+ * where Rust fills in a value. `translateMessage` matches a message against
+ * these to show it in the UI language. Changing a message in Rust means
+ * changing its template here (an unmatched message is shown in English).
+ *
+ * Slots named problem, reason, field, entity or what hold another message
+ * (or a label below) and are translated too; number slots are reformatted.
+ */
+export const errors = {
+  // Labels Rust puts into the messages below.
+  "error.label.name": "Name",
+  "error.label.description": "Description",
+  "error.label.category": "Category",
+  "error.label.material": "material",
+  "error.label.quantity": "Quantity",
+  "error.label.securityCut": "Security cut",
+  "error.label.status": "Status",
+  "error.label.project": "Project",
+  "error.label.wristband": "Wristband",
+  "error.label.lockedData": "data",
+  "error.label.lockedQuantity": "quantity",
+
+  // Shared
+  "error.storage": "Storage error: {detail}",
+  "error.fileIo": "A file couldn't be read or written: {detail}",
+  "error.fileNotFound": "File not found",
+  "error.fileNotFoundDetail": "File not found ({detail})",
+  "error.fileNotSaved": "The file can't be saved ({detail}).",
+  "error.folderNotFound": "Folder not found",
+  "error.newerData":
+    "This data was saved by a newer KEMXTRI Console. Install the latest version.",
+
+  // Projects and wristbands
+  "error.required": "{field} is required",
+  "error.tooLong": "{field} must be at most {max} characters",
+  "error.outOfRange": "{field} must be between {min} and {max}",
+  "error.unknownValue": "{field} has an unknown value “{value}”",
+  "error.notFound": "{entity} not found",
+  "error.duplicateWristband":
+    "A wristband named “{name}” already exists in this project",
+  "error.notAProject": "This file is not a KEMXTRI project.",
+  "error.newerProject": "This project is from a newer KEMXTRI Console.",
+  "error.importWhileGenerating": "Wait for Generate to finish, then import.",
+  "error.wristbandsElsewhere":
+    "This file's wristbands belong to another project on this PC.",
+
+  // Artwork
+  "error.artwork.unsupported": "Choose a PDF, PNG or JPG file.",
+  "error.artwork.unreadablePdf": "This file is not a readable PDF.",
+  "error.artwork.encrypted":
+    "Password-protected PDFs are not supported. Export the artwork without a password.",
+  "error.artwork.unreadableImage":
+    "This image can't be read. Save it again as a PNG or a standard JPG.",
+  "error.artwork.rotatedImage":
+    "This JPG is stored rotated or mirrored. Save it upright (without rotation) and choose it again.",
+  "error.artwork.imageTooLarge":
+    "This image has too many pixels. Save it smaller: 225 × 20 mm at 300 dpi is 2,657 × 236 px.",
+  "error.artwork.tooLarge": "Artwork files can be at most 5 MB.",
+  "error.artwork.pageCount":
+    "Artwork must be a single-page PDF. This file has {count} pages.",
+  "error.artwork.rotated":
+    "Artwork pages must not be rotated. Export the artwork without page rotation.",
+  "error.artwork.emptyPage": "This artwork has no size.",
+  "error.artwork.needsFit":
+    "Choose Fill or Fit: this artwork is not 225 × 20 mm.",
+  "error.artwork.fileName": "The file name must be 1 to 255 characters.",
+  "error.artwork.missing": "This wristband has no artwork.",
+  "error.artwork.exact": "This artwork is already 225 × 20 mm.",
+  "error.artwork.rotatedStored":
+    "The artwork JPG is stored rotated or mirrored. Save it upright (without rotation) and choose it again.",
+
+  // Data
+  "error.data.locked":
+    "This wristband was exported, so its {what} can't change. Unlock it first.",
+  "error.data.empty": "This file is empty.",
+  "error.data.fileRows": "A file can have at most 100,000 rows.",
+  "error.data.fileColumns": "A file can have at most 50 columns.",
+  "error.data.quantity": "A wristband can have 1 to 100,000 rows.",
+  "error.data.quantityImported":
+    "The quantity follows the imported data. Import a new file to change it.",
+  "error.data.addToCreated":
+    "Rows can be added only to imported data. Raise the quantity to add created rows.",
+  "error.data.width": "This file has {width} columns; the data has {expected}.",
+  "error.data.header": "The file's columns don't match the data ({columns}).",
+  "error.data.maxRows": "The data can have at most 100,000 rows.",
+  "error.data.rowsMissing": "Rows {first} to {last} are not in the data.",
+  "error.data.extension": "Choose an XLSX, XLS, ODS, CSV or TXT file.",
+  "error.data.fileTooLarge": "This file is larger than 20 MB.",
+  "error.data.notUtf8": "Save the CSV as UTF-8 and try again.",
+  "error.data.unreadable": "This file can't be read.",
+  "error.data.noColumns": "Add at least one column.",
+  "error.data.columnName": "Give each column a name.",
+  "error.data.columnNameLong": "Column names can be at most 40 characters.",
+  "error.data.columnNamesUnique": "Column names must be unique.",
+  "error.data.tooManyColumns": "At most 20 columns.",
+  "error.data.prefix": "A prefix has at most 4 letters or digits.",
+  "error.data.hexLength": "Use 4 to 10 hexadecimal characters.",
+  "error.data.digits": "Use 1 to 6 digits.",
+  "error.data.firstNumber": "The first number must be 0 to 999,999.",
+  "error.data.needDigits": "Numbers up to {last} need {needed} digits.",
+  "error.data.uniqueCodes":
+    "This format can't make {rows} unique codes. Use more hexadecimal characters.",
+  "error.data.staticText":
+    "Static text uses 1 to 40 letters, digits and spaces.",
+  "error.data.importedColumns": "Imported columns come from a file.",
+
+  // Canvas
+  "error.canvas.maxElements": "A layout can have at most 20 elements.",
+  "error.canvas.id": "Element {n}: the id is missing or repeated.",
+  "error.canvas.source": "Element {n}: choose a source column.",
+  "error.canvas.qrSize": "Element {n}: QR codes must be 8 to 20 mm.",
+  "error.canvas.box":
+    "Element {n}: the box must be 1 to 225 mm wide and 1 to 40 mm high.",
+  "error.canvas.textSize": "Element {n}: text size must be 3 to 72 pt.",
+  "error.canvas.rotation": "Element {n}: rotation must be 0 to 359°.",
+  "error.canvas.colors": "Element {n}: colors are 0 to 100%.",
+  "error.canvas.position":
+    "Element {n}: the position is too far off the wristband.",
+  "error.canvas.panel":
+    "Element {n}: the panel must be 0.1 to 225 mm wide and 0.1 to 40 mm high.",
+  "error.canvas.columnMissing": "Element {n}: “{column}” is not in the data.",
+  "error.canvas.element": "Element {n}: {problem}",
+  "error.canvas.rowMissing": "Row {row} is not in the data.",
+  "error.canvas.row": "Row {row}: {problem}",
+  "error.canvas.emptyValue": "Empty value.",
+  "error.canvas.fontCharacter": "“{char}” can't be printed in this font.",
+  "error.canvas.qrTooSmall": "Doesn't fit a QR code of this size.",
+  "error.canvas.tooWide": "Wider than the box.",
+  "error.canvas.previewFailed": "Preview failed: {reason}.",
+  "error.canvas.checkFailed": "Checking failed: {reason}.",
+
+  // The print engine (inside the messages above)
+  "error.engine.unreadablePdf": "the file is not a readable PDF",
+  "error.engine.encrypted": "the PDF is password-protected",
+  "error.engine.noPages": "the PDF has no pages",
+  "error.engine.emptyText": "the text is empty",
+  "error.engine.character": "the character “{char}” cannot be printed",
+  "error.engine.qrTooLong": "the text is too long for a QR code",
+  "error.engine.unsupported": "the file is not a PDF, PNG or JPEG",
+  "error.engine.image": "the image can't be read: {detail}",
+  "error.engine.rotatedImage": "the JPEG is stored rotated or mirrored",
+  "error.engine.imageTooLarge": "the image has too many pixels",
+  "error.engine.pdfWrite": "PDF writing failed: {detail}",
+  "error.engine.render": "rendering failed: {detail}",
+
+  // Generate
+  "error.generate.notReady":
+    "Add artwork, data and at least one canvas element first.",
+  "error.generate.hasProblems": "Fix the problems in the Preview first.",
+  "error.generate.cancelled": "Generation cancelled.",
+  "error.generate.notPrinted":
+    "Reprints need the wristband locked from its last Generate.",
+  "error.generate.running": "A generation is already running.",
+  "error.generate.noNewRows": "There are no new rows to generate.",
+  "error.generate.failed": "Generation failed: {reason}.",
+  "error.generate.sheetRange": "Choose sheets from 1 to {printed}.",
+  "error.generate.emptySheet": "Generation failed: sheet {sheet} has no rows.",
+  "error.generate.sheetMissing": "Sheet {sheet} is not in the output.",
+  "error.generate.range": "A run needs at least one row and one sheet.",
+
+  // Backups
+  "error.backup.notABackup": "This file is not a KEMXTRI backup.",
+  "error.backup.newer": "This backup is from a newer KEMXTRI Console.",
+  "error.backup.whileGenerating": "Wait for Generate to finish, then restore.",
+} as const
