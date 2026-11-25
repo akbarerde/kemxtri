@@ -18,7 +18,7 @@ use kemxtri_merge::{
     CutDto, ElementDto, Layouts, SLOTS_PER_SHEET, engine_element, sheet_count, slot,
 };
 use kemxtri_projects::{Projects, SecurityCutDto, WristbandDto};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
 
 use crate::error::CommandError;
@@ -33,6 +33,7 @@ const PAGE: u32 = 1000;
 const NOT_READY: &str = "Add artwork, data and at least one canvas element first.";
 const HAS_PROBLEMS: &str = "Fix the problems in the Preview first.";
 const CANCELLED: &str = "Generation cancelled.";
+const NOT_PRINTED: &str = "Reprints need the wristband locked from its last Generate.";
 
 /// Rows added since the latest run, and where their sheets start.
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
@@ -54,10 +55,21 @@ pub struct GeneratePlanDto {
     /// Offered when the wristband is still locked from its latest run and
     /// rows were added after it.
     pub new_rows: Option<NewRowsDto>,
+    /// The highest "PAGE." printed: sheets 1 to this can be reprinted, while
+    /// the wristband is still locked from its runs.
+    pub reprint_sheets: Option<u32>,
     /// `<project>-<wristband>`, safe as a file name.
     pub file_base: String,
     /// "xlsx" or "csv".
     pub data_extension: String,
+}
+
+/// Sheets "PAGE. first" to "PAGE. last" (both included).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SheetRangeDto {
+    pub first: u32,
+    pub last: u32,
 }
 
 /// Sent after each sheet.
@@ -73,7 +85,8 @@ pub struct GenerateProgressDto {
 #[serde(rename_all = "camelCase")]
 pub struct GenerateResultDto {
     pub pdf_path: String,
-    pub data_path: String,
+    /// None for a reprint: only the PDF is written.
+    pub data_path: Option<String>,
     pub first_row: u32,
     pub last_row: u32,
     pub first_sheet: u32,
@@ -116,22 +129,27 @@ fn plan_on(conn: &rusqlite::Connection, id: &str) -> Result<GeneratePlanDto, Com
     let datasets = Datasets::new(conn, &SystemClock);
     let data = datasets.data(id)?;
     let row_count = data.row_count;
-    let latest = Exports::new(conn, &SystemClock).latest(id)?;
-    // Rows 1..N are what the latest run printed only while the wristband
-    // stays locked: unlocking allows replacing the data or the canvas.
-    let new_rows = latest
+    let exports = Exports::new(conn, &SystemClock);
+    let latest = exports.latest(id)?;
+    // What was printed holds only while the wristband stays locked:
+    // unlocking allows replacing the data or the canvas. Reprints print
+    // nothing new, so "New rows only" continues from the printed output.
+    let printed = exports.last_printed(id)?.filter(|_| data.locked);
+    let new_rows = printed
         .as_ref()
-        .filter(|run| data.locked && run.last_row < row_count)
+        .filter(|run| run.last_row < row_count)
         .map(|run| NewRowsDto {
             first_row: run.last_row + 1,
             last_row: row_count,
             first_sheet: run.last_sheet + 1,
         });
+    let reprint_sheets = printed.as_ref().map(|run| run.last_sheet);
     Ok(GeneratePlanDto {
         row_count,
         sheets_all: sheet_count(row_count),
         latest,
         new_rows,
+        reprint_sheets,
         file_base: format!(
             "{}-{}",
             file_safe(&project.name, "Project"),
@@ -152,12 +170,35 @@ struct Job {
     artwork: Option<ArtworkFile>,
     elements: Vec<ElementDto>,
     columns: Vec<ColumnDto>,
+    /// Rows `first_row..`, in order.
     rows: Vec<Vec<String>>,
     first_row: u32,
-    first_sheet: u32,
-    data_file: Vec<u8>,
+    /// Each sheet in print order: its "PAGE." number and its rows.
+    pages: Vec<Page>,
+    /// The data file and where it goes (none for a reprint).
+    data: Option<(Vec<u8>, PathBuf)>,
     pdf_path: PathBuf,
-    data_path: PathBuf,
+}
+
+/// One sheet: "PAGE. `no`", holding `rows[start..start + count]`.
+struct Page {
+    no: u32,
+    start: usize,
+    count: usize,
+}
+
+/// `rows` rows on sheets from "PAGE. `first_sheet`", 30 to a sheet.
+fn full_pages(first_sheet: u32, rows: usize) -> Vec<Page> {
+    let per = SLOTS_PER_SHEET as usize;
+    (0..rows)
+        .step_by(per)
+        .zip(first_sheet..)
+        .map(|(start, no)| Page {
+            no,
+            start,
+            count: per.min(rows - start),
+        })
+        .collect()
 }
 
 /// Clears the running flag however the run ends.
@@ -198,6 +239,7 @@ pub async fn generate(
     id: &str,
     folder: &str,
     scope: ScopeDto,
+    sheets: Option<SheetRangeDto>,
     overwrite: bool,
     on_progress: Channel<GenerateProgressDto>,
 ) -> Result<GenerateResultDto, CommandError> {
@@ -237,8 +279,13 @@ pub async fn generate(
                 message: NOT_READY.into(),
             });
         }
-        let (first_row, last_row, first_sheet, name) = match scope {
-            ScopeDto::All => (1, data.row_count, 1, plan.file_base.clone()),
+        let (first_row, last_row, pages, name) = match scope {
+            ScopeDto::All => (
+                1,
+                data.row_count,
+                full_pages(1, data.row_count as usize),
+                plan.file_base.clone(),
+            ),
             ScopeDto::NewRows => {
                 let new = plan.new_rows.ok_or_else(|| CommandError::Validation {
                     field: "scope".into(),
@@ -247,16 +294,30 @@ pub async fn generate(
                 (
                     new.first_row,
                     new.last_row,
-                    new.first_sheet,
+                    full_pages(new.first_sheet, (new.last_row + 1 - new.first_row) as usize),
                     format!("{} rows {}-{}", plan.file_base, new.first_row, new.last_row),
                 )
             }
+            ScopeDto::Reprint => {
+                let (first_row, last_row, pages) = reprint_pages(&conn, id, &plan, sheets)?;
+                let name = match (pages.first(), pages.last()) {
+                    (Some(a), Some(b)) if a.no == b.no => {
+                        format!("{} sheet {}", plan.file_base, a.no)
+                    }
+                    (Some(a), Some(b)) => format!("{} sheets {}-{}", plan.file_base, a.no, b.no),
+                    _ => plan.file_base.clone(),
+                };
+                (first_row, last_row, pages, name)
+            }
         };
         let rows = read_rows(&datasets, id, first_row, last_row)?;
-        let data_file = if plan.data_extension == "csv" {
-            datasets.csv_rows(id, first_row, last_row)?.into_bytes()
+        // A reprint's codes went out with the run that printed them.
+        let data_file = if scope == ScopeDto::Reprint {
+            None
+        } else if plan.data_extension == "csv" {
+            Some(datasets.csv_rows(id, first_row, last_row)?.into_bytes())
         } else {
-            datasets.xlsx(id, first_row, last_row)?
+            Some(datasets.xlsx(id, first_row, last_row)?)
         };
         Job {
             wristband,
@@ -265,10 +326,14 @@ pub async fn generate(
             columns: data.columns,
             rows,
             first_row,
-            first_sheet,
-            data_file,
+            pages,
+            data: data_file.map(|bytes| {
+                (
+                    bytes,
+                    folder.join(format!("{name}.{}", plan.data_extension)),
+                )
+            }),
             pdf_path: folder.join(format!("{name}.pdf")),
-            data_path: folder.join(format!("{name}.{}", plan.data_extension)),
         }
     };
 
@@ -279,15 +344,20 @@ pub async fn generate(
         });
     }
     if !overwrite {
-        let existing: Vec<String> = [&job.pdf_path, &job.data_path]
-            .iter()
+        let existing: Vec<String> = std::iter::once(&job.pdf_path)
+            .chain(job.data.as_ref().map(|(_, path)| path))
             .filter(|p| p.exists())
             .filter_map(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
             .collect();
         if !existing.is_empty() {
+            let verb = if existing.len() == 1 {
+                "exists"
+            } else {
+                "exist"
+            };
             return Err(CommandError::Conflict {
                 field: "files".into(),
-                message: format!("{} already exist.", existing.join(" and ")),
+                message: format!("{} already {verb}.", existing.join(" and ")),
             });
         }
     }
@@ -305,16 +375,26 @@ pub async fn generate(
     // codes are never left unlocked. Should moving them fail after that,
     // the run stays and generating again writes the same output.
     let pdf_part = write_part(&job.pdf_path, &pdf)?;
-    let data_part = match write_part(&job.data_path, &job.data_file) {
-        Ok(part) => part,
-        Err(error) => {
-            let _ = std::fs::remove_file(&pdf_part);
-            return Err(error);
+    let data_part = match &job.data {
+        None => None,
+        Some((bytes, path)) => match write_part(path, bytes) {
+            Ok(part) => Some((part, path.clone())),
+            Err(error) => {
+                let _ = std::fs::remove_file(&pdf_part);
+                return Err(error);
+            }
+        },
+    };
+    let remove_parts = || {
+        let _ = std::fs::remove_file(&pdf_part);
+        if let Some((part, _)) = &data_part {
+            let _ = std::fs::remove_file(part);
         }
     };
 
     let last_row = job.first_row + job.rows.len() as u32 - 1;
-    let last_sheet = job.first_sheet + sheet_count(job.rows.len() as u32) - 1;
+    let first_sheet = job.pages.first().map_or(1, |p| p.no);
+    let last_sheet = job.pages.last().map_or(1, |p| p.no);
     let recorded = (|| -> Result<(), CommandError> {
         let conn = state.lock_db()?;
         let tx = conn.unchecked_transaction()?;
@@ -324,34 +404,86 @@ pub async fn generate(
             scope,
             first_row: job.first_row,
             last_row,
-            first_sheet: job.first_sheet,
+            first_sheet,
             last_sheet,
         })?;
-        Datasets::new(&conn, &SystemClock).lock(id)?;
-        status::sync(&conn, &state.assets_dir, id)?;
+        // A reprint prints nothing new: the lock and the status stay.
+        if scope != ScopeDto::Reprint {
+            Datasets::new(&conn, &SystemClock).lock(id)?;
+            status::sync(&conn, &state.assets_dir, id)?;
+        }
         tx.commit()?;
         Ok(())
     })();
     if let Err(error) = recorded {
-        let _ = std::fs::remove_file(&pdf_part);
-        let _ = std::fs::remove_file(&data_part);
+        remove_parts();
         return Err(error);
     }
-    let moved = commit_part(&pdf_part, &job.pdf_path)
-        .and_then(|()| commit_part(&data_part, &job.data_path));
+    let moved = commit_part(&pdf_part, &job.pdf_path).and_then(|()| match &data_part {
+        Some((part, path)) => commit_part(part, path),
+        None => Ok(()),
+    });
     if let Err(error) = moved {
-        let _ = std::fs::remove_file(&pdf_part);
-        let _ = std::fs::remove_file(&data_part);
+        remove_parts();
         return Err(error);
     }
     Ok(GenerateResultDto {
         pdf_path: job.pdf_path.to_string_lossy().into_owned(),
-        data_path: job.data_path.to_string_lossy().into_owned(),
+        data_path: job
+            .data
+            .as_ref()
+            .map(|(_, path)| path.to_string_lossy().into_owned()),
         first_row: job.first_row,
         last_row,
-        first_sheet: job.first_sheet,
+        first_sheet,
         last_sheet,
     })
+}
+
+/// The rows and pages of a reprint of `sheets`, as they were printed.
+fn reprint_pages(
+    conn: &rusqlite::Connection,
+    id: &str,
+    plan: &GeneratePlanDto,
+    sheets: Option<SheetRangeDto>,
+) -> Result<(u32, u32, Vec<Page>), CommandError> {
+    let printed = plan
+        .reprint_sheets
+        .ok_or_else(|| CommandError::Validation {
+            field: "scope".into(),
+            message: NOT_PRINTED.into(),
+        })?;
+    let out_of_range = || CommandError::Validation {
+        field: "sheets".into(),
+        message: format!("Choose sheets from 1 to {printed}."),
+    };
+    let range = sheets
+        .filter(|r| 1 <= r.first && r.first <= r.last && r.last <= printed)
+        .ok_or_else(out_of_range)?;
+    let printed_sheets = Exports::new(conn, &SystemClock)
+        .printed_sheets(id, range.first, range.last, SLOTS_PER_SHEET)?
+        .ok_or_else(out_of_range)?;
+    let (Some(first), Some(last)) = (printed_sheets.first(), printed_sheets.last()) else {
+        return Err(out_of_range());
+    };
+    let (first_row, last_row) = (first.first_row, last.last_row);
+    // Printed sheets hold consecutive rows, so each page is a slice of
+    // `first_row..=last_row`.
+    let pages = printed_sheets
+        .iter()
+        .map(|s| {
+            let start = s
+                .first_row
+                .checked_sub(first_row)
+                .ok_or_else(out_of_range)?;
+            Ok(Page {
+                no: s.sheet,
+                start: start as usize,
+                count: (s.last_row + 1 - s.first_row) as usize,
+            })
+        })
+        .collect::<Result<_, CommandError>>()?;
+    Ok((first_row, last_row, pages))
 }
 
 /// Asks the running generation, if any, to stop after its current sheet.
@@ -401,9 +533,15 @@ fn build_pdf(
         .iter()
         .map(|e| column_index(&job.columns, &e.column))
         .collect();
-    let total = sheet_count(job.rows.len() as u32);
+    let total = job.pages.len() as u32;
     let mut writer = SheetWriter::new();
-    for (k, chunk) in job.rows.chunks(SLOTS_PER_SHEET as usize).enumerate() {
+    for (k, page) in job.pages.iter().enumerate() {
+        let chunk = job
+            .rows
+            .get(page.start..page.start + page.count)
+            .ok_or_else(|| CommandError::Render {
+                message: format!("Generation failed: sheet {} has no rows.", page.no),
+            })?;
         if cancelled() {
             return Err(CommandError::Validation {
                 field: "generation".into(),
@@ -441,7 +579,7 @@ fn build_pdf(
                 )
             })
             .collect();
-        writer.add_sheet(job.first_sheet + k as u32, &slots)?;
+        writer.add_sheet(page.no, &slots)?;
         let _ = on_progress.send(GenerateProgressDto {
             sheets_done: k as u32 + 1,
             sheets_total: total,

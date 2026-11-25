@@ -8,7 +8,9 @@ use tauri::ipc::Channel;
 use crate::error::CommandError;
 use crate::state::AppState;
 use crate::workflows::canvas::RecordPreviewDto;
-use crate::workflows::generate::{self, GeneratePlanDto, GenerateProgressDto, GenerateResultDto};
+use crate::workflows::generate::{
+    self, GeneratePlanDto, GenerateProgressDto, GenerateResultDto, SheetRangeDto,
+};
 
 /// What Generate would write for the wristband.
 #[tauri::command]
@@ -21,8 +23,8 @@ pub async fn generate_plan(
 }
 
 /// Writes the PDF and the data file into `folder`, reporting after each
-/// sheet, then locks the wristband. Existing files are replaced only with
-/// `overwrite`.
+/// sheet, then locks the wristband. A reprint (`sheets`, as printed) writes
+/// the PDF only. Existing files are replaced only with `overwrite`.
 #[tauri::command]
 #[specta::specta]
 pub async fn generate(
@@ -30,6 +32,7 @@ pub async fn generate(
     wristband_id: String,
     folder: String,
     scope: ScopeDto,
+    sheets: Option<SheetRangeDto>,
     overwrite: bool,
     on_progress: Channel<GenerateProgressDto>,
 ) -> Result<GenerateResultDto, CommandError> {
@@ -38,6 +41,7 @@ pub async fn generate(
         &wristband_id,
         &folder,
         scope,
+        sheets,
         overwrite,
         on_progress,
     )
