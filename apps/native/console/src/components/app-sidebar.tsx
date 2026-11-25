@@ -2,14 +2,12 @@ import * as React from "react"
 import { Link } from "@tanstack/react-router"
 import { IconDashboard, IconHelp, IconSettings } from "@tabler/icons-react"
 
-import { AppInfoFooter } from "@/components/app-info-footer"
 import { NavMain } from "@/components/nav-main"
 import { NavStudio } from "@/components/nav-studio"
 import { useT } from "@/lib/i18n"
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -68,9 +66,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavStudio />
         <NavMain items={navSecondary} className="mt-auto" />
       </SidebarContent>
-      <SidebarFooter>
-        <AppInfoFooter />
-      </SidebarFooter>
     </Sidebar>
   )
 }

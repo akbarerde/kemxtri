@@ -11,7 +11,6 @@ export const id: Record<MessageKey, string> = {
   "nav.help": "Bantuan",
   "nav.settings": "Pengaturan",
   "nav.openSidebar": "Buka sidebar",
-  "app.infoUnavailable": "Info aplikasi tidak tersedia",
   "header.back": "Kembali",
   "header.forward": "Maju",
   "header.darkMode": "Mode gelap",

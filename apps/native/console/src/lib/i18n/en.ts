@@ -12,7 +12,6 @@ export const en = {
   "nav.help": "Help",
   "nav.settings": "Settings",
   "nav.openSidebar": "Open sidebar",
-  "app.infoUnavailable": "App info unavailable",
   "header.back": "Back",
   "header.forward": "Forward",
   "header.darkMode": "Dark mode",
