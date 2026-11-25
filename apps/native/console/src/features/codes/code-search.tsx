@@ -224,7 +224,7 @@ export function CodeSearch() {
       <h2 className="font-heading text-lg font-medium">
         {t("registry.lookUp")}
       </h2>
-      <InputGroup className="h-10 w-full max-w-xl">
+      <InputGroup className="h-10 w-full">
         <InputGroupAddon>
           <IconSearch />
         </InputGroupAddon>
