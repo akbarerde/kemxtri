@@ -123,7 +123,7 @@ function buildColumns({ onAddWristband, onDelete }: RowHandlers) {
         )
       },
       enableHiding: false,
-      meta: { grow: true },
+      meta: { className: "w-px" },
     }),
   ])
 }

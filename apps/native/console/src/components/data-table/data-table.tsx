@@ -42,8 +42,11 @@ interface DataTableProps<TData extends RowData> {
   emptyMessage: React.ReactNode
 }
 
-/** Columns fit their content; the `grow` column takes the spare width. */
-const fit = (grow: boolean | undefined) => (grow ? undefined : "w-px")
+/**
+ * Roomy cells: the columns share the table's width in proportion to their
+ * content, with a gutter between them.
+ */
+const CELL = "px-4"
 
 /** The bordered grid of a data table: sticky header, rows, empty row. */
 export function DataTable<TData extends RowData>({
@@ -62,10 +65,7 @@ export function DataTable<TData extends RowData>({
                 <TableHead
                   key={header.id}
                   colSpan={header.colSpan}
-                  className={cn(
-                    fit(header.column.columnDef.meta?.grow),
-                    header.column.columnDef.meta?.className
-                  )}
+                  className={cn(CELL, header.column.columnDef.meta?.className)}
                 >
                   {header.isPlaceholder ? null : <FlexRender header={header} />}
                 </TableHead>
@@ -84,7 +84,7 @@ export function DataTable<TData extends RowData>({
                   <TableCell
                     key={cell.id}
                     className={cn(
-                      fit(cell.column.columnDef.meta?.grow),
+                      CELL,
                       cell.column.columnDef.meta?.className,
                       cell.column.columnDef.meta?.cellClassName
                     )}

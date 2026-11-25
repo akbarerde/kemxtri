@@ -138,7 +138,7 @@ const columns = columnHelper.columns([
     id: "actions",
     cell: ({ row }) => <RunActions run={row.original} />,
     enableHiding: false,
-    meta: { grow: true },
+    meta: { className: "w-px" },
   }),
 ])
 
