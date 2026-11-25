@@ -14,6 +14,7 @@ import { artwork } from "./id/artwork"
 import { data } from "./id/data"
 import { canvas } from "./id/canvas"
 import { generate } from "./id/generate"
+import { history } from "./id/history"
 import type { Messages } from "./translator"
 
 export const id: Messages<typeof en> = {
@@ -28,4 +29,5 @@ export const id: Messages<typeof en> = {
   ...data,
   ...canvas,
   ...generate,
+  ...history,
 }

@@ -38,135 +38,143 @@ import type {
   CodeSourceDto,
   CodeStatusDto,
 } from "@/lib/ipc/bindings"
-import { formatCount, formatDateTime } from "@/lib/format"
+import { translate, useT } from "@/lib/i18n"
+import type { MessageKey, T } from "@/lib/i18n"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 
-const SOURCE_LABEL: Record<CodeSourceDto, string> = {
-  generated: "Generated",
-  imported: "Imported",
-  manual: "Manual",
+const SOURCE_LABEL: Record<CodeSourceDto, MessageKey> = {
+  generated: "registry.source.generated",
+  imported: "registry.source.imported",
+  manual: "registry.source.manual",
 }
 
 /** The view tabs: every match, or the matches of one status. */
 type View = "all" | CodeStatusDto
-const VIEWS: ReadonlyArray<{ value: View; label: string }> = [
-  { value: "all", label: "All" },
-  { value: "active", label: "Active" },
-  { value: "retired", label: "Retired" },
+const VIEWS: ReadonlyArray<{ value: View; labelKey: MessageKey }> = [
+  { value: "all", labelKey: "common.all" },
+  { value: "active", labelKey: "registry.active" },
+  { value: "retired", labelKey: "registry.retired" },
 ]
 
-const copy = (text: string, done: string, failed: string) => {
+const copy = (text: string, done: MessageKey, failed: MessageKey) => {
   navigator.clipboard
     .writeText(text)
-    .then(() => toast.success(done))
-    .catch(() => toast.error(failed))
+    .then(() => toast.success(translate(done)))
+    .catch(() => toast.error(translate(failed)))
 }
 
 function Deleted() {
-  return <span className="text-muted-foreground italic">Deleted</span>
+  const t = useT()
+  return (
+    <span className="text-muted-foreground italic">{t("history.deleted")}</span>
+  )
 }
 
 const columnHelper = createColumnHelper<DataTableFeatures, CodeMatchDto>()
 
-const columns = columnHelper.columns([
-  selectColumn<CodeMatchDto>(),
-  columnHelper.accessor("code", {
-    header: "Code",
-    enableHiding: false,
-    meta: { cellClassName: "font-mono font-medium" },
-  }),
-  columnHelper.accessor("status", {
-    header: "Status",
-    cell: ({ row }) =>
-      row.original.status === "active" ? (
-        <Badge variant="outline" className="px-1.5 text-muted-foreground">
-          <IconCircleCheckFilled className="fill-green-500 dark:fill-green-400" />
-          Active
-        </Badge>
-      ) : (
-        <Badge
-          variant="outline"
-          className="px-1.5 text-muted-foreground"
-          title={
-            row.original.retiredAtMs
-              ? `Retired ${formatDateTime(row.original.retiredAtMs)}`
-              : undefined
-          }
-        >
-          <IconCircleX />
-          Retired
-        </Badge>
-      ),
-  }),
-  columnHelper.accessor("projectName", {
-    header: "Project",
-    cell: ({ row }) =>
-      row.original.projectName ? (
-        <Link
-          to="/projects/$projectId"
-          params={{ projectId: row.original.projectId }}
-          className="underline-offset-4 hover:underline"
-        >
-          {row.original.projectName}
-        </Link>
-      ) : (
-        <Deleted />
-      ),
-  }),
-  columnHelper.accessor("wristbandName", {
-    header: "Wristband",
-    cell: ({ row }) =>
-      row.original.wristbandName && row.original.projectName ? (
-        <Link
-          to="/projects/$projectId/wristbands/$wristbandId/data"
-          params={{
-            projectId: row.original.projectId,
-            wristbandId: row.original.wristbandId,
-          }}
-          className="font-medium underline-offset-4 hover:underline"
-        >
-          {row.original.wristbandName}
-        </Link>
-      ) : (
-        <Deleted />
-      ),
-  }),
-  columnHelper.accessor("row", {
-    header: "Row",
-    cell: ({ getValue }) => {
-      const row = getValue()
-      return row ? formatCount(row) : "—"
-    },
-    meta: { className: "tabular-nums" },
-  }),
-  columnHelper.accessor("source", {
-    header: "Source",
-    cell: ({ getValue }) => SOURCE_LABEL[getValue()],
-    meta: { cellClassName: "text-muted-foreground" },
-  }),
-  columnHelper.accessor("issuedAtMs", {
-    header: "Issued",
-    cell: ({ getValue }) => formatDateTime(getValue()),
-    meta: { className: "whitespace-nowrap tabular-nums" },
-  }),
-  columnHelper.display({
-    id: "actions",
-    cell: ({ row }) => <CodeActions code={row.original} />,
-    enableHiding: false,
-    meta: { className: "w-px" },
-  }),
-])
+const buildColumns = (t: T) =>
+  columnHelper.columns([
+    selectColumn<CodeMatchDto>(),
+    columnHelper.accessor("code", {
+      header: t("registry.code"),
+      enableHiding: false,
+      meta: { cellClassName: "font-mono font-medium" },
+    }),
+    columnHelper.accessor("status", {
+      header: t("common.status"),
+      cell: ({ row }) =>
+        row.original.status === "active" ? (
+          <Badge variant="outline" className="px-1.5 text-muted-foreground">
+            <IconCircleCheckFilled className="fill-green-500 dark:fill-green-400" />
+            {t("registry.active")}
+          </Badge>
+        ) : (
+          <Badge
+            variant="outline"
+            className="px-1.5 text-muted-foreground"
+            title={
+              row.original.retiredAtMs
+                ? t("registry.retiredAt", {
+                    date: t.dateTime(row.original.retiredAtMs),
+                  })
+                : undefined
+            }
+          >
+            <IconCircleX />
+            {t("registry.retired")}
+          </Badge>
+        ),
+    }),
+    columnHelper.accessor("projectName", {
+      header: t("projects.project"),
+      cell: ({ row }) =>
+        row.original.projectName ? (
+          <Link
+            to="/projects/$projectId"
+            params={{ projectId: row.original.projectId }}
+            className="underline-offset-4 hover:underline"
+          >
+            {row.original.projectName}
+          </Link>
+        ) : (
+          <Deleted />
+        ),
+    }),
+    columnHelper.accessor("wristbandName", {
+      header: t("wristband.wristband"),
+      cell: ({ row }) =>
+        row.original.wristbandName && row.original.projectName ? (
+          <Link
+            to="/projects/$projectId/wristbands/$wristbandId/data"
+            params={{
+              projectId: row.original.projectId,
+              wristbandId: row.original.wristbandId,
+            }}
+            className="font-medium underline-offset-4 hover:underline"
+          >
+            {row.original.wristbandName}
+          </Link>
+        ) : (
+          <Deleted />
+        ),
+    }),
+    columnHelper.accessor("row", {
+      header: t("registry.row"),
+      cell: ({ getValue }) => {
+        const row = getValue()
+        return row ? t.count(row) : "—"
+      },
+      meta: { className: "tabular-nums" },
+    }),
+    columnHelper.accessor("source", {
+      header: t("registry.source"),
+      cell: ({ getValue }) => t(SOURCE_LABEL[getValue()]),
+      meta: { cellClassName: "text-muted-foreground" },
+    }),
+    columnHelper.accessor("issuedAtMs", {
+      header: t("registry.issued"),
+      cell: ({ getValue }) => t.dateTime(getValue()),
+      meta: { className: "whitespace-nowrap tabular-nums" },
+    }),
+    columnHelper.display({
+      id: "actions",
+      cell: ({ row }) => <CodeActions code={row.original} />,
+      enableHiding: false,
+      meta: { className: "w-px" },
+    }),
+  ])
 
 /** The ⋮ menu of a code: copy it, or open its wristband's data. */
 function CodeActions({ code }: { code: CodeMatchDto }) {
+  const t = useT()
   return (
-    <RowActions label={`Actions for ${code.code}`}>
+    <RowActions label={t("common.actionsFor", { name: code.code })}>
       <DropdownMenuItem
         onClick={() =>
-          copy(code.code, "Code copied", "Couldn't copy the code.")
+          copy(code.code, "registry.codeCopied", "registry.codeNotCopied")
         }
       >
-        Copy code
+        {t("registry.copyCode")}
       </DropdownMenuItem>
       {code.projectName && code.wristbandName ? (
         <DropdownMenuItem
@@ -180,10 +188,10 @@ function CodeActions({ code }: { code: CodeMatchDto }) {
             />
           }
         >
-          Open data
+          {t("history.openData")}
         </DropdownMenuItem>
       ) : (
-        <DropdownMenuItem disabled>Open data</DropdownMenuItem>
+        <DropdownMenuItem disabled>{t("history.openData")}</DropdownMenuItem>
       )}
     </RowActions>
   )
@@ -195,6 +203,7 @@ export function CodeSearch() {
   const query = useDeferredValue(text.trim())
   const search = useQuery(codeSearchQuery(query))
   const short = query.length < MIN_SEARCH
+  const t = useT()
 
   return (
     <div className="flex flex-col gap-4">
@@ -203,8 +212,8 @@ export function CodeSearch() {
           <IconSearch />
         </InputGroupAddon>
         <InputGroupInput
-          aria-label="Search codes"
-          placeholder="Search a code, for example VIP-1E7B…"
+          aria-label={t("registry.search")}
+          placeholder={t("registry.searchPlaceholder")}
           autoComplete="off"
           spellCheck={false}
           className="font-mono"
@@ -220,7 +229,7 @@ export function CodeSearch() {
 
       {short ? (
         <p className="text-sm text-muted-foreground">
-          Type at least {MIN_SEARCH} characters of a code.
+          {t("registry.typeMore", { count: MIN_SEARCH })}
         </p>
       ) : search.isError ? (
         <p className="text-sm text-destructive" role="alert">
@@ -228,7 +237,7 @@ export function CodeSearch() {
         </p>
       ) : search.data && search.data.matches.length === 0 ? (
         <p className="text-sm text-muted-foreground" data-slot="no-codes">
-          No issued code contains “{query.toUpperCase()}”.
+          {t("registry.noMatch", { query: query.toUpperCase() })}
         </p>
       ) : search.data ? (
         // Keyed by the search: a new search starts on page 1, unselected.
@@ -251,6 +260,8 @@ interface CodeMatchesProps {
 /** The matches: status views, selection with Copy codes, and pages. */
 function CodeMatches({ matches, more }: CodeMatchesProps) {
   const [view, setView] = useState<View>("all")
+  const t = useT()
+  const columns = useMemo(() => buildColumns(t), [t])
   const visible = useMemo(
     () =>
       view === "all"
@@ -282,9 +293,9 @@ function CodeMatches({ matches, more }: CodeMatchesProps) {
             setView(next)
             restart()
           }}
-          views={VIEWS.map(({ value, label }) => ({
+          views={VIEWS.map(({ value, labelKey }) => ({
             value,
-            label,
+            label: t(labelKey),
             count:
               value === "all"
                 ? matches.length
@@ -299,25 +310,25 @@ function CodeMatches({ matches, more }: CodeMatchesProps) {
               onClick={() =>
                 copy(
                   selected.map((match) => match.code).join("\n"),
-                  selected.length === 1 ? "Code copied" : "Codes copied",
-                  "Couldn't copy the codes."
+                  selected.length === 1
+                    ? "registry.codeCopied"
+                    : "registry.codesCopied",
+                  "registry.codesNotCopied"
                 )
               }
             >
               <IconCopy data-icon="inline-start" />
-              Copy {formatCount(selected.length)}{" "}
-              {selected.length === 1 ? "code" : "codes"}
+              {t("registry.copyCount", { count: selected.length })}
             </Button>
           )}
           <DataTableColumnsMenu table={table} />
         </div>
       </DataTableToolbar>
-      <DataTable table={table} emptyMessage="No codes with this status." />
+      <DataTable table={table} emptyMessage={t("registry.noStatusMatch")} />
       <DataTablePagination table={table} />
       {more && (
         <p className="text-sm text-muted-foreground">
-          Showing the first {formatCount(matches.length)}. Type more of the
-          code.
+          {t("registry.capped", { count: matches.length })}
         </p>
       )}
     </div>
