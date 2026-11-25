@@ -3,7 +3,6 @@ import type { Messages } from "../translator"
 
 export const wristband: Messages<typeof en> = {
   "wristband.wristband": "Gelang",
-  "wristband.wristbands": "Gelang",
   "wristband.project": "Proyek",
   "wristband.category": "Kategori",
   "wristband.material": "Bahan",

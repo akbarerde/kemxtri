@@ -33,6 +33,7 @@ export const errors: Messages<typeof en> = {
   "error.newerProject":
     "Proyek ini dari KEMXTRI Console versi yang lebih baru.",
   "error.importWhileGenerating": "Tunggu proses hasilkan selesai, lalu impor.",
+  "error.projectOnPc": "{name} sudah ada di PC ini.",
   "error.wristbandsElsewhere":
     "Gelang di file ini milik proyek lain di PC ini.",
 
@@ -148,6 +149,7 @@ export const errors: Messages<typeof en> = {
     "Satu proses butuh minimal satu baris dan satu lembar.",
 
   "error.generate.fileExists": "{file} sudah ada.",
+  "error.generate.cantWrite": "{path} tidak bisa ditulis: {detail}",
   "error.generate.filesExist": "{pdf}.pdf dan {data} sudah ada.",
   "error.backup.notABackup": "File ini bukan cadangan KEMXTRI.",
   "error.backup.cantOpen": "File tidak bisa dibuka: {detail}",

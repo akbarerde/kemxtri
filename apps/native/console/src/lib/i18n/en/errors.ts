@@ -42,6 +42,7 @@ export const errors = {
   "error.notAProject": "This file is not a KEMXTRI project.",
   "error.newerProject": "This project is from a newer KEMXTRI Console.",
   "error.importWhileGenerating": "Wait for Generate to finish, then import.",
+  "error.projectOnPc": "{name} is already on this PC.",
   "error.wristbandsElsewhere":
     "This file's wristbands belong to another project on this PC.",
 
@@ -159,6 +160,7 @@ export const errors = {
   "error.generate.sheetMissing": "Sheet {sheet} is not in the output.",
   "error.generate.range": "A run needs at least one row and one sheet.",
   "error.generate.fileExists": "{file} already exists.",
+  "error.generate.cantWrite": "Couldn't write {path}: {detail}",
   "error.generate.filesExist": "{pdf}.pdf and {data} already exist.",
 
   // Backups

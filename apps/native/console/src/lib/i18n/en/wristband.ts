@@ -1,7 +1,6 @@
 /** Wristbands: the form, the tables, the quick view and the page. */
 export const wristband = {
   "wristband.wristband": "Wristband",
-  "wristband.wristbands": "Wristbands",
   "wristband.project": "Project",
   "wristband.category": "Category",
   "wristband.material": "Material",
