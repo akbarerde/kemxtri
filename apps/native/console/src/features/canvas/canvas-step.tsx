@@ -424,7 +424,8 @@ function ElementList({
             size="sm"
             aria-pressed={el.id === selectedId}
             className={cn(
-              el.id === selectedId && "border-primary bg-primary/5"
+              el.id === selectedId &&
+                "border-primary bg-primary/10 hover:bg-primary/15 dark:border-primary dark:bg-primary/10 dark:hover:bg-primary/15"
             )}
             onClick={() => onSelect(el.id)}
           >
