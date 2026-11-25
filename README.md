@@ -197,7 +197,7 @@ The repository intentionally contains no test files, test crates, or test runner
 
 ## Design system
 
-The UI is based on the shadcn/ui preset [`balE`](https://ui.shadcn.com/create?preset=balE): **Nova** style (compact), **Neutral** palette, **Geist** font, **Tabler** icons, 10px base radius. All shadcn/ui components from the `base-nova` registry are installed in `packages/ui`.
+The UI is based on the shadcn/ui preset [`b3QwSmxns`](https://ui.shadcn.com/create?preset=b3QwSmxns): **Nova** style (compact), **Zinc** base with a **Lime** theme and charts, **Geist** font (Bricolage Grotesque for headings), **Tabler** icons, 10px base radius. All shadcn/ui components from the `base-nova` registry are installed in `packages/ui`.
 
 Read [docs/DESIGN.md](docs/DESIGN.md) before building UI. It covers color tokens, typography, spacing, component specs, dark mode, and accessibility rules.
 

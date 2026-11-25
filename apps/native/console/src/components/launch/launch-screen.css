@@ -105,7 +105,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--primary);
+  background: var(--foreground);
   opacity: 0;
 }
 
@@ -136,12 +136,12 @@
 }
 
 .launch-wool-ink {
-  fill: var(--primary);
+  fill: var(--foreground);
   opacity: 0;
 }
 
 .launch-flat {
-  color: var(--primary);
+  color: var(--foreground);
 }
 
 .launch-shine {

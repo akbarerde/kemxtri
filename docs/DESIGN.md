@@ -1,15 +1,15 @@
 # DESIGN.md — KEMXTRI Design System
 
-> The KEMXTRI design system is based on the **shadcn/ui preset `balE`** (style **Nova**, **Neutral** palette, **Geist** font, **Tabler** icons), built on **Base UI** + **Tailwind CSS v4**.
+> The KEMXTRI design system is based on the **shadcn/ui preset `b3QwSmxns`** (style **Nova**, **Zinc** base, **Lime** theme and charts, **Geist** font, **Tabler** icons), built on **Base UI** + **Tailwind CSS v4**.
 
 | Item                 | Value                                                                                                                                                                                                           |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Preset               | `balE` → [ui.shadcn.com/create?preset=balE](https://ui.shadcn.com/create?preset=balE)                                                                                                                           |
+| Preset               | `b3QwSmxns` → [ui.shadcn.com/create?preset=b3QwSmxns](https://ui.shadcn.com/create?preset=b3QwSmxns)                                                                                                            |
 | Component style      | `base-nova` (Base UI primitives + Nova style)                                                                                                                                                                   |
 | Source of truth      | [packages/ui/src/styles/globals.css](../packages/ui/src/styles/globals.css)                                                                                                                                     |
 | shadcn config        | [packages/ui/components.json](../packages/ui/components.json), [apps/native/console/components.json](../apps/native/console/components.json), [apps/web/main/components.json](../apps/web/main/components.json) |
 | Component location   | [packages/ui/src/components/](../packages/ui/src/components/) → `@workspace/ui/components/*`                                                                                                                    |
-| Verified CLI version | `shadcn@4.23.0` (`shadcn preset resolve` → `balE`)                                                                                                                                                              |
+| Verified CLI version | `shadcn@4.23.0` (`shadcn preset resolve` → `b3QwSmxns`)                                                                                                                                                         |
 
 If this document and `globals.css` disagree, **`globals.css` wins**. Update this document to match.
 
@@ -18,7 +18,7 @@ If this document and `globals.css` disagree, **`globals.css` wins**. Update this
 ## Table of Contents
 
 1. [Design Principles](#1-design-principles)
-2. [Preset `balE` Configuration](#2-preset-bale-configuration)
+2. [Preset `b3QwSmxns` Configuration](#2-preset-b3qwsmxns-configuration)
 3. [Color](#3-color)
 4. [Typography](#4-typography)
 5. [Spacing & Sizing](#5-spacing--sizing)
@@ -38,44 +38,45 @@ If this document and `globals.css` disagree, **`globals.css` wins**. Update this
 
 ## 1. Design Principles
 
-Preset `balE` produces an interface that is **neutral, compact, and calm**. Its visual character comes from these choices:
+Preset `b3QwSmxns` produces an interface that is **compact and calm, with one lime accent**. Its visual character comes from these choices:
 
 1. **Compact (Nova).** Controls are 32px tall (`h-8`), with 10px horizontal padding and 6px gaps. This suits information-dense apps such as dashboards, internal tools, and long forms. Do not add padding to base components. If you need more room, add it in the layout.
-2. **Monochrome first (Neutral).** Almost the entire UI uses a pure gray scale (chroma 0). Color appears only to carry meaning: red for `destructive`. Build hierarchy with lightness contrast, size, and weight, not hue.
+2. **Zinc first, lime for the main action.** Almost the entire UI uses Tailwind's zinc gray scale (a faint cool tint, chroma ≤ 0.016). Lime (`primary`) marks the main action and selected or checked states, and colors the charts. Red marks `destructive`. Build hierarchy with lightness contrast, size, and weight, not hue.
 3. **Flat, thinly layered.** Surfaces are separated by a 1px translucent _ring_ (`ring-foreground/10`) and `muted/50` backgrounds. Shadows are reserved for floating layers (popover, menu, sheet).
-4. **One type family.** Geist Variable for all text, including headings (`fontHeading: inherit`). Emphasis uses `font-medium` (500), not bold.
+4. **Two type families.** Geist Variable for text and Bricolage Grotesque Variable for headings (`font-heading`, see [§4.1](#41-font-family)). Emphasis uses `font-medium` (500), not bold.
 5. **Subtle accent (menu accent: subtle).** Active or highlighted items use a light gray `bg-accent`, not the full primary color.
-6. **Semantic tokens only.** Components may only use semantic tokens (`bg-primary`, `text-muted-foreground`, etc.), never raw colors (`bg-neutral-900`, `#171717`).
+6. **Semantic tokens only.** Components may only use semantic tokens (`bg-primary`, `text-muted-foreground`, etc.), never raw colors (`bg-zinc-900`, `bg-lime-400`, `#18181b`).
 
 ---
 
-## 2. Preset `balE` Configuration
+## 2. Preset `b3QwSmxns` Configuration
 
-Output of `shadcn preset decode balE`:
+Output of `shadcn preset decode b3QwSmxns`:
 
-| Preset option | Value     | Effect in code                                                              |
-| ------------- | --------- | --------------------------------------------------------------------------- |
-| `style`       | `nova`    | Compact sizing: `h-8` controls, `px-2.5`, `gap-1.5`, 16px card spacing      |
-| `baseColor`   | `neutral` | Gray scale for background, border, muted (OKLCH chroma 0)                   |
-| `theme`       | `neutral` | `primary` = near-black gray (light) / near-white (dark), no brand color     |
-| `chartColor`  | `neutral` | `--chart-1..5` are a gray ramp                                              |
-| `font`        | `geist`   | `@fontsource-variable/geist` → `--font-sans: 'Geist Variable', sans-serif`  |
-| `fontHeading` | `inherit` | `--font-heading: var(--font-sans)`, so headings use Geist too               |
-| `iconLibrary` | `tabler`  | `@tabler/icons-react`                                                       |
-| `radius`      | `default` | `--radius: 0.625rem` (10px)                                                 |
-| `menuColor`   | `default` | Menus/popups use plain `bg-popover` (not inverted, not translucent/blurred) |
-| `menuAccent`  | `subtle`  | Focused/highlighted menu items use `bg-accent text-accent-foreground`       |
+| Preset option | Value     | Effect in code                                                                                   |
+| ------------- | --------- | ------------------------------------------------------------------------------------------------ |
+| `style`       | `nova`    | Compact sizing: `h-8` controls, `px-2.5`, `gap-1.5`, 16px card spacing                           |
+| `baseColor`   | `zinc`    | Zinc gray scale for background, border, muted, accent                                            |
+| `theme`       | `lime`    | `primary` = lime (lime-400 light / lime-500 dark) with dark lime text; `sidebar-primary` is lime |
+| `chartColor`  | `lime`    | `--chart-1..5` are a lime ramp (lime-300 → lime-800)                                             |
+| `font`        | `geist`   | `@fontsource-variable/geist` → `--font-sans: 'Geist Variable', sans-serif`                       |
+| `fontHeading` | `inherit` | Preset default. **Overridden by this repo**: `--font-heading` is Bricolage Grotesque (see §4.1)  |
+| `iconLibrary` | `tabler`  | `@tabler/icons-react`                                                                            |
+| `radius`      | `default` | `--radius: 0.625rem` (10px)                                                                      |
+| `menuColor`   | `default` | Menus/popups use plain `bg-popover` (not inverted, not translucent/blurred)                      |
+| `menuAccent`  | `subtle`  | Focused/highlighted menu items use `bg-accent text-accent-foreground`                            |
 
 Project settings that are **not** encoded in the preset but apply to this repo:
 
-| Option           | Value                                                          |
-| ---------------- | -------------------------------------------------------------- |
-| Base library     | `base`, i.e. [Base UI](https://base-ui.com) (`@base-ui/react`) |
-| CSS variables    | `true`                                                         |
-| RTL              | `false`                                                        |
-| Pointer cursor   | enabled: `button` & `[role="button"]` get `cursor: pointer`    |
-| Framework        | TanStack Start (Vite), pnpm + Turborepo monorepo               |
-| Content language | English (UI copy and documentation)                            |
+| Option           | Value                                                                                         |
+| ---------------- | --------------------------------------------------------------------------------------------- |
+| Base library     | `base`, i.e. [Base UI](https://base-ui.com) (`@base-ui/react`)                                |
+| CSS variables    | `true`                                                                                        |
+| RTL              | `false`                                                                                       |
+| Pointer cursor   | enabled: `button` & `[role="button"]` get `cursor: pointer`                                   |
+| Heading font     | Bricolage Grotesque Variable (`shadcn preset resolve` reports it as a `fontHeading` fallback) |
+| Framework        | TanStack Start (Vite), pnpm + Turborepo monorepo                                              |
+| Content language | English (UI copy and documentation)                                                           |
 
 ### Styling stack
 
@@ -103,91 +104,91 @@ There are three layers:
 
 - Raw values are defined **once**, in `:root` (light) and `.dark` (dark).
 - `@theme inline` maps each token into Tailwind's `--color-*` namespace, so every utility (`bg-*`, `text-*`, `border-*`, `ring-*`, `fill-*`) and opacity modifier (`/50`) is available automatically.
-- All colors use **OKLCH**. The hex column below is the sRGB conversion for reference; the values are identical to Tailwind's `neutral` palette.
+- All colors use **OKLCH**. The hex column below is the sRGB conversion for reference; the values are identical to Tailwind's `zinc` (grays) and `lime` (primary, charts) palettes.
 
 ### 3.2 Semantic tokens: Light mode (`:root`)
 
-| Token                  | OKLCH                       | Hex       | ≈ Tailwind  | Usage                                                     |
-| ---------------------- | --------------------------- | --------- | ----------- | --------------------------------------------------------- |
-| `background`           | `oklch(1 0 0)`              | `#ffffff` | white       | Page background                                           |
-| `foreground`           | `oklch(0.145 0 0)`          | `#0a0a0a` | neutral-950 | Primary text                                              |
-| `card`                 | `oklch(1 0 0)`              | `#ffffff` | white       | Card background                                           |
-| `card-foreground`      | `oklch(0.145 0 0)`          | `#0a0a0a` | neutral-950 | Text on cards                                             |
-| `popover`              | `oklch(1 0 0)`              | `#ffffff` | white       | Popover, menu, dialog, sheet background                   |
-| `popover-foreground`   | `oklch(0.145 0 0)`          | `#0a0a0a` | neutral-950 | Text on popovers                                          |
-| `primary`              | `oklch(0.205 0 0)`          | `#171717` | neutral-900 | Primary actions (default Button, Badge, checked Checkbox) |
-| `primary-foreground`   | `oklch(0.985 0 0)`          | `#fafafa` | neutral-50  | Text on `primary`                                         |
-| `secondary`            | `oklch(0.97 0 0)`           | `#f5f5f5` | neutral-100 | Secondary actions                                         |
-| `secondary-foreground` | `oklch(0.205 0 0)`          | `#171717` | neutral-900 | Text on `secondary`                                       |
-| `muted`                | `oklch(0.97 0 0)`           | `#f5f5f5` | neutral-100 | Subdued backgrounds: ghost hover, card footer, skeleton   |
-| `muted-foreground`     | `oklch(0.556 0 0)`          | `#737373` | neutral-500 | Secondary text: descriptions, placeholders, menu labels   |
-| `accent`               | `oklch(0.97 0 0)`           | `#f5f5f5` | neutral-100 | Highlight for focused menu/select items                   |
-| `accent-foreground`    | `oklch(0.205 0 0)`          | `#171717` | neutral-900 | Text on `accent`                                          |
-| `destructive`          | `oklch(0.577 0.245 27.325)` | `#e7000b` | red-600     | Errors, dangerous actions, invalid state                  |
-| `border`               | `oklch(0.922 0 0)`          | `#e5e5e5` | neutral-200 | Default border (applied globally to `*`)                  |
-| `input`                | `oklch(0.922 0 0)`          | `#e5e5e5` | neutral-200 | Input borders, switch track when off                      |
-| `ring`                 | `oklch(0.708 0 0)`          | `#a1a1a1` | neutral-400 | Focus ring (used at `/50`)                                |
+| Token                  | OKLCH                        | Hex       | ≈ Tailwind | Usage                                                                |
+| ---------------------- | ---------------------------- | --------- | ---------- | -------------------------------------------------------------------- |
+| `background`           | `oklch(1 0 0)`               | `#ffffff` | white      | Page background                                                      |
+| `foreground`           | `oklch(0.141 0.005 285.823)` | `#09090b` | zinc-950   | Primary text                                                         |
+| `card`                 | `oklch(1 0 0)`               | `#ffffff` | white      | Card background                                                      |
+| `card-foreground`      | `oklch(0.141 0.005 285.823)` | `#09090b` | zinc-950   | Text on cards                                                        |
+| `popover`              | `oklch(1 0 0)`               | `#ffffff` | white      | Popover, menu, dialog, sheet background                              |
+| `popover-foreground`   | `oklch(0.141 0.005 285.823)` | `#09090b` | zinc-950   | Text on popovers                                                     |
+| `primary`              | `oklch(0.841 0.238 128.85)`  | `#9ae600` | lime-400   | Primary actions (default Button, Badge, checked Checkbox, Switch on) |
+| `primary-foreground`   | `oklch(0.405 0.101 131.063)` | `#35530e` | lime-900   | Text on `primary`                                                    |
+| `secondary`            | `oklch(0.967 0.001 286.375)` | `#f4f4f5` | zinc-100   | Secondary actions                                                    |
+| `secondary-foreground` | `oklch(0.21 0.006 285.885)`  | `#18181b` | zinc-900   | Text on `secondary`                                                  |
+| `muted`                | `oklch(0.967 0.001 286.375)` | `#f4f4f5` | zinc-100   | Subdued backgrounds: ghost hover, card footer, skeleton              |
+| `muted-foreground`     | `oklch(0.552 0.016 285.938)` | `#71717b` | zinc-500   | Secondary text: descriptions, placeholders, menu labels              |
+| `accent`               | `oklch(0.967 0.001 286.375)` | `#f4f4f5` | zinc-100   | Highlight for focused menu/select items                              |
+| `accent-foreground`    | `oklch(0.21 0.006 285.885)`  | `#18181b` | zinc-900   | Text on `accent`                                                     |
+| `destructive`          | `oklch(0.577 0.245 27.325)`  | `#e7000b` | red-600    | Errors, dangerous actions, invalid state                             |
+| `border`               | `oklch(0.92 0.004 286.32)`   | `#e4e4e7` | zinc-200   | Default border (applied globally to `*`)                             |
+| `input`                | `oklch(0.92 0.004 286.32)`   | `#e4e4e7` | zinc-200   | Input borders, switch track when off                                 |
+| `ring`                 | `oklch(0.705 0.015 286.067)` | `#9f9fa9` | zinc-400   | Focus ring (used at `/50`)                                           |
 
 ### 3.3 Semantic tokens: Dark mode (`.dark`)
 
-| Token                  | OKLCH                       | Hex / effective value | ≈ Tailwind  |
-| ---------------------- | --------------------------- | --------------------- | ----------- |
-| `background`           | `oklch(0.145 0 0)`          | `#0a0a0a`             | neutral-950 |
-| `foreground`           | `oklch(0.985 0 0)`          | `#fafafa`             | neutral-50  |
-| `card`                 | `oklch(0.205 0 0)`          | `#171717`             | neutral-900 |
-| `card-foreground`      | `oklch(0.985 0 0)`          | `#fafafa`             | neutral-50  |
-| `popover`              | `oklch(0.205 0 0)`          | `#171717`             | neutral-900 |
-| `popover-foreground`   | `oklch(0.985 0 0)`          | `#fafafa`             | neutral-50  |
-| `primary`              | `oklch(0.922 0 0)`          | `#e5e5e5`             | neutral-200 |
-| `primary-foreground`   | `oklch(0.205 0 0)`          | `#171717`             | neutral-900 |
-| `secondary`            | `oklch(0.269 0 0)`          | `#262626`             | neutral-800 |
-| `secondary-foreground` | `oklch(0.985 0 0)`          | `#fafafa`             | neutral-50  |
-| `muted`                | `oklch(0.269 0 0)`          | `#262626`             | neutral-800 |
-| `muted-foreground`     | `oklch(0.708 0 0)`          | `#a1a1a1`             | neutral-400 |
-| `accent`               | `oklch(0.269 0 0)`          | `#262626`             | neutral-800 |
-| `accent-foreground`    | `oklch(0.985 0 0)`          | `#fafafa`             | neutral-50  |
-| `destructive`          | `oklch(0.704 0.191 22.216)` | `#ff6467`             | red-400     |
-| `border`               | `oklch(1 0 0 / 10%)`        | white at 10%          | —           |
-| `input`                | `oklch(1 0 0 / 15%)`        | white at 15%          | —           |
-| `ring`                 | `oklch(0.556 0 0)`          | `#737373`             | neutral-500 |
+| Token                  | OKLCH                        | Hex / effective value | ≈ Tailwind |
+| ---------------------- | ---------------------------- | --------------------- | ---------- |
+| `background`           | `oklch(0.141 0.005 285.823)` | `#09090b`             | zinc-950   |
+| `foreground`           | `oklch(0.985 0 0)`           | `#fafafa`             | zinc-50    |
+| `card`                 | `oklch(0.21 0.006 285.885)`  | `#18181b`             | zinc-900   |
+| `card-foreground`      | `oklch(0.985 0 0)`           | `#fafafa`             | zinc-50    |
+| `popover`              | `oklch(0.21 0.006 285.885)`  | `#18181b`             | zinc-900   |
+| `popover-foreground`   | `oklch(0.985 0 0)`           | `#fafafa`             | zinc-50    |
+| `primary`              | `oklch(0.768 0.233 130.85)`  | `#7ccf00`             | lime-500   |
+| `primary-foreground`   | `oklch(0.405 0.101 131.063)` | `#35530e`             | lime-900   |
+| `secondary`            | `oklch(0.274 0.006 286.033)` | `#27272a`             | zinc-800   |
+| `secondary-foreground` | `oklch(0.985 0 0)`           | `#fafafa`             | zinc-50    |
+| `muted`                | `oklch(0.274 0.006 286.033)` | `#27272a`             | zinc-800   |
+| `muted-foreground`     | `oklch(0.705 0.015 286.067)` | `#9f9fa9`             | zinc-400   |
+| `accent`               | `oklch(0.274 0.006 286.033)` | `#27272a`             | zinc-800   |
+| `accent-foreground`    | `oklch(0.985 0 0)`           | `#fafafa`             | zinc-50    |
+| `destructive`          | `oklch(0.704 0.191 22.216)`  | `#ff6467`             | red-400    |
+| `border`               | `oklch(1 0 0 / 10%)`         | white at 10%          | —          |
+| `input`                | `oklch(1 0 0 / 15%)`         | white at 15%          | —          |
+| `ring`                 | `oklch(0.552 0.016 285.938)` | `#71717b`             | zinc-500   |
 
 Dark mode notes:
 
-- `card` and `popover` are **lighter** than `background` (`#171717` on `#0a0a0a`). In dark mode, elevation is expressed by a lighter surface.
+- `card` and `popover` are **lighter** than `background` (`#18181b` on `#09090b`). In dark mode, elevation is expressed by a lighter surface.
 - `border` and `input` are **semi-transparent**, so they adapt to whatever surface they sit on.
-- `primary` inverts to a light color. Never assume `primary` is always dark.
+- `primary` is a **light lime in both modes** (lime-400 light, lime-500 dark) and always carries dark lime text (`primary-foreground`, lime-900). Never put white text on `primary`, and never use `primary` as a text color on light surfaces (see [§14](#14-accessibility)).
 
 ### 3.4 Sidebar
 
-| Token                        | Light             | Dark                                             |
-| ---------------------------- | ----------------- | ------------------------------------------------ |
-| `sidebar`                    | `#fafafa` (0.985) | `#171717` (0.205)                                |
-| `sidebar-foreground`         | `#0a0a0a` (0.145) | `#fafafa` (0.985)                                |
-| `sidebar-primary`            | `#171717` (0.205) | **`#1447e6`** `oklch(0.488 0.243 264.376)`, blue |
-| `sidebar-primary-foreground` | `#fafafa` (0.985) | `#fafafa` (0.985)                                |
-| `sidebar-accent`             | `#f5f5f5` (0.97)  | `#262626` (0.269)                                |
-| `sidebar-accent-foreground`  | `#171717` (0.205) | `#fafafa` (0.985)                                |
-| `sidebar-border`             | `#e5e5e5` (0.922) | white at 10%                                     |
-| `sidebar-ring`               | `#a1a1a1` (0.708) | `#737373` (0.556)                                |
+| Token                        | Light                  | Dark                   |
+| ---------------------------- | ---------------------- | ---------------------- |
+| `sidebar`                    | `#fafafa` zinc-50      | `#18181b` zinc-900     |
+| `sidebar-foreground`         | `#09090b` zinc-950     | `#fafafa` zinc-50      |
+| `sidebar-primary`            | **`#5ea500` lime-600** | **`#7ccf00` lime-500** |
+| `sidebar-primary-foreground` | `#f7fee7` lime-50      | `#192e03` lime-950     |
+| `sidebar-accent`             | `#f4f4f5` zinc-100     | `#27272a` zinc-800     |
+| `sidebar-accent-foreground`  | `#18181b` zinc-900     | `#fafafa` zinc-50      |
+| `sidebar-border`             | `#e4e4e7` zinc-200     | white at 10%           |
+| `sidebar-ring`               | `#9f9fa9` zinc-400     | `#71717b` zinc-500     |
 
-> ⚠️ **The only non-red hue in this preset** is the dark-mode `sidebar-primary` (blue, ≈ blue-700). It ships with shadcn's Neutral preset. Leave it as is unless the team decides to align it with `primary` (`oklch(0.922 0 0)`).
+> ⚠️ In light mode `sidebar-primary` is a **darker** lime than `primary` and takes **near-white** text, unlike `primary`. That pair is only 2.96 : 1, so use it for icons or tiles, not small text. Nothing in the repo uses `sidebar-primary` today.
 
-### 3.5 Charts (`chartColor: neutral`)
+### 3.5 Charts (`chartColor: lime`)
 
 Identical in light and dark:
 
-| Token     | OKLCH              | Hex       |
-| --------- | ------------------ | --------- |
-| `chart-1` | `oklch(0.87 0 0)`  | `#d4d4d4` |
-| `chart-2` | `oklch(0.556 0 0)` | `#737373` |
-| `chart-3` | `oklch(0.439 0 0)` | `#525252` |
-| `chart-4` | `oklch(0.371 0 0)` | `#404040` |
-| `chart-5` | `oklch(0.269 0 0)` | `#262626` |
+| Token     | OKLCH                        | Hex       | ≈ Tailwind | On `card`, light | On `card`, dark |
+| --------- | ---------------------------- | --------- | ---------- | ---------------- | --------------- |
+| `chart-1` | `oklch(0.897 0.196 126.665)` | `#bbf451` | lime-300   | 1.30 : 1 ❌      | 13.6 : 1        |
+| `chart-2` | `oklch(0.768 0.233 130.85)`  | `#7ccf00` | lime-500   | 1.96 : 1 ❌      | 9.07 : 1        |
+| `chart-3` | `oklch(0.648 0.2 131.684)`   | `#5ea500` | lime-600   | 3.06 : 1         | 5.80 : 1        |
+| `chart-4` | `oklch(0.532 0.157 131.589)` | `#497d00` | lime-700   | 4.96 : 1         | 3.57 : 1        |
+| `chart-5` | `oklch(0.453 0.124 130.933)` | `#3c6300` | lime-800   | 7.05 : 1         | 2.51 : 1 ⚠️     |
 
 Guidelines:
 
-- This palette is **monochrome**. It works for sequential data or for at most 2–3 series spaced far apart (e.g. `chart-1`, `chart-3`, `chart-5`).
-- In dark mode, `chart-5` (`#262626`) is nearly invisible on `card` (`#171717`). Use `chart-1` through `chart-3` in dark mode.
+- This palette is a **single-hue lime ramp**. It works for sequential data or for at most 2–3 series spaced far apart.
+- Only `chart-3` and `chart-4` reach 3 : 1 on `card` in **both** modes. Use `chart-3` for a single series (the dashboard's export activity chart does). `chart-1` and `chart-2` almost disappear on white; `chart-5` is weak on the dark card.
 - Never distinguish series by color **alone**. Add direct labels, patterns, or markers.
 - If you need many categories, change the preset's `chartColor` (see [§15.4](#154-changing-the-preset)) instead of adding hex values by hand.
 
@@ -217,8 +218,9 @@ Nova uses opacity modifiers consistently. Reuse the same recipes:
 
 **Don't**
 
-- Use raw palette colors (`bg-zinc-800`, `text-red-500`, hex, inline `oklch()`) in components.
+- Use raw palette colors (`bg-zinc-800`, `text-lime-600`, `text-red-500`, hex, inline `oklch()`) in components.
 - Use `primary` for decoration. `primary` signals "the main action".
+- Use `text-primary` for text. Lime on a light surface is 1.54 : 1. Use `text-foreground` (plus an underline for links).
 - Add a new token without updating `:root`, `.dark`, **and** `@theme inline` together.
 
 > **Status colors (success/warning/info).** This preset does not provide them. If you need them, add new semantic tokens (e.g. `--success`, `--success-foreground`, `--warning`, …) in all three places above and document them in this section. Do not use `text-green-600` and the like directly.
@@ -238,6 +240,7 @@ Nova uses opacity modifiers consistently. Reuse the same recipes:
 - All three fonts are bundled locally as variable fonts: `@fontsource-variable/geist`, `@fontsource-variable/geist-mono`, and `@fontsource-variable/bricolage-grotesque`. No requests go to Google Fonts.
 - Use `font-mono` for codes, sequential numbers, file paths, and other machine values.
 - Registry components that use `cn-font-heading` are rewritten by the CLI to `font-heading`. Use `font-heading` for every heading so the heading font can later be swapped in one place.
+- The preset's `fontHeading` is `inherit` (headings in Geist). This repo overrides `--font-heading` in `globals.css`. A full `shadcn apply` resets that override, so apply presets with `--only theme` (see [§15.4](#154-changing-the-preset)).
 
 ### 4.2 Size scale
 
@@ -464,7 +467,7 @@ import { KemxtriLogo, KemxtriMark } from "@workspace/ui/brand/kemxtri"
 
 - **Name:** the brand is always written **KEMXTRI** (all caps) in UI copy, titles, and docs, for example "KEMXTRI Console" and "KEMXTRI for Organizers". Code identifiers keep their language's conventions (`KemxtriLogo`, `kemxtri-console`, `com.kemxtri.console`).
 - **Source of truth:** the components in [packages/ui/src/brand/kemxtri.tsx](../packages/ui/src/brand/kemxtri.tsx). Their geometry was copied exactly from the original artwork; never edit the path data except to replace the artwork as a whole.
-- **Color:** both are filled with `currentColor`. Set the color with a text token (`text-foreground`, or `text-primary-foreground` on a `bg-primary` surface). Never use chart or status colors, gradients, or effects on the brand.
+- **Color:** both are filled with `currentColor`. Set the color with a text token (`text-foreground`, or `text-primary-foreground` on a `bg-primary` surface). Never use `primary` itself (lime is unreadable on light surfaces), chart or status colors, gradients, or effects on the brand. The Console's launch screen inks the logo with `--foreground` for the same reason.
 - **Size:** set the height only (`h-*`); width follows the aspect ratio. Default `h-6`; minimum `h-4` (16 px) so the wordmark stays legible. Inside components that force icon sizes (such as `SidebarMenuButton`), override with `h-5! w-auto!`.
 - **Accessibility:** they are labelled "KEMXTRI" (`role="img"`) by default; pass `label` to change it. Pass `aria-hidden` when visible text next to it already names the product.
 - **The only exception** is the app icon and favicon (the mark on a dark gradient tile): browsers and Windows can only load files, so they stay as `apps/*/*/public/favicon.{svg,ico}` and the Console's `src-tauri/icons/`.
@@ -547,7 +550,7 @@ All components live in `@workspace/ui/components/*` and follow this pattern:
 | `outline`     | `border-border bg-background` (dark: `bg-input/30`)           | Neutral actions, toolbars, filters                |
 | `ghost`       | Transparent, hover `bg-muted`                                 | Tertiary actions, icon buttons in toolbars/tables |
 | `destructive` | **Tinted**: `bg-destructive/10 text-destructive`, hover `/20` | Delete, cancel subscription, irreversible actions |
-| `link`        | `text-primary underline-offset-4 hover:underline`             | Inline navigation                                 |
+| `link`        | `text-primary underline-offset-4 hover:underline`             | Inline navigation; add `text-foreground` (§3.7)   |
 
 Sizes: `xs` · `sm` · `default` · `lg` · `icon-xs` · `icon-sm` · `icon` · `icon-lg` (see [§5.2](#52-control-heights)).
 
@@ -734,21 +737,24 @@ Use `flex`/`grid` + `gap-*` for spacing between elements. Avoid `margin` on reus
 
 ### 14.1 Contrast (WCAG 2.x, computed from tokens)
 
-| Pair                                             | Light           | Dark        |
-| ------------------------------------------------ | --------------- | ----------- |
-| `foreground` / `background`                      | 19.8 : 1 ✅     | 19.0 : 1 ✅ |
-| `primary-foreground` / `primary`                 | 17.2 : 1 ✅     | 14.2 : 1 ✅ |
-| `muted-foreground` / `background`                | 4.73 : 1 ✅ AA  | 7.63 : 1 ✅ |
-| `muted-foreground` / `muted`                     | **4.34 : 1 ⚠️** | 5.83 : 1 ✅ |
-| `destructive` / `background`                     | 4.76 : 1 ✅ AA  | 6.84 : 1 ✅ |
-| `ring` / `background` (focus indicator)          | 2.59 : 1 ⚠️     | 4.18 : 1 ✅ |
-| `sidebar-primary-foreground` / `sidebar-primary` | 17.2 : 1 ✅     | 6.54 : 1 ✅ |
+| Pair                                             | Light           | Dark            |
+| ------------------------------------------------ | --------------- | --------------- |
+| `foreground` / `background`                      | 19.9 : 1 ✅     | 19.1 : 1 ✅     |
+| `primary-foreground` / `primary`                 | 5.68 : 1 ✅ AA  | **4.46 : 1 ⚠️** |
+| `primary` / `background` (as text or indicator)  | **1.54 : 1 ❌** | 10.2 : 1 ✅     |
+| `muted-foreground` / `background`                | 4.83 : 1 ✅ AA  | 7.56 : 1 ✅     |
+| `muted-foreground` / `muted`                     | **4.39 : 1 ⚠️** | 5.66 : 1 ✅     |
+| `destructive` / `background`                     | 4.76 : 1 ✅ AA  | 6.88 : 1 ✅     |
+| `ring` / `background` (focus indicator)          | 2.63 : 1 ⚠️     | 4.12 : 1 ✅     |
+| `sidebar-primary-foreground` / `sidebar-primary` | **2.96 : 1 ⚠️** | 7.47 : 1 ✅     |
 
 Implications:
 
+- ❌ **`primary` is not a text color in light mode.** Lime on white is 1.54 : 1. Use `text-foreground` for text and links. Where lime marks a state (selected element, drop target, `border-primary`, `ring-primary`), pair it with a second cue such as the `bg-primary/5` tint, `aria-pressed`, or a text change.
+- ⚠️ **`primary-foreground` on `primary` is 4.46 : 1 in dark mode**, just under AA (4.5) for normal text. The shadcn lime theme ships it that way. Keep text on `primary` short (button labels, badges), never paragraphs.
 - ⚠️ **`muted-foreground` text on `muted`/`secondary`/`accent` backgrounds (light) fails AA for normal text.** On gray surfaces, use `text-foreground`, or make sure the text is ≥ 18.66px bold / ≥ 24px.
 - The light-mode focus ring (`ring/50`) has low contrast on its own, but it is always paired with `border-ring` and a 3px ring so it stays visible. Never remove either one.
-- Borders (`#e5e5e5`, 1.26:1) are decorative. Important input boundaries must be backed by a clear label.
+- Borders (`#e4e4e7`, 1.27 : 1) are decorative. Important input boundaries must be backed by a clear label.
 
 ### 14.2 Rules
 
@@ -756,7 +762,7 @@ Implications:
 - Every input has a connected `<Label>`/`<FieldLabel>` (`htmlFor`/`id`).
 - Errors: set `aria-invalid` and show a text message (`FieldError`), not color alone.
 - Icon-only: `aria-label` on the button. Decorative icons need no label.
-- Don't rely on color alone (especially with the monochrome chart palette).
+- Don't rely on color alone (especially with the single-hue lime chart palette).
 - Set the document `lang` to the content language: `lang="en"`.
 
 ---
@@ -811,16 +817,21 @@ Every token in this document derives from the preset. To explore or change it:
 
 ```bash
 # Inspect a preset
-pnpm dlx shadcn@latest preset decode balE
+pnpm dlx shadcn@latest preset decode b3QwSmxns
 
 # Check which preset the project currently uses
 pnpm dlx shadcn@latest preset resolve -c apps/native/console
 
-# Apply another preset (or part of one: --only theme,font)
-pnpm dlx shadcn@latest apply <preset-code> -c apps/native/console
+# Apply another preset's colors (base color, theme, charts)
+pnpm dlx shadcn@latest apply <preset-code> --only theme -c apps/native/console
 ```
 
-After changing the preset, **update DESIGN.md** (tables in §2, §3, §4, §6) and re-check contrast in §14.
+- **Use `--only theme`** when the new preset differs only in colors (compare the two `preset decode` outputs). It rewrites the `:root`/`.dark` tokens in `globals.css` and `baseColor` in the target's `components.json`, and nothing else.
+- A full apply (no `--only`) **re-installs and overwrites all 63 components** and resets `--font-heading` to the body font. Do it only when the style, radius, icons, or menus change, then review the whole diff and restore the Bricolage heading font.
+- The CLI updates only the target's `components.json`. Set the same `baseColor` in all three (`packages/ui`, `apps/native/console`, `apps/web/main`), drop the empty `"registries": {}` it adds, and check that `preset resolve` returns the new code for each.
+- Search for raw `var(--primary)` and `text-primary` outside `packages/ui` and check them in both themes (the launch screen, selected states, drop zones).
+
+After changing the preset, **update DESIGN.md** (tables in §2, §3, §4, §6) and re-check contrast in §14. The hex and contrast values in this document were computed from `globals.css` (OKLCH → sRGB, WCAG 2.x luminance).
 
 ### 15.5 Adding a new token
 
