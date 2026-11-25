@@ -12,7 +12,7 @@ use std::sync::Mutex;
 
 use kemxtri_artwork::Artworks;
 use kemxtri_kernel::clock::SystemClock;
-use tauri::Manager;
+use tauri::{Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
 
 use crate::db::{all_migrations, migrate, open_database};
 use crate::state::AppState;
@@ -82,6 +82,7 @@ pub fn run() {
             // has painted, so it never flashes blank. Should the page fail
             // to load, show the window anyway.
             if let Some(window) = app.get_webview_window("main") {
+                fit_and_center(&window);
                 std::thread::spawn(move || {
                     std::thread::sleep(std::time::Duration::from_secs(5));
                     let _ = window.show();
@@ -91,6 +92,26 @@ pub fn run() {
         })
         .run(context)
         .unwrap_or_else(|error| startup::fail(&error.to_string()));
+}
+
+/// Opens the window at its configured size (1440 × 900) when that fits the
+/// screen's work area, else at 90% of it (never below the minimum size),
+/// centered in the work area, so the taskbar never covers it.
+fn fit_and_center(window: &WebviewWindow) {
+    let (Ok(Some(monitor)), Ok(size)) = (window.current_monitor(), window.outer_size()) else {
+        return;
+    };
+    let area = monitor.work_area();
+    let width = size.width.min(area.size.width * 9 / 10);
+    let height = size.height.min(area.size.height * 9 / 10);
+    let _ = window.set_size(PhysicalSize::new(width, height));
+    // The minimum size may have kept it bigger than asked.
+    let size = window
+        .outer_size()
+        .unwrap_or(PhysicalSize::new(width, height));
+    let x = area.position.x + (area.size.width.saturating_sub(size.width) / 2) as i32;
+    let y = area.position.y + (area.size.height.saturating_sub(size.height) / 2) as i32;
+    let _ = window.set_position(PhysicalPosition::new(x, y));
 }
 
 /// Lets the single-instance plugin bring the running window forward, then
