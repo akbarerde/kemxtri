@@ -9,6 +9,7 @@ import { AppSidebar } from "@/components/app-sidebar"
 import { LaunchScreen } from "@/components/launch/launch-screen"
 import { SiteHeader } from "@/components/site-header"
 import { useTheme } from "@/lib/theme"
+import { useT } from "@/lib/i18n"
 
 export interface RouterContext {
   queryClient: QueryClient
@@ -16,13 +17,18 @@ export interface RouterContext {
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   component: RootLayout,
-  notFoundComponent: () => (
+  notFoundComponent: NotFound,
+})
+
+function NotFound() {
+  const t = useT()
+  return (
     <main className="container mx-auto p-4 pt-16">
       <h1>404</h1>
-      <p>The requested page could not be found.</p>
+      <p>{t("app.notFound")}</p>
     </main>
-  ),
-})
+  )
+}
 
 /** The dashboard-01 shell: inset sidebar, header, and the routed page. */
 function RootLayout() {

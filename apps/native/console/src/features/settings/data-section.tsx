@@ -25,9 +25,9 @@ import {
 import type { BackupSummary } from "./queries"
 import { SettingRow, SettingsSection } from "./settings-section"
 import { PathValue } from "@/components/path-value"
-import { formatBytes, formatDateTime } from "@/lib/format"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { pickBackupFile, pickBackupSavePath } from "@/lib/ipc/files"
+import { useT } from "@/lib/i18n"
 
 /** `KEMXTRI backup 2026-11-24 0905.zip`, in local time. */
 function backupFileName(at: Date): string {
@@ -43,6 +43,7 @@ export function DataSection() {
   const inspect = useInspectBackup()
   const restore = useRestoreBackup()
   const navigate = useNavigate()
+  const t = useT()
   const [pending, setPending] = useState<{
     path: string
     summary: BackupSummary
@@ -55,7 +56,7 @@ export function DataSection() {
     if (!path) return
     backupNow.mutate(path, {
       onSuccess: (file) =>
-        toast.success("Backup saved", { description: file.path }),
+        toast.success(t("settings.backupSaved"), { description: file.path }),
       onError: (error) => toast.error(commandErrorMessage(error)),
     })
   }
@@ -74,7 +75,7 @@ export function DataSection() {
     restore.mutate(pending.path, {
       onSuccess: () => {
         setPending(null)
-        toast.success("Backup restored")
+        toast.success(t("settings.restored"))
         void navigate({ to: "/" })
       },
       onError: (error) => toast.error(commandErrorMessage(error)),
@@ -87,39 +88,38 @@ export function DataSection() {
   return (
     <SettingsSection
       id="data"
-      title="Data & backups"
-      description="Projects, wristbands, data, canvases and artwork are kept on this PC."
+      title={t("settings.data.title")}
+      description={t("settings.data.description")}
     >
       <SettingRow
-        label="Data folder"
-        description="The database and the artwork files."
+        label={t("settings.dataFolder")}
+        description={t("settings.dataFolderText")}
       >
-        <PathValue label="Data folder" path={info.dataDir} />
+        <PathValue label={t("settings.dataFolder")} path={info.dataDir} />
       </SettingRow>
       <SettingRow
-        label="Backup folder"
-        description="Where backups are saved by default."
+        label={t("settings.backupFolder")}
+        description={t("settings.backupFolderText")}
       >
-        <PathValue label="Backup folder" path={info.backupDir} />
+        <PathValue label={t("settings.backupFolder")} path={info.backupDir} />
       </SettingRow>
       <SettingRow
-        label="Automatic backups"
-        description="Made once a day when the app starts; the newest 14 are kept."
+        label={t("settings.automatic")}
+        description={t("settings.automaticText")}
       >
         <Badge variant="outline" className="px-1.5 text-muted-foreground">
-          {info.automaticCount} of 14
+          {t("settings.automaticCount", { count: info.automaticCount })}
         </Badge>
       </SettingRow>
       <SettingRow
-        label="Newest backup"
+        label={t("settings.newest")}
         description={
           latest ? (
             <span title={latest.path}>
-              {formatDateTime(latest.createdAtMs)} ·{" "}
-              {formatBytes(latest.sizeBytes)}
+              {t.dateTime(latest.createdAtMs)} · {t.bytes(latest.sizeBytes)}
             </span>
           ) : (
-            "None yet"
+            t("settings.noneYet")
           )
         }
       >
@@ -134,12 +134,14 @@ export function DataSection() {
           ) : (
             <IconDatabaseExport data-icon="inline-start" />
           )}
-          {backupNow.isPending ? "Backing up…" : "Back up now…"}
+          {backupNow.isPending
+            ? t("settings.backingUp")
+            : t("settings.backUpNow")}
         </Button>
       </SettingRow>
       <SettingRow
-        label="Restore"
-        description="Replace all data with a backup. The current data is backed up first."
+        label={t("settings.restore")}
+        description={t("settings.restoreText")}
       >
         <Button
           variant="outline"
@@ -152,7 +154,7 @@ export function DataSection() {
           ) : (
             <IconRestore data-icon="inline-start" />
           )}
-          Restore from backup…
+          {t("settings.restoreFrom")}
         </Button>
       </SettingRow>
 
@@ -165,17 +167,17 @@ export function DataSection() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Restore the backup from{" "}
-              {formatDateTime(pending?.summary.createdAtMs ?? null)}?
+              {t("settings.restoreTitle", {
+                date: t.dateTime(pending?.summary.createdAtMs ?? null),
+              })}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              This replaces all projects, wristbands, data, canvases and artwork
-              with the backup. The current data is backed up first.
+              {t("settings.restoreDescription")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={restore.isPending}>
-              Cancel
+              {t("common.cancel")}
             </AlertDialogCancel>
             <Button
               variant="destructive"
@@ -183,7 +185,9 @@ export function DataSection() {
               disabled={restore.isPending}
             >
               {restore.isPending && <Spinner data-icon="inline-start" />}
-              {restore.isPending ? "Restoring…" : "Restore"}
+              {restore.isPending
+                ? t("settings.restoring")
+                : t("settings.restore")}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -16,6 +16,7 @@ import { canvas } from "./en/canvas"
 import { generate } from "./en/generate"
 import { history } from "./en/history"
 import { help } from "./en/help"
+import { settings } from "./en/settings"
 
 export const en = {
   ...shell,
@@ -31,6 +32,7 @@ export const en = {
   ...generate,
   ...history,
   ...help,
+  ...settings,
 } as const
 
 export type MessageKey = keyof typeof en
