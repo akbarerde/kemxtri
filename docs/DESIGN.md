@@ -557,6 +557,7 @@ Sizes: `xs` · `sm` · `default` · `lg` · `icon-xs` · `icon-sm` · `icon` · 
 Rules:
 
 - At most **one** `default` Button per action group.
+- To mark an `outline` Button as selected, repeat the classes with `dark:` (`border-primary bg-primary/10 dark:border-primary dark:bg-primary/10`). The variant's own `dark:border-input dark:bg-input/30` otherwise win in dark mode and the selection disappears.
 - Footer order (desktop): secondary action on the left, primary action on the right (`sm:justify-end`). On mobile they stack with the primary action on top (`flex-col-reverse`).
 - In Nova, destructive is tinted (translucent red background), not solid red. For critical final confirmations, still use this variant inside a confirmation Dialog.
 
@@ -750,7 +751,7 @@ Use `flex`/`grid` + `gap-*` for spacing between elements. Avoid `margin` on reus
 
 Implications:
 
-- ❌ **`primary` is not a text color in light mode.** Lime on white is 1.54 : 1. Use `text-foreground` for text and links. Where lime marks a state (selected element, drop target, `border-primary`, `ring-primary`), pair it with a second cue such as the `bg-primary/5` tint, `aria-pressed`, or a text change.
+- ❌ **`primary` is not a text color in light mode.** Lime on white is 1.54 : 1. Use `text-foreground` for text and links. Where lime marks a state (selected element, drop target, `border-primary`, `ring-primary`), pair it with a second cue such as a `bg-primary/10` tint, `aria-pressed`, or a text change.
 - ⚠️ **`primary-foreground` on `primary` is 4.46 : 1 in dark mode**, just under AA (4.5) for normal text. The shadcn lime theme ships it that way. Keep text on `primary` short (button labels, badges), never paragraphs.
 - ⚠️ **`muted-foreground` text on `muted`/`secondary`/`accent` backgrounds (light) fails AA for normal text.** On gray surfaces, use `text-foreground`, or make sure the text is ≥ 18.66px bold / ≥ 24px.
 - The light-mode focus ring (`ring/50`) has low contrast on its own, but it is always paired with `border-ring` and a 3px ring so it stays visible. Never remove either one.
