@@ -1,14 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router"
 
 import { SectionNav } from "@/components/section-nav"
-import { FlowSteps } from "@/features/help/flow-steps"
 import {
-  AfterPrintingTiles,
-  CanvasKeys,
-  DataAndBackups,
-  HelpSection,
-  SheetSpecs,
-} from "@/features/help/help-blocks"
+  AfterPrintingSection,
+  CanvasKeysSection,
+  DataHelpSection,
+  FlowSection,
+  PrintedSheetSection,
+} from "@/features/help/help-sections"
 
 export const Route = createFileRoute("/help")({
   component: HelpPage,
@@ -34,42 +33,19 @@ function HelpPage() {
           sheets.
         </p>
       </div>
-
-      <div className="grid w-full max-w-6xl gap-10 lg:grid-cols-[minmax(0,1fr)_13rem]">
-        <div className="flex min-w-0 flex-col gap-12">
-          <HelpSection
-            id="flow"
-            title="From project to print"
-            description="Each wristband goes through these steps once; its status shows how far it is."
-          >
-            <FlowSteps />
-          </HelpSection>
-          <HelpSection
-            id="after-printing"
-            title="After printing"
-            description="A printed wristband is locked, so every reprint matches the first."
-          >
-            <AfterPrintingTiles />
-          </HelpSection>
-          <HelpSection id="printed-sheet" title="The printed sheet">
-            <SheetSpecs />
-          </HelpSection>
-          <HelpSection id="canvas-keys" title="Canvas keys">
-            <CanvasKeys />
-          </HelpSection>
-          <HelpSection
-            id="data"
-            title="Data & backups"
-            description="Everything is stored on this PC."
-          >
-            <DataAndBackups />
-          </HelpSection>
-        </div>
+      <div className="grid w-full max-w-5xl gap-8 lg:grid-cols-[12rem_minmax(0,1fr)]">
         <SectionNav
-          title="On this page"
+          title="Help"
           items={SECTIONS}
-          className="hidden self-start lg:sticky lg:top-6 lg:flex"
+          className="flex-row flex-wrap items-center self-start lg:sticky lg:top-6 lg:flex-col lg:items-stretch"
         />
+        <div className="flex min-w-0 flex-col gap-10">
+          <FlowSection />
+          <AfterPrintingSection />
+          <PrintedSheetSection />
+          <CanvasKeysSection />
+          <DataHelpSection />
+        </div>
       </div>
     </div>
   )
