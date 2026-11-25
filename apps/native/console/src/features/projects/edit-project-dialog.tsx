@@ -12,6 +12,7 @@ import {
 import { Spinner } from "@workspace/ui/components/spinner"
 
 import { ProjectForm } from "./project-form"
+import { useT } from "@/lib/i18n"
 import { useUpdateProject } from "./queries"
 import type { ProjectDto } from "@/lib/ipc/bindings"
 
@@ -29,6 +30,7 @@ export function EditProjectDialog({
   open,
   onOpenChange,
 }: EditProjectDialogProps) {
+  const t = useT()
   const update = useUpdateProject()
 
   return (
@@ -41,9 +43,9 @@ export function EditProjectDialog({
     >
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Edit project</DialogTitle>
+          <DialogTitle>{t("projects.editTitle")}</DialogTitle>
           <DialogDescription>
-            A project groups the wristbands of one event or client.
+            {t("projects.dialogDescription")}
           </DialogDescription>
         </DialogHeader>
         <ProjectForm
@@ -60,7 +62,7 @@ export function EditProjectDialog({
                 onSuccess: () => {
                   onOpenChange(false)
                   update.reset()
-                  toast.success("Saved")
+                  toast.success(t("common.saved"))
                 },
               }
             )
@@ -68,11 +70,11 @@ export function EditProjectDialog({
         />
         <DialogFooter>
           <DialogClose render={<Button variant="outline" />}>
-            Cancel
+            {t("common.cancel")}
           </DialogClose>
           <Button type="submit" form={FORM_ID} disabled={update.isPending}>
             {update.isPending && <Spinner data-icon="inline-start" />}
-            Save
+            {t("common.save")}
           </Button>
         </DialogFooter>
       </DialogContent>

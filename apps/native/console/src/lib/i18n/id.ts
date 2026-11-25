@@ -8,6 +8,8 @@ import { common } from "./id/common"
 import { errors } from "./id/errors"
 import { table } from "./id/table"
 import { dashboard } from "./id/dashboard"
+import { projects } from "./id/projects"
+import { wristband } from "./id/wristband"
 import type { Messages } from "./translator"
 
 export const id: Messages<typeof en> = {
@@ -16,4 +18,6 @@ export const id: Messages<typeof en> = {
   ...errors,
   ...table,
   ...dashboard,
+  ...projects,
+  ...wristband,
 }

@@ -9,6 +9,7 @@ import {
 
 import { artworkQuery } from "@/features/artwork/queries"
 import { dataQuery } from "@/features/dataset/queries"
+import { useT } from "@/lib/i18n"
 
 type Tab = "artwork" | "data" | "canvas"
 
@@ -22,6 +23,7 @@ interface WristbandTabsProps {
  * URL; Canvas opens once there is artwork and data.
  */
 export function WristbandTabs({ projectId, wristbandId }: WristbandTabsProps) {
+  const t = useT()
   const pathname = useLocation({ select: (location) => location.pathname })
   const path = pathname.replace(/\/$/, "")
   const tab: Tab = path.endsWith("/data")
@@ -50,7 +52,7 @@ export function WristbandTabs({ projectId, wristbandId }: WristbandTabsProps) {
             />
           }
         >
-          Artwork
+          {t("wristband.tab.artwork")}
         </TabsTrigger>
         <TabsTrigger
           value="data"
@@ -62,7 +64,7 @@ export function WristbandTabs({ projectId, wristbandId }: WristbandTabsProps) {
             />
           }
         >
-          Data
+          {t("wristband.tab.data")}
         </TabsTrigger>
         {canvasReady ? (
           <TabsTrigger
@@ -75,16 +77,16 @@ export function WristbandTabs({ projectId, wristbandId }: WristbandTabsProps) {
               />
             }
           >
-            Canvas
+            {t("wristband.tab.canvas")}
           </TabsTrigger>
         ) : (
           <Tooltip>
             <TooltipTrigger render={<span tabIndex={0} />}>
               <TabsTrigger value="canvas" disabled>
-                Canvas
+                {t("wristband.tab.canvas")}
               </TabsTrigger>
             </TooltipTrigger>
-            <TooltipContent>Add artwork and data first.</TooltipContent>
+            <TooltipContent>{t("wristband.canvasNeeds")}</TooltipContent>
           </Tooltip>
         )}
       </TabsList>

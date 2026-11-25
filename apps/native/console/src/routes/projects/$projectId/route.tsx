@@ -12,6 +12,7 @@ import {
 
 import { projectQuery } from "@/features/projects/queries"
 import { isNotFound } from "@/lib/ipc/errors"
+import { useT } from "@/lib/i18n"
 
 export const Route = createFileRoute("/projects/$projectId")({
   loader: async ({ context, params }) => {
@@ -27,6 +28,8 @@ export const Route = createFileRoute("/projects/$projectId")({
 })
 
 function ProjectNotFound() {
+  const t = useT()
+
   return (
     <div className="flex flex-1 p-4 lg:p-6">
       <Empty className="border">
@@ -34,9 +37,9 @@ function ProjectNotFound() {
           <EmptyMedia variant="icon">
             <IconFolderOff />
           </EmptyMedia>
-          <EmptyTitle>Project not found</EmptyTitle>
+          <EmptyTitle>{t("projects.notFound")}</EmptyTitle>
           <EmptyDescription>
-            It may have been deleted. Its wristbands were deleted with it.
+            {t("projects.notFoundDescription")}
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
@@ -45,7 +48,7 @@ function ProjectNotFound() {
             nativeButton={false}
             render={<Link to="/projects" />}
           >
-            Back to projects
+            {t("projects.backToProjects")}
           </Button>
         </EmptyContent>
       </Empty>

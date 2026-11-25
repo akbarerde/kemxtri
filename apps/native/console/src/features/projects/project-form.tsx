@@ -16,6 +16,7 @@ import {
   fieldError,
   isCommandError,
 } from "@/lib/ipc/errors"
+import { useT } from "@/lib/i18n"
 
 const FIELDS = ["name", "description"]
 
@@ -35,6 +36,7 @@ export function ProjectForm({
   onSubmit,
   serverError,
 }: ProjectFormProps) {
+  const t = useT()
   const form = useForm({
     defaultValues,
     validators: { onChange: projectFormSchema, onSubmit: projectFormSchema },
@@ -73,7 +75,9 @@ export function ProjectForm({
               !!server
             return (
               <Field data-invalid={invalid}>
-                <FieldLabel htmlFor={`${id}-name`}>Name</FieldLabel>
+                <FieldLabel htmlFor={`${id}-name`}>
+                  {t("common.name")}
+                </FieldLabel>
                 <Input
                   id={`${id}-name`}
                   name={field.name}
@@ -101,7 +105,7 @@ export function ProjectForm({
             return (
               <Field data-invalid={invalid}>
                 <FieldLabel htmlFor={`${id}-description`}>
-                  Description
+                  {t("common.description")}
                 </FieldLabel>
                 <Textarea
                   id={`${id}-description`}
@@ -110,7 +114,7 @@ export function ProjectForm({
                   onBlur={field.handleBlur}
                   onChange={(event) => field.handleChange(event.target.value)}
                   aria-invalid={invalid}
-                  placeholder="Event, client or notes for the print team"
+                  placeholder={t("projects.descriptionPlaceholder")}
                 />
                 {field.state.meta.isTouched && (
                   <FieldError errors={field.state.meta.errors} />

@@ -4,6 +4,7 @@
  * Pure module with relative imports only, so scratch checks can load it.
  */
 import type { WristbandStatusDto } from "../../lib/ipc/bindings"
+import type { MessageKey } from "../../lib/i18n"
 
 export type StatusTab = "all" | "in_progress" | "ready_to_export" | "exported"
 
@@ -14,15 +15,15 @@ export const STATUS_TABS: ReadonlyArray<StatusTab> = [
   "exported",
 ]
 
-export const STATUS_LABELS: Record<WristbandStatusDto, string> = {
-  in_progress: "In progress",
-  ready_to_export: "Ready to export",
-  exported: "Exported",
+export const STATUS_LABEL_KEYS: Record<WristbandStatusDto, MessageKey> = {
+  in_progress: "wristband.status.in_progress",
+  ready_to_export: "wristband.status.ready_to_export",
+  exported: "wristband.status.exported",
 }
 
-export const TAB_LABELS: Record<StatusTab, string> = {
-  all: "All",
-  ...STATUS_LABELS,
+export const TAB_LABEL_KEYS: Record<StatusTab, MessageKey> = {
+  all: "common.all",
+  ...STATUS_LABEL_KEYS,
 }
 
 interface HasStatus {

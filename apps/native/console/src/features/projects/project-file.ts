@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { commands } from "@/lib/ipc/bindings"
+import { translate } from "@/lib/i18n"
 
 /** Writes a project to a `.kemxtri` file. */
 export function useExportProject() {
@@ -30,7 +31,5 @@ export function useImportProject() {
 
 /** "{n} codes … are also used by another project on this PC." */
 export function sharedCodesWarning(count: number): string {
-  return count === 1
-    ? "1 code in this project is also used by another project on this PC."
-    : `${count} codes in this project are also used by another project on this PC.`
+  return translate("projects.sharedCodes", { count })
 }

@@ -12,24 +12,27 @@ import {
 } from "@workspace/ui/components/drawer"
 import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
 
-import { formatQuantity } from "./quantity"
-import { STATUS_LABELS } from "./status"
+import { STATUS_LABEL_KEYS } from "./status"
 import type { WristbandDto } from "@/lib/ipc/bindings"
-import { formatDate } from "@/lib/format"
+import { useT } from "@/lib/i18n"
 
 /** A read-only summary of one wristband, opened from its table row. */
 export function WristbandQuickView({ row }: { row: WristbandDto }) {
   const isMobile = useIsMobile()
+  const t = useT()
   const details: Array<[string, string]> = [
-    ["Project", row.projectName],
-    ["Category", row.category],
-    ["Material", row.material || "—"],
-    ["Quantity", formatQuantity(row.quantity)],
-    ["Security cut", row.securityCut === "left" ? "Left" : "Right"],
-    ["Status", STATUS_LABELS[row.status]],
-    ["Description", row.description || "—"],
-    ["Created", formatDate(row.createdAtMs)],
-    ["Updated", formatDate(row.updatedAtMs)],
+    [t("wristband.project"), row.projectName],
+    [t("wristband.category"), row.category],
+    [t("wristband.material"), row.material || "—"],
+    [t("wristband.quantity"), t.count(row.quantity)],
+    [
+      t("wristband.securityCut"),
+      row.securityCut === "left" ? t("common.left") : t("common.right"),
+    ],
+    [t("common.status"), t(STATUS_LABEL_KEYS[row.status])],
+    [t("common.description"), row.description || "—"],
+    [t("common.created"), t.date(row.createdAtMs)],
+    [t("common.updated"), t.date(row.updatedAtMs)],
   ]
 
   return (
@@ -66,9 +69,11 @@ export function WristbandQuickView({ row }: { row: WristbandDto }) {
               />
             }
           >
-            Open
+            {t("common.open")}
           </Button>
-          <DrawerClose render={<Button variant="outline" />}>Close</DrawerClose>
+          <DrawerClose render={<Button variant="outline" />}>
+            {t("common.close")}
+          </DrawerClose>
         </DrawerFooter>
       </DrawerContent>
     </Drawer>

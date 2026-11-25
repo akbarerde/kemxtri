@@ -10,9 +10,13 @@ import {
 import { Input } from "@workspace/ui/components/input"
 import { Textarea } from "@workspace/ui/components/textarea"
 
-import { formatQuantity, parseQuantity } from "./quantity"
+import { parseQuantity } from "./quantity"
 import { categoriesQuery, materialsQuery } from "./queries"
-import { toWristbandInput, wristbandFormSchema } from "./schemas"
+import {
+  quantityErrorMessage,
+  toWristbandInput,
+  wristbandFormSchema,
+} from "./schemas"
 import type { WristbandFormValues } from "./schemas"
 import { SuggestionField } from "./suggestion-field"
 import type { SecurityCutDto, WristbandInput } from "@/lib/ipc/bindings"
@@ -21,6 +25,7 @@ import {
   fieldError,
   isCommandError,
 } from "@/lib/ipc/errors"
+import { useT } from "@/lib/i18n"
 
 const SERVER_FIELDS = [
   "name",
@@ -52,6 +57,7 @@ export function WristbandForm({
   serverError,
   quantityFollowsData = false,
 }: WristbandFormProps) {
+  const t = useT()
   const { data: categories = [] } = useQuery(categoriesQuery)
   const { data: materials = [] } = useQuery(materialsQuery)
   const form = useForm({
@@ -92,7 +98,9 @@ export function WristbandForm({
               !!server
             return (
               <Field data-invalid={invalid}>
-                <FieldLabel htmlFor={`${id}-name`}>Name</FieldLabel>
+                <FieldLabel htmlFor={`${id}-name`}>
+                  {t("common.name")}
+                </FieldLabel>
                 <Input
                   id={`${id}-name`}
                   name={field.name}
@@ -101,7 +109,7 @@ export function WristbandForm({
                   onChange={(event) => field.handleChange(event.target.value)}
                   aria-invalid={invalid}
                   autoComplete="off"
-                  placeholder="For example VIP Day 1"
+                  placeholder={t("wristband.namePlaceholder")}
                 />
                 {field.state.meta.isTouched && (
                   <FieldError errors={field.state.meta.errors} />
@@ -121,7 +129,7 @@ export function WristbandForm({
             return (
               <Field data-invalid={invalid}>
                 <FieldLabel htmlFor={`${id}-description`}>
-                  Description
+                  {t("common.description")}
                 </FieldLabel>
                 <Textarea
                   id={`${id}-description`}
@@ -131,7 +139,7 @@ export function WristbandForm({
                   onChange={(event) => field.handleChange(event.target.value)}
                   aria-invalid={invalid}
                   rows={2}
-                  placeholder="Optional, for example the gate or the day"
+                  placeholder={t("wristband.descriptionPlaceholder")}
                 />
                 {field.state.meta.isTouched && (
                   <FieldError errors={field.state.meta.errors} />
@@ -151,15 +159,17 @@ export function WristbandForm({
                 !!server
               return (
                 <Field data-invalid={invalid}>
-                  <FieldLabel htmlFor={`${id}-category`}>Category</FieldLabel>
+                  <FieldLabel htmlFor={`${id}-category`}>
+                    {t("wristband.category")}
+                  </FieldLabel>
                   <SuggestionField
                     id={`${id}-category`}
                     name={field.name}
                     value={field.state.value}
                     invalid={invalid}
                     options={categories}
-                    suggestionsLabel="Suggested categories"
-                    placeholder="For example VVIP, Crew, GA"
+                    suggestionsLabel={t("wristband.suggestedCategories")}
+                    placeholder={t("wristband.categoryPlaceholder")}
                     onChange={field.handleChange}
                     onBlur={field.handleBlur}
                   />
@@ -180,15 +190,17 @@ export function WristbandForm({
                 !!server
               return (
                 <Field data-invalid={invalid}>
-                  <FieldLabel htmlFor={`${id}-material`}>Material</FieldLabel>
+                  <FieldLabel htmlFor={`${id}-material`}>
+                    {t("wristband.material")}
+                  </FieldLabel>
                   <SuggestionField
                     id={`${id}-material`}
                     name={field.name}
                     value={field.state.value}
                     invalid={invalid}
                     options={materials}
-                    suggestionsLabel="Suggested materials"
-                    placeholder="For example Tyvek, Vinyl, Satin"
+                    suggestionsLabel={t("wristband.suggestedMaterials")}
+                    placeholder={t("wristband.materialPlaceholder")}
                     onChange={field.handleChange}
                     onBlur={field.handleBlur}
                   />
@@ -210,7 +222,9 @@ export function WristbandForm({
               (field.state.meta.isTouched && !parsed.ok) || !!server
             return (
               <Field data-invalid={invalid}>
-                <FieldLabel htmlFor={`${id}-quantity`}>Quantity</FieldLabel>
+                <FieldLabel htmlFor={`${id}-quantity`}>
+                  {t("wristband.quantity")}
+                </FieldLabel>
                 <Input
                   id={`${id}-quantity`}
                   name={field.name}
@@ -221,23 +235,23 @@ export function WristbandForm({
                   inputMode="numeric"
                   autoComplete="off"
                   className="tabular-nums"
-                  placeholder="For example 10.000"
+                  placeholder={t("wristband.quantityPlaceholder")}
                   readOnly={quantityFollowsData}
                 />
                 {quantityFollowsData && (
                   <FieldDescription>
-                    The quantity follows the imported data. Import a new file in
-                    the Data tab to change it.
+                    {t("wristband.quantityFollowsData")}
                   </FieldDescription>
                 )}
                 {parsed.ok ? (
                   <FieldDescription className="tabular-nums">
-                    = {formatQuantity(parsed.value)}{" "}
-                    {parsed.value === 1 ? "wristband" : "wristbands"}
+                    {t("wristband.quantityEquals", { count: parsed.value })}
                   </FieldDescription>
                 ) : (
                   field.state.meta.isTouched && (
-                    <FieldError>{parsed.error}</FieldError>
+                    <FieldError>
+                      {quantityErrorMessage(parsed.error)}
+                    </FieldError>
                   )
                 )}
                 {server && <FieldError>{server}</FieldError>}

@@ -35,12 +35,11 @@ import {
 } from "@workspace/ui/components/empty"
 import { Spinner } from "@workspace/ui/components/spinner"
 
-import { formatQuantity } from "./quantity"
 import { useDeleteWristbands } from "./queries"
 import {
-  STATUS_LABELS,
+  STATUS_LABEL_KEYS,
   STATUS_TABS,
-  TAB_LABELS,
+  TAB_LABEL_KEYS,
   countByStatus,
   filterByStatus,
 } from "./status"
@@ -61,7 +60,8 @@ import {
 import { dataTableFeatures } from "@/components/data-table/features"
 import type { DataTableFeatures } from "@/components/data-table/features"
 import type { WristbandDto, WristbandStatusDto } from "@/lib/ipc/bindings"
-import { formatDate } from "@/lib/format"
+import { translate, useT } from "@/lib/i18n"
+import type { T } from "@/lib/i18n"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 
 const columnHelper = createColumnHelper<DataTableFeatures, WristbandDto>()
@@ -79,18 +79,22 @@ interface RowHandlers {
   onDelete: (rows: Array<WristbandDto>) => void
 }
 
-function buildColumns(showProject: boolean, { onEdit, onDelete }: RowHandlers) {
+function buildColumns(
+  showProject: boolean,
+  { onEdit, onDelete }: RowHandlers,
+  t: T
+) {
   return columnHelper.columns([
     selectColumn<WristbandDto>(),
     columnHelper.accessor("name", {
-      header: "Wristband",
+      header: t("wristband.wristband"),
       cell: ({ row }) => <WristbandQuickView row={row.original} />,
       enableHiding: false,
     }),
     ...(showProject
       ? [
           columnHelper.accessor("projectName", {
-            header: "Project",
+            header: t("wristband.project"),
             cell: ({ row }) => (
               <Link
                 to="/projects/$projectId"
@@ -104,7 +108,7 @@ function buildColumns(showProject: boolean, { onEdit, onDelete }: RowHandlers) {
         ]
       : []),
     columnHelper.accessor("category", {
-      header: "Category",
+      header: t("wristband.category"),
       cell: ({ getValue }) => (
         <Badge variant="outline" className="px-1.5 text-muted-foreground">
           {getValue()}
@@ -112,31 +116,32 @@ function buildColumns(showProject: boolean, { onEdit, onDelete }: RowHandlers) {
       ),
     }),
     columnHelper.accessor("material", {
-      header: "Material",
+      header: t("wristband.material"),
       cell: ({ getValue }) =>
         getValue() || <span className="text-muted-foreground">—</span>,
     }),
     columnHelper.accessor("quantity", {
-      header: "Qty",
-      cell: ({ getValue }) => formatQuantity(getValue()),
+      header: t("wristband.qty"),
+      cell: ({ getValue }) => t.count(getValue()),
       meta: { className: "tabular-nums" },
     }),
     columnHelper.accessor("securityCut", {
-      header: "Security cut",
-      cell: ({ getValue }) => (getValue() === "left" ? "Left" : "Right"),
+      header: t("wristband.securityCut"),
+      cell: ({ getValue }) =>
+        getValue() === "left" ? t("common.left") : t("common.right"),
     }),
     columnHelper.accessor("status", {
-      header: "Status",
+      header: t("common.status"),
       cell: ({ getValue }) => (
         <Badge variant="outline" className="px-1.5 text-muted-foreground">
           {STATUS_ICONS[getValue()]}
-          {STATUS_LABELS[getValue()]}
+          {t(STATUS_LABEL_KEYS[getValue()])}
         </Badge>
       ),
     }),
     columnHelper.accessor("updatedAtMs", {
-      header: "Updated",
-      cell: ({ getValue }) => formatDate(getValue()),
+      header: t("common.updated"),
+      cell: ({ getValue }) => t.date(getValue()),
       meta: { className: "tabular-nums" },
     }),
     columnHelper.display({
@@ -147,7 +152,9 @@ function buildColumns(showProject: boolean, { onEdit, onDelete }: RowHandlers) {
           wristbandId: row.original.id,
         }
         return (
-          <RowActions label={`Actions for ${row.original.name}`}>
+          <RowActions
+            label={t("common.actionsFor", { name: row.original.name })}
+          >
             <DropdownMenuItem
               render={
                 <Link
@@ -156,7 +163,7 @@ function buildColumns(showProject: boolean, { onEdit, onDelete }: RowHandlers) {
                 />
               }
             >
-              Artwork
+              {t("wristband.tab.artwork")}
             </DropdownMenuItem>
             <DropdownMenuItem
               render={
@@ -166,17 +173,17 @@ function buildColumns(showProject: boolean, { onEdit, onDelete }: RowHandlers) {
                 />
               }
             >
-              Data
+              {t("wristband.tab.data")}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => onEdit(row.original)}>
-              Edit…
+              {t("common.editEllipsis")}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               variant="destructive"
               onClick={() => onDelete([row.original])}
             >
-              Delete
+              {t("common.delete")}
             </DropdownMenuItem>
           </RowActions>
         )
@@ -207,15 +214,17 @@ export function WristbandsTable({
   const [tab, setTab] = useState<StatusTab>("all")
   const [toDelete, setToDelete] = useState<Array<WristbandDto> | null>(null)
   const [editing, setEditing] = useState<WristbandDto | null>(null)
+  const t = useT()
   const counts = countByStatus(rows)
   const visible = useMemo(() => filterByStatus(rows, tab), [rows, tab])
   const columns = useMemo(
     () =>
-      buildColumns(showProject, {
-        onEdit: setEditing,
-        onDelete: setToDelete,
-      }),
-    [showProject]
+      buildColumns(
+        showProject,
+        { onEdit: setEditing, onDelete: setToDelete },
+        t
+      ),
+    [showProject, t]
   )
   const table = useTable({
     features: dataTableFeatures,
@@ -234,10 +243,8 @@ export function WristbandsTable({
           <EmptyMedia variant="icon">
             <IconTag />
           </EmptyMedia>
-          <EmptyTitle>No wristbands yet</EmptyTitle>
-          <EmptyDescription>
-            Add a wristband with its category, quantity and add-ons.
-          </EmptyDescription>
+          <EmptyTitle>{t("wristband.emptyTitle")}</EmptyTitle>
+          <EmptyDescription>{t("wristband.emptyDescription")}</EmptyDescription>
         </EmptyHeader>
         {emptyAction && <EmptyContent>{emptyAction}</EmptyContent>}
       </Empty>
@@ -255,7 +262,7 @@ export function WristbandsTable({
           }}
           views={STATUS_TABS.map((value) => ({
             value,
-            label: TAB_LABELS[value],
+            label: t(TAB_LABEL_KEYS[value]),
             count: counts[value],
           }))}
         />
@@ -268,14 +275,14 @@ export function WristbandsTable({
               onClick={() => setToDelete(selected)}
             >
               <IconTrash data-icon="inline-start" />
-              Delete {selected.length}
+              {t("common.deleteCount", { count: selected.length })}
             </Button>
           )}
           <DataTableColumnsMenu table={table} />
           {action}
         </div>
       </DataTableToolbar>
-      <DataTable table={table} emptyMessage="No wristbands with this status." />
+      <DataTable table={table} emptyMessage={t("wristband.noStatusMatch")} />
       <DataTablePagination table={table} />
       {editing && (
         <WristbandDialog
@@ -308,11 +315,12 @@ function DeleteWristbandsDialog({
   onDone,
 }: DeleteWristbandsDialogProps) {
   const remove = useDeleteWristbands()
+  const t = useT()
   const list = wristbands ?? []
   const single = list.length === 1 ? list[0] : null
   const question = single
-    ? `Delete “${single.name}”? This cannot be undone.`
-    : `Delete ${list.length} wristbands? This cannot be undone.`
+    ? t("common.deleteNamed", { name: single.name })
+    : t("wristband.deleteManyQuestion", { count: list.length })
 
   return (
     <AlertDialog
@@ -324,13 +332,13 @@ function DeleteWristbandsDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            {single ? "Delete wristband" : "Delete wristbands"}
+            {single ? t("wristband.deleteOne") : t("wristband.deleteMany")}
           </AlertDialogTitle>
           <AlertDialogDescription>{question}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={remove.isPending}>
-            Cancel
+            {t("common.cancel")}
           </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
@@ -342,8 +350,12 @@ function DeleteWristbandsDialog({
                   onSuccess: () => {
                     toast.success(
                       single
-                        ? `Wristband “${single.name}” deleted`
-                        : `${list.length} wristbands deleted`
+                        ? translate("wristband.deletedOne", {
+                            name: single.name,
+                          })
+                        : translate("wristband.deletedMany", {
+                            count: list.length,
+                          })
                     )
                     onDone(true)
                   },
@@ -356,7 +368,7 @@ function DeleteWristbandsDialog({
             }
           >
             {remove.isPending && <Spinner data-icon="inline-start" />}
-            Delete
+            {t("common.delete")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

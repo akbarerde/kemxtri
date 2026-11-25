@@ -1,15 +1,22 @@
 import type { ProjectDto } from "@/lib/ipc/bindings"
+import type { T } from "@/lib/i18n"
 
 /** "Delete “Fest” and its 2 wristbands? …", for one or more projects. */
-export function deleteQuestion(projects: ReadonlyArray<ProjectDto>): string {
+export function deleteQuestion(
+  projects: ReadonlyArray<ProjectDto>,
+  t: T
+): string {
   const wristbands = projects.reduce((sum, p) => sum + p.wristbandCount, 0)
-  const noun = wristbands === 1 ? "wristband" : "wristbands"
-  const what =
-    projects.length === 1
-      ? `“${projects[0].name}”`
-      : `${projects.length} projects`
-  const its = projects.length === 1 ? "its" : "their"
+  if (projects.length === 1) {
+    const { name } = projects[0]
+    return wristbands === 0
+      ? t("common.deleteNamed", { name })
+      : t("projects.deleteOneWithWristbands", { name, count: wristbands })
+  }
   return wristbands === 0
-    ? `Delete ${what}? This cannot be undone.`
-    : `Delete ${what} and ${its} ${wristbands} ${noun}? This cannot be undone.`
+    ? t("projects.deleteManyQuestion", { count: projects.length })
+    : t("projects.deleteManyWithWristbands", {
+        projects: projects.length,
+        count: wristbands,
+      })
 }

@@ -8,6 +8,8 @@ import { common } from "./en/common"
 import { errors } from "./en/errors"
 import { table } from "./en/table"
 import { dashboard } from "./en/dashboard"
+import { projects } from "./en/projects"
+import { wristband } from "./en/wristband"
 
 export const en = {
   ...shell,
@@ -15,6 +17,8 @@ export const en = {
   ...errors,
   ...table,
   ...dashboard,
+  ...projects,
+  ...wristband,
 } as const
 
 export type MessageKey = keyof typeof en
