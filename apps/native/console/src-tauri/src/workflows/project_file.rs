@@ -26,7 +26,9 @@ use crate::db::{DbError, all_migrations, applied_migrations, ensure_not_newer, m
 use crate::error::CommandError;
 use crate::startup;
 use crate::state::AppState;
-use crate::workflows::backup::{Scratch, add_missing_assets, claim_generation, file_error};
+use crate::workflows::backup::{
+    MAX_DB_BYTES, Scratch, add_missing_assets, claim_generation, copy_limited, file_error,
+};
 
 const APP_NAME: &str = "KEMXTRI Console";
 const MANIFEST: &str = "project.json";
@@ -74,6 +76,8 @@ pub struct ProjectFileSummaryDto {
     pub version: String,
     /// A project with the same ID is already on this PC.
     pub exists: bool,
+    /// That project's name on this PC (it may have been renamed here).
+    pub existing_name: Option<String>,
 }
 
 /// The result of an import.
@@ -191,9 +195,9 @@ pub fn export(
 /// Checks `path` and says what it holds and whether the project is here.
 pub fn inspect(state: &AppState, path: &Path) -> Result<ProjectFileSummaryDto, CommandError> {
     let opened = open_file(state, path)?;
-    let exists = {
+    let existing_name = {
         let conn = state.lock_db()?;
-        project_exists(&conn, &opened.manifest.project.id)?
+        project_name(&conn, &opened.manifest.project.id)?
     };
     Ok(ProjectFileSummaryDto {
         project_id: opened.manifest.project.id,
@@ -201,7 +205,8 @@ pub fn inspect(state: &AppState, path: &Path) -> Result<ProjectFileSummaryDto, C
         wristbands: opened.wristbands.len() as u32,
         created_at_ms: opened.manifest.created_at_ms as f64,
         version: opened.manifest.version,
-        exists,
+        exists: existing_name.is_some(),
+        existing_name,
     })
 }
 
@@ -218,7 +223,7 @@ pub fn import(
     let name = opened.manifest.project.name.clone();
 
     // Artwork files first: adding files never harms other projects.
-    add_missing_assets(&mut opened.archive, &state.assets_dir)?;
+    add_missing_assets(&mut opened.archive, &state.assets_dir, not_a_project)?;
 
     let conn = state.lock_db()?;
     let projects = Projects::new(&conn, &SystemClock);
@@ -357,7 +362,9 @@ fn open_file(state: &AppState, path: &Path) -> Result<Opened, CommandError> {
     {
         let mut entry = archive.by_name(DB_ENTRY).map_err(|_| not_a_project())?;
         let mut out = File::create(&db).map_err(file_error)?;
-        io::copy(&mut entry, &mut out).map_err(|_| not_a_project())?;
+        if !copy_limited(&mut entry, &mut out, MAX_DB_BYTES).map_err(|_| not_a_project())? {
+            return Err(not_a_project());
+        }
     }
     let wristbands = {
         let mut conn = Connection::open(&db).map_err(|_| not_a_project())?;
@@ -394,10 +401,11 @@ fn open_file(state: &AppState, path: &Path) -> Result<Opened, CommandError> {
     })
 }
 
-fn project_exists(conn: &Connection, id: &str) -> Result<bool, CommandError> {
+/// The name of project `id` on this PC, if it is here.
+fn project_name(conn: &Connection, id: &str) -> Result<Option<String>, CommandError> {
     match Projects::new(conn, &SystemClock).get_project(id) {
-        Ok(_) => Ok(true),
-        Err(ProjectsError::NotFound { .. }) => Ok(false),
+        Ok(project) => Ok(Some(project.name)),
+        Err(ProjectsError::NotFound { .. }) => Ok(None),
         Err(error) => Err(error.into()),
     }
 }

@@ -40,6 +40,11 @@ const TEMP_PREFIX: &str = "tmp-backup-";
 const NOT_A_BACKUP: &str = "This file is not a KEMXTRI backup.";
 const NEWER_BACKUP: &str = "This backup is from a newer KEMXTRI Console.";
 
+/// The most an extracted database may take: more is not a real file.
+pub(crate) const MAX_DB_BYTES: u64 = 4 << 30;
+/// The most one extracted artwork file may take (imports allow 5 MB).
+pub(crate) const MAX_ASSET_BYTES: u64 = 256 << 20;
+
 /// One backup or restore at a time.
 static BUSY: Mutex<()> = Mutex::new(());
 
@@ -60,6 +65,9 @@ pub struct BackupFileDto {
     /// When it was written (Unix ms).
     pub created_at_ms: f64,
     pub size_bytes: f64,
+    /// Whether the file is a KEMXTRI backup (by its manifest).
+    #[serde(skip)]
+    pub is_backup: bool,
 }
 
 /// Where the data and its backups live, and the newest backup.
@@ -68,7 +76,7 @@ pub struct BackupFileDto {
 pub struct BackupInfoDto {
     pub data_dir: String,
     pub backup_dir: String,
-    /// The newest `.zip` in the backup folder.
+    /// The newest KEMXTRI backup in the backup folder.
     pub latest: Option<BackupFileDto>,
     /// Automatic daily backups in the folder (at most 14 are kept).
     pub automatic_count: u32,
@@ -100,10 +108,14 @@ pub fn info(state: &AppState) -> Result<BackupInfoDto, CommandError> {
         if is_automatic(&name) {
             automatic_count += 1;
         }
-        // A file deleted while the folder is read is skipped.
+        // Other zips, and a file deleted while the folder is read, are
+        // skipped.
         let Ok(file) = file_dto(&path) else {
             continue;
         };
+        if !file.is_backup {
+            continue;
+        }
         if latest
             .as_ref()
             .is_none_or(|l| file.created_at_ms > l.created_at_ms)
@@ -152,7 +164,7 @@ pub fn restore(state: &AppState, path: &Path) -> Result<(), CommandError> {
     }
 
     // Artwork files first: adding files never harms the current data.
-    add_missing_assets(&mut opened.archive, &state.assets_dir)?;
+    add_missing_assets(&mut opened.archive, &state.assets_dir, not_a_backup)?;
 
     // From the safety backup to the swap, the database stays locked, so no
     // change can slip in between and be lost.
@@ -384,7 +396,9 @@ fn open_backup(state: &AppState, path: &Path) -> Result<Opened, CommandError> {
     {
         let mut entry = archive.by_name(DB_ENTRY).map_err(|_| not_a_backup())?;
         let mut out = File::create(&db).map_err(file_error)?;
-        io::copy(&mut entry, &mut out).map_err(|_| not_a_backup())?;
+        if !copy_limited(&mut entry, &mut out, MAX_DB_BYTES).map_err(|_| not_a_backup())? {
+            return Err(not_a_backup());
+        }
     }
     {
         let conn = Connection::open(&db).map_err(|_| not_a_backup())?;
@@ -438,11 +452,26 @@ fn asset_files(dir: &Path) -> Vec<(String, PathBuf)> {
     files
 }
 
+/// Copies at most `limit` bytes; `Ok(false)` when `from` holds more.
+pub(crate) fn copy_limited(
+    from: &mut impl Read,
+    to: &mut impl Write,
+    limit: u64,
+) -> io::Result<bool> {
+    let copied = io::copy(&mut from.by_ref().take(limit), to)?;
+    if copied < limit {
+        return Ok(true);
+    }
+    Ok(from.read(&mut [0u8; 1])? == 0)
+}
+
 /// Copies the `assets/` entries of `archive` that `assets_dir` lacks;
-/// existing files are kept. Each file goes through a partial name.
+/// existing files are kept. Each file goes through a partial name. An
+/// entry past [`MAX_ASSET_BYTES`] fails with `too_large()`.
 pub(crate) fn add_missing_assets(
     archive: &mut ZipArchive<File>,
     assets_dir: &Path,
+    too_large: fn() -> CommandError,
 ) -> Result<(), CommandError> {
     fs::create_dir_all(assets_dir).map_err(file_error)?;
     for index in 0..archive.len() {
@@ -457,12 +486,28 @@ pub(crate) fn add_missing_assets(
         let target = assets_dir.join(name);
         if !target.exists() {
             let partial = assets_dir.join(format!("{name}.restore.tmp"));
-            let written = File::create(&partial)
-                .and_then(|mut out| io::copy(&mut entry, &mut out).and_then(|_| out.sync_all()))
-                .and_then(|()| fs::rename(&partial, &target));
-            if let Err(error) = written {
-                let _ = fs::remove_file(&partial);
-                return Err(file_error(error));
+            let written = File::create(&partial).and_then(|mut out| {
+                let whole = copy_limited(&mut entry, &mut out, MAX_ASSET_BYTES)?;
+                out.sync_all()?;
+                Ok(whole)
+            });
+            let moved = written.and_then(|whole| {
+                if whole {
+                    fs::rename(&partial, &target).map(|()| true)
+                } else {
+                    Ok(false)
+                }
+            });
+            match moved {
+                Ok(true) => {}
+                Ok(false) => {
+                    let _ = fs::remove_file(&partial);
+                    return Err(too_large());
+                }
+                Err(error) => {
+                    let _ = fs::remove_file(&partial);
+                    return Err(file_error(error));
+                }
             }
         }
     }
@@ -492,18 +537,34 @@ fn zip_files(dir: &Path) -> Vec<(String, PathBuf)> {
         .collect()
 }
 
+/// The file, timed by its manifest when it is a KEMXTRI backup, else by
+/// when it was last changed.
 fn file_dto(path: &Path) -> Result<BackupFileDto, CommandError> {
     let meta = fs::metadata(path).map_err(file_error)?;
-    let modified_ms = meta
-        .modified()
-        .ok()
-        .and_then(|at| at.duration_since(UNIX_EPOCH).ok())
-        .map_or(0.0, |d| d.as_millis() as f64);
+    let manifest = read_manifest(path);
+    let created_at_ms = manifest.as_ref().map_or_else(
+        || {
+            meta.modified()
+                .ok()
+                .and_then(|at| at.duration_since(UNIX_EPOCH).ok())
+                .map_or(0.0, |d| d.as_millis() as f64)
+        },
+        |m| m.created_at_ms as f64,
+    );
     Ok(BackupFileDto {
         path: path.display().to_string(),
-        created_at_ms: modified_ms,
+        created_at_ms,
         size_bytes: meta.len() as f64,
+        is_backup: manifest.is_some(),
     })
+}
+
+/// The manifest of the KEMXTRI backup at `path`, if it is one.
+fn read_manifest(path: &Path) -> Option<Manifest> {
+    let mut archive = ZipArchive::new(File::open(path).ok()?).ok()?;
+    let entry = archive.by_name(MANIFEST).ok()?;
+    let manifest: Manifest = serde_json::from_reader(entry.take(1024 * 1024)).ok()?;
+    (manifest.app == APP_NAME).then_some(manifest)
 }
 
 /// `KEMXTRI backup 2026-11-24.zip`.
