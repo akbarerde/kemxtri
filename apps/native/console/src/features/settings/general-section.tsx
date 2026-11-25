@@ -20,7 +20,7 @@ import { setTheme, useTheme } from "@/lib/theme"
 const isLanguage = (value: unknown): value is Language =>
   LANGUAGES.some((language) => language.code === value)
 
-/** Language and theme: the same choices as the header's globe and switch. */
+/** Language and theme, kept per PC. */
 export function GeneralSection() {
   const language = useLanguage()
   const theme = useTheme()

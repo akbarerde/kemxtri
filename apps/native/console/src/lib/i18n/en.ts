@@ -14,8 +14,6 @@ export const en = {
   "nav.openSidebar": "Open sidebar",
   "header.back": "Back",
   "header.forward": "Forward",
-  "header.darkMode": "Dark mode",
-  "header.language": "Language",
   "window.minimize": "Minimize",
   "window.maximize": "Maximize",
   "window.restore": "Restore",
