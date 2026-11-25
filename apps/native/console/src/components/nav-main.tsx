@@ -2,6 +2,7 @@ import { Link, useLocation } from "@tanstack/react-router"
 import {
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -10,14 +11,31 @@ import {
 import { useT } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n"
 
-/** The main pages. Collapsed to icons, each shows its title as a tooltip. */
+/** The pages the sidebar links to directly. */
+type NavPath =
+  | "/"
+  | "/inventory"
+  | "/delivery-orders"
+  | "/purchase-orders"
+  | "/invoices"
+  | "/quotations"
+  | "/customers"
+  | "/help"
+  | "/settings"
+
+/**
+ * A group of pages, under a label when it has one. Collapsed to icons, each
+ * shows its title as a tooltip.
+ */
 export function NavMain({
+  label,
   items,
   className,
 }: {
+  label?: MessageKey
   items: ReadonlyArray<{
     titleKey: MessageKey
-    to: "/" | "/help" | "/settings"
+    to: NavPath
     icon?: React.ReactNode
   }>
   className?: string
@@ -27,6 +45,7 @@ export function NavMain({
 
   return (
     <SidebarGroup className={className}>
+      {label && <SidebarGroupLabel>{t(label)}</SidebarGroupLabel>}
       <SidebarGroupContent className="flex flex-col gap-2">
         <SidebarMenu>
           {items.map((item) => (

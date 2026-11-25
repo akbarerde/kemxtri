@@ -1,6 +1,16 @@
 import * as React from "react"
 import { Link } from "@tanstack/react-router"
-import { IconDashboard, IconHelp, IconSettings } from "@tabler/icons-react"
+import {
+  IconDashboard,
+  IconFileDollar,
+  IconFileInvoice,
+  IconHelp,
+  IconPackages,
+  IconSettings,
+  IconShoppingCart,
+  IconTruckDelivery,
+  IconUsers,
+} from "@tabler/icons-react"
 
 import { NavMain } from "@/components/nav-main"
 import { NavStudio } from "@/components/nav-studio"
@@ -19,6 +29,29 @@ import { KemxtriLogo, KemxtriMark } from "@workspace/ui/brand/kemxtri"
 
 const navMain = [
   { titleKey: "nav.dashboard", to: "/", icon: <IconDashboard /> },
+] as const
+
+const navWarehouse = [
+  { titleKey: "nav.inventory", to: "/inventory", icon: <IconPackages /> },
+] as const
+
+const navDocuments = [
+  {
+    titleKey: "nav.deliveryOrder",
+    to: "/delivery-orders",
+    icon: <IconTruckDelivery />,
+  },
+  {
+    titleKey: "nav.purchaseOrder",
+    to: "/purchase-orders",
+    icon: <IconShoppingCart />,
+  },
+  { titleKey: "nav.invoice", to: "/invoices", icon: <IconFileInvoice /> },
+  { titleKey: "nav.quotation", to: "/quotations", icon: <IconFileDollar /> },
+] as const
+
+const navDatabase = [
+  { titleKey: "nav.customer", to: "/customers", icon: <IconUsers /> },
 ] as const
 
 const navSecondary = [
@@ -64,6 +97,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarContent>
         <NavMain items={navMain} />
         <NavStudio />
+        <NavMain label="nav.warehouse" items={navWarehouse} />
+        <NavMain label="nav.documents" items={navDocuments} />
+        <NavMain label="nav.database" items={navDatabase} />
         <NavMain items={navSecondary} className="mt-auto" />
       </SidebarContent>
     </Sidebar>
