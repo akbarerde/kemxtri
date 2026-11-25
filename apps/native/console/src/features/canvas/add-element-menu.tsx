@@ -16,22 +16,23 @@ import {
 import { FORMAT_LABEL_KEYS } from "@/features/dataset/column-format"
 import type { ColumnDto } from "@/lib/ipc/bindings"
 import { useT } from "@/lib/i18n"
+import type { MessageKey } from "@/lib/i18n"
 
 /** What "Add" can place. */
 export type AddChoice = "text" | "qr" | "qrPanel" | "numberPanel"
 
 const CHOICES: Array<{
   value: AddChoice
-  label: string
+  labelKey: MessageKey
   /** Columns of this format are listed first. */
   prefer: ColumnDto["kind"]["kind"] | null
 }> = [
-  { value: "text", label: "Text", prefer: null },
-  { value: "qr", label: "QR Code", prefer: "uid" },
-  { value: "qrPanel", label: "Standard QR panel", prefer: "uid" },
+  { value: "text", labelKey: "canvas.text", prefer: null },
+  { value: "qr", labelKey: "canvas.qrCode", prefer: "uid" },
+  { value: "qrPanel", labelKey: "canvas.qrPanel", prefer: "uid" },
   {
     value: "numberPanel",
-    label: "Standard number panel",
+    labelKey: "canvas.numberPanel",
     prefer: "sequential",
   },
 ]
@@ -54,7 +55,7 @@ export function AddElementMenu({
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button size="sm" disabled={disabled} />}>
         <IconPlus data-icon="inline-start" />
-        Add
+        {t("canvas.add")}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-56">
         {CHOICES.map((choice, i) => {
@@ -66,9 +67,13 @@ export function AddElementMenu({
             <DropdownMenuGroup key={choice.value}>
               {i === 2 && <DropdownMenuSeparator />}
               <DropdownMenuSub>
-                <DropdownMenuSubTrigger>{choice.label}</DropdownMenuSubTrigger>
+                <DropdownMenuSubTrigger>
+                  {t(choice.labelKey)}
+                </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="w-56">
-                  <DropdownMenuLabel>Source column</DropdownMenuLabel>
+                  <DropdownMenuLabel>
+                    {t("canvas.sourceColumn")}
+                  </DropdownMenuLabel>
                   {ordered.map((column) => (
                     <DropdownMenuItem
                       key={column.name}

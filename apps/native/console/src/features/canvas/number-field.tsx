@@ -10,10 +10,7 @@ import {
   InputGroupInput,
   InputGroupText,
 } from "@workspace/ui/components/input-group"
-
-/** Up to `digits` decimals, without trailing zeros. */
-const format = (value: number, digits: number) =>
-  String(Number(value.toFixed(digits)))
+import { useT } from "@/lib/i18n"
 
 /** The typed number, or NaN while the text is empty or incomplete. */
 const parse = (raw: string) =>
@@ -47,10 +44,14 @@ export function NumberField({
 }: NumberFieldProps) {
   const [text, setText] = useState<string | null>(null)
   const noteId = useId()
+  const t = useT()
+  // Up to `digits` decimals, without trailing zeros, in the UI language.
+  const show = (n: number) =>
+    t.number(n, { maximumFractionDigits: digits, useGrouping: false })
   const typed = text === null ? Number.NaN : parse(text)
   const applied =
     Number.isFinite(typed) && Math.abs(typed - value) > 1e-9
-      ? `${format(value, digits)}${unit === "°" ? "" : " "}${unit}`
+      ? `${show(value)}${unit === "°" ? "" : " "}${unit}`
       : null
   return (
     <Field>
@@ -63,7 +64,7 @@ export function NumberField({
           className="tabular-nums"
           disabled={disabled}
           aria-describedby={applied ? noteId : undefined}
-          value={text ?? format(value, digits)}
+          value={text ?? show(value)}
           onChange={(event) => {
             const raw = event.target.value
             setText(raw)
@@ -81,7 +82,7 @@ export function NumberField({
       </InputGroup>
       {applied && (
         <FieldDescription id={noteId} aria-live="polite">
-          Applied as {applied}
+          {t("canvas.appliedAs", { value: applied })}
         </FieldDescription>
       )}
     </Field>

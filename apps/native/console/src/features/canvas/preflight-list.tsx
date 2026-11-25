@@ -4,32 +4,24 @@ import { Spinner } from "@workspace/ui/components/spinner"
 
 import { preflightQuery } from "./queries"
 import type { CanvasElement } from "./element"
-import { formatCount } from "@/lib/format"
+import { useT } from "@/lib/i18n"
+import type { T } from "@/lib/i18n"
 import type { PreflightIssueDto } from "@/lib/ipc/bindings"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 
 /** One issue as a sentence, with the first rows it affects. */
-export function issueText(issue: PreflightIssueDto): string {
-  const k = issue.count
-  const one = k === 1
-  const n = formatCount(k)
-  const what = {
-    missingColumn: `“${issue.column}” is not in the data.`,
-    empty: one ? "1 empty value" : `${n} empty values`,
-    unsupportedCharacter: one
-      ? "1 value has characters the font can't print"
-      : `${n} values have characters the font can't print`,
-    tooWide: one
-      ? "1 value is wider than the box"
-      : `${n} values are wider than the box`,
-    qrTooDense: one
-      ? "1 value doesn't fit a QR code of this size"
-      : `${n} values don't fit a QR code of this size`,
-  }[issue.kind]
+export function issueText(issue: PreflightIssueDto, t: T): string {
+  const count = issue.count
+  const what =
+    issue.kind === "missingColumn"
+      ? t("canvas.notInData", { column: issue.column })
+      : t(`canvas.issue.${issue.kind}`, { count })
   if (issue.rows.length === 0) return what
-  const more = k > issue.rows.length ? ", …" : ""
-  const label = issue.rows.length === 1 && !more ? "row" : "rows"
-  return `${what} (${label} ${issue.rows.map(formatCount).join(", ")}${more})`
+  const more = count > issue.rows.length ? ", …" : ""
+  const rows = `${issue.rows.map(t.count).join(", ")}${more}`
+  return issue.rows.length === 1 && !more
+    ? t("canvas.issue.withRow", { what, rows })
+    : t("canvas.issue.withRows", { what, rows })
 }
 
 interface PreflightListProps {
@@ -49,12 +41,12 @@ export function PreflightList({
   savedAtMs,
 }: PreflightListProps) {
   const check = useQuery(preflightQuery(wristbandId, savedAtMs))
+  const t = useT()
 
   if (check.isPending) {
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Spinner /> Checking {formatCount(total)} {total === 1 ? "row" : "rows"}
-        …
+        <Spinner /> {t("canvas.checking", { count: total })}
       </p>
     )
   }
@@ -69,7 +61,7 @@ export function PreflightList({
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <IconCircleCheck className="size-4 text-primary" />
-        No problems found.
+        {t("canvas.noProblems")}
       </p>
     )
   }
@@ -79,14 +71,18 @@ export function PreflightList({
     groups.set(issue.element, [...(groups.get(issue.element) ?? []), issue])
   }
   return (
-    <ul className="flex flex-col gap-3" aria-label="Problems">
+    <ul className="flex flex-col gap-3" aria-label={t("canvas.problems")}>
       {[...groups].map(([n, issues]) => {
         const el = elements[n - 1] as CanvasElement | undefined
-        const kind = el?.kind.kind === "qr" ? "QR Code" : "Text"
+        const kind = t(el?.kind.kind === "qr" ? "canvas.qrCode" : "canvas.text")
         return (
           <li key={n} className="flex flex-col gap-1">
             <p className="text-sm font-medium">
-              Element {n} · {kind} · {issues[0]?.column}
+              {t("canvas.elementHeading", {
+                n,
+                kind,
+                column: issues[0]?.column ?? "",
+              })}
             </p>
             {issues.map((issue) => (
               <p
@@ -94,7 +90,7 @@ export function PreflightList({
                 className="flex items-start gap-1.5 text-sm text-muted-foreground tabular-nums"
               >
                 <IconAlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
-                {issueText(issue)}
+                {issueText(issue, t)}
               </p>
             ))}
           </li>

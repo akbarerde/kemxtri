@@ -12,6 +12,7 @@ import { projects } from "./en/projects"
 import { wristband } from "./en/wristband"
 import { artwork } from "./en/artwork"
 import { data } from "./en/data"
+import { canvas } from "./en/canvas"
 
 export const en = {
   ...shell,
@@ -23,6 +24,7 @@ export const en = {
   ...wristband,
   ...artwork,
   ...data,
+  ...canvas,
 } as const
 
 export type MessageKey = keyof typeof en
