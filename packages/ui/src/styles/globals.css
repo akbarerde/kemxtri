@@ -133,4 +133,7 @@
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;
     }
+  html {
+    @apply font-sans;
+    }
 }

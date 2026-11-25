@@ -827,7 +827,15 @@ pnpm dlx shadcn@latest apply <preset-code> --only theme -c apps/native/console
 ```
 
 - **Use `--only theme`** when the new preset differs only in colors (compare the two `preset decode` outputs). It rewrites the `:root`/`.dark` tokens in `globals.css` and `baseColor` in the target's `components.json`, and nothing else.
-- A full apply (no `--only`) **re-installs and overwrites all 63 components** and resets `--font-heading` to the body font. Do it only when the style, radius, icons, or menus change, then review the whole diff and restore the Bricolage heading font.
+- A full apply (no `--only`) **re-installs and overwrites all 63 components** and resets `--font-heading` to the body font. Do it only when the style, radius, icons, or menus change, then review the whole diff and undo what the CLI gets wrong in this monorepo (the same clean-up as for blocks, [§15.1a](#151a-adding-blocks)):
+  - restore `--font-heading: 'Bricolage Grotesque Variable', sans-serif`;
+  - in `sidebar.tsx`, point `useIsMobile` back at `@workspace/ui/hooks/use-mobile`;
+  - discard the `"use client"` lines it adds to or drops from components (Vite ignores them);
+  - delete the copies it writes to `apps/native/console/src/hooks/` and `src/lib/` (`utils.ts`, `highlighter.tsx`);
+  - revert the UI dependencies it adds to `apps/native/console/package.json` and `pnpm-lock.yaml` (they belong to `packages/ui`).
+
+  The last full apply (`b3QwSmxns`, shadcn 4.23.0) changed nothing else in the components, and added `html { @apply font-sans; }` to the base layer.
+
 - The CLI updates only the target's `components.json`. Set the same `baseColor` in all three (`packages/ui`, `apps/native/console`, `apps/web/main`), drop the empty `"registries": {}` it adds, and check that `preset resolve` returns the new code for each.
 - Search for raw `var(--primary)` and `text-primary` outside `packages/ui` and check them in both themes (the launch screen, selected states, drop zones).
 
