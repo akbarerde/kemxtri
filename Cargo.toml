@@ -7,6 +7,7 @@ members = [
     "crates/modules/dataset",
     "crates/modules/merge",
     "crates/modules/export",
+    "crates/modules/inventory",
     "crates/modules/projects",
     "apps/native/console/src-tauri",
 ]

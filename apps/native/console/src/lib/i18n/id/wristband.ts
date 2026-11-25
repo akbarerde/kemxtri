@@ -26,10 +26,13 @@ export const wristband: Messages<typeof en> = {
   "wristband.namePlaceholder": "Misalnya VIP Hari 1",
   "wristband.descriptionPlaceholder": "Opsional, misalnya gerbang atau harinya",
   "wristband.categoryPlaceholder": "Misalnya VVIP, Kru, GA",
-  "wristband.materialPlaceholder": "Misalnya Tyvek, Vinyl, Satin",
+  "wristband.materialPlaceholder": "Pilih bahan",
+  "wristband.materialMissing": "{name} (tidak ada di Inventaris)",
+  "wristband.noMaterials":
+    "Belum ada bahan. Tambahkan di Inventaris, dengan kategori Material.",
+  "wristband.openInventory": "Buka Inventaris",
   "wristband.quantityPlaceholder": "Misalnya 10.000",
   "wristband.suggestedCategories": "Saran kategori",
-  "wristband.suggestedMaterials": "Saran bahan",
   "wristband.quantityFollowsData":
     "Jumlah mengikuti data yang diimpor. Impor file baru di tab Data untuk mengubahnya.",
   "wristband.quantityEmpty": "Isi jumlahnya",

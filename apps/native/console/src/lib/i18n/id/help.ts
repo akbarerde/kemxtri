@@ -12,7 +12,7 @@ export const help: Messages<typeof en> = {
     "Proyek mengelompokkan gelang untuk satu acara atau klien. Buat dengan Proyek Baru.",
   "help.flow.wristband": "Gelang",
   "help.flow.wristbandText":
-    "Tambah Gelang: nama, kategori, bahan, dan jumlah (1 sampai 100.000).",
+    "Tambah Gelang: nama, kategori, bahan (dari kategori Material di Inventaris), dan jumlah (1 sampai 100.000).",
   "help.flow.artwork": "Desain",
   "help.flow.artworkText":
     "PDF, PNG, atau JPG maksimal 5 MB. Desain berukuran tepat 225 × 20 mm ditempatkan apa adanya; ukuran lain ditempatkan dengan Penuh atau Pas. Lalu pilih sisi potongan pengaman (ujung pengunci 25 mm).",

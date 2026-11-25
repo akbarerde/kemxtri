@@ -25,10 +25,13 @@ export const wristband = {
   "wristband.descriptionPlaceholder":
     "Optional, for example the gate or the day",
   "wristband.categoryPlaceholder": "For example VVIP, Crew, GA",
-  "wristband.materialPlaceholder": "For example Tyvek, Vinyl, Satin",
+  "wristband.materialPlaceholder": "Choose a material",
+  "wristband.materialMissing": "{name} (not in Inventory)",
+  "wristband.noMaterials":
+    "No materials yet. Add them in Inventory, in the Material category.",
+  "wristband.openInventory": "Open Inventory",
   "wristband.quantityPlaceholder": "For example 10,000",
   "wristband.suggestedCategories": "Suggested categories",
-  "wristband.suggestedMaterials": "Suggested materials",
   "wristband.quantityFollowsData":
     "The quantity follows the imported data. Import a new file in the Data tab to change it.",
   "wristband.quantityEmpty": "Enter a quantity",

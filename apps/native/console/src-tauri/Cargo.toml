@@ -20,6 +20,7 @@ kemxtri-engine = { path = "../../../../crates/engine" }
 kemxtri-kernel = { path = "../../../../crates/kernel" }
 kemxtri-merge = { path = "../../../../crates/modules/merge" }
 kemxtri-export = { path = "../../../../crates/modules/export" }
+kemxtri-inventory = { path = "../../../../crates/modules/inventory" }
 kemxtri-projects = { path = "../../../../crates/modules/projects" }
 rfd.workspace = true
 rusqlite.workspace = true

@@ -11,6 +11,7 @@ export const errors: Messages<typeof en> = {
   "error.label.status": "Status",
   "error.label.project": "Proyek",
   "error.label.wristband": "Gelang",
+  "error.label.item": "Barang",
   "error.label.lockedData": "Data",
   "error.label.lockedQuantity": "Jumlah",
 
@@ -37,6 +38,7 @@ export const errors: Messages<typeof en> = {
   "error.wristbandsElsewhere":
     "Gelang di file ini milik proyek lain di PC ini.",
 
+  "error.inventory.duplicate": "“{name}” sudah ada di {category}.",
   "error.artwork.unsupported": "Pilih file PDF, PNG, atau JPG.",
   "error.artwork.unreadablePdf": "File ini bukan PDF yang bisa dibaca.",
   "error.artwork.encrypted":

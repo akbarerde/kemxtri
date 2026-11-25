@@ -7,11 +7,21 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@workspace/ui/components/field"
+import { Link } from "@tanstack/react-router"
+import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui/components/select"
 import { Textarea } from "@workspace/ui/components/textarea"
 
 import { parseQuantity } from "./quantity"
-import { categoriesQuery, materialsQuery } from "./queries"
+import { categoriesQuery } from "./queries"
 import {
   quantityErrorMessage,
   toWristbandInput,
@@ -19,6 +29,7 @@ import {
 } from "./schemas"
 import type { WristbandFormValues } from "./schemas"
 import { SuggestionField } from "./suggestion-field"
+import { inventoryQuery, isMaterial } from "@/features/inventory/queries"
 import type { SecurityCutDto, WristbandInput } from "@/lib/ipc/bindings"
 import {
   commandErrorMessage,
@@ -70,7 +81,9 @@ export function WristbandForm({
 }: WristbandFormProps) {
   const t = useT()
   const { data: categories = [] } = useQuery(categoriesQuery)
-  const { data: materials = [] } = useQuery(materialsQuery)
+  const { data: items = [] } = useQuery(inventoryQuery)
+  // The Material category of the inventory, in its order.
+  const materials = items.filter(isMaterial).map((item) => item.name)
   const form = useForm({
     defaultValues,
     validators: {
@@ -204,16 +217,15 @@ export function WristbandForm({
                   <FieldLabel htmlFor={`${id}-material`}>
                     {t("wristband.material")}
                   </FieldLabel>
-                  <SuggestionField
+                  <MaterialSelect
                     id={`${id}-material`}
-                    name={field.name}
                     value={field.state.value}
                     invalid={invalid}
-                    options={materials}
-                    suggestionsLabel={t("wristband.suggestedMaterials")}
-                    placeholder={t("wristband.materialPlaceholder")}
-                    onChange={field.handleChange}
-                    onBlur={field.handleBlur}
+                    materials={materials}
+                    onChange={(value) => {
+                      field.handleChange(value)
+                      field.handleBlur()
+                    }}
                   />
                   {field.state.meta.isTouched && (
                     <FieldError errors={field.state.meta.errors} />
@@ -268,5 +280,75 @@ export function WristbandForm({
         {formError && <FieldError>{formError}</FieldError>}
       </FieldGroup>
     </form>
+  )
+}
+
+/**
+ * The material, chosen from the inventory's Material category. A saved
+ * material that is no longer there stays selectable, marked as such.
+ */
+function MaterialSelect({
+  id,
+  value,
+  invalid,
+  materials,
+  onChange,
+}: {
+  id: string
+  value: string
+  invalid: boolean
+  materials: ReadonlyArray<string>
+  onChange: (value: string) => void
+}) {
+  const t = useT()
+  const listed = materials.some(
+    (material) => material.toLowerCase() === value.toLowerCase()
+  )
+  const options = [
+    ...materials.map((material) => ({ value: material, label: material })),
+    ...(value !== "" && !listed
+      ? [{ value, label: t("wristband.materialMissing", { name: value }) }]
+      : []),
+  ]
+
+  if (options.length === 0) {
+    return (
+      <div className="flex flex-col items-start gap-2">
+        <p className="text-sm text-muted-foreground">
+          {t("wristband.noMaterials")}
+        </p>
+        <Button
+          variant="outline"
+          size="sm"
+          nativeButton={false}
+          render={<Link to="/inventory" />}
+        >
+          {t("wristband.openInventory")}
+        </Button>
+      </div>
+    )
+  }
+
+  return (
+    <Select
+      value={value === "" ? null : value}
+      onValueChange={(next) => {
+        if (typeof next === "string") onChange(next)
+      }}
+      items={options}
+    >
+      <SelectTrigger id={id} className="w-full" aria-invalid={invalid}>
+        <SelectValue placeholder={t("wristband.materialPlaceholder")} />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectGroup>
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </Select>
   )
 }
