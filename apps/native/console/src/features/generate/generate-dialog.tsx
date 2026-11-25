@@ -35,10 +35,12 @@ import {
   Field,
   FieldContent,
   FieldDescription,
+  FieldError,
   FieldLabel,
   FieldLegend,
   FieldSet,
 } from "@workspace/ui/components/field"
+import { Input } from "@workspace/ui/components/input"
 import { Progress } from "@workspace/ui/components/progress"
 import {
   RadioGroup,
@@ -54,6 +56,7 @@ import type {
   GenerateProgressDto,
   GenerateResultDto,
   ScopeDto,
+  SheetRangeDto,
 } from "@/lib/ipc/bindings"
 import { commandErrorMessage, fieldError } from "@/lib/ipc/errors"
 import { pickFolder } from "@/lib/ipc/files"
@@ -80,14 +83,42 @@ const rememberFolder = (folder: string) => {
 
 const baseName = (path: string) => path.split(/[\\/]/).pop() ?? path
 
-/** The file names a scope writes. */
-function fileNames(plan: GeneratePlanDto, scope: ScopeDto) {
+/** The file names a scope writes (a reprint writes the PDF only). */
+function fileNames(
+  plan: GeneratePlanDto,
+  scope: ScopeDto,
+  sheets: SheetRangeDto | null
+) {
+  if (scope === "reprint") {
+    if (!sheets) return null
+    const range =
+      sheets.first === sheets.last
+        ? ` sheet ${sheets.first}`
+        : ` sheets ${sheets.first}-${sheets.last}`
+    return { pdf: `${plan.fileBase}${range}.pdf`, data: null }
+  }
   const range =
     scope === "newRows" && plan.newRows
       ? ` rows ${plan.newRows.firstRow}-${plan.newRows.lastRow}`
       : ""
   const base = `${plan.fileBase}${range}`
   return { pdf: `${base}.pdf`, data: `${base}.${plan.dataExtension}` }
+}
+
+/** A whole sheet number typed into a field, or null. */
+const sheetNumber = (text: string) =>
+  /^\s*\d+\s*$/.test(text) ? Number(text) : null
+
+/** The typed reprint range when it is within 1 to `printed`. */
+function reprintRange(
+  first: string,
+  last: string,
+  printed: number | null
+): SheetRangeDto | null {
+  const a = sheetNumber(first)
+  const b = sheetNumber(last)
+  if (a === null || b === null || printed === null) return null
+  return a >= 1 && a <= b && b <= printed ? { first: a, last: b } : null
 }
 
 type Run =
@@ -142,18 +173,30 @@ function GenerateForm({
   const [choice, setChoice] = useState<ScopeDto | null>(null)
   const [folder, setFolder] = useState<string | null>(readFolder)
   const [run, setRun] = useState<Run>({ state: "idle" })
+  const [firstSheet, setFirstSheet] = useState("1")
+  const [lastSheet, setLastSheet] = useState("1")
   const scope: ScopeDto = choice ?? (plan.data?.newRows ? "newRows" : "all")
-  const names = plan.data ? fileNames(plan.data, scope) : null
+  const printed = plan.data?.reprintSheets ?? null
+  const sheets =
+    scope === "reprint" ? reprintRange(firstSheet, lastSheet, printed) : null
+  const sheetsInvalid = scope === "reprint" && sheets === null
+  const names = plan.data ? fileNames(plan.data, scope, sheets) : null
   const running = run.state === "running"
 
   const start = (overwrite: boolean) => {
-    if (!folder) return
+    if (!folder || sheetsInvalid) return
     setRun({ state: "running", progress: null })
-    generateWithProgress(wristbandId, folder, scope, overwrite, (progress) =>
-      // A late message must not reopen a finished run.
-      setRun((current) =>
-        current.state === "running" ? { state: "running", progress } : current
-      )
+    generateWithProgress(
+      wristbandId,
+      folder,
+      scope,
+      sheets,
+      overwrite,
+      (progress) =>
+        // A late message must not reopen a finished run.
+        setRun((current) =>
+          current.state === "running" ? { state: "running", progress } : current
+        )
     )
       .then((result) => {
         setRun({ state: "done", result, folder })
@@ -216,8 +259,9 @@ function GenerateForm({
           <IconCircleCheck />
           <AlertTitle>Done</AlertTitle>
           <AlertDescription className="break-all">
-            Saved {baseName(run.result.pdfPath)} and{" "}
-            {baseName(run.result.dataPath)} to {run.folder}.
+            {run.result.dataPath
+              ? `Saved ${baseName(run.result.pdfPath)} and ${baseName(run.result.dataPath)} to ${run.folder}.`
+              : `Saved ${baseName(run.result.pdfPath)} to ${run.folder}.`}
           </AlertDescription>
         </Alert>
       ) : (
@@ -226,35 +270,95 @@ function GenerateForm({
           className="flex min-w-0 flex-col gap-5"
           data-generating={running || undefined}
         >
-          {newRows && (
+          {(newRows || printed !== null) && (
             <FieldSet>
-              <FieldLegend variant="label">Rows</FieldLegend>
+              <FieldLegend variant="label">Print</FieldLegend>
               <RadioGroup
                 value={scope}
                 disabled={running}
                 onValueChange={(value) => {
-                  if (value === "all" || value === "newRows") setChoice(value)
+                  if (
+                    value === "all" ||
+                    value === "newRows" ||
+                    value === "reprint"
+                  )
+                    setChoice(value)
                 }}
               >
-                <Field orientation="horizontal">
-                  <RadioGroupItem value="newRows" id="scope-new" />
-                  <FieldContent>
-                    <FieldLabel htmlFor="scope-new" className="tabular-nums">
-                      New rows only ({formatCount(newRows.firstRow)}–
-                      {formatCount(newRows.lastRow)})
-                    </FieldLabel>
-                    <FieldDescription className="tabular-nums">
-                      On new sheets, from PAGE.{" "}
-                      {formatCount(newRows.firstSheet)}.
-                    </FieldDescription>
-                  </FieldContent>
-                </Field>
+                {newRows && (
+                  <Field orientation="horizontal">
+                    <RadioGroupItem value="newRows" id="scope-new" />
+                    <FieldContent>
+                      <FieldLabel htmlFor="scope-new" className="tabular-nums">
+                        New rows only ({formatCount(newRows.firstRow)}–
+                        {formatCount(newRows.lastRow)})
+                      </FieldLabel>
+                      <FieldDescription className="tabular-nums">
+                        On new sheets, from PAGE.{" "}
+                        {formatCount(newRows.firstSheet)}.
+                      </FieldDescription>
+                    </FieldContent>
+                  </Field>
+                )}
                 <Field orientation="horizontal">
                   <RadioGroupItem value="all" id="scope-all" />
                   <FieldLabel htmlFor="scope-all" className="tabular-nums">
                     All rows (1–{formatCount(rows)})
                   </FieldLabel>
                 </Field>
+                {printed !== null && (
+                  <Field orientation="horizontal" data-slot="scope-reprint">
+                    <RadioGroupItem value="reprint" id="scope-reprint" />
+                    <FieldContent>
+                      <FieldLabel htmlFor="scope-reprint">
+                        Reprint sheets
+                      </FieldLabel>
+                      <div className="flex flex-wrap items-center gap-2 text-sm tabular-nums">
+                        <Input
+                          aria-label="First sheet"
+                          inputMode="numeric"
+                          autoComplete="off"
+                          className="w-20"
+                          value={firstSheet}
+                          disabled={running}
+                          aria-invalid={sheetsInvalid || undefined}
+                          onFocus={() => setChoice("reprint")}
+                          onChange={(event) => {
+                            setChoice("reprint")
+                            setFirstSheet(event.target.value)
+                          }}
+                        />
+                        <span>to</span>
+                        <Input
+                          aria-label="Last sheet"
+                          inputMode="numeric"
+                          autoComplete="off"
+                          className="w-20"
+                          value={lastSheet}
+                          disabled={running}
+                          aria-invalid={sheetsInvalid || undefined}
+                          onFocus={() => setChoice("reprint")}
+                          onChange={(event) => {
+                            setChoice("reprint")
+                            setLastSheet(event.target.value)
+                          }}
+                        />
+                        <span className="text-muted-foreground">
+                          of PAGE. 1–{formatCount(printed)}
+                        </span>
+                      </div>
+                      <FieldDescription>
+                        Exactly as printed, by the PAGE number on the sheet.
+                        Only the PDF is written.
+                      </FieldDescription>
+                      {sheetsInvalid && (
+                        <FieldError>
+                          Choose sheets from 1 to {formatCount(printed)}.
+                        </FieldError>
+                      )}
+                    </FieldContent>
+                  </Field>
+                )}
               </RadioGroup>
             </FieldSet>
           )}
@@ -281,7 +385,9 @@ function GenerateForm({
             </div>
             {names && (
               <FieldDescription className="break-all" data-slot="file-names">
-                Writes {names.pdf} and {names.data}.
+                {names.data
+                  ? `Writes ${names.pdf} and ${names.data}.`
+                  : `Writes ${names.pdf}.`}
               </FieldDescription>
             )}
           </Field>
@@ -335,7 +441,7 @@ function GenerateForm({
               Close
             </Button>
             <Button
-              disabled={!folder || !plan.data}
+              disabled={!folder || !plan.data || sheetsInvalid}
               onClick={() => start(false)}
             >
               <IconPrinter data-icon="inline-start" />

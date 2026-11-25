@@ -82,10 +82,10 @@ export const commands = {
 	generatePlan: (wristbandId: string, options?: InvokeOptions) => __TAURI_INVOKE<GeneratePlanDto_Serialize>("generate_plan", { wristbandId }, options),
 	/**
 	 *  Writes the PDF and the data file into `folder`, reporting after each
-	 *  sheet, then locks the wristband. Existing files are replaced only with
-	 *  `overwrite`.
+	 *  sheet, then locks the wristband. A reprint (`sheets`, as printed) writes
+	 *  the PDF only. Existing files are replaced only with `overwrite`.
 	 */
-	generate: (wristbandId: string, folder: string, scope: ScopeDto, overwrite: boolean, onProgress: Channel<GenerateProgressDto>, options?: InvokeOptions) => __TAURI_INVOKE<GenerateResultDto>("generate", { wristbandId, folder, scope, overwrite, onProgress }, options),
+	generate: (wristbandId: string, folder: string, scope: ScopeDto, sheets: SheetRangeDto | null, overwrite: boolean, onProgress: Channel<GenerateProgressDto>, options?: InvokeOptions) => __TAURI_INVOKE<GenerateResultDto_Serialize>("generate", { wristbandId, folder, scope, sheets, overwrite, onProgress }, options),
 	/**  Stops the running generation after its current sheet. */
 	cancelGenerate: (options?: InvokeOptions) => __TAURI_INVOKE<null>("cancel_generate", undefined, options),
 	/**  Sheet `sheet_no` with the saved canvas, as it prints, `width_px` wide. */
@@ -471,6 +471,11 @@ export type GeneratePlanDto_Deserialize = {
 	 *  rows were added after it.
 	 */
 	newRows?: NewRowsDto | null,
+	/**
+	 *  The highest "PAGE." printed: sheets 1 to this can be reprinted, while
+	 *  the wristband is still locked from its runs.
+	 */
+	reprintSheets?: number | null,
 	/**  `<project>-<wristband>`, safe as a file name. */
 	fileBase: string,
 	/**  "xlsx" or "csv". */
@@ -488,6 +493,11 @@ export type GeneratePlanDto_Serialize = {
 	 *  rows were added after it.
 	 */
 	newRows: NewRowsDto | null,
+	/**
+	 *  The highest "PAGE." printed: sheets 1 to this can be reprinted, while
+	 *  the wristband is still locked from its runs.
+	 */
+	reprintSheets: number | null,
 	/**  `<project>-<wristband>`, safe as a file name. */
 	fileBase: string,
 	/**  "xlsx" or "csv". */
@@ -501,9 +511,24 @@ export type GenerateProgressDto = {
 };
 
 /**  What a finished run wrote. */
-export type GenerateResultDto = {
+export type GenerateResultDto = GenerateResultDto_Serialize | GenerateResultDto_Deserialize;
+
+/**  What a finished run wrote. */
+export type GenerateResultDto_Deserialize = {
 	pdfPath: string,
-	dataPath: string,
+	/**  None for a reprint: only the PDF is written. */
+	dataPath?: string | null,
+	firstRow: number,
+	lastRow: number,
+	firstSheet: number,
+	lastSheet: number,
+};
+
+/**  What a finished run wrote. */
+export type GenerateResultDto_Serialize = {
+	pdfPath: string,
+	/**  None for a reprint: only the PDF is written. */
+	dataPath: string | null,
 	firstRow: number,
 	lastRow: number,
 	firstSheet: number,
@@ -682,11 +707,20 @@ export type SchemaVersion = {
 	version: number,
 };
 
-/**  Which rows a run printed. */
-export type ScopeDto = "all" | "newRows";
+/**
+ *  Which rows a run printed: all of them, the ones added since, or printed
+ *  sheets again.
+ */
+export type ScopeDto = "all" | "newRows" | "reprint";
 
 /**  Which end of the artwork carries the security-cut closure tab. */
 export type SecurityCutDto = "left" | "right";
+
+/**  Sheets "PAGE. first" to "PAGE. last" (both included). */
+export type SheetRangeDto = {
+	first: number,
+	last: number,
+};
 
 /**  A data file as the import dialog shows it. */
 export type TablePreviewDto = {
