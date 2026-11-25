@@ -10,6 +10,7 @@ pub mod workflows;
 
 use std::sync::Mutex;
 
+use kemxtri_artwork::Artworks;
 use kemxtri_kernel::clock::SystemClock;
 use tauri::Manager;
 
@@ -21,11 +22,26 @@ pub fn run() {
     let Some(data_dir) = startup::data_dir() else {
         startup::fail("Windows didn't report the AppData folder.");
     };
+    // Another KEMXTRI Console uses this data: hand over to it without
+    // touching the data (no log rotation, no migration).
+    let context = tauri::generate_context!();
+    if !startup::claim_instance(&data_dir) {
+        hand_over(context);
+        return;
+    }
     startup::init_log(&data_dir);
     startup::install_panic_log();
     // Before Tauri starts: its event loop would close the error dialog.
     let conn = open_and_migrate(&data_dir.join("kemxtri.db"))
         .unwrap_or_else(|error| startup::fail(&error.to_string()));
+    // Nothing imports artwork yet, so no file being added can be taken
+    // for an unused one.
+    let assets_dir = data_dir.join("assets");
+    match Artworks::new(&conn, &SystemClock, &assets_dir).remove_unused_files() {
+        Ok(0) => {}
+        Ok(n) => startup::log(&format!("Removed {n} unused artwork files")),
+        Err(error) => startup::log(&format!("Couldn't remove unused artwork files: {error}")),
+    }
 
     let builder = ipc::specta_builder();
 
@@ -56,7 +72,7 @@ pub fn run() {
             ));
             app.manage(AppState {
                 db: Mutex::new(conn),
-                assets_dir: data_dir.join("assets"),
+                assets_dir,
                 data_dir,
                 generation: Default::default(),
             });
@@ -73,8 +89,17 @@ pub fn run() {
             }
             Ok(())
         })
-        .run(tauri::generate_context!())
+        .run(context)
         .unwrap_or_else(|error| startup::fail(&error.to_string()));
+}
+
+/// Lets the single-instance plugin bring the running window forward, then
+/// exits. Reaching `setup` means the plugin didn't find that window.
+fn hand_over(context: tauri::Context) {
+    let _ = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|_, _, _| {}))
+        .setup(|_| std::process::exit(0))
+        .run(context);
 }
 
 fn open_and_migrate(path: &std::path::Path) -> Result<rusqlite::Connection, db::DbError> {

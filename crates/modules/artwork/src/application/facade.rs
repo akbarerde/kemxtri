@@ -1,5 +1,6 @@
 //! The public use cases of the artwork module.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use kemxtri_kernel::clock::Clock;
@@ -145,10 +146,28 @@ impl<'a> Artworks<'a> {
     }
 
     /// Forgets the wristband's artwork. Succeeds when there is none. The
-    /// file stays in the asset folder (it may be shared by content).
+    /// file stays in the asset folder (it may be shared by content) until
+    /// [`Self::remove_unused_files`] runs.
     pub fn remove(&self, wristband_id: &str) -> Result<(), ArtworksError> {
         self.repo
             .delete(wristband_id)
+            .map_err(ArtworksError::Storage)
+    }
+
+    /// Deletes the stored files no artwork refers to (left by replaced or
+    /// removed artwork and deleted wristbands), and partial files of
+    /// imports that stopped midway. Returns how many were deleted. Run it
+    /// only while nothing else imports artwork.
+    pub fn remove_unused_files(&self) -> Result<u32, ArtworksError> {
+        let keep: BTreeSet<String> = self
+            .repo
+            .files()
+            .map_err(ArtworksError::Storage)?
+            .into_iter()
+            .map(|(sha256, kind)| format!("{sha256}.{}", kind.extension()))
+            .collect();
+        self.store
+            .remove_except(&keep)
             .map_err(ArtworksError::Storage)
     }
 

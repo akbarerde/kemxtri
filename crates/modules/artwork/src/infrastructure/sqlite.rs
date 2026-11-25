@@ -93,4 +93,21 @@ impl ArtworkRepository for SqliteArtworkRepository<'_> {
             .map(|_| ())
             .map_err(|e| e.to_string())
     }
+
+    fn files(&self) -> Result<Vec<(String, ArtworkKind)>, String> {
+        let mut stmt = self
+            .0
+            .prepare("SELECT DISTINCT sha256, kind FROM artwork_artworks")
+            .map_err(|e| e.to_string())?;
+        let rows = stmt
+            .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+            .map_err(|e| e.to_string())?;
+        rows.map(|row| {
+            let (sha256, kind) = row.map_err(|e| e.to_string())?;
+            let kind =
+                ArtworkKind::parse(&kind).ok_or_else(|| format!("unknown artwork kind {kind}"))?;
+            Ok((sha256, kind))
+        })
+        .collect()
+    }
 }

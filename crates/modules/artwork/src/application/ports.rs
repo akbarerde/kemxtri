@@ -1,5 +1,7 @@
 //! What the use cases need from the engine, the file system and storage.
 
+use std::collections::BTreeSet;
+
 use crate::domain::{ArtworkFacts, ArtworkKind, Placement};
 
 /// Why a file could not be inspected.
@@ -26,6 +28,9 @@ pub(crate) trait AssetStore {
     fn put(&self, bytes: &[u8], extension: &str) -> Result<String, String>;
     /// The bytes stored under `sha256`.
     fn read(&self, sha256: &str, extension: &str) -> Result<Vec<u8>, String>;
+    /// Deletes the stored files whose `<sha256>.<extension>` name is not in
+    /// `keep`, and leftover partial files; returns how many went.
+    fn remove_except(&self, keep: &BTreeSet<String>) -> Result<u32, String>;
 }
 
 /// An `artwork_artworks` row.
@@ -53,4 +58,6 @@ pub(crate) trait ArtworkRepository {
     fn get(&self, wristband_id: &str) -> Result<Option<ArtworkRecord>, String>;
     /// Deletes the row if there is one.
     fn delete(&self, wristband_id: &str) -> Result<(), String>;
+    /// Every stored file any row refers to: `(sha256, kind)`.
+    fn files(&self) -> Result<Vec<(String, ArtworkKind)>, String>;
 }
