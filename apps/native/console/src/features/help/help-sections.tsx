@@ -10,6 +10,8 @@ import {
   SettingRow,
   SettingsSection,
 } from "@/features/settings/settings-section"
+import { useT } from "@/lib/i18n"
+import type { MessageKey } from "@/lib/i18n"
 
 /** A plain value on the right of a row. */
 function Value({ children }: { children: React.ReactNode }) {
@@ -28,50 +30,31 @@ function StepLabel({ n, title }: { n: number; title: string }) {
   )
 }
 
-const STEPS: ReadonlyArray<{ title: string; text: string }> = [
-  {
-    title: "Project",
-    text: "A project groups the wristbands of one event or client. Create one with New Project.",
-  },
-  {
-    title: "Wristband",
-    text: "Add Wristband: name, category, material and quantity (1 to 100,000).",
-  },
-  {
-    title: "Artwork",
-    text: "A PDF, PNG or JPG of at most 5 MB. Artwork of exactly 225 × 20 mm is placed as it is; other sizes are placed by Fill or Fit. Then choose the security cut side (the 25 mm closure end).",
-  },
-  {
-    title: "Data",
-    text: "Import an XLSX or CSV file, or Create Data with UID (random codes, never issued twice on this PC), Sequential Number and Static columns.",
-  },
-  {
-    title: "Canvas",
-    text: "Add text and QR code elements, each bound to a data column, and place them. The standard QR and number presets reproduce the reference positions. Save the canvas.",
-  },
-  {
-    title: "Preview",
-    text: "Check every sheet and row as it prints, and fix the problems the preview lists.",
-  },
-  {
-    title: "Generate",
-    text: "Choose a folder: KEMXTRI writes the print-ready PDF and the data file (XLSX or CSV), then locks the wristband so a reprint is identical.",
-  },
+const STEPS: ReadonlyArray<{ title: MessageKey; text: MessageKey }> = [
+  { title: "help.flow.project", text: "help.flow.projectText" },
+  { title: "help.flow.wristband", text: "help.flow.wristbandText" },
+  { title: "help.flow.artwork", text: "help.flow.artworkText" },
+  { title: "help.flow.data", text: "help.flow.dataText" },
+  { title: "help.flow.canvas", text: "help.flow.canvasText" },
+  { title: "help.flow.preview", text: "help.flow.previewText" },
+  { title: "help.flow.generate", text: "help.flow.generateText" },
 ]
 
 /** The seven steps from a new project to print-ready sheets. */
 export function FlowSection() {
+  const t = useT()
+
   return (
     <SettingsSection
       id="flow"
-      title="From project to print"
-      description="Each wristband goes through these steps once; its status shows how far it is."
+      title={t("help.flow.title")}
+      description={t("help.flow.description")}
     >
       {STEPS.map((step, index) => (
         <SettingRow
           key={step.title}
-          label={<StepLabel n={index + 1} title={step.title} />}
-          description={step.text}
+          label={<StepLabel n={index + 1} title={t(step.title)} />}
+          description={t(step.text)}
         >
           {index === 0 && (
             <Button
@@ -79,7 +62,7 @@ export function FlowSection() {
               size="sm"
               render={<Link to="/projects" />}
             >
-              Open Projects
+              {t("help.flow.openProjects")}
               <IconArrowRight data-icon="inline-end" />
             </Button>
           )}
@@ -91,33 +74,35 @@ export function FlowSection() {
 
 /** What can happen to a wristband once it has printed. */
 export function AfterPrintingSection() {
+  const t = useT()
+
   return (
     <SettingsSection
       id="after-printing"
-      title="After printing"
-      description="A printed wristband is locked, so every reprint matches the first."
+      title={t("help.after.title")}
+      description={t("help.after.description")}
     >
       <SettingRow
-        label="New rows only"
-        description="Rows added while the wristband is locked print on new sheets, continuing the PAGE numbers."
+        label={t("help.after.newRows")}
+        description={t("help.after.newRowsText")}
       />
       <SettingRow
-        label="Reprint sheets"
-        description="Read the PAGE number on a damaged sheet and reprint it from the Generate dialog, exactly as printed (PDF only)."
+        label={t("help.after.reprint")}
+        description={t("help.after.reprintText")}
       />
       <SettingRow
-        label="Unlock"
-        description="Needed to change the artwork, data or canvas of a printed wristband. After that, prints start again with All rows."
+        label={t("help.after.unlock")}
+        description={t("help.after.unlockText")}
       />
       <SettingRow
-        label="History & Registry"
-        description="History lists every run; the Registry finds which wristband a UID belongs to."
+        label={t("help.after.historyRegistry")}
+        description={t("help.after.historyRegistryText")}
       >
         <Button variant="outline" size="sm" render={<Link to="/exports" />}>
-          History
+          {t("nav.history")}
         </Button>
         <Button variant="outline" size="sm" render={<Link to="/codes" />}>
-          Registry
+          {t("nav.codes")}
         </Button>
       </SettingRow>
     </SettingsSection>
@@ -126,20 +111,21 @@ export function AfterPrintingSection() {
 
 /** The fixed geometry and color of every printed sheet. */
 export function PrintedSheetSection() {
-  const rows: ReadonlyArray<[string, string]> = [
-    ["Sheet size", "455 × 315 mm, landscape"],
-    ["Wristbands per sheet", "30 of 225 × 20 mm"],
-    ["Layout", "Two columns of 15, left column first"],
-    ["Security cut", "Faces the sheet center"],
-    ["Page label", "“PAGE. n”; unused slots on the last sheet stay blank"],
-    ["Colors", "CMYK (Japan Color 2001 Coated), vector text and QR codes"],
+  const t = useT()
+  const rows: ReadonlyArray<[MessageKey, MessageKey]> = [
+    ["help.sheet.size", "help.sheet.sizeValue"],
+    ["help.sheet.perSheet", "help.sheet.perSheetValue"],
+    ["help.sheet.layout", "help.sheet.layoutValue"],
+    ["help.sheet.securityCut", "help.sheet.securityCutValue"],
+    ["help.sheet.pageLabel", "help.sheet.pageLabelValue"],
+    ["help.sheet.colors", "help.sheet.colorsValue"],
   ]
 
   return (
-    <SettingsSection id="printed-sheet" title="The printed sheet">
+    <SettingsSection id="printed-sheet" title={t("help.sheet.title")}>
       {rows.map(([label, value]) => (
-        <SettingRow key={label} label={label}>
-          <Value>{value}</Value>
+        <SettingRow key={label} label={t(label)}>
+          <Value>{t(value)}</Value>
         </SettingRow>
       ))}
     </SettingsSection>
@@ -148,15 +134,20 @@ export function PrintedSheetSection() {
 
 /** The canvas's mouse and keyboard controls. */
 export function CanvasKeysSection() {
+  const t = useT()
+
   return (
-    <SettingsSection id="canvas-keys" title="Canvas keys">
-      <SettingRow label="Select an element">
-        <Value>Click</Value>
+    <SettingsSection id="canvas-keys" title={t("help.keys.title")}>
+      <SettingRow label={t("help.keys.select")}>
+        <Value>{t("help.keys.click")}</Value>
       </SettingRow>
-      <SettingRow label="Move it" description="In 0.1 mm steps.">
-        <Value>Drag</Value>
+      <SettingRow
+        label={t("help.keys.move")}
+        description={t("help.keys.moveText")}
+      >
+        <Value>{t("help.keys.drag")}</Value>
       </SettingRow>
-      <SettingRow label="Nudge 0.1 mm">
+      <SettingRow label={t("help.keys.nudgeSmall")}>
         <KbdGroup>
           <Kbd>←</Kbd>
           <Kbd>→</Kbd>
@@ -164,23 +155,25 @@ export function CanvasKeysSection() {
           <Kbd>↓</Kbd>
         </KbdGroup>
       </SettingRow>
-      <SettingRow label="Nudge 1 mm">
+      <SettingRow label={t("help.keys.nudgeLarge")}>
         <KbdGroup>
           <Kbd>Shift</Kbd>
           <span className="text-sm text-muted-foreground">+</span>
-          <Kbd>Arrow</Kbd>
+          <Kbd>{t("help.keys.arrow")}</Kbd>
         </KbdGroup>
       </SettingRow>
-      <SettingRow label="Remove it">
+      <SettingRow label={t("help.keys.remove")}>
         <KbdGroup>
           <Kbd>Delete</Kbd>
-          <span className="text-sm text-muted-foreground">or</span>
+          <span className="text-sm text-muted-foreground">
+            {t("help.keys.or")}
+          </span>
           <Kbd>Backspace</Kbd>
         </KbdGroup>
       </SettingRow>
       <SettingRow
-        label="Unsaved changes"
-        description="Leaving the canvas or closing the app asks first."
+        label={t("help.keys.unsaved")}
+        description={t("help.keys.unsavedText")}
       />
     </SettingsSection>
   )
@@ -188,6 +181,7 @@ export function CanvasKeysSection() {
 
 /** Where the data, backups and log are, with a way to Settings. */
 export function DataHelpSection() {
+  const t = useT()
   const info = useQuery(backupInfoQuery)
   const path = (value: string | undefined, label: string) =>
     value ? (
@@ -200,38 +194,44 @@ export function DataHelpSection() {
   return (
     <SettingsSection
       id="data"
-      title="Data & backups"
-      description="Everything is stored on this PC."
+      title={t("help.data.title")}
+      description={t("help.data.description")}
     >
       <SettingRow
-        label="Data folder"
-        description="The database and the artwork files."
+        label={t("help.data.dataFolder")}
+        description={t("help.data.dataFolderText")}
       >
-        {path(dataDir, "Data folder")}
+        {path(dataDir, t("help.data.dataFolder"))}
       </SettingRow>
       <SettingRow
-        label="Backup folder"
-        description="A backup is made once a day at start-up; the newest 14 are kept."
+        label={t("help.data.backupFolder")}
+        description={t("help.data.backupFolderText")}
       >
-        {path(info.data?.backupDir, "Backup folder")}
+        {path(info.data?.backupDir, t("help.data.backupFolder"))}
       </SettingRow>
       <SettingRow
-        label="One project"
-        description="Moves on its own as a .kemxtri file: Export… on the project page, Import… on the Projects page."
+        label={t("help.data.oneProject")}
+        description={t("help.data.oneProjectText")}
       />
-      <SettingRow label="Log file" description="Problems are written here.">
-        {path(dataDir && `${dataDir}\\logs\\kemxtri.log`, "Log file")}
+      <SettingRow
+        label={t("help.data.logFile")}
+        description={t("help.data.logFileText")}
+      >
+        {path(
+          dataDir && `${dataDir}\\logs\\kemxtri.log`,
+          t("help.data.logFile")
+        )}
       </SettingRow>
       <SettingRow
-        label="Back up or restore"
-        description="Make a backup now, or replace all data with one."
+        label={t("help.data.backupRestore")}
+        description={t("help.data.backupRestoreText")}
       >
         <Button
           variant="outline"
           size="sm"
           render={<Link to="/settings" hash="data" />}
         >
-          Open Settings
+          {t("help.data.openSettings")}
           <IconArrowRight data-icon="inline-end" />
         </Button>
       </SettingRow>
