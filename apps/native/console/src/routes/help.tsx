@@ -24,9 +24,9 @@ function Step({
   children: React.ReactNode
 }) {
   return (
-    <li className="flex flex-col gap-0.5">
-      <span className="font-medium">{title}</span>
-      <span className="text-muted-foreground">{children}</span>
+    <li className="pl-1">
+      <span className="block font-medium">{title}</span>
+      <span className="mt-0.5 block text-muted-foreground">{children}</span>
     </li>
   )
 }
