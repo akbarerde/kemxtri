@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { IconCopy, IconDatabaseExport, IconRestore } from "@tabler/icons-react"
+import { IconDatabaseExport, IconRestore } from "@tabler/icons-react"
 import { toast } from "sonner"
 import {
   AlertDialog,
@@ -12,15 +12,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@workspace/ui/components/alert-dialog"
+import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@workspace/ui/components/card"
 import { Spinner } from "@workspace/ui/components/spinner"
 
 import {
@@ -30,6 +23,8 @@ import {
   useRestoreBackup,
 } from "./queries"
 import type { BackupSummary } from "./queries"
+import { SettingRow, SettingsSection } from "./settings-section"
+import { PathValue } from "@/components/path-value"
 import { formatBytes, formatDateTime } from "@/lib/format"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { pickBackupFile, pickBackupSavePath } from "@/lib/ipc/files"
@@ -41,32 +36,8 @@ function backupFileName(at: Date): string {
   return `KEMXTRI backup ${date} ${two(at.getHours())}${two(at.getMinutes())}.zip`
 }
 
-/** A folder path in mono, with a copy button. */
-function PathValue({ label, path }: { label: string; path: string }) {
-  return (
-    <div className="flex min-w-0 items-center gap-1">
-      <span className="truncate font-mono text-xs" title={path}>
-        {path}
-      </span>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        aria-label={`Copy the ${label.toLowerCase()} path`}
-        onClick={() => {
-          navigator.clipboard
-            .writeText(path)
-            .then(() => toast.success("Path copied"))
-            .catch(() => toast.error("Couldn't copy the path."))
-        }}
-      >
-        <IconCopy />
-      </Button>
-    </div>
-  )
-}
-
 /** Where the data lives, its backups, and backing up or restoring. */
-export function DataCard() {
+export function DataSection() {
   const { data: info } = useSuspenseQuery(backupInfoQuery)
   const backupNow = useBackupNow()
   const inspect = useInspectBackup()
@@ -114,40 +85,50 @@ export function DataCard() {
   const latest = info.latest ?? null
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Data</CardTitle>
-        <CardDescription>
-          Projects, wristbands, data, canvases and artwork are kept on this PC.
-          KEMXTRI Console backs them up each day it starts and keeps the newest
-          14 daily backups.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[max-content_minmax(0,1fr)] sm:items-center">
-          <dt className="text-muted-foreground">Data folder</dt>
-          <dd className="min-w-0">
-            <PathValue label="Data folder" path={info.dataDir} />
-          </dd>
-          <dt className="text-muted-foreground">Backup folder</dt>
-          <dd className="min-w-0">
-            <PathValue label="Backup folder" path={info.backupDir} />
-          </dd>
-          <dt className="text-muted-foreground">Newest backup</dt>
-          <dd className="min-w-0">
-            {latest ? (
-              <span title={latest.path}>
-                {formatDateTime(latest.createdAtMs)} ·{" "}
-                {formatBytes(latest.sizeBytes)}
-              </span>
-            ) : (
-              <span className="text-muted-foreground">None yet</span>
-            )}
-          </dd>
-        </dl>
-      </CardContent>
-      <CardFooter className="flex flex-wrap gap-2">
-        <Button onClick={() => void startBackup()} disabled={busy}>
+    <SettingsSection
+      id="data"
+      title="Data & backups"
+      description="Projects, wristbands, data, canvases and artwork are kept on this PC."
+    >
+      <SettingRow
+        label="Data folder"
+        description="The database and the artwork files."
+      >
+        <PathValue label="Data folder" path={info.dataDir} />
+      </SettingRow>
+      <SettingRow
+        label="Backup folder"
+        description="Where backups are saved by default."
+      >
+        <PathValue label="Backup folder" path={info.backupDir} />
+      </SettingRow>
+      <SettingRow
+        label="Automatic backups"
+        description="Made once a day when the app starts; the newest 14 are kept."
+      >
+        <Badge variant="outline" className="px-1.5 text-muted-foreground">
+          {info.automaticCount} of 14
+        </Badge>
+      </SettingRow>
+      <SettingRow
+        label="Newest backup"
+        description={
+          latest ? (
+            <span title={latest.path}>
+              {formatDateTime(latest.createdAtMs)} ·{" "}
+              {formatBytes(latest.sizeBytes)}
+            </span>
+          ) : (
+            "None yet"
+          )
+        }
+      >
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void startBackup()}
+          disabled={busy}
+        >
           {backupNow.isPending ? (
             <Spinner data-icon="inline-start" />
           ) : (
@@ -155,8 +136,14 @@ export function DataCard() {
           )}
           {backupNow.isPending ? "Backing up…" : "Back up now…"}
         </Button>
+      </SettingRow>
+      <SettingRow
+        label="Restore"
+        description="Replace all data with a backup. The current data is backed up first."
+      >
         <Button
           variant="outline"
+          size="sm"
           onClick={() => void chooseBackup()}
           disabled={busy}
         >
@@ -167,7 +154,7 @@ export function DataCard() {
           )}
           Restore from backup…
         </Button>
-      </CardFooter>
+      </SettingRow>
 
       <AlertDialog
         open={pending !== null}
@@ -201,6 +188,6 @@ export function DataCard() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Card>
+    </SettingsSection>
   )
 }
