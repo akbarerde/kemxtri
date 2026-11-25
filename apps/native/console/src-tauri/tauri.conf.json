@@ -20,8 +20,7 @@
         "minHeight": 680,
         "decorations": false,
         "visible": false,
-        "center": true,
-        "maximized": true
+        "center": true
       }
     ],
     "security": {
