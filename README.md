@@ -57,14 +57,17 @@ This writes `target\release\bundle\nsis\KEMXTRI Console_<version>_x64-setup.exe`
 
 Everything KEMXTRI Console stores is in `%APPDATA%\KEMXTRI`:
 
-| Path         | Contents                                                                                                                                                     |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `kemxtri.db` | The SQLite database. Each module migrates its own tables at startup.                                                                                         |
-| `assets\`    | Imported artwork (PDF, PNG or JPG, up to 5 MB). Each file is stored once, named by its SHA-256 and type, for example `<sha256>.pdf`.                         |
-| `backups\`   | `KEMXTRI backup YYYY-MM-DD.zip`: made once a day at startup when there is data. The newest 14 are kept. Restores also leave a `… before restore ….zip` here. |
-| `logs\`      | `kemxtri.log`: startup lines, failures and panics. Past 1 MB it moves to `kemxtri.old.log`.                                                                  |
+| Path           | Contents                                                                                                                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kemxtri.db`   | The SQLite database. Each module migrates its own tables at startup.                                                                                                                        |
+| `assets\`      | Imported artwork (PDF, PNG or JPG, up to 5 MB). Each file is stored once, named by its SHA-256 and type, for example `<sha256>.pdf`. Files no artwork uses any more are deleted at startup. |
+| `backups\`     | `KEMXTRI backup YYYY-MM-DD.zip`: made once a day at startup when there is data. The newest 14 are kept. Restores also leave a `… before restore ….zip` here.                                |
+| `logs\`        | `kemxtri.log`: startup lines, failures and panics. Past 1 MB it moves to `kemxtri.old.log`.                                                                                                 |
+| `kemxtri.lock` | Held while the app runs: a second launch hands over to the open window and never touches the data.                                                                                          |
 
-A backup `.zip` holds `backup.json` (app version, time and schema version per module), a consistent snapshot of `kemxtri.db`, and `assets\`. Back up and restore from **Settings → Data**. A restore first backs up the current data. It refuses a file that isn't a KEMXTRI backup, or one made by a newer version. A backup from an older version is migrated up.
+A backup `.zip` holds `backup.json` (app version, time and schema version per module), a consistent snapshot of `kemxtri.db`, and `assets\`. Back up and restore from **Settings → Data**, which shows the newest KEMXTRI backup in `backups\` (other zips there are ignored). A restore first backs up the current data. It refuses a file that isn't a KEMXTRI backup, or one made by a newer version. A backup from an older version is migrated up.
+
+Artwork JPGs are decoded in full at import, so a damaged file is refused there. A JPG whose EXIF orientation turns or mirrors it is refused too, because it would print other than Windows shows it. Generate writes the PDF and the data file only after it has recorded the run and locked the codes.
 
 One project can move on its own as a `.kemxtri` file. Use **Export…** on the project page, and **Import…** on the Projects page. The file holds `project.json`, a `project.db` with only that project's rows (wristbands, artwork records, data, the code registry, lock, canvases and export runs), and its artwork files. Each module lists its per-project tables in `portable_tables()`.
 

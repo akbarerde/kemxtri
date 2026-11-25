@@ -40,9 +40,9 @@ pass fixes those, and records why the others stay as they are.
      refused at import rather than at print.
    - A JPG whose EXIF orientation is not "upright" is refused with this
      message: "This JPG is stored rotated or mirrored. Save it upright
-     (without rotation) and choose it again." *(call: refuse rather than
+     (without rotation) and choose it again." _(call: refuse rather than
      rotate. This follows the earlier rule "reject, never guess".
-     Artwork exported from design tools is stored upright.)*
+     Artwork exported from design tools is stored upright.)_
 5. **Artwork cache.**
    - The PDF writer reuses an embedded artwork by the artwork's own unique
      id, not by its memory address.

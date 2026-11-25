@@ -94,8 +94,11 @@ pub fn run() {
 }
 
 /// Lets the single-instance plugin bring the running window forward, then
-/// exits. Reaching `setup` means the plugin didn't find that window.
-fn hand_over(context: tauri::Context) {
+/// exits. Reaching `setup` means the plugin didn't find that window: the
+/// other launch is still starting and opens its own. No window is created
+/// here, so this launch holds the plugin's claim only for a moment.
+fn hand_over(mut context: tauri::Context) {
+    context.config_mut().app.windows.clear();
     let _ = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|_, _, _| {}))
         .setup(|_| std::process::exit(0))
