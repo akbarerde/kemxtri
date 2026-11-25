@@ -119,7 +119,7 @@ function buildColumns(showProject: boolean, { onEdit, onDelete }: RowHandlers) {
     columnHelper.accessor("quantity", {
       header: "Qty",
       cell: ({ getValue }) => formatQuantity(getValue()),
-      meta: { className: "text-right tabular-nums" },
+      meta: { className: "tabular-nums" },
     }),
     columnHelper.accessor("securityCut", {
       header: "Security cut",
@@ -182,7 +182,7 @@ function buildColumns(showProject: boolean, { onEdit, onDelete }: RowHandlers) {
         )
       },
       enableHiding: false,
-      meta: { className: "w-8" },
+      meta: { grow: true },
     }),
   ])
 }

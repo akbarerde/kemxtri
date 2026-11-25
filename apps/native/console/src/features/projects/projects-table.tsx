@@ -78,7 +78,7 @@ function buildColumns({ onAddWristband, onDelete }: RowHandlers) {
     columnHelper.accessor("wristbandCount", {
       header: "Wristbands",
       cell: ({ getValue }) => formatCount(getValue()),
-      meta: { className: "text-right tabular-nums" },
+      meta: { className: "tabular-nums" },
     }),
     columnHelper.accessor("createdAtMs", {
       header: "Created",
@@ -115,7 +115,7 @@ function buildColumns({ onAddWristband, onDelete }: RowHandlers) {
         )
       },
       enableHiding: false,
-      meta: { className: "w-8" },
+      meta: { grow: true },
     }),
   ])
 }

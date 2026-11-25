@@ -110,7 +110,7 @@ function buildColumns(columns: ReadonlyArray<ColumnDto>) {
         </RowActions>
       ),
       enableHiding: false,
-      meta: { className: "w-8" },
+      meta: { grow: true },
     }),
   ])
 }
