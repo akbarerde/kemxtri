@@ -13,7 +13,11 @@ import { QUANTITY_MAX, QUANTITY_MIN, parseQuantity } from "./quantity"
 import type { QuantityError } from "./quantity"
 
 // Messages are made when a field is checked, in the language of the moment.
-function boundedText(labelKey: MessageKey, max: number, required: boolean) {
+export function boundedText(
+  labelKey: MessageKey,
+  max: number,
+  required: boolean
+) {
   return z
     .string()
     .trim()

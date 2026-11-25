@@ -1,0 +1,17 @@
+[package]
+name = "kemxtri-inventory"
+description = "Inventory module: the warehouse's items by category; the Material category feeds the wristband form."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+kemxtri-kernel = { path = "../../kernel" }
+rusqlite.workspace = true
+serde.workspace = true
+specta.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

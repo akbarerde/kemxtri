@@ -4,6 +4,7 @@ use kemxtri_artwork::ArtworksError;
 use kemxtri_dataset::DatasetsError;
 use kemxtri_engine::EngineError;
 use kemxtri_export::ExportsError;
+use kemxtri_inventory::InventoryError;
 use kemxtri_merge::LayoutsError;
 use kemxtri_projects::ProjectsError;
 use serde::Serialize;
@@ -103,6 +104,24 @@ impl From<ExportsError> for CommandError {
                 message,
             },
             ExportsError::Storage(_) => Self::Database { message },
+        }
+    }
+}
+
+impl From<InventoryError> for CommandError {
+    fn from(error: InventoryError) -> Self {
+        let message = error.to_string();
+        match error {
+            InventoryError::Invalid { field, .. } => Self::Validation {
+                field: field.into(),
+                message,
+            },
+            InventoryError::NotFound { .. } => Self::NotFound { message },
+            InventoryError::Duplicate { .. } => Self::Conflict {
+                field: "name".into(),
+                message,
+            },
+            InventoryError::Storage(_) => Self::Database { message },
         }
     }
 }

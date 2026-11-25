@@ -18,6 +18,7 @@ export const errors = {
   "error.label.status": "Status",
   "error.label.project": "Project",
   "error.label.wristband": "Wristband",
+  "error.label.item": "Item",
   "error.label.lockedData": "data",
   "error.label.lockedQuantity": "quantity",
 
@@ -45,6 +46,9 @@ export const errors = {
   "error.projectOnPc": "{name} is already on this PC.",
   "error.wristbandsElsewhere":
     "This file's wristbands belong to another project on this PC.",
+
+  // Inventory
+  "error.inventory.duplicate": "“{name}” is already in {category}.",
 
   // Artwork
   "error.artwork.unsupported": "Choose a PDF, PNG or JPG file.",

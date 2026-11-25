@@ -252,17 +252,6 @@ impl ProjectRepository for SqliteProjectRepository<'_> {
             .is_some())
     }
 
-    fn materials_by_recency(&self) -> Result<Vec<String>, RepoError> {
-        let mut stmt = self.0.prepare(
-            "SELECT material FROM projects_wristbands WHERE material <> ''
-             ORDER BY updated_at_ms DESC, rowid DESC",
-        )?;
-        let materials = stmt
-            .query_map([], |r| r.get(0))?
-            .collect::<Result<Vec<String>, _>>()?;
-        Ok(materials)
-    }
-
     fn categories_by_recency(&self) -> Result<Vec<String>, RepoError> {
         let mut stmt = self.0.prepare(
             "SELECT category FROM projects_wristbands ORDER BY updated_at_ms DESC, rowid DESC",

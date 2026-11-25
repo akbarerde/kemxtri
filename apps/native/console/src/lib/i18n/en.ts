@@ -17,6 +17,7 @@ import { generate } from "./en/generate"
 import { history } from "./en/history"
 import { help } from "./en/help"
 import { settings } from "./en/settings"
+import { inventory } from "./en/inventory"
 
 export const en = {
   ...shell,
@@ -33,6 +34,7 @@ export const en = {
   ...history,
   ...help,
   ...settings,
+  ...inventory,
 } as const
 
 export type MessageKey = keyof typeof en

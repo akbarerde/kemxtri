@@ -18,7 +18,8 @@ export const shell = {
   "nav.help": "Help",
   "nav.settings": "Settings",
   "nav.openSidebar": "Open sidebar",
-  "page.inventory.description": "Stock kept in the warehouse.",
+  "page.inventory.description":
+    "What the warehouse keeps, by category. Materials are the Material category.",
   "page.soon.title": "Soon",
   "page.soon.description": "This page is on its way.",
   "header.back": "Back",

@@ -71,7 +71,7 @@ Artwork JPGs are decoded in full at import, so a damaged file is refused there. 
 
 **Reprints.** While a wristband is still locked from its last Generate, the Generate dialog offers **Reprint sheets** "PAGE. a" to "PAGE. b", exactly as printed: the latest "All rows" run and the "New rows only" runs after it decide which rows each PAGE holds. A reprint writes only the PDF (`<project>-<wristband> sheets a-b.pdf`), is logged as a run, and leaves the lock and "New rows only" as they are.
 
-The sidebar groups **Projects** and the **Registry** under Studio; Projects opens to Overview (every project, with a filter and Sort by: last updated, newest, oldest, name or most wristbands) and History. Warehouse holds **Inventory** (an empty page for now), Documents holds Delivery Order, Purchase Order, Invoice and Quotation, and Database holds Customer; those five pages say "Soon". **History** lists every Generate run on this PC, newest first (runs of deleted projects stay, marked Deleted). **Registry** shows the active, retired and total UIDs as cards and finds a code by any part of it, with its project, wristband and row; the search box has the focus when the page opens, so a scanner can type straight into it (Esc clears it). **Help** sums up the flow as a seven-step guide, what happens after printing, the sheet layout, canvas keys and where the data lives. **Settings** has General (language, theme), Data & backups and About (version, schema, log file).
+The sidebar groups **Projects** and the **Registry** under Studio; Projects opens to Overview (every project, with a filter and Sort by: last updated, newest, oldest, name or most wristbands) and History. Warehouse holds **Inventory**: the items the warehouse keeps, each with a name and a category (category views, filter, add, edit, delete). Items of the **Material** category (seeded with Art Paper, LMO Paper and Tyvek® Paper) are the materials the wristband form offers in its Material select; a wristband keeps the material name it was saved with, even if the item is renamed or deleted later. Stock levels are not tracked yet. Documents holds Delivery Order, Purchase Order, Invoice and Quotation, and Database holds Customer; those five pages say "Soon". **History** lists every Generate run on this PC, newest first (runs of deleted projects stay, marked Deleted). **Registry** shows the active, retired and total UIDs as cards and finds a code by any part of it, with its project, wristband and row; the search box has the focus when the page opens, so a scanner can type straight into it (Esc clears it). **Help** sums up the flow as a seven-step guide, what happens after printing, the sheet layout, canvas keys and where the data lives. **Settings** has General (language, theme), Data & backups and About (version, schema, log file).
 
 **Language.** Settings → General switches the whole app between English (the default) and Bahasa Indonesia, including numbers and dates (10.000, 0,1 mm) and the backend's messages. The copy lives in `lib/i18n/{en,id}/` by area; `en` is the source of the keys and TypeScript checks that `id` has every one. Rust keeps writing its messages in English, and `lib/i18n/en/errors.ts` holds each one as a template, so **changing a message in Rust means changing its template** (a message without one shows in English). Printed sheets, file names, data files and the log never depend on the language.
 
@@ -169,8 +169,10 @@ kemxtri/
 │       ├── merge/                # Crate kemxtri-merge: canvas layouts (text and QR
 │       │                         #   elements bound to data columns), the standard QR and
 │       │                         #   number panel presets, slot imposition by security cut
-│       └── export/               # Crate kemxtri-export: the log of generation runs (New
-│                                 #   rows only, reprints, dashboard totals)
+│       ├── export/               # Crate kemxtri-export: the log of generation runs (New
+│       │                         #   rows only, reprints, dashboard totals)
+│       └── inventory/            # Crate kemxtri-inventory: warehouse items by category;
+│                                 #   the Material category feeds the wristband form
 ├── packages/
 │   └── ui/                       # Shared design system, imported as @workspace/ui
 │       └── src/

@@ -17,6 +17,7 @@ import { generate } from "./id/generate"
 import { history } from "./id/history"
 import { help } from "./id/help"
 import { settings } from "./id/settings"
+import { inventory } from "./id/inventory"
 import type { Messages } from "./translator"
 
 export const id: Messages<typeof en> = {
@@ -34,4 +35,5 @@ export const id: Messages<typeof en> = {
   ...history,
   ...help,
   ...settings,
+  ...inventory,
 }

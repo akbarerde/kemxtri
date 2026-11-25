@@ -10,7 +10,7 @@ export const help = {
     "A project groups the wristbands of one event or client. Create one with New Project.",
   "help.flow.wristband": "Wristband",
   "help.flow.wristbandText":
-    "Add Wristband: name, category, material and quantity (1 to 100,000).",
+    "Add Wristband: name, category, material (from the Inventory’s Material category) and quantity (1 to 100,000).",
   "help.flow.artwork": "Artwork",
   "help.flow.artworkText":
     "A PDF, PNG or JPG of at most 5 MB. Artwork of exactly 225 × 20 mm is placed as it is; other sizes are placed by Fill or Fit. Then choose the security cut side (the 25 mm closure end).",

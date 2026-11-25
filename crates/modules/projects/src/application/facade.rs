@@ -201,11 +201,6 @@ impl<'a> Projects<'a> {
         Ok(distinct_sorted(self.repo.categories_by_recency()?))
     }
 
-    /// Distinct materials ignoring case, like [`Projects::list_categories`].
-    pub fn list_materials(&self) -> Result<Vec<String>, ProjectsError> {
-        Ok(distinct_sorted(self.repo.materials_by_recency()?))
-    }
-
     pub fn overview(&self) -> Result<ProjectsOverview, ProjectsError> {
         let (active_projects, wristbands_in_progress) = self.repo.overview_counts()?;
         Ok(ProjectsOverview {

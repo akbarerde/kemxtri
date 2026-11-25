@@ -38,8 +38,11 @@ export const commands = {
 	updateWristband: (id: string, input: WristbandInput, options?: InvokeOptions) => __TAURI_INVOKE<WristbandDto>("update_wristband", { id, input }, options),
 	deleteWristband: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_wristband", { id }, options),
 	listCategories: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("list_categories", undefined, options),
-	/**  Materials already in use, for suggestions. */
-	listMaterials: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("list_materials", undefined, options),
+	/**  Every item, by category then name. */
+	listInventoryItems: (options?: InvokeOptions) => __TAURI_INVOKE<ItemDto[]>("list_inventory_items", undefined, options),
+	addInventoryItem: (input: ItemInput, options?: InvokeOptions) => __TAURI_INVOKE<ItemDto>("add_inventory_item", { input }, options),
+	updateInventoryItem: (id: string, input: ItemInput, options?: InvokeOptions) => __TAURI_INVOKE<ItemDto>("update_inventory_item", { id, input }, options),
+	deleteInventoryItems: (ids: string[], options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_inventory_items", { ids }, options),
 	dashboardOverview: (utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<DashboardOverview>("dashboard_overview", { utcOffsetMinutes }, options),
 	/**  Every Generate run, newest first, with project and wristband names. */
 	exportHistory: (options?: InvokeOptions) => __TAURI_INVOKE<HistoryRunDto_Serialize[]>("export_history", undefined, options),
@@ -646,6 +649,21 @@ export type ImportedProjectDto = {
 	projectId: string,
 	/**  Active codes of the project also issued to another project here. */
 	sharedCodes: number,
+};
+
+/**  One item in the warehouse. */
+export type ItemDto = {
+	id: string,
+	name: string,
+	category: string,
+	createdAtMs: number | null,
+	updatedAtMs: number | null,
+};
+
+/**  Editable fields of an item. */
+export type ItemInput = {
+	name: string,
+	category: string,
 };
 
 /**  A wristband's canvas layout. */

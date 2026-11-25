@@ -72,6 +72,10 @@ pub fn all_migrations() -> Vec<ModuleMigrations> {
             module: kemxtri_export::MODULE,
             steps: kemxtri_export::migrations(),
         },
+        ModuleMigrations {
+            module: kemxtri_inventory::MODULE,
+            steps: kemxtri_inventory::migrations(),
+        },
     ]
 }
 
