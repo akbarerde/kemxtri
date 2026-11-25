@@ -28,7 +28,7 @@ import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
 
 import type { DataTableInstance } from "./data-table"
 import type { DataTableFeatures } from "./features"
-import { formatCount } from "@/lib/format"
+import { translate, useT } from "@/lib/i18n"
 
 /** The row above a table: views on the left, actions on the right. */
 export function DataTableToolbar({ children }: { children: React.ReactNode }) {
@@ -61,6 +61,7 @@ export function DataTableViews<TValue extends string>({
   onValueChange,
 }: DataTableViewsProps<TValue>) {
   const id = useId()
+  const t = useT()
   const choose = (next: unknown) => {
     const view = views.find((item) => item.value === next)
     if (view) onValueChange(view.value)
@@ -69,7 +70,7 @@ export function DataTableViews<TValue extends string>({
   return (
     <>
       <Label htmlFor={id} className="sr-only">
-        View
+        {t("table.view")}
       </Label>
       <Select
         value={value}
@@ -88,7 +89,7 @@ export function DataTableViews<TValue extends string>({
             {views.map((view) => (
               <SelectItem key={view.value} value={view.value}>
                 {view.label}
-                {view.count !== undefined && ` (${formatCount(view.count)})`}
+                {view.count !== undefined && ` (${t.count(view.count)})`}
               </SelectItem>
             ))}
           </SelectGroup>
@@ -101,7 +102,7 @@ export function DataTableViews<TValue extends string>({
               {view.label}
               {view.count !== undefined && view.count > 0 && (
                 <Badge variant="secondary" className="w-auto! min-w-5">
-                  {formatCount(view.count)}
+                  {t.count(view.count)}
                 </Badge>
               )}
             </TabsTrigger>
@@ -118,6 +119,7 @@ export function DataTableColumnsMenu<TData extends RowData>({
 }: {
   table: DataTableInstance<TData>
 }) {
+  const t = useT()
   const columns = table
     .getAllLeafColumns()
     .filter((column) => column.getCanHide())
@@ -126,8 +128,8 @@ export function DataTableColumnsMenu<TData extends RowData>({
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
         <IconLayoutColumns data-icon="inline-start" />
-        <span className="hidden lg:inline">Customize Columns</span>
-        <span className="lg:hidden">Columns</span>
+        <span className="hidden lg:inline">{t("table.customizeColumns")}</span>
+        <span className="lg:hidden">{t("table.columns")}</span>
         <IconChevronDown data-icon="inline-end" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44">
@@ -163,7 +165,7 @@ export function selectColumn<TData extends RowData>() {
           onCheckedChange={(checked) =>
             table.toggleAllPageRowsSelected(checked)
           }
-          aria-label="Select all on this page"
+          aria-label={translate("table.selectAll")}
         />
       </div>
     ),
@@ -172,7 +174,7 @@ export function selectColumn<TData extends RowData>() {
         <Checkbox
           checked={row.getIsSelected()}
           onCheckedChange={(checked) => row.toggleSelected(checked)}
-          aria-label="Select row"
+          aria-label={translate("table.selectRow")}
         />
       </div>
     ),

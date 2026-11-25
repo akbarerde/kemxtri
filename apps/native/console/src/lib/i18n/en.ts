@@ -6,11 +6,13 @@
 import { shell } from "./en/shell"
 import { common } from "./en/common"
 import { errors } from "./en/errors"
+import { table } from "./en/table"
 
 export const en = {
   ...shell,
   ...common,
   ...errors,
+  ...table,
 } as const
 
 export type MessageKey = keyof typeof en
