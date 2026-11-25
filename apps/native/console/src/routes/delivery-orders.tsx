@@ -5,6 +5,6 @@ import { SoonPage } from "@/components/soon-page"
 
 export const Route = createFileRoute("/delivery-orders")({
   component: () => (
-    <SoonPage title="Delivery Order" icon={<IconTruckDelivery />} />
+    <SoonPage titleKey="nav.deliveryOrder" icon={<IconTruckDelivery />} />
   ),
 })

@@ -4,5 +4,5 @@ import { IconUsers } from "@tabler/icons-react"
 import { SoonPage } from "@/components/soon-page"
 
 export const Route = createFileRoute("/customers")({
-  component: () => <SoonPage title="Customer" icon={<IconUsers />} />,
+  component: () => <SoonPage titleKey="nav.customer" icon={<IconUsers />} />,
 })
