@@ -35,5 +35,10 @@ declare module "@tanstack/react-table" {
     className?: string
     /** Classes for the cells only, for example a monospaced font. */
     cellClassName?: string
+    /**
+     * Takes the table's spare width; every other column shrinks to its
+     * content. The row-menu column grows, so its ⋮ stays at the right edge.
+     */
+    grow?: boolean
   }
 }

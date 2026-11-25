@@ -195,7 +195,7 @@ export function RowActions({ label, children }: RowActionsProps) {
         render={
           <Button
             variant="ghost"
-            className="flex size-8 text-muted-foreground data-open:bg-muted"
+            className="ml-auto flex size-8 text-muted-foreground data-open:bg-muted"
             size="icon"
           />
         }
