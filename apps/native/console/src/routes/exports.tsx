@@ -25,7 +25,7 @@ function ExportHistoryPage() {
     <div className="flex flex-1 flex-col gap-6 p-4 lg:p-6">
       <div className="flex flex-col gap-1">
         <h1 className="font-heading text-2xl font-semibold tracking-tight">
-          Export History
+          History
         </h1>
         <p className="text-sm text-muted-foreground">
           Every Generate run on this PC, newest first: what was printed, and

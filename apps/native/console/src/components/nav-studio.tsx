@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react"
-import { Link, useLocation } from "@tanstack/react-router"
+import { useQuery } from "@tanstack/react-query"
+import type { UseQueryResult } from "@tanstack/react-query"
+import { Link, useLocation, useParams } from "@tanstack/react-router"
 import { IconChevronRight, IconFolder, IconQrcode } from "@tabler/icons-react"
 import {
   SidebarGroup,
@@ -7,6 +9,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSkeleton,
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
@@ -14,7 +17,9 @@ import {
 } from "@workspace/ui/components/sidebar"
 import { cn } from "@workspace/ui/lib/utils"
 
+import { recentProjectsQuery } from "@/features/projects/queries"
 import { useT } from "@/lib/i18n"
+import type { ProjectDto } from "@/lib/ipc/bindings"
 
 const projectPages = [
   { titleKey: "nav.overview", to: "/projects" },
@@ -23,14 +28,24 @@ const projectPages = [
 
 /**
  * The Studio group: Projects, which opens to its Overview and History
- * pages, and the Code Registry. Collapsed to icons, Projects links
- * straight to the overview.
+ * pages plus the most recently updated projects, and the Registry.
+ * Collapsed to icons, Projects links straight to the overview.
  */
 export function NavStudio() {
   const pathname = useLocation({ select: (location) => location.pathname })
   const { state, isMobile } = useSidebar()
   const t = useT()
   const collapsed = !isMobile && state === "collapsed"
+  const recent = useQuery(recentProjectsQuery)
+  const activeId = useParams({
+    strict: false,
+    select: (params) => params.projectId,
+  })
+  // A project in the recent list lights up itself; any other project
+  // page counts as the overview.
+  const activeIsRecent =
+    activeId !== undefined &&
+    (recent.data ?? []).some((project) => project.id === activeId)
 
   const inProjects = projectPages.some((page) => pathname.startsWith(page.to))
   const [open, setOpen] = useState(inProjects)
@@ -76,13 +91,21 @@ export function NavStudio() {
               {projectPages.map((page) => (
                 <SidebarMenuSubItem key={page.to}>
                   <SidebarMenuSubButton
-                    isActive={pathname.startsWith(page.to)}
+                    isActive={
+                      pathname.startsWith(page.to) &&
+                      !(page.to === "/projects" && activeIsRecent)
+                    }
                     render={<Link to={page.to} />}
                   >
                     <span>{t(page.titleKey)}</span>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
               ))}
+              <RecentProjects
+                query={recent}
+                activeId={activeId}
+                unavailable={t("nav.projectsUnavailable")}
+              />
             </SidebarMenuSub>
           )}
         </SidebarMenuItem>
@@ -98,5 +121,49 @@ export function NavStudio() {
         </SidebarMenuItem>
       </SidebarMenu>
     </SidebarGroup>
+  )
+}
+
+/** The recent projects under Projects, after a divider. */
+function RecentProjects({
+  query,
+  activeId,
+  unavailable,
+}: {
+  query: UseQueryResult<Array<ProjectDto>>
+  activeId: string | undefined
+  unavailable: string
+}) {
+  if (query.isSuccess && query.data.length === 0) return null
+
+  return (
+    <>
+      <li role="separator" className="my-1 h-px bg-sidebar-border" />
+      {query.isPending ? (
+        Array.from({ length: 3 }, (_, i) => (
+          <SidebarMenuSubItem key={i}>
+            <SidebarMenuSkeleton className="h-7" />
+          </SidebarMenuSubItem>
+        ))
+      ) : query.isError ? (
+        <li className="px-2 text-xs text-muted-foreground">{unavailable}</li>
+      ) : (
+        query.data.map((project) => (
+          <SidebarMenuSubItem key={project.id}>
+            <SidebarMenuSubButton
+              isActive={project.id === activeId}
+              render={
+                <Link
+                  to="/projects/$projectId"
+                  params={{ projectId: project.id }}
+                />
+              }
+            >
+              <span>{project.name}</span>
+            </SidebarMenuSubButton>
+          </SidebarMenuSubItem>
+        ))
+      )}
+    </>
   )
 }

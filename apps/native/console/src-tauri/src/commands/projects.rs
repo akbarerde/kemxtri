@@ -11,7 +11,7 @@ use crate::error::CommandError;
 use crate::state::AppState;
 use crate::workflows::{cascade, wristband};
 
-/// How many projects the sidebar lists under "Recent projects".
+/// How many recent projects the sidebar lists under Projects.
 const RECENT_PROJECTS: u32 = 5;
 
 /// Runs `f` against the projects facade over the locked database.

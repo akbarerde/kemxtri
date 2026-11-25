@@ -4,7 +4,6 @@ import { IconDashboard, IconHelp, IconSettings } from "@tabler/icons-react"
 
 import { AppInfoFooter } from "@/components/app-info-footer"
 import { NavMain } from "@/components/nav-main"
-import { NavRecentProjects } from "@/components/nav-recent-projects"
 import { NavStudio } from "@/components/nav-studio"
 import { useT } from "@/lib/i18n"
 import {
@@ -67,7 +66,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarContent>
         <NavMain items={navMain} />
         <NavStudio />
-        <NavRecentProjects />
         <NavMain items={navSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>

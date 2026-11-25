@@ -123,9 +123,7 @@ function HelpPage() {
               <span className="font-medium">Projects › History</span>{" "}
               <span className="text-muted-foreground">
                 lists every run, and the{" "}
-                <span className="font-medium text-foreground">
-                  Code Registry
-                </span>{" "}
+                <span className="font-medium text-foreground">Registry</span>{" "}
                 finds which wristband a UID belongs to.
               </span>
             </p>
