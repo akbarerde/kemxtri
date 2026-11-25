@@ -2,7 +2,7 @@
 
 use rusqlite::{Connection, OptionalExtension, params};
 
-use crate::application::ports::{DatasetRepository, Source, SourceRow};
+use crate::application::ports::{DatasetRepository, IssuedCodeRow, Source, SourceRow};
 use crate::domain::{Column, ColumnKind};
 
 pub(crate) struct SqliteDatasetRepository<'a>(&'a Connection);
@@ -349,6 +349,57 @@ impl DatasetRepository for SqliteDatasetRepository<'_> {
                 "SELECT COUNT(*) FROM dataset_issued_codes WHERE status = 'active'",
                 [],
                 |r| r.get(0),
+            )
+            .map_err(text)
+    }
+
+    fn search_codes(&self, needle: &str, limit: u32) -> Result<Vec<IssuedCodeRow>, String> {
+        let mut stmt = self
+            .0
+            .prepare(
+                "SELECT code, wristband_id, project_id, source, status, issued_at_ms, retired_at_ms
+                 FROM dataset_issued_codes WHERE instr(code, ?1) > 0
+                 ORDER BY code = ?1 DESC, status = 'active' DESC, code, issued_at_ms DESC
+                 LIMIT ?2",
+            )
+            .map_err(text)?;
+        let rows = stmt
+            .query_map(params![needle, limit], |r| {
+                Ok(IssuedCodeRow {
+                    code: r.get(0)?,
+                    wristband_id: r.get(1)?,
+                    project_id: r.get(2)?,
+                    source: r.get(3)?,
+                    status: r.get(4)?,
+                    issued_at_ms: r.get(5)?,
+                    retired_at_ms: r.get(6)?,
+                })
+            })
+            .map_err(text)?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(text)
+    }
+
+    fn code_row(&self, wristband_id: &str, code: &str) -> Result<Option<u32>, String> {
+        // Cells are a JSON array of strings: the code as one whole cell.
+        let cell = serde_json::to_string(code).map_err(|e| e.to_string())?;
+        self.0
+            .query_row(
+                "SELECT no FROM dataset_rows WHERE wristband_id = ?1 AND instr(cells, ?2) > 0
+                 ORDER BY no LIMIT 1",
+                params![wristband_id, cell],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(text)
+    }
+
+    fn code_counts(&self) -> Result<(u32, u32), String> {
+        self.0
+            .query_row(
+                "SELECT COALESCE(SUM(status = 'active'), 0), COALESCE(SUM(status = 'retired'), 0)
+                 FROM dataset_issued_codes",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .map_err(text)
     }

@@ -90,6 +90,13 @@ pub(crate) trait DatasetRepository {
     /// Marks every active entry of the wristband retired.
     fn retire_all(&self, wristband_id: &str, now_ms: i64) -> Result<(), String>;
     fn active_count(&self) -> Result<u32, String>;
+    /// Registry codes containing `needle`: an exact match first, then
+    /// active before retired, then by code; at most `limit`.
+    fn search_codes(&self, needle: &str, limit: u32) -> Result<Vec<IssuedCodeRow>, String>;
+    /// The first row of the wristband's data holding `code` in a cell.
+    fn code_row(&self, wristband_id: &str, code: &str) -> Result<Option<u32>, String>;
+    /// Active and retired codes in the registry.
+    fn code_counts(&self) -> Result<(u32, u32), String>;
     /// Distinct active codes of `wristband_ids` also issued, in any status,
     /// to a wristband outside the list.
     fn issued_elsewhere(&self, wristband_ids: &[String]) -> Result<u32, String>;
@@ -100,4 +107,17 @@ pub(crate) trait DatasetRepository {
 
     /// Deletes the source, the columns, the rows and the lock.
     fn forget(&self, wristband_id: &str) -> Result<(), String>;
+}
+
+/// A `dataset_issued_codes` row.
+pub(crate) struct IssuedCodeRow {
+    pub(crate) code: String,
+    pub(crate) wristband_id: String,
+    pub(crate) project_id: String,
+    /// "generated", "imported" or "manual".
+    pub(crate) source: String,
+    /// "active" or "retired".
+    pub(crate) status: String,
+    pub(crate) issued_at_ms: i64,
+    pub(crate) retired_at_ms: Option<i64>,
 }

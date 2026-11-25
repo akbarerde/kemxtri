@@ -7,6 +7,7 @@ pub mod cascade;
 pub mod dashboard;
 pub mod dataset;
 pub mod generate;
+pub mod history;
 pub mod preview;
 pub mod project_file;
 pub mod status;

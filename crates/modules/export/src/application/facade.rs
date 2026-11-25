@@ -55,6 +55,18 @@ impl<'a> Exports<'a> {
         Ok(to_dto(record))
     }
 
+    /// Every run on this PC, newest first, including those of deleted
+    /// wristbands (runs are history).
+    pub fn all_runs(&self) -> Result<Vec<RunDto>, ExportsError> {
+        Ok(self
+            .repo
+            .every()
+            .map_err(ExportsError::Storage)?
+            .into_iter()
+            .map(to_dto)
+            .collect())
+    }
+
     /// The wristband's newest run, if any.
     pub fn latest(&self, wristband_id: &str) -> Result<Option<RunDto>, ExportsError> {
         Ok(self

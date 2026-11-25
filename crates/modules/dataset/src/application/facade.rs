@@ -6,8 +6,8 @@ use rusqlite::Connection;
 use std::collections::HashSet;
 
 use super::dto::{
-    AppendCheckDto, ColumnDto, ColumnInput, ColumnKindDto, DataDto, DataSourceDto, RowDto,
-    RowsPageDto,
+    AppendCheckDto, CodeSearch, CodeSourceDto, CodeStatusDto, CodeTotalsDto, ColumnDto,
+    ColumnInput, ColumnKindDto, DataDto, DataSourceDto, IssuedCodeDto, RowDto, RowsPageDto,
 };
 use super::error::DatasetsError;
 use super::files;
@@ -491,6 +491,58 @@ impl<'a> Datasets<'a> {
     /// How many UIDs are in use across all projects.
     pub fn issued_count(&self) -> Result<u32> {
         Ok(self.repo.active_count()?)
+    }
+
+    /// Registry codes containing `query` (trimmed and uppercased: codes are
+    /// uppercase), an exact match first, at most `limit`. Active codes come
+    /// with their row.
+    pub fn search_codes(&self, query: &str, limit: u32) -> Result<CodeSearch> {
+        let needle = query.trim().to_uppercase();
+        if needle.is_empty() || limit == 0 {
+            return Ok(CodeSearch {
+                matches: Vec::new(),
+                more: false,
+            });
+        }
+        let mut rows = self.repo.search_codes(&needle, limit + 1)?;
+        let more = rows.len() > limit as usize;
+        rows.truncate(limit as usize);
+        let matches = rows
+            .into_iter()
+            .map(|r| {
+                let active = r.status == "active";
+                let row = if active {
+                    self.repo.code_row(&r.wristband_id, &r.code)?
+                } else {
+                    None
+                };
+                Ok(IssuedCodeDto {
+                    source: match r.source.as_str() {
+                        "imported" => CodeSourceDto::Imported,
+                        "manual" => CodeSourceDto::Manual,
+                        _ => CodeSourceDto::Generated,
+                    },
+                    status: if active {
+                        CodeStatusDto::Active
+                    } else {
+                        CodeStatusDto::Retired
+                    },
+                    code: r.code,
+                    wristband_id: r.wristband_id,
+                    project_id: r.project_id,
+                    issued_at_ms: r.issued_at_ms as f64,
+                    retired_at_ms: r.retired_at_ms.map(|ms| ms as f64),
+                    row,
+                })
+            })
+            .collect::<Result<Vec<_>>>()?;
+        Ok(CodeSearch { matches, more })
+    }
+
+    /// Active and retired UIDs in the registry.
+    pub fn code_totals(&self) -> Result<CodeTotalsDto> {
+        let (active, retired) = self.repo.code_counts()?;
+        Ok(CodeTotalsDto { active, retired })
     }
 
     /// How many active codes of `wristband_ids` were also issued to other

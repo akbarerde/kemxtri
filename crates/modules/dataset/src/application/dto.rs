@@ -109,3 +109,52 @@ pub struct TablePreviewDto {
     /// Whether the first row looks like a header.
     pub has_header: bool,
 }
+
+/// Where an issued UID came from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum CodeSourceDto {
+    Generated,
+    Imported,
+    Manual,
+}
+
+/// Whether an issued UID is still on a wristband's data.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum CodeStatusDto {
+    Active,
+    /// Removed from the data; never issued again.
+    Retired,
+}
+
+/// A UID in the registry of codes issued on this PC.
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct IssuedCodeDto {
+    pub code: String,
+    pub wristband_id: String,
+    pub project_id: String,
+    pub source: CodeSourceDto,
+    pub status: CodeStatusDto,
+    pub issued_at_ms: f64,
+    pub retired_at_ms: Option<f64>,
+    /// The code's row in its wristband's data, while active.
+    pub row: Option<u32>,
+}
+
+/// Registry codes found by a search.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CodeSearch {
+    pub matches: Vec<IssuedCodeDto>,
+    /// More codes matched than were returned.
+    pub more: bool,
+}
+
+/// How many UIDs the registry holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CodeTotalsDto {
+    pub active: u32,
+    pub retired: u32,
+}
