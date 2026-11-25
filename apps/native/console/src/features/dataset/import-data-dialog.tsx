@@ -33,10 +33,9 @@ import {
   ToggleGroupItem,
 } from "@workspace/ui/components/toggle-group"
 
-import { rowsLabel } from "./column-format"
 import { useAppendData, useImportData } from "./queries"
 import type { Data } from "./queries"
-import { formatCount } from "@/lib/format"
+import { useT } from "@/lib/i18n"
 import { commands } from "@/lib/ipc/bindings"
 import type { AppendCheckDto, WristbandDto } from "@/lib/ipc/bindings"
 import { commandErrorMessage } from "@/lib/ipc/errors"
@@ -66,6 +65,8 @@ export function ImportDataDialog({
   mode: initialMode,
   onClose,
 }: ImportDataDialogProps) {
+  const t = useT()
+  const rowsText = (count: number) => t("data.rows", { count })
   // Rows can be added only to imported data; replacing needs it unlocked.
   const canAdd = data.source === "imported"
   const canReplace = !data.locked
@@ -107,8 +108,8 @@ export function ImportDataDialog({
     const onSuccess = (next: Data) => {
       toast.success(
         adding
-          ? `${rowsLabel(next.rowCount - data.rowCount)} added`
-          : `${rowsLabel(next.rowCount)} imported`
+          ? t("data.added", { rows: rowsText(next.rowCount - data.rowCount) })
+          : t("data.imported", { rows: rowsText(next.rowCount) })
       )
       onClose()
     }
@@ -120,14 +121,16 @@ export function ImportDataDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>{adding ? "Add rows" : "Import data"}</DialogTitle>
+          <DialogTitle>
+            {adding ? t("data.addRows") : t("data.importTitle")}
+          </DialogTitle>
           <DialogDescription>{fileName(path)}</DialogDescription>
         </DialogHeader>
 
         <div className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto">
           {canAdd && canReplace && (
             <ToggleGroup
-              aria-label="Import mode"
+              aria-label={t("data.importMode")}
               variant="outline"
               className="self-start"
               disabled={saving.isPending}
@@ -138,20 +141,22 @@ export function ImportDataDialog({
               }}
             >
               <ToggleGroupItem value="add" className="tabular-nums">
-                Add after row {formatCount(data.rowCount)}
+                {t("data.addAfterRow", { row: data.rowCount })}
               </ToggleGroupItem>
-              <ToggleGroupItem value="replace">Replace</ToggleGroupItem>
+              <ToggleGroupItem value="replace">
+                {t("data.replace")}
+              </ToggleGroupItem>
             </ToggleGroup>
           )}
           {preview.isPending && (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Spinner /> Reading the file…
+              <Spinner /> {t("data.reading")}
             </p>
           )}
           {preview.isError && (
             <Alert variant="destructive">
               <IconAlertTriangle />
-              <AlertTitle>This file can&apos;t be imported</AlertTitle>
+              <AlertTitle>{t("data.cantImport")}</AlertTitle>
               <AlertDescription>
                 {commandErrorMessage(preview.error)}
               </AlertDescription>
@@ -166,7 +171,7 @@ export function ImportDataDialog({
                   onCheckedChange={(checked) => setHeader(checked)}
                 />
                 <FieldLabel htmlFor="data-header">
-                  The first row is a header
+                  {t("data.firstRowHeader")}
                 </FieldLabel>
               </Field>
               <div className="overflow-hidden rounded-lg border">
@@ -200,16 +205,18 @@ export function ImportDataDialog({
               ) : (
                 <>
                   <p className="text-sm text-muted-foreground tabular-nums">
-                    {rowsLabel(rows)} · {names.length}{" "}
-                    {names.length === 1 ? "column" : "columns"}. The quantity
-                    becomes {formatCount(rows)}.
+                    {t("data.importSummary", {
+                      rows: rowsText(rows),
+                      columns: t("data.columns", { count: names.length }),
+                      quantity: rows,
+                    })}
                   </p>
                   {data.source !== null && (
                     <Alert>
                       <IconAlertTriangle />
-                      <AlertTitle>This replaces the current data.</AlertTitle>
+                      <AlertTitle>{t("data.replacesTitle")}</AlertTitle>
                       <AlertDescription>
-                        Its UIDs are retired and never used again.
+                        {t("data.replacesDescription")}
                       </AlertDescription>
                     </Alert>
                   )}
@@ -221,9 +228,7 @@ export function ImportDataDialog({
             <Alert variant="destructive">
               <IconAlertTriangle />
               <AlertTitle>
-                {adding
-                  ? "The rows were not added"
-                  : "The data was not imported"}
+                {adding ? t("data.notAdded") : t("data.notImported")}
               </AlertTitle>
               <AlertDescription>
                 {commandErrorMessage(saving.error)}
@@ -234,13 +239,17 @@ export function ImportDataDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button disabled={!ready || saving.isPending} onClick={submit}>
             {saving.isPending && <Spinner data-icon="inline-start" />}
             {adding
-              ? `Add ${check.data ? rowsLabel(check.data.rowCount) : "rows"}`
-              : `Import ${rowsLabel(rows)}`}
+              ? check.data
+                ? t("data.addRowsCount", {
+                    rows: rowsText(check.data.rowCount),
+                  })
+                : t("data.addRows")
+              : t("data.importRows", { rows: rowsText(rows) })}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -256,10 +265,11 @@ function AppendSummary({
   data: Data
   check: UseQueryResult<AppendCheckDto>
 }) {
+  const t = useT()
   if (check.isPending) {
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Spinner /> Checking the rows…
+        <Spinner /> {t("data.checking")}
       </p>
     )
   }
@@ -267,7 +277,7 @@ function AppendSummary({
     return (
       <Alert variant="destructive">
         <IconAlertTriangle />
-        <AlertTitle>These rows can&apos;t be added</AlertTitle>
+        <AlertTitle>{t("data.cantAdd")}</AlertTitle>
         <AlertDescription>{commandErrorMessage(check.error)}</AlertDescription>
       </Alert>
     )
@@ -276,20 +286,19 @@ function AppendSummary({
   return (
     <>
       <p className="text-sm text-muted-foreground tabular-nums">
-        {rowsLabel(rowCount)} will be added after row{" "}
-        {formatCount(data.rowCount)}. The quantity becomes{" "}
-        {formatCount(data.rowCount + rowCount)}.
+        {t("data.appendSummary", {
+          rows: t("data.rows", { count: rowCount }),
+          row: data.rowCount,
+          quantity: data.rowCount + rowCount,
+        })}
       </p>
       {duplicateCount > 0 && (
         <Alert>
           <IconAlertTriangle />
           <AlertTitle className="tabular-nums">
-            {formatCount(duplicateCount)} of these rows{" "}
-            {duplicateCount === 1 ? "is" : "are"} already in the data.
+            {t("data.duplicates", { count: duplicateCount })}
           </AlertTitle>
-          <AlertDescription>
-            They are added again unless you remove them from the file.
-          </AlertDescription>
+          <AlertDescription>{t("data.duplicatesHelp")}</AlertDescription>
         </Alert>
       )}
     </>

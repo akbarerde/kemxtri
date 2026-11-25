@@ -13,8 +13,9 @@ import {
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
 
-import { FORMAT_LABELS } from "@/features/dataset/column-format"
+import { FORMAT_LABEL_KEYS } from "@/features/dataset/column-format"
 import type { ColumnDto } from "@/lib/ipc/bindings"
+import { useT } from "@/lib/i18n"
 
 /** What "Add" can place. */
 export type AddChoice = "text" | "qr" | "qrPanel" | "numberPanel"
@@ -47,6 +48,8 @@ export function AddElementMenu({
   onAdd,
   disabled,
 }: AddElementMenuProps) {
+  const t = useT()
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button size="sm" disabled={disabled} />}>
@@ -74,7 +77,7 @@ export function AddElementMenu({
                       <span className="truncate">{column.name}</span>
                       {column.kind.kind !== "imported" && (
                         <span className="ml-auto text-xs text-muted-foreground">
-                          {FORMAT_LABELS[column.kind.kind]}
+                          {t(FORMAT_LABEL_KEYS[column.kind.kind])}
                         </span>
                       )}
                     </DropdownMenuItem>
