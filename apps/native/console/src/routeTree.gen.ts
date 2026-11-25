@@ -10,6 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CodesRouteImport } from './routes/codes'
+import { Route as ExportsRouteImport } from './routes/exports'
+import { Route as HelpRouteImport } from './routes/help'
 import { Route as ProjectsRouteRouteImport } from './routes/projects/route'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
@@ -24,6 +27,21 @@ import { Route as ProjectsProjectIdWristbandsWristbandIdDataRouteImport } from '
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CodesRoute = CodesRouteImport.update({
+  id: '/codes',
+  path: '/codes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExportsRoute = ExportsRouteImport.update({
+  id: '/exports',
+  path: '/exports',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HelpRoute = HelpRouteImport.update({
+  id: '/help',
+  path: '/help',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProjectsRouteRoute = ProjectsRouteRouteImport.update({
@@ -85,6 +103,9 @@ const ProjectsProjectIdWristbandsWristbandIdDataRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/projects': typeof ProjectsRouteRouteWithChildren
+  '/codes': typeof CodesRoute
+  '/exports': typeof ExportsRoute
+  '/help': typeof HelpRoute
   '/settings': typeof SettingsRoute
   '/projects/$projectId': typeof ProjectsProjectIdRouteRouteWithChildren
   '/projects/': typeof ProjectsIndexRoute
@@ -97,6 +118,9 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/codes': typeof CodesRoute
+  '/exports': typeof ExportsRoute
+  '/help': typeof HelpRoute
   '/settings': typeof SettingsRoute
   '/projects': typeof ProjectsIndexRoute
   '/projects/$projectId': typeof ProjectsProjectIdIndexRoute
@@ -109,6 +133,9 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/projects': typeof ProjectsRouteRouteWithChildren
+  '/codes': typeof CodesRoute
+  '/exports': typeof ExportsRoute
+  '/help': typeof HelpRoute
   '/settings': typeof SettingsRoute
   '/projects/$projectId': typeof ProjectsProjectIdRouteRouteWithChildren
   '/projects/': typeof ProjectsIndexRoute
@@ -124,6 +151,9 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/projects'
+    | '/codes'
+    | '/exports'
+    | '/help'
     | '/settings'
     | '/projects/$projectId'
     | '/projects/'
@@ -136,6 +166,9 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/codes'
+    | '/exports'
+    | '/help'
     | '/settings'
     | '/projects'
     | '/projects/$projectId'
@@ -147,6 +180,9 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/projects'
+    | '/codes'
+    | '/exports'
+    | '/help'
     | '/settings'
     | '/projects/$projectId'
     | '/projects/'
@@ -161,6 +197,9 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ProjectsRouteRoute: typeof ProjectsRouteRouteWithChildren
+  CodesRoute: typeof CodesRoute
+  ExportsRoute: typeof ExportsRoute
+  HelpRoute: typeof HelpRoute
   SettingsRoute: typeof SettingsRoute
 }
 
@@ -171,6 +210,27 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/codes': {
+      id: '/codes'
+      path: '/codes'
+      fullPath: '/codes'
+      preLoaderRoute: typeof CodesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/exports': {
+      id: '/exports'
+      path: '/exports'
+      fullPath: '/exports'
+      preLoaderRoute: typeof ExportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/help': {
+      id: '/help'
+      path: '/help'
+      fullPath: '/help'
+      preLoaderRoute: typeof HelpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/projects': {
@@ -304,6 +364,9 @@ const ProjectsRouteRouteWithChildren = ProjectsRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ProjectsRouteRoute: ProjectsRouteRouteWithChildren,
+  CodesRoute: CodesRoute,
+  ExportsRoute: ExportsRoute,
+  HelpRoute: HelpRoute,
   SettingsRoute: SettingsRoute,
 }
 export const routeTree = rootRouteImport

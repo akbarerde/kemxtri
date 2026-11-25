@@ -1,6 +1,13 @@
 import * as React from "react"
 import { Link } from "@tanstack/react-router"
-import { IconDashboard, IconFolder, IconSettings } from "@tabler/icons-react"
+import {
+  IconDashboard,
+  IconFolder,
+  IconHelp,
+  IconHistory,
+  IconQrcode,
+  IconSettings,
+} from "@tabler/icons-react"
 
 import { AppInfoFooter } from "@/components/app-info-footer"
 import { NavMain } from "@/components/nav-main"
@@ -22,9 +29,12 @@ import { KemxtriLogo, KemxtriMark } from "@workspace/ui/brand/kemxtri"
 const navMain = [
   { titleKey: "nav.dashboard", to: "/", icon: <IconDashboard /> },
   { titleKey: "nav.projects", to: "/projects", icon: <IconFolder /> },
+  { titleKey: "nav.exports", to: "/exports", icon: <IconHistory /> },
+  { titleKey: "nav.codes", to: "/codes", icon: <IconQrcode /> },
 ] as const
 
 const navSecondary = [
+  { titleKey: "nav.help", to: "/help", icon: <IconHelp /> },
   { titleKey: "nav.settings", to: "/settings", icon: <IconSettings /> },
 ] as const
 

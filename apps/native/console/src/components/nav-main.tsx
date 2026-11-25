@@ -17,7 +17,7 @@ export function NavMain({
 }: {
   items: ReadonlyArray<{
     titleKey: MessageKey
-    to: "/" | "/projects" | "/settings"
+    to: "/" | "/projects" | "/exports" | "/codes" | "/help" | "/settings"
     icon?: React.ReactNode
   }>
   className?: string

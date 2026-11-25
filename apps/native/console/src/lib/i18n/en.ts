@@ -5,6 +5,9 @@
 export const en = {
   "nav.dashboard": "Dashboard",
   "nav.projects": "Projects",
+  "nav.exports": "Export History",
+  "nav.codes": "Code Registry",
+  "nav.help": "Help",
   "nav.settings": "Settings",
   "nav.recentProjects": "Recent projects",
   "nav.noProjects": "No projects yet",

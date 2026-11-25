@@ -42,6 +42,12 @@ export const commands = {
 	/**  Materials already in use, for suggestions. */
 	listMaterials: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("list_materials", undefined, options),
 	dashboardOverview: (utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<DashboardOverview>("dashboard_overview", { utcOffsetMinutes }, options),
+	/**  Every Generate run, newest first, with project and wristband names. */
+	exportHistory: (options?: InvokeOptions) => __TAURI_INVOKE<HistoryRunDto_Serialize[]>("export_history", undefined, options),
+	/**  Issued codes containing `query` (any case), an exact match first. */
+	searchCodes: (query: string, options?: InvokeOptions) => __TAURI_INVOKE<CodeSearchDto_Serialize>("search_codes", { query }, options),
+	/**  How many UIDs are active and retired. */
+	codeTotals: (options?: InvokeOptions) => __TAURI_INVOKE<CodeTotalsDto>("code_totals", undefined, options),
 	/**
 	 *  Checks the PDF, PNG or JPG at `path` without importing it: its kind,
 	 *  size and whether it is already 225 × 20 mm.
@@ -261,6 +267,70 @@ export type BackupSummaryDto = {
 	createdAtMs: number | null,
 	/**  The KEMXTRI Console version that made it. */
 	version: string,
+};
+
+/**  An issued code with its names. */
+export type CodeMatchDto = CodeMatchDto_Serialize | CodeMatchDto_Deserialize;
+
+/**  An issued code with its names. */
+export type CodeMatchDto_Deserialize = {
+	code: string,
+	status: CodeStatusDto,
+	source: CodeSourceDto,
+	/**  Its row in the wristband's data, while active. */
+	row?: number | null,
+	issuedAtMs: number | null,
+	retiredAtMs?: number | null,
+	wristbandId: string,
+	projectId: string,
+	wristbandName?: string | null,
+	projectName?: string | null,
+};
+
+/**  An issued code with its names. */
+export type CodeMatchDto_Serialize = {
+	code: string,
+	status: CodeStatusDto,
+	source: CodeSourceDto,
+	/**  Its row in the wristband's data, while active. */
+	row: number | null,
+	issuedAtMs: number | null,
+	retiredAtMs: number | null,
+	wristbandId: string,
+	projectId: string,
+	wristbandName: string | null,
+	projectName: string | null,
+};
+
+/**  Codes found by a search. */
+export type CodeSearchDto = CodeSearchDto_Serialize | CodeSearchDto_Deserialize;
+
+/**  Codes found by a search. */
+export type CodeSearchDto_Deserialize = {
+	matches: CodeMatchDto_Deserialize[],
+	/**  More codes matched than are shown. */
+	more: boolean,
+};
+
+/**  Codes found by a search. */
+export type CodeSearchDto_Serialize = {
+	matches: CodeMatchDto_Serialize[],
+	/**  More codes matched than are shown. */
+	more: boolean,
+};
+
+/**  Where an issued UID came from. */
+export type CodeSourceDto = "generated" | "imported" | "manual";
+
+/**  Whether an issued UID is still on a wristband's data. */
+export type CodeStatusDto = "active" | 
+/**  Removed from the data; never issued again. */
+"retired";
+
+/**  How many UIDs the registry holds. */
+export type CodeTotalsDto = {
+	active: number,
+	retired: number,
 };
 
 /**  CMYK percentages, 0 to 100. */
@@ -533,6 +603,43 @@ export type GenerateResultDto_Serialize = {
 	lastRow: number,
 	firstSheet: number,
 	lastSheet: number,
+};
+
+/**  A run with its names. */
+export type HistoryRunDto = HistoryRunDto_Serialize | HistoryRunDto_Deserialize;
+
+/**  A run with its names. */
+export type HistoryRunDto_Deserialize = {
+	id: string,
+	wristbandId: string,
+	projectId: string,
+	/**  `None` when the wristband was deleted. */
+	wristbandName?: string | null,
+	/**  `None` when the project was deleted. */
+	projectName?: string | null,
+	scope: ScopeDto,
+	firstRow: number,
+	lastRow: number,
+	firstSheet: number,
+	lastSheet: number,
+	generatedAtMs: number | null,
+};
+
+/**  A run with its names. */
+export type HistoryRunDto_Serialize = {
+	id: string,
+	wristbandId: string,
+	projectId: string,
+	/**  `None` when the wristband was deleted. */
+	wristbandName: string | null,
+	/**  `None` when the project was deleted. */
+	projectName: string | null,
+	scope: ScopeDto,
+	firstRow: number,
+	lastRow: number,
+	firstSheet: number,
+	lastSheet: number,
+	generatedAtMs: number | null,
 };
 
 /**  The result of an import. */
