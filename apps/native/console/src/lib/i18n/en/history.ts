@@ -23,7 +23,13 @@ export const history = {
   "registry.title": "Registry",
   "registry.description":
     "Every UID issued on this PC. A retired code was removed from its data and is never issued again.",
-  "registry.totals": "{active} active · {retired} retired",
+  "registry.cards.active": "Active codes",
+  "registry.cards.activeNote": "In the data of a wristband",
+  "registry.cards.retired": "Retired codes",
+  "registry.cards.retiredNote": "Removed from their data, never issued again",
+  "registry.cards.total": "Issued in total",
+  "registry.cards.totalNote": "Every UID made on this PC",
+  "registry.lookUp": "Look up a code",
   "registry.source.generated": "Generated",
   "registry.source.imported": "Imported",
   "registry.source.manual": "Manual",
@@ -41,7 +47,11 @@ export const history = {
   "registry.codesNotCopied": "Couldn't copy the codes.",
   "registry.search": "Search codes",
   "registry.searchPlaceholder": "Search a code, for example VIP-1E7B…",
-  "registry.typeMore": "Type at least {count} characters of a code.",
+  "registry.findTitle": "Type or scan a UID",
+  "registry.findHint":
+    "At least {count} characters: the project, wristband and row of every match appear here.",
+  "registry.noMatchTitle": "No code found",
+  "registry.clear": "Clear the search",
   "registry.noMatch": "No issued code contains “{query}”.",
   "registry.copyCount": {
     one: "Copy {count} code",

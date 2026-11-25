@@ -1,73 +1,38 @@
-import {
-  Card,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@workspace/ui/components/card"
-import { Skeleton } from "@workspace/ui/components/skeleton"
-
+import { StatCards, StatCardsSkeleton } from "@/components/stat-cards"
 import type { DashboardOverview } from "@/lib/ipc/bindings"
 import { useT } from "@/lib/i18n"
 
-const GRID =
-  "grid grid-cols-1 gap-4 px-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-3 dark:*:data-[slot=card]:bg-card"
+const GUTTER = "px-4 lg:px-6"
 
 /** The three headline numbers, in the dashboard-01 card style. */
 export function SectionCards({ overview }: { overview: DashboardOverview }) {
   const t = useT()
-  const cards = [
-    {
-      title: t("dashboard.projects"),
-      value: overview.activeProjects,
-      footer: t("dashboard.projectsNote"),
-    },
-    {
-      title: t("dashboard.wristbands"),
-      value: overview.wristbandsInProgress,
-      footer: t("dashboard.wristbandsNote"),
-    },
-    {
-      title: t("dashboard.sheets"),
-      value: overview.sheetsExportedLast30Days,
-      footer: t("dashboard.sheetsNote"),
-    },
-  ]
 
   return (
-    <div className={GRID}>
-      {cards.map((card) => (
-        <Card key={card.title} className="@container/card">
-          <CardHeader>
-            <CardDescription>{card.title}</CardDescription>
-            <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-              {t.count(card.value)}
-            </CardTitle>
-          </CardHeader>
-          <CardFooter className="text-sm text-muted-foreground">
-            {card.footer}
-          </CardFooter>
-        </Card>
-      ))}
-    </div>
+    <StatCards
+      className={GUTTER}
+      cards={[
+        {
+          title: t("dashboard.projects"),
+          value: overview.activeProjects,
+          footer: t("dashboard.projectsNote"),
+        },
+        {
+          title: t("dashboard.wristbands"),
+          value: overview.wristbandsInProgress,
+          footer: t("dashboard.wristbandsNote"),
+        },
+        {
+          title: t("dashboard.sheets"),
+          value: overview.sheetsExportedLast30Days,
+          footer: t("dashboard.sheetsNote"),
+        },
+      ]}
+    />
   )
 }
 
 /** Placeholder cards with the same shape while the overview loads. */
 export function SectionCardsSkeleton() {
-  return (
-    <div className={GRID}>
-      {Array.from({ length: 3 }, (_, i) => (
-        <Card key={i} className="@container/card">
-          <CardHeader className="gap-3">
-            <Skeleton className="h-4 w-32" />
-            <Skeleton className="h-8 w-16" />
-          </CardHeader>
-          <CardFooter>
-            <Skeleton className="h-4 w-48" />
-          </CardFooter>
-        </Card>
-      ))}
-    </div>
-  )
+  return <StatCardsSkeleton className={GUTTER} />
 }

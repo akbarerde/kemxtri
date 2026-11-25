@@ -6,15 +6,26 @@ import {
   IconCircleCheckFilled,
   IconCircleX,
   IconCopy,
+  IconQrcode,
   IconSearch,
+  IconSearchOff,
+  IconX,
 } from "@tabler/icons-react"
 import { toast } from "sonner"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import { DropdownMenuItem } from "@workspace/ui/components/dropdown-menu"
 import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@workspace/ui/components/empty"
+import {
   InputGroup,
   InputGroupAddon,
+  InputGroupButton,
   InputGroupInput,
 } from "@workspace/ui/components/input-group"
 import { Spinner } from "@workspace/ui/components/spinner"
@@ -197,7 +208,10 @@ function CodeActions({ code }: { code: CodeMatchDto }) {
   )
 }
 
-/** A search box over every UID issued on this PC, with the matches. */
+/**
+ * A search over every UID issued on this PC, with the matches. Focused on
+ * arrival, so a scanned or typed code goes straight in.
+ */
 export function CodeSearch() {
   const [text, setText] = useState("")
   const query = useDeferredValue(text.trim())
@@ -206,8 +220,11 @@ export function CodeSearch() {
   const t = useT()
 
   return (
-    <div className="flex flex-col gap-4">
-      <InputGroup className="h-9 w-full max-w-md">
+    <section className="flex flex-col gap-4">
+      <h2 className="font-heading text-lg font-medium">
+        {t("registry.lookUp")}
+      </h2>
+      <InputGroup className="h-10 w-full max-w-xl">
         <InputGroupAddon>
           <IconSearch />
         </InputGroupAddon>
@@ -215,30 +232,60 @@ export function CodeSearch() {
           aria-label={t("registry.search")}
           placeholder={t("registry.searchPlaceholder")}
           autoComplete="off"
+          autoFocus
           spellCheck={false}
           className="font-mono"
           value={text}
           onChange={(event) => setText(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setText("")
+          }}
         />
-        {search.isFetching && (
+        {(search.isFetching || text !== "") && (
           <InputGroupAddon align="inline-end">
-            <Spinner />
+            {search.isFetching ? (
+              <Spinner />
+            ) : (
+              <InputGroupButton
+                size="icon-xs"
+                aria-label={t("registry.clear")}
+                onClick={() => setText("")}
+              >
+                <IconX />
+              </InputGroupButton>
+            )}
           </InputGroupAddon>
         )}
       </InputGroup>
 
       {short ? (
-        <p className="text-sm text-muted-foreground">
-          {t("registry.typeMore", { count: MIN_SEARCH })}
-        </p>
+        <Empty className="border border-dashed">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <IconQrcode />
+            </EmptyMedia>
+            <EmptyTitle>{t("registry.findTitle")}</EmptyTitle>
+            <EmptyDescription>
+              {t("registry.findHint", { count: MIN_SEARCH })}
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : search.isError ? (
         <p className="text-sm text-destructive" role="alert">
           {commandErrorMessage(search.error)}
         </p>
       ) : search.data && search.data.matches.length === 0 ? (
-        <p className="text-sm text-muted-foreground" data-slot="no-codes">
-          {t("registry.noMatch", { query: query.toUpperCase() })}
-        </p>
+        <Empty className="border border-dashed">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <IconSearchOff />
+            </EmptyMedia>
+            <EmptyTitle>{t("registry.noMatchTitle")}</EmptyTitle>
+            <EmptyDescription>
+              {t("registry.noMatch", { query: query.toUpperCase() })}
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : search.data ? (
         // Keyed by the search: a new search starts on page 1, unselected.
         <CodeMatches
@@ -247,7 +294,7 @@ export function CodeSearch() {
           more={search.data.more}
         />
       ) : null}
-    </div>
+    </section>
   )
 }
 
