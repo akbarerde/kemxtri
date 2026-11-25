@@ -134,14 +134,12 @@ impl ProjectRepository for SqliteProjectRepository<'_> {
             .transpose()
     }
 
-    fn project_rows(&self, limit: Option<u32>) -> Result<Vec<ProjectRow>, RepoError> {
-        // LIMIT -1 means "no limit" in SQLite.
-        let limit = limit.map_or(-1, i64::from);
+    fn project_rows(&self) -> Result<Vec<ProjectRow>, RepoError> {
         let mut stmt = self.0.prepare(&format!(
-            "{PROJECT_SELECT} ORDER BY p.updated_at_ms DESC, p.name COLLATE NOCASE, p.id LIMIT ?1"
+            "{PROJECT_SELECT} ORDER BY p.updated_at_ms DESC, p.name COLLATE NOCASE, p.id"
         ))?;
         let raw = stmt
-            .query_map([limit], RawProject::read)?
+            .query_map([], RawProject::read)?
             .collect::<Result<Vec<_>, _>>()?;
         raw.into_iter().map(RawProject::into_row).collect()
     }

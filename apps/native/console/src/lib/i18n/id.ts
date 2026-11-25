@@ -10,7 +10,6 @@ export const id: Record<MessageKey, string> = {
   "nav.codes": "Registri",
   "nav.help": "Bantuan",
   "nav.settings": "Pengaturan",
-  "nav.projectsUnavailable": "Proyek tidak dapat dimuat",
   "nav.openSidebar": "Buka sidebar",
   "app.infoUnavailable": "Info aplikasi tidak tersedia",
   "header.back": "Kembali",

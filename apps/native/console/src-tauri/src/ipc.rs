@@ -18,7 +18,6 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         commands::backup::inspect_backup,
         commands::backup::restore_backup,
         commands::projects::list_projects,
-        commands::projects::recent_projects,
         commands::projects::get_project,
         commands::projects::create_project,
         commands::projects::update_project,

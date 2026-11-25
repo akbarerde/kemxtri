@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import { Link } from "@tanstack/react-router"
 import { createColumnHelper, useTable } from "@tanstack/react-table"
-import { IconSearch, IconTrash } from "@tabler/icons-react"
+import { IconArrowsSort, IconSearch, IconTrash } from "@tabler/icons-react"
 import { toast } from "sonner"
 import {
   AlertDialog,
@@ -23,6 +23,14 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@workspace/ui/components/input-group"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui/components/select"
 import { Spinner } from "@workspace/ui/components/spinner"
 
 import { deleteQuestion } from "./delete-question"
@@ -123,21 +131,62 @@ function buildColumns({ onAddWristband, onDelete }: RowHandlers) {
 const matches = (project: ProjectDto, query: string) =>
   `${project.name}\n${project.description}`.toLowerCase().includes(query)
 
+const byName = (a: ProjectDto, b: ProjectDto) =>
+  a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
+
+/** A timestamp for sorting; a missing one sorts as the oldest. */
+const ms = (value: number | null) => value ?? 0
+
+/** The "Sort by" choices; each breaks ties by name. */
+const SORTS = {
+  updated: {
+    label: "Last updated",
+    compare: (a: ProjectDto, b: ProjectDto) =>
+      ms(b.updatedAtMs) - ms(a.updatedAtMs),
+  },
+  created: {
+    label: "Newest",
+    compare: (a: ProjectDto, b: ProjectDto) =>
+      ms(b.createdAtMs) - ms(a.createdAtMs),
+  },
+  oldest: {
+    label: "Oldest",
+    compare: (a: ProjectDto, b: ProjectDto) =>
+      ms(a.createdAtMs) - ms(b.createdAtMs),
+  },
+  name: { label: "Name (A–Z)", compare: () => 0 },
+  wristbands: {
+    label: "Most wristbands",
+    compare: (a: ProjectDto, b: ProjectDto) =>
+      b.wristbandCount - a.wristbandCount,
+  },
+} satisfies Record<
+  string,
+  { label: string; compare: (a: ProjectDto, b: ProjectDto) => number }
+>
+
+type SortKey = keyof typeof SORTS
+const SORT_KEYS = Object.keys(SORTS) as Array<SortKey>
+const isSortKey = (value: unknown): value is SortKey =>
+  typeof value === "string" && value in SORTS
+
 interface ProjectsTableProps {
   rows: Array<ProjectDto>
   /** A toolbar button, for example "New Project". */
   action?: React.ReactNode
 }
 
-/** Every project with a filter, row actions, selection and pages. */
+/** Every project with a filter, sort, row actions, selection and pages. */
 export function ProjectsTable({ rows, action }: ProjectsTableProps) {
   const [filter, setFilter] = useState("")
+  const [sort, setSort] = useState<SortKey>("updated")
   const [toDelete, setToDelete] = useState<Array<ProjectDto> | null>(null)
   const query = filter.trim().toLowerCase()
-  const visible = useMemo(
-    () => (query ? rows.filter((row) => matches(row, query)) : rows),
-    [rows, query]
-  )
+  const visible = useMemo(() => {
+    const kept = query ? rows.filter((row) => matches(row, query)) : rows
+    const { compare } = SORTS[sort]
+    return [...kept].sort((a, b) => compare(a, b) || byName(a, b))
+  }, [rows, query, sort])
   const [addingTo, setAddingTo] = useState<ProjectDto | null>(null)
   const columns = useMemo(
     () => buildColumns({ onAddWristband: setAddingTo, onDelete: setToDelete }),
@@ -182,6 +231,36 @@ export function ProjectsTable({ rows, action }: ProjectsTableProps) {
               Delete {selected.length}
             </Button>
           )}
+          <Select
+            value={sort}
+            onValueChange={(next) => {
+              if (isSortKey(next)) {
+                setSort(next)
+                table.setPageIndex(0)
+              }
+            }}
+            items={SORT_KEYS.map((key) => ({
+              label: SORTS[key].label,
+              value: key,
+            }))}
+          >
+            <SelectTrigger size="sm" aria-label="Sort by" className="w-fit">
+              <IconArrowsSort />
+              <span className="hidden text-muted-foreground lg:inline">
+                Sort by
+              </span>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="end" alignItemWithTrigger={false}>
+              <SelectGroup>
+                {SORT_KEYS.map((key) => (
+                  <SelectItem key={key} value={key}>
+                    {SORTS[key].label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
           <DataTableColumnsMenu table={table} />
           {action}
         </div>
