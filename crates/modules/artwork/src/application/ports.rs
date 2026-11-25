@@ -12,6 +12,8 @@ pub(crate) enum InspectFailure {
     UnreadablePdf,
     Encrypted,
     UnreadableImage,
+    /// A JPEG shown turned or mirrored (EXIF orientation).
+    RotatedImage,
     /// Decoded, the image would take more than 64 MB.
     ImageTooLarge,
 }

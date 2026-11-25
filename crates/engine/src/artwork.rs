@@ -3,6 +3,7 @@
 
 use std::io::Cursor;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use hayro_syntax::Pdf;
 
@@ -13,9 +14,16 @@ use crate::layout::{WRISTBAND_HEIGHT, WRISTBAND_WIDTH};
 /// Points per millimetre.
 const PT_PER_MM: f64 = 72.0 / 25.4;
 
+/// A new id for an artwork, unique in this process.
+fn next_uid() -> u64 {
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    NEXT.fetch_add(1, Ordering::Relaxed)
+}
+
 /// Page 1 of an artwork PDF, plus where its trim box sits inside the crop
 /// box (which is what an embedded page's XObject shows).
 pub struct ArtworkPdf {
+    pub(crate) uid: u64,
     pub(crate) pdf: Pdf,
     /// Trim box origin minus crop box origin, in points.
     pub(crate) trim_offset_pt: (f64, f64),
@@ -38,6 +46,7 @@ impl ArtworkPdf {
             )
         };
         Ok(ArtworkPdf {
+            uid: next_uid(),
             pdf,
             trim_offset_pt,
             trim_size_pt,
@@ -80,6 +89,7 @@ pub(crate) enum ImageData {
 
 /// A decoded PNG or a parsed JPEG.
 pub struct ArtworkImage {
+    pub(crate) uid: u64,
     pub(crate) width_px: u32,
     pub(crate) height_px: u32,
     pub(crate) data: ImageData,
@@ -102,7 +112,11 @@ impl Artwork {
         }
         if bytes.starts_with(&[0xFF, 0xD8]) {
             let header = jpeg_header(&bytes)?;
+            if header.rotated() {
+                return Err(EngineError::RotatedImage);
+            }
             return Ok(Artwork::Image(ArtworkImage {
+                uid: next_uid(),
                 width_px: header.width,
                 height_px: header.height,
                 data: ImageData::Jpeg {
@@ -113,6 +127,15 @@ impl Artwork {
             }));
         }
         Err(EngineError::UnsupportedArtwork)
+    }
+
+    /// Unique to this artwork in this process: what a document reuses
+    /// its embedded copy by.
+    pub(crate) fn uid(&self) -> u64 {
+        match self {
+            Artwork::Pdf(pdf) => pdf.uid,
+            Artwork::Image(image) => image.uid,
+        }
     }
 
     /// Width and height in any one unit (points for a PDF's trim box,
@@ -169,9 +192,10 @@ pub(crate) fn placement(placed: &PlacedArtwork<'_>) -> (f64, f64, f64, f64) {
 
 const PNG_SIGNATURE: &[u8] = &[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
 
-/// The kind and pixel size of a PNG or JPEG. A PNG is decoded in full, so
-/// a broken one or one too large to place is refused here; a JPEG's pixels
-/// are embedded as they are and not decoded.
+/// The kind and pixel size of a PNG or JPEG. Both are decoded in full, so a
+/// broken one or one too large to place is refused here (a JPEG's pixels
+/// are then embedded as they are). A JPEG that is shown turned or mirrored
+/// (EXIF orientation) is refused: it would print other than it looks.
 pub fn inspect_image(bytes: &[u8]) -> Result<ImageFacts, EngineError> {
     if bytes.starts_with(PNG_SIGNATURE) {
         let image = decode_png(bytes)?;
@@ -183,6 +207,10 @@ pub fn inspect_image(bytes: &[u8]) -> Result<ImageFacts, EngineError> {
     }
     if bytes.starts_with(&[0xFF, 0xD8]) {
         let header = jpeg_header(bytes)?;
+        if header.rotated() {
+            return Err(EngineError::RotatedImage);
+        }
+        check_jpeg_pixels(bytes, &header)?;
         return Ok(ImageFacts {
             kind: ImageKind::Jpeg,
             width_px: header.width,
@@ -240,6 +268,7 @@ fn decode_png(bytes: &[u8]) -> Result<ArtworkImage, EngineError> {
         alpha = None;
     }
     Ok(ArtworkImage {
+        uid: next_uid(),
         width_px: width,
         height_px: height,
         data: ImageData::Raw {
@@ -255,6 +284,71 @@ struct JpegHeader {
     height: u32,
     components: u8,
     adobe: bool,
+    /// EXIF orientation, when the file has one.
+    orientation: Option<u16>,
+}
+
+impl JpegHeader {
+    /// Orientations 2 to 8 turn or mirror the stored pixels for display.
+    fn rotated(&self) -> bool {
+        matches!(self.orientation, Some(2..=8))
+    }
+}
+
+/// Decodes every pixel (strictly: damaged data is an error, not grey), so a
+/// broken JPEG is refused before it reaches print.
+fn check_jpeg_pixels(bytes: &[u8], header: &JpegHeader) -> Result<(), EngineError> {
+    let decoded = header.width as usize * header.height as usize * usize::from(header.components);
+    if decoded > MAX_DECODED_BYTES {
+        return Err(EngineError::ImageTooLarge);
+    }
+    let options = zune_jpeg::zune_core::options::DecoderOptions::default()
+        .set_strict_mode(true)
+        .set_max_width(usize::from(u16::MAX))
+        .set_max_height(usize::from(u16::MAX));
+    zune_jpeg::JpegDecoder::new_with_options(Cursor::new(bytes), options)
+        .decode()
+        .map(|_| ())
+        .map_err(|e| EngineError::UnreadableImage(format!("{e:?}")))
+}
+
+/// The orientation (tag 0x0112 in IFD0) of an EXIF TIFF block, either byte
+/// order.
+fn exif_orientation(tiff: &[u8]) -> Option<u16> {
+    let big = match tiff.get(..2)? {
+        b"MM" => true,
+        b"II" => false,
+        _ => return None,
+    };
+    let u16_at = |i: usize| {
+        let b = tiff.get(i..i + 2)?;
+        Some(if big {
+            u16::from_be_bytes([b[0], b[1]])
+        } else {
+            u16::from_le_bytes([b[0], b[1]])
+        })
+    };
+    let u32_at = |i: usize| {
+        let b = tiff.get(i..i + 4)?;
+        let bytes = [b[0], b[1], b[2], b[3]];
+        Some(if big {
+            u32::from_be_bytes(bytes)
+        } else {
+            u32::from_le_bytes(bytes)
+        })
+    };
+    if u16_at(2)? != 42 {
+        return None;
+    }
+    let ifd = usize::try_from(u32_at(4)?).ok()?;
+    let count = usize::from(u16_at(ifd)?);
+    // SHORT (type 3), one value, kept in the first two bytes of the field.
+    (0..count).find_map(|n| {
+        let entry = ifd + 2 + n * 12;
+        (u16_at(entry)? == 0x0112 && u16_at(entry + 2)? == 3)
+            .then(|| u16_at(entry + 8))
+            .flatten()
+    })
 }
 
 /// Reads the frame header (size, components) and whether an Adobe APP14
@@ -263,6 +357,7 @@ fn jpeg_header(bytes: &[u8]) -> Result<JpegHeader, EngineError> {
     let bad = |why: &str| EngineError::UnreadableImage(why.to_owned());
     let mut i = 2;
     let mut adobe = false;
+    let mut orientation = None;
     let mut frame = None;
     while i + 4 <= bytes.len() {
         if bytes[i] != 0xFF {
@@ -283,6 +378,9 @@ fn jpeg_header(bytes: &[u8]) -> Result<JpegHeader, EngineError> {
             .ok_or_else(|| bad("a JPEG segment is cut short"))?;
         match marker {
             0xEE if segment.starts_with(b"Adobe") => adobe = true,
+            0xE1 if segment.starts_with(b"Exif\0\0") && orientation.is_none() => {
+                orientation = exif_orientation(&segment[6..]);
+            }
             0xC0..=0xCF if !matches!(marker, 0xC4 | 0xC8 | 0xCC) => {
                 if segment.len() < 6 {
                     return Err(bad("the JPEG frame header is cut short"));
@@ -305,5 +403,6 @@ fn jpeg_header(bytes: &[u8]) -> Result<JpegHeader, EngineError> {
         height,
         components,
         adobe,
+        orientation,
     })
 }

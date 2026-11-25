@@ -128,8 +128,15 @@ impl From<rusqlite::Error> for CommandError {
 
 impl From<EngineError> for CommandError {
     fn from(error: EngineError) -> Self {
-        Self::Render {
-            message: format!("Preview failed: {error}."),
-        }
+        let message = match error {
+            // Artwork imported before rotated JPGs were refused.
+            EngineError::RotatedImage => concat!(
+                "The artwork JPG is stored rotated or mirrored. ",
+                "Save it upright (without rotation) and choose it again."
+            )
+            .to_owned(),
+            error => format!("Preview failed: {error}."),
+        };
+        Self::Render { message }
     }
 }

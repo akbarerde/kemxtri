@@ -46,8 +46,8 @@ pub struct DocumentWriter {
     pages: Vec<Ref>,
     color_space: Ref,
     graphics_state: Ref,
-    /// Embedded artwork XObjects, keyed by the `Artwork`'s address.
-    artworks: Vec<(usize, Ref)>,
+    /// Embedded artwork XObjects, keyed by [`Artwork::uid`].
+    artworks: Vec<(u64, Ref)>,
 }
 
 impl Default for DocumentWriter {
@@ -177,7 +177,7 @@ impl DocumentWriter {
 
     /// The XObject of `artwork`, embedding it on first use.
     fn artwork_xobject(&mut self, artwork: &Artwork) -> Result<Ref, EngineError> {
-        let key = std::ptr::from_ref(artwork) as usize;
+        let key = artwork.uid();
         if let Some((_, reference)) = self.artworks.iter().find(|(k, _)| *k == key) {
             return Ok(*reference);
         }

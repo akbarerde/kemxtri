@@ -34,6 +34,7 @@ impl ArtworkInspector for EngineInspector {
             }),
             Err(EngineError::UnsupportedArtwork) => Err(InspectFailure::Unsupported),
             Err(EngineError::ImageTooLarge) => Err(InspectFailure::ImageTooLarge),
+            Err(EngineError::RotatedImage) => Err(InspectFailure::RotatedImage),
             Err(_) => Err(InspectFailure::UnreadableImage),
         }
     }

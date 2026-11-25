@@ -33,7 +33,12 @@ impl ArtworksError {
             InspectFailure::Encrypted => {
                 "Password-protected PDFs are not supported. Export the artwork without a password."
             }
-            InspectFailure::UnreadableImage => "This image can't be read.",
+            InspectFailure::UnreadableImage => {
+                "This image can't be read. Save it again as a PNG or a standard JPG."
+            }
+            InspectFailure::RotatedImage => {
+                "This JPG is stored rotated or mirrored. Save it upright (without rotation) and choose it again."
+            }
             InspectFailure::ImageTooLarge => {
                 "This image has too many pixels. Save it smaller: 225 × 20 mm at 300 dpi is 2,657 × 236 px."
             }

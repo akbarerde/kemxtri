@@ -21,6 +21,9 @@ pub enum EngineError {
     UnsupportedArtwork,
     #[error("the image can't be read: {0}")]
     UnreadableImage(String),
+    /// The JPEG's EXIF orientation turns or mirrors it for display.
+    #[error("the JPEG is stored rotated or mirrored")]
+    RotatedImage,
     /// Decoded, the image would take more than 64 MB.
     #[error("the image has too many pixels")]
     ImageTooLarge,
