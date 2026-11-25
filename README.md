@@ -71,7 +71,7 @@ Artwork JPGs are decoded in full at import, so a damaged file is refused there. 
 
 **Reprints.** While a wristband is still locked from its last Generate, the Generate dialog offers **Reprint sheets** "PAGE. a" to "PAGE. b", exactly as printed: the latest "All rows" run and the "New rows only" runs after it decide which rows each PAGE holds. A reprint writes only the PDF (`<project>-<wristband> sheets a-b.pdf`), is logged as a run, and leaves the lock and "New rows only" as they are.
 
-**Export History** lists every Generate run on this PC, newest first (runs of deleted projects stay, marked Deleted). **Code Registry** shows how many UIDs are active and retired and finds a code by any part of it, with its project, wristband and row. **Help** sums up the flow and where the data lives.
+The sidebar groups **Projects** (Overview and History) and the **Code Registry** under Studio. **Export History** (Projects › History) lists every Generate run on this PC, newest first (runs of deleted projects stay, marked Deleted). **Code Registry** shows how many UIDs are active and retired and finds a code by any part of it, with its project, wristband and row. **Help** sums up the flow and where the data lives.
 
 One project can move on its own as a `.kemxtri` file. Use **Export…** on the project page, and **Import…** on the Projects page. The file holds `project.json`, a `project.db` with only that project's rows (wristbands, artwork records, data, the code registry, lock, canvases and export runs), and its artwork files. Each module lists its per-project tables in `portable_tables()`.
 

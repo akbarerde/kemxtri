@@ -4,8 +4,10 @@
  */
 export const en = {
   "nav.dashboard": "Dashboard",
+  "nav.studio": "Studio",
   "nav.projects": "Projects",
-  "nav.exports": "Export History",
+  "nav.overview": "Overview",
+  "nav.history": "History",
   "nav.codes": "Code Registry",
   "nav.help": "Help",
   "nav.settings": "Settings",

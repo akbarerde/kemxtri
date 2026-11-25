@@ -1,17 +1,11 @@
 import * as React from "react"
 import { Link } from "@tanstack/react-router"
-import {
-  IconDashboard,
-  IconFolder,
-  IconHelp,
-  IconHistory,
-  IconQrcode,
-  IconSettings,
-} from "@tabler/icons-react"
+import { IconDashboard, IconHelp, IconSettings } from "@tabler/icons-react"
 
 import { AppInfoFooter } from "@/components/app-info-footer"
 import { NavMain } from "@/components/nav-main"
 import { NavRecentProjects } from "@/components/nav-recent-projects"
+import { NavStudio } from "@/components/nav-studio"
 import { useT } from "@/lib/i18n"
 import {
   Sidebar,
@@ -28,9 +22,6 @@ import { KemxtriLogo, KemxtriMark } from "@workspace/ui/brand/kemxtri"
 
 const navMain = [
   { titleKey: "nav.dashboard", to: "/", icon: <IconDashboard /> },
-  { titleKey: "nav.projects", to: "/projects", icon: <IconFolder /> },
-  { titleKey: "nav.exports", to: "/exports", icon: <IconHistory /> },
-  { titleKey: "nav.codes", to: "/codes", icon: <IconQrcode /> },
 ] as const
 
 const navSecondary = [
@@ -75,6 +66,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={navMain} />
+        <NavStudio />
         <NavRecentProjects />
         <NavMain items={navSecondary} className="mt-auto" />
       </SidebarContent>

@@ -3,8 +3,10 @@ import type { MessageKey } from "./en"
 /** Bahasa Indonesia UI copy. */
 export const id: Record<MessageKey, string> = {
   "nav.dashboard": "Dasbor",
+  "nav.studio": "Studio",
   "nav.projects": "Proyek",
-  "nav.exports": "Riwayat Ekspor",
+  "nav.overview": "Ringkasan",
+  "nav.history": "Riwayat",
   "nav.codes": "Registri Kode",
   "nav.help": "Bantuan",
   "nav.settings": "Pengaturan",

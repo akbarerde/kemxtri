@@ -120,7 +120,7 @@ function HelpPage() {
               </span>
             </p>
             <p>
-              <span className="font-medium">Export History</span>{" "}
+              <span className="font-medium">Projects › History</span>{" "}
               <span className="text-muted-foreground">
                 lists every run, and the{" "}
                 <span className="font-medium text-foreground">
