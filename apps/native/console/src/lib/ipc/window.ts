@@ -8,7 +8,22 @@ export const minimizeWindow = () => getCurrentWindow().minimize()
 
 export const toggleMaximizeWindow = () => getCurrentWindow().toggleMaximize()
 
+/** Asks to close: a close-requested handler may keep the window open. */
 export const closeWindow = () => getCurrentWindow().close()
+
+/** Closes the window without asking any handler. */
+export const destroyWindow = () => getCurrentWindow().destroy()
+
+/**
+ * Calls `handler` when the window is asked to close (the header button,
+ * Alt+F4, the taskbar). Unless it calls `preventDefault()`, the window
+ * closes after it.
+ */
+export function onWindowCloseRequested(
+  handler: (event: { preventDefault: () => void }) => void
+): Promise<() => void> {
+  return getCurrentWindow().onCloseRequested(handler)
+}
 
 /**
  * Shows the window (it starts hidden, see the launch screen) in front of

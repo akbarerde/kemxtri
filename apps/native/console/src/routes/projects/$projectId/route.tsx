@@ -40,7 +40,11 @@ function ProjectNotFound() {
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
-          <Button variant="outline" render={<Link to="/projects" />}>
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<Link to="/projects" />}
+          >
             Back to projects
           </Button>
         </EmptyContent>

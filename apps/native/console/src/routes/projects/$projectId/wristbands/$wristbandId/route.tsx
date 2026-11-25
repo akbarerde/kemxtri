@@ -170,6 +170,7 @@ function WristbandNotFound() {
         <EmptyContent>
           <Button
             variant="outline"
+            nativeButton={false}
             render={<Link to="/projects/$projectId" params={{ projectId }} />}
           >
             Back to project

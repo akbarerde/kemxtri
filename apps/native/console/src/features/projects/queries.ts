@@ -8,7 +8,7 @@ import { commands } from "@/lib/ipc/bindings"
 import type { ProjectInput, WristbandInput } from "@/lib/ipc/bindings"
 
 // Hierarchical keys: invalidating ["projects"] also covers
-// ["projects", "recent"] and ["projects", id].
+// ["projects", "recent"] and ["projects", "one", id].
 export const projectsQuery = queryOptions({
   queryKey: ["projects"],
   queryFn: () => commands.listProjects(),
@@ -21,7 +21,7 @@ export const recentProjectsQuery = queryOptions({
 
 export const projectQuery = (id: string) =>
   queryOptions({
-    queryKey: ["projects", id],
+    queryKey: ["projects", "one", id],
     queryFn: () => commands.getProject(id),
   })
 

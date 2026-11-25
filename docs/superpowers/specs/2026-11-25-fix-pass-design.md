@@ -71,8 +71,10 @@ pass fixes those, and records why the others stay as they are.
 10. **Closing the window with unsaved canvas edits** asks first, with the
     same dialog as leaving the page. This covers the title bar button,
     Alt+F4 and the taskbar.
-11. **Number fields** show the stored value as soon as it differs from the
-    typed number, for example when a value is clamped.
+11. **Number fields** keep the typed text while typing, so a value can be
+    typed through numbers outside the limits (QR size "12" passes "1").
+    When the stored value differs from the typed number (clamped, or an
+    angle turned into 0–360), the field says "Applied as {value}".
 12. **The canvas keeps the previous drawing** of the row and of each element
     while the next one loads, instead of going blank.
 13. **Previews re-render** when the window moves to a screen with another

@@ -73,6 +73,10 @@ export function ImportProjectButton({
   }
 
   const busy = inspect.isPending || importProject.isPending
+  // The project may have been renamed on this PC since the file was made.
+  const fileName = replacing?.summary.name ?? ""
+  const localName = replacing?.summary.existingName ?? fileName
+  const renamed = localName !== fileName
 
   return (
     <>
@@ -97,12 +101,11 @@ export function ImportProjectButton({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              Replace {replacing?.summary.name}?
-            </AlertDialogTitle>
+            <AlertDialogTitle>Replace {localName}?</AlertDialogTitle>
             <AlertDialogDescription>
-              The project on this PC is replaced with the one in the file,
-              including its wristbands, data, canvases and export history.
+              {renamed
+                ? `The project on this PC is replaced with “${fileName}” from the file, including its wristbands, data, canvases and export history.`
+                : "The project on this PC is replaced with the one in the file, including its wristbands, data, canvases and export history."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

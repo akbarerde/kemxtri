@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { IconAlertTriangle, IconPrinter } from "@tabler/icons-react"
 import { Button } from "@workspace/ui/components/button"
@@ -25,19 +25,9 @@ import { GenerateDialog } from "@/features/generate/generate-dialog"
 import { sheetPreviewQuery } from "@/features/generate/queries"
 import { formatCount } from "@/lib/format"
 import { commandErrorMessage } from "@/lib/ipc/errors"
+import { useRenderWidth } from "@/lib/use-render-width"
 
-const STEP_PX = 200
 const ROWS_PER_SHEET = 30
-
-/** Device pixels for the container width, in steps to limit re-renders. */
-const renderWidth = (cssWidth: number) =>
-  Math.min(
-    4000,
-    Math.max(
-      400,
-      Math.ceil((cssWidth * window.devicePixelRatio) / STEP_PX) * STEP_PX
-    )
-  )
 
 interface PreviewDialogProps {
   wristbandId: string
@@ -178,16 +168,7 @@ function SheetImage({
   savedAtMs: number
 }) {
   const container = useRef<HTMLDivElement>(null)
-  const [widthPx, setWidthPx] = useState(0)
-  useEffect(() => {
-    const element = container.current
-    if (!element) return
-    const observer = new ResizeObserver(([entry]) =>
-      setWidthPx(renderWidth(entry.contentRect.width))
-    )
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
+  const widthPx = useRenderWidth(container)
   const preview = useQuery({
     ...sheetPreviewQuery(wristbandId, sheetNo, widthPx, savedAtMs),
     enabled: widthPx > 0,
@@ -223,16 +204,7 @@ function RecordImage({
   savedAtMs: number
 }) {
   const container = useRef<HTMLDivElement>(null)
-  const [widthPx, setWidthPx] = useState(0)
-  useEffect(() => {
-    const element = container.current
-    if (!element) return
-    const observer = new ResizeObserver(([entry]) =>
-      setWidthPx(renderWidth(entry.contentRect.width))
-    )
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
+  const widthPx = useRenderWidth(container)
   const preview = useQuery({
     ...recordPreviewQuery(wristbandId, rowNo, widthPx, savedAtMs),
     enabled: widthPx > 0,

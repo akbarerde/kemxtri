@@ -1,5 +1,9 @@
-import { useMemo, useState } from "react"
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
+import { useEffect, useMemo, useState } from "react"
+import {
+  keepPreviousData,
+  useQuery,
+  useSuspenseQuery,
+} from "@tanstack/react-query"
 import { Link, useBlocker } from "@tanstack/react-router"
 import { IconDeviceFloppy, IconEye, IconLayoutBoard } from "@tabler/icons-react"
 import { toast } from "sonner"
@@ -47,6 +51,7 @@ import type { Data } from "@/features/dataset/queries"
 import { wristbandQuery } from "@/features/projects/queries"
 import type { LayoutDto_Serialize, WristbandDto } from "@/lib/ipc/bindings"
 import { commandErrorMessage } from "@/lib/ipc/errors"
+import { destroyWindow, onWindowCloseRequested } from "@/lib/ipc/window"
 
 const MAX_ELEMENTS = 20
 
@@ -168,14 +173,41 @@ function CanvasEditor({
     enableBeforeUnload: false,
     withResolver: true,
   })
+  // Closing the window asks too, only while there is something to lose.
+  const [closing, setClosing] = useState(false)
+  const guardClose = dirty && !save.isPending
+  useEffect(() => {
+    if (!guardClose) return
+    let stop: (() => void) | undefined
+    let disposed = false
+    onWindowCloseRequested((event) => {
+      event.preventDefault()
+      setClosing(true)
+    })
+      .then((unlisten) => {
+        if (disposed) unlisten()
+        else stop = unlisten
+      })
+      .catch(() => {})
+    return () => {
+      disposed = true
+      stop?.()
+    }
+  }, [guardClose])
 
   const columnNames = data.columns.map((c) => c.name)
   const total = data.rowCount
-  const row = useQuery(rowsPageQuery(wristband.id, rowNo - 1, 1))
-  const cells = row.data?.rows[0]?.cells ?? []
+  // The previous row stays on the canvas while the next one loads.
+  const row = useQuery({
+    ...rowsPageQuery(wristband.id, rowNo - 1, 1),
+    placeholderData: keepPreviousData,
+  })
+  const cells = row.data ? (row.data.rows[0]?.cells ?? []) : undefined
+  // null: the column is missing; undefined: the first row is loading.
   const values = draft.map((el) => {
     const name = columnFor(el, columnNames)
-    return name === null ? null : (cells[columnNames.indexOf(name)] ?? "")
+    if (name === null) return null
+    return cells && (cells[columnNames.indexOf(name)] ?? "")
   })
   const selectedIndex = draft.findIndex((el) => el.id === selectedId)
   const selected = selectedIndex >= 0 ? draft[selectedIndex] : null
@@ -287,7 +319,7 @@ function CanvasEditor({
             <SelectedInspector
               key={selected.id}
               element={selected}
-              value={values[selectedIndex] ?? null}
+              value={values[selectedIndex]}
               columns={columnNames}
               onChange={update}
               onDelete={() => remove(selected.id)}
@@ -304,9 +336,11 @@ function CanvasEditor({
       </div>
 
       <AlertDialog
-        open={blocker.status === "blocked"}
+        open={blocker.status === "blocked" || closing}
         onOpenChange={(open) => {
-          if (!open) blocker.reset?.()
+          if (open) return
+          blocker.reset?.()
+          setClosing(false)
         }}
       >
         <AlertDialogContent>
@@ -320,7 +354,15 @@ function CanvasEditor({
             <AlertDialogCancel>Stay</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
-              onClick={() => blocker.proceed?.()}
+              onClick={() => {
+                if (closing) {
+                  destroyWindow().catch((error: unknown) =>
+                    toast.error(commandErrorMessage(error))
+                  )
+                } else {
+                  blocker.proceed?.()
+                }
+              }}
             >
               Leave
             </AlertDialogAction>
@@ -338,7 +380,8 @@ function SelectedInspector({
   ...props
 }: {
   element: CanvasElement
-  value: string | null
+  /** null: the column is missing; undefined: the row is loading. */
+  value: string | null | undefined
   columns: ReadonlyArray<string>
   onChange: (element: CanvasElement) => void
   onDelete: () => void
@@ -346,7 +389,7 @@ function SelectedInspector({
 }) {
   const shape = useQuery({
     ...shapeQuery(element, value ?? ""),
-    enabled: value !== null,
+    enabled: typeof value === "string",
   })
   const problem =
     value === null

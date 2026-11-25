@@ -30,7 +30,8 @@ interface CanvasStageProps {
   securityCut: SecurityCutDto
   elements: Array<CanvasElement>
   /** Each element's value for the current row; `null` when its column is missing. */
-  values: Array<string | null>
+  /** Per element; null: its column is missing; undefined: loading. */
+  values: Array<string | null | undefined>
   selectedId: string | null
   onSelect: (id: string | null) => void
   /** Applies `change` to the latest version of element `id`. */
@@ -155,7 +156,7 @@ export function CanvasStage({
             <CanvasItem
               key={el.id}
               element={el}
-              value={values[i] ?? null}
+              value={values[i]}
               readOnly={readOnly}
               onPointerDown={(event) => startDrag(event, el)}
             />
@@ -178,13 +179,13 @@ function CanvasItem({
   onPointerDown,
 }: {
   element: CanvasElement
-  value: string | null
+  value: string | null | undefined
   readOnly: boolean
   onPointerDown: (event: PointerEvent) => void
 }) {
   const shape = useQuery({
     ...shapeQuery(el, value ?? ""),
-    enabled: value !== null,
+    enabled: typeof value === "string",
   })
   const missing = value === null
   return (

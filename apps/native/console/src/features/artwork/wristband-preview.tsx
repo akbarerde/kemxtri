@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useRef } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { cn } from "@workspace/ui/lib/utils"
@@ -6,16 +6,7 @@ import { cn } from "@workspace/ui/lib/utils"
 import { previewQuery } from "./queries"
 import type { SecurityCutDto } from "@/lib/ipc/bindings"
 import { commandErrorMessage } from "@/lib/ipc/errors"
-
-const STEP_PX = 200
-const MIN_PX = 400
-const MAX_PX = 4000
-
-/** Device pixels for the container width, in steps to limit re-renders. */
-function previewWidth(cssWidth: number): number {
-  const device = Math.ceil((cssWidth * window.devicePixelRatio) / STEP_PX)
-  return Math.min(MAX_PX, Math.max(MIN_PX, device * STEP_PX))
-}
+import { useRenderWidth } from "@/lib/use-render-width"
 
 interface WristbandPreviewProps {
   wristbandId: string
@@ -34,17 +25,7 @@ export function WristbandPreview({
   securityCut,
 }: WristbandPreviewProps) {
   const container = useRef<HTMLDivElement>(null)
-  const [widthPx, setWidthPx] = useState(0)
-
-  useEffect(() => {
-    const element = container.current
-    if (!element) return
-    const observer = new ResizeObserver(([entry]) => {
-      setWidthPx(previewWidth(entry.contentRect.width))
-    })
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
+  const widthPx = useRenderWidth(container)
 
   const preview = useQuery({
     ...previewQuery(wristbandId, widthPx, revision),

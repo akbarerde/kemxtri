@@ -27,7 +27,7 @@ export const commands = {
 	/**  Writes the project to `path` (a `.kemxtri` file). */
 	exportProject: (projectId: string, path: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectFileDto>("export_project", { projectId, path }, options),
 	/**  Checks a project file and says what it holds. */
-	inspectProjectFile: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectFileSummaryDto>("inspect_project_file", { path }, options),
+	inspectProjectFile: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectFileSummaryDto_Serialize>("inspect_project_file", { path }, options),
 	/**
 	 *  Imports the project in `path`; a project already here is replaced only
 	 *  with `replace`.
@@ -239,7 +239,7 @@ export type BackupInfoDto = BackupInfoDto_Serialize | BackupInfoDto_Deserialize;
 export type BackupInfoDto_Deserialize = {
 	dataDir: string,
 	backupDir: string,
-	/**  The newest `.zip` in the backup folder. */
+	/**  The newest KEMXTRI backup in the backup folder. */
 	latest?: BackupFileDto | null,
 	/**  Automatic daily backups in the folder (at most 14 are kept). */
 	automaticCount: number,
@@ -249,7 +249,7 @@ export type BackupInfoDto_Deserialize = {
 export type BackupInfoDto_Serialize = {
 	dataDir: string,
 	backupDir: string,
-	/**  The newest `.zip` in the backup folder. */
+	/**  The newest KEMXTRI backup in the backup folder. */
 	latest: BackupFileDto | null,
 	/**  Automatic daily backups in the folder (at most 14 are kept). */
 	automaticCount: number,
@@ -605,7 +605,10 @@ export type ProjectFileDto = {
 };
 
 /**  What a project file holds, read before importing it. */
-export type ProjectFileSummaryDto = {
+export type ProjectFileSummaryDto = ProjectFileSummaryDto_Serialize | ProjectFileSummaryDto_Deserialize;
+
+/**  What a project file holds, read before importing it. */
+export type ProjectFileSummaryDto_Deserialize = {
 	projectId: string,
 	name: string,
 	wristbands: number,
@@ -615,6 +618,23 @@ export type ProjectFileSummaryDto = {
 	version: string,
 	/**  A project with the same ID is already on this PC. */
 	exists: boolean,
+	/**  That project's name on this PC (it may have been renamed here). */
+	existingName?: string | null,
+};
+
+/**  What a project file holds, read before importing it. */
+export type ProjectFileSummaryDto_Serialize = {
+	projectId: string,
+	name: string,
+	wristbands: number,
+	/**  When the file was written (Unix ms). */
+	createdAtMs: number | null,
+	/**  The KEMXTRI Console version that wrote it. */
+	version: string,
+	/**  A project with the same ID is already on this PC. */
+	exists: boolean,
+	/**  That project's name on this PC (it may have been renamed here). */
+	existingName: string | null,
 };
 
 /**  Editable fields of a project. */

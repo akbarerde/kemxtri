@@ -1,5 +1,9 @@
-import { useState } from "react"
-import { Field, FieldLabel } from "@workspace/ui/components/field"
+import { useId, useState } from "react"
+import {
+  Field,
+  FieldDescription,
+  FieldLabel,
+} from "@workspace/ui/components/field"
 import {
   InputGroup,
   InputGroupAddon,
@@ -10,6 +14,10 @@ import {
 /** Up to `digits` decimals, without trailing zeros. */
 const format = (value: number, digits: number) =>
   String(Number(value.toFixed(digits)))
+
+/** The typed number, or NaN while the text is empty or incomplete. */
+const parse = (raw: string) =>
+  raw.trim() === "" ? Number.NaN : Number(raw.replace(",", "."))
 
 interface NumberFieldProps {
   id: string
@@ -24,7 +32,9 @@ interface NumberFieldProps {
 
 /**
  * A number with its unit. Each valid entry applies at once; leaving the
- * field shows the stored value again.
+ * field shows the stored value again. While typing, a number the layout
+ * keeps within its limits (or turns into another angle) says what it
+ * became.
  */
 export function NumberField({
   id,
@@ -36,6 +46,12 @@ export function NumberField({
   disabled,
 }: NumberFieldProps) {
   const [text, setText] = useState<string | null>(null)
+  const noteId = useId()
+  const typed = text === null ? Number.NaN : parse(text)
+  const applied =
+    Number.isFinite(typed) && Math.abs(typed - value) > 1e-9
+      ? `${format(value, digits)}${unit === "°" ? "" : " "}${unit}`
+      : null
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -46,12 +62,13 @@ export function NumberField({
           autoComplete="off"
           className="tabular-nums"
           disabled={disabled}
+          aria-describedby={applied ? noteId : undefined}
           value={text ?? format(value, digits)}
           onChange={(event) => {
             const raw = event.target.value
             setText(raw)
-            const parsed = Number(raw.replace(",", "."))
-            if (raw.trim() !== "" && Number.isFinite(parsed)) onChange(parsed)
+            const parsed = parse(raw)
+            if (Number.isFinite(parsed)) onChange(parsed)
           }}
           onBlur={() => setText(null)}
           onKeyDown={(event) => {
@@ -62,6 +79,11 @@ export function NumberField({
           <InputGroupText>{unit}</InputGroupText>
         </InputGroupAddon>
       </InputGroup>
+      {applied && (
+        <FieldDescription id={noteId} aria-live="polite">
+          Applied as {applied}
+        </FieldDescription>
+      )}
     </Field>
   )
 }
