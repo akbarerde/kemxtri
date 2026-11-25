@@ -13,6 +13,7 @@ import { wristband } from "./id/wristband"
 import { artwork } from "./id/artwork"
 import { data } from "./id/data"
 import { canvas } from "./id/canvas"
+import { generate } from "./id/generate"
 import type { Messages } from "./translator"
 
 export const id: Messages<typeof en> = {
@@ -26,4 +27,5 @@ export const id: Messages<typeof en> = {
   ...artwork,
   ...data,
   ...canvas,
+  ...generate,
 }

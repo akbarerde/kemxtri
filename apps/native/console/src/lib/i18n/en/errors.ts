@@ -158,9 +158,12 @@ export const errors = {
   "error.generate.emptySheet": "Generation failed: sheet {sheet} has no rows.",
   "error.generate.sheetMissing": "Sheet {sheet} is not in the output.",
   "error.generate.range": "A run needs at least one row and one sheet.",
+  "error.generate.fileExists": "{file} already exists.",
+  "error.generate.filesExist": "{pdf}.pdf and {data} already exist.",
 
   // Backups
   "error.backup.notABackup": "This file is not a KEMXTRI backup.",
   "error.backup.newer": "This backup is from a newer KEMXTRI Console.",
   "error.backup.whileGenerating": "Wait for Generate to finish, then restore.",
+  "error.backup.cantOpen": "Couldn't open the file: {detail}",
 } as const

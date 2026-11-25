@@ -147,7 +147,10 @@ export const errors: Messages<typeof en> = {
   "error.generate.range":
     "Satu proses butuh minimal satu baris dan satu lembar.",
 
+  "error.generate.fileExists": "{file} sudah ada.",
+  "error.generate.filesExist": "{pdf}.pdf dan {data} sudah ada.",
   "error.backup.notABackup": "File ini bukan cadangan KEMXTRI.",
+  "error.backup.cantOpen": "File tidak bisa dibuka: {detail}",
   "error.backup.newer":
     "Cadangan ini dari KEMXTRI Console versi yang lebih baru.",
   "error.backup.whileGenerating":
