@@ -26,13 +26,12 @@ export function onWindowCloseRequested(
 }
 
 /**
- * Shows the window (it starts hidden, see the launch screen) in front of
- * every other window, focused; it stays on top until released.
+ * Reveals the initially hidden window. Only pin it during the launch intro.
  */
-export async function showWindowOnTop() {
+export async function showStartupWindow(keepOnTop: boolean) {
   const window = getCurrentWindow()
   await window.show()
-  await window.setAlwaysOnTop(true)
+  await window.setAlwaysOnTop(keepOnTop)
   await window.setFocus()
 }
 

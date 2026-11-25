@@ -31,22 +31,23 @@ function RootLayout() {
   return (
     // Tooltips open quickly (Base UI waits 600 ms by default).
     <TooltipProvider delay={100}>
-      <SidebarProvider
-        style={
-          {
-            "--sidebar-width": "calc(var(--spacing) * 72)",
-            "--header-height": "calc(var(--spacing) * 12)",
-          } as CSSProperties
-        }
-      >
-        <AppSidebar variant="inset" />
-        <SidebarInset>
-          <SiteHeader />
-          <Outlet />
-        </SidebarInset>
-        <Toaster theme={theme} />
-        <LaunchScreen />
-      </SidebarProvider>
+      <LaunchScreen>
+        <SidebarProvider
+          style={
+            {
+              "--sidebar-width": "calc(var(--spacing) * 72)",
+              "--header-height": "calc(var(--spacing) * 12)",
+            } as CSSProperties
+          }
+        >
+          <AppSidebar variant="inset" />
+          <SidebarInset>
+            <SiteHeader />
+            <Outlet />
+          </SidebarInset>
+          <Toaster theme={theme} />
+        </SidebarProvider>
+      </LaunchScreen>
     </TooltipProvider>
   )
 }

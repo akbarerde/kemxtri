@@ -132,7 +132,7 @@ kemxtri/
 │           │   │                 #   progress, cancel), dashboard
 │           │   ├── components/   # Data table shell (dashboard-01 style: views, columns,
 │           │   │                 #   selection, row actions, pages), and the app shell:
-│           │   │                 #   launch screen (plush toys on matter-js physics),
+│           │   │                 #   launch screen with the lime X plush mascot,
 │           │   │                 #   icon-collapsible sidebar, header with
 │           │   │                 #   Back/Forward and window buttons (custom title bar);
 │           │   │                 #   language and theme live in Settings → General
