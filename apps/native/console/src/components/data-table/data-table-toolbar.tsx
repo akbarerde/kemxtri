@@ -177,7 +177,7 @@ export function selectColumn<TData extends RowData>() {
       </div>
     ),
     enableHiding: false,
-    meta: { className: "w-8" },
+    meta: { className: "w-px pr-0" },
   })
 }
 

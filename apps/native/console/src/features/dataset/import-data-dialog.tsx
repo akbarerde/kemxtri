@@ -174,7 +174,9 @@ export function ImportDataDialog({
                   <TableHeader className="bg-muted">
                     <TableRow>
                       {names.map((name) => (
-                        <TableHead key={name}>{name}</TableHead>
+                        <TableHead key={name} className="px-4">
+                          {name}
+                        </TableHead>
                       ))}
                     </TableRow>
                   </TableHeader>
@@ -182,7 +184,7 @@ export function ImportDataDialog({
                     {sample.map((cells, i) => (
                       <TableRow key={i}>
                         {cells.map((cell, j) => (
-                          <TableCell key={j} className="max-w-48 truncate">
+                          <TableCell key={j} className="max-w-48 truncate px-4">
                             {cell || (
                               <span className="text-muted-foreground">—</span>
                             )}

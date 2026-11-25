@@ -182,7 +182,7 @@ function buildColumns(showProject: boolean, { onEdit, onDelete }: RowHandlers) {
         )
       },
       enableHiding: false,
-      meta: { grow: true },
+      meta: { className: "w-px" },
     }),
   ])
 }
