@@ -3,8 +3,9 @@
  * the engine: Fill covers the wristband (overflow cut), Fit shows all of it
  * (white around), both centred.
  *
- * Pure module with no imports, so scratch checks can load it.
+ * Pure module with type imports only, so scratch checks can load it.
  */
+import type { MessageKey, T } from "../../lib/i18n"
 
 export const BAND_WIDTH_MM = 225
 export const BAND_HEIGHT_MM = 20
@@ -51,25 +52,18 @@ export function place(width: number, height: number, fit: Fit): Placement {
   }
 }
 
-const mm = (n: number) => `${n.toFixed(1)} mm`
-
-/** "4.5 mm cut from the left and right", or "Fits exactly." */
-export function describePlacement(p: Placement, fit: Fit): string {
+/** "Filled: 4.5 mm cut from the left and right.", or "Fits exactly." */
+export function describePlacement(p: Placement, fit: Fit, t: T): string {
+  const say = (key: MessageKey, n: number) => t(key, { mm: `${t.fixed(n)} mm` })
   if (fit === "fill") {
-    if (p.cutX >= 0.05)
-      return `Filled: ${mm(p.cutX)} cut from the left and right.`
-    if (p.cutY >= 0.05)
-      return `Filled: ${mm(p.cutY)} cut from the top and bottom.`
+    if (p.cutX >= 0.05) return say("artwork.placement.fillX", p.cutX)
+    if (p.cutY >= 0.05) return say("artwork.placement.fillY", p.cutY)
   }
   if (fit === "fit") {
-    if (p.whiteX >= 0.05) {
-      return `Fitted: ${mm(p.whiteX)} of white at the left and right.`
-    }
-    if (p.whiteY >= 0.05) {
-      return `Fitted: ${mm(p.whiteY)} of white at the top and bottom.`
-    }
+    if (p.whiteX >= 0.05) return say("artwork.placement.fitX", p.whiteX)
+    if (p.whiteY >= 0.05) return say("artwork.placement.fitY", p.whiteY)
   }
-  return "Fits exactly."
+  return t("artwork.placement.exact")
 }
 
 /** An image's resolution on the wristband, in dots per inch. */

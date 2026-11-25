@@ -30,6 +30,8 @@ export interface Translator<TKey extends string = string> {
   count: (n: number) => string
   /** A number with `options`, such as one decimal: `0.1` or `0,1`. */
   number: (n: number, options?: Intl.NumberFormatOptions) => string
+  /** A number with exactly `digits` decimals: `4.5` or `4,5`. */
+  fixed: (n: number, digits?: number) => string
   /** A day and short month for chart axes: `24 Nov`. */
   dayMonth: (date: Date) => string
   /** A date: `24/11/2026`. */
@@ -133,6 +135,11 @@ export function makeTranslator<TKey extends string>(
     has: (key: string): key is TKey => key in messages,
     count,
     number,
+    fixed: (n: number, digits = 1) =>
+      number(n, {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+      }),
     dayMonth: (date: Date) => dayMonthFormat.format(date),
     date: (ms: number | null) => (ms === null ? "—" : dateFormat.format(ms)),
     dateTime: (ms: number | null) =>

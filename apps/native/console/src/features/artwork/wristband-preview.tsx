@@ -7,6 +7,7 @@ import { previewQuery } from "./queries"
 import type { SecurityCutDto } from "@/lib/ipc/bindings"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { useRenderWidth } from "@/lib/use-render-width"
+import { useT } from "@/lib/i18n"
 
 interface WristbandPreviewProps {
   wristbandId: string
@@ -26,6 +27,7 @@ export function WristbandPreview({
 }: WristbandPreviewProps) {
   const container = useRef<HTMLDivElement>(null)
   const widthPx = useRenderWidth(container)
+  const t = useT()
 
   const preview = useQuery({
     ...previewQuery(wristbandId, widthPx, revision),
@@ -38,7 +40,7 @@ export function WristbandPreview({
         <div className="relative">
           <img
             src={`data:image/png;base64,${preview.data.pngBase64}`}
-            alt={`Preview of ${name}`}
+            alt={t("artwork.previewOf", { name })}
             className="aspect-225/20 w-full rounded-sm ring-1 ring-foreground/10"
           />
           {securityCut && (
@@ -52,7 +54,7 @@ export function WristbandPreview({
               )}
             >
               <span className="rounded-sm bg-background/85 px-1 text-[10px] font-medium text-destructive">
-                Security cut
+                {t("wristband.securityCut")}
               </span>
             </div>
           )}

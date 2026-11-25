@@ -10,6 +10,7 @@ import { table } from "./en/table"
 import { dashboard } from "./en/dashboard"
 import { projects } from "./en/projects"
 import { wristband } from "./en/wristband"
+import { artwork } from "./en/artwork"
 
 export const en = {
   ...shell,
@@ -19,6 +20,7 @@ export const en = {
   ...dashboard,
   ...projects,
   ...wristband,
+  ...artwork,
 } as const
 
 export type MessageKey = keyof typeof en

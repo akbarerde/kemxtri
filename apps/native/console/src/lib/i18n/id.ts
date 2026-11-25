@@ -10,6 +10,7 @@ import { table } from "./id/table"
 import { dashboard } from "./id/dashboard"
 import { projects } from "./id/projects"
 import { wristband } from "./id/wristband"
+import { artwork } from "./id/artwork"
 import type { Messages } from "./translator"
 
 export const id: Messages<typeof en> = {
@@ -20,4 +21,5 @@ export const id: Messages<typeof en> = {
   ...dashboard,
   ...projects,
   ...wristband,
+  ...artwork,
 }

@@ -5,6 +5,8 @@
 import { getCurrentWebview } from "@tauri-apps/api/webview"
 import { open, save } from "@tauri-apps/plugin-dialog"
 
+import { translate } from "@/lib/i18n"
+
 /** Extensions of the data files Import accepts. */
 export const DATA_EXTENSIONS = ["xlsx", "xls", "ods", "csv", "txt"]
 
@@ -22,7 +24,7 @@ export async function pickArtwork(): Promise<string | null> {
     multiple: false,
     directory: false,
     filters: [
-      { name: "Artwork (PDF, PNG, JPG)", extensions: ARTWORK_EXTENSIONS },
+      { name: translate("files.artwork"), extensions: ARTWORK_EXTENSIONS },
     ],
   })
   return typeof path === "string" ? path : null
@@ -33,7 +35,7 @@ export async function pickDataFile(): Promise<string | null> {
   const path = await open({
     multiple: false,
     directory: false,
-    filters: [{ name: "XLSX or CSV", extensions: DATA_EXTENSIONS }],
+    filters: [{ name: translate("files.data"), extensions: DATA_EXTENSIONS }],
   })
   return typeof path === "string" ? path : null
 }
@@ -54,13 +56,17 @@ export async function pickCsvSavePath(
   })
 }
 
-const BACKUP_FILTER = { name: "KEMXTRI backup", extensions: ["zip"] }
+// Named when a dialog opens, in the language of the moment.
+const backupFilter = () => ({
+  name: translate("files.backup"),
+  extensions: ["zip"],
+})
 
 /** Asks where to save a backup, starting at `defaultPath`; `null` when cancelled. */
 export async function pickBackupSavePath(
   defaultPath: string
 ): Promise<string | null> {
-  return save({ defaultPath, filters: [BACKUP_FILTER] })
+  return save({ defaultPath, filters: [backupFilter()] })
 }
 
 /** Asks for a backup file, starting in `defaultPath`; `null` when cancelled. */
@@ -71,12 +77,15 @@ export async function pickBackupFile(
     multiple: false,
     directory: false,
     defaultPath,
-    filters: [BACKUP_FILTER],
+    filters: [backupFilter()],
   })
   return typeof path === "string" ? path : null
 }
 
-const PROJECT_FILTER = { name: "KEMXTRI project", extensions: ["kemxtri"] }
+const projectFilter = () => ({
+  name: translate("files.project"),
+  extensions: ["kemxtri"],
+})
 
 /** Characters Windows forbids in file names. */
 const FORBIDDEN = '\\/:*?"<>|'
@@ -99,7 +108,7 @@ export function fileSafeName(name: string, fallback: string): string {
 export async function pickProjectSavePath(
   defaultName: string
 ): Promise<string | null> {
-  return save({ defaultPath: defaultName, filters: [PROJECT_FILTER] })
+  return save({ defaultPath: defaultName, filters: [projectFilter()] })
 }
 
 /** Asks for a project file; `null` when cancelled. */
@@ -107,7 +116,7 @@ export async function pickProjectFile(): Promise<string | null> {
   const path = await open({
     multiple: false,
     directory: false,
-    filters: [PROJECT_FILTER],
+    filters: [projectFilter()],
   })
   return typeof path === "string" ? path : null
 }
