@@ -454,7 +454,7 @@ What those checks cover:
    option.
 5. **Visual diff.** Rasterize ours and the reference at 300 dpi with variable
    content masked: at most 0.1% differing pixels.
-   - *User decision, 2026-11-25:* artwork stays placed by its TrimBox, the
+   - _User decision, 2026-11-25:_ artwork stays placed by its TrimBox, the
      print standard.
    - The reference `Artwork.pdf` draws its content 0.075 mm off its own trim
      box, and InDesign placed it by content bounds. That offset alone
@@ -479,6 +479,29 @@ as described in "Verification" (no committed tests).
 | M4  | **Merge UI.** Master canvas, record navigator, nudges and reset.                                                                                                                                                                                                                                                                                 | The preview of record N equals the export of record N.                                    |
 | M5  | **Imposition & Export.** Frame asset, slot assignment, "PAGE. n", streaming export, sheet ranges, preflight, export log.                                                                                                                                                                                                                         | All 8 reference sheets match; 10k export ≤ 60 s; every QR decodes to its text.            |
 | M6  | **Polish.** Project export/import, backup, NSIS installer, performance.                                                                                                                                                                                                                                                                          | Clean-PC install; full flow completes.                                                    |
+
+**M6 clean-PC check (2026-11-25).** The v0.1.0 installer was tested in Windows
+Sandbox (Windows 11 Enterprise 26100, WebView2 158 preinstalled):
+
+- The silent per-user install exited 0, and the Start menu and Desktop
+  shortcuts were created.
+- The app started on empty data.
+- The full flow ran through the app's own commands and completed:
+  1. project and wristband (60 rows);
+  2. PNG artwork;
+  3. UID and Sequential data;
+  4. the QR panel layout;
+  5. preview with no problems;
+  6. Generate (2 sheets, PDF + XLSX, status Exported);
+  7. reprint of sheet 2;
+  8. Export History (2 runs).
+
+In the Sandbox, WebView2 takes DevTools arguments only from the machine-wide
+policy key `HKLM\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments`.
+That affects only the check harness, not the app.
+
+The startup error dialog was checked on the production PC the same day. It
+stays open until OK.
 
 ## Calls made by Claude (please check while reading)
 
