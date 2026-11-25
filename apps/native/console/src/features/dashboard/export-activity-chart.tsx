@@ -32,13 +32,8 @@ import type { RangeDays } from "./series"
 import type { DailyExports } from "@/lib/ipc/bindings"
 import { formatQuantity } from "@/features/projects/quantity"
 
-type Metric = "sheets" | "wristbands"
-
-// One measure at a time: sheets and wristbands differ ~30× in scale, so
-// sharing an axis (or stacking them) would flatten the sheets line.
 const chartConfig = {
   sheets: { label: "Sheets", color: "var(--chart-3)" },
-  wristbands: { label: "Wristbands", color: "var(--chart-3)" },
 } satisfies ChartConfig
 
 const RANGES: Array<{ days: RangeDays; label: string }> = [
@@ -53,23 +48,20 @@ const shortDate = (iso: string) =>
     month: "short",
   })
 
-/** Sheets or wristbands exported per day. */
+/** Sheets exported per day. */
 export function ExportActivityChart({
   data,
 }: {
   data: ReadonlyArray<DailyExports>
 }) {
   const [days, setDays] = useState<RangeDays>(30)
-  const [metric, setMetric] = useState<Metric>("sheets")
 
   if (data.length === 0) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Export activity</CardTitle>
-          <CardDescription>
-            Sheets and wristbands exported per day
-          </CardDescription>
+          <CardTitle>Sheets exported</CardTitle>
+          <CardDescription>Sheets exported per day</CardDescription>
         </CardHeader>
         <CardContent>
           <Empty className="h-[250px]">
@@ -89,29 +81,14 @@ export function ExportActivityChart({
   }
 
   const series = fillDays(data, days, localIsoDate(new Date()))
-  const label = chartConfig[metric].label
   const range = RANGES.find((r) => r.days === days)?.label ?? ""
 
   return (
     <Card className="@container/card">
       <CardHeader>
-        <CardTitle>{label} exported</CardTitle>
+        <CardTitle>Sheets exported</CardTitle>
         <CardDescription>{range}, per day</CardDescription>
         <CardAction className="flex flex-wrap justify-end gap-2">
-          <ToggleGroup
-            aria-label="Measure"
-            variant="outline"
-            size="sm"
-            value={[metric]}
-            onValueChange={(next: Array<unknown>) => {
-              if (next[0] === "sheets" || next[0] === "wristbands") {
-                setMetric(next[0])
-              }
-            }}
-          >
-            <ToggleGroupItem value="sheets">Sheets</ToggleGroupItem>
-            <ToggleGroupItem value="wristbands">Wristbands</ToggleGroupItem>
-          </ToggleGroup>
           <ToggleGroup
             aria-label="Time range"
             variant="outline"
@@ -140,12 +117,12 @@ export function ExportActivityChart({
               <linearGradient id="fillExports" x1="0" y1="0" x2="0" y2="1">
                 <stop
                   offset="5%"
-                  stopColor={`var(--color-${metric})`}
+                  stopColor="var(--color-sheets)"
                   stopOpacity={0.6}
                 />
                 <stop
                   offset="95%"
-                  stopColor={`var(--color-${metric})`}
+                  stopColor="var(--color-sheets)"
                   stopOpacity={0.05}
                 />
               </linearGradient>
@@ -176,25 +153,23 @@ export function ExportActivityChart({
               }
             />
             <Area
-              dataKey={metric}
+              dataKey="sheets"
               type="monotone"
               fill="url(#fillExports)"
-              stroke={`var(--color-${metric})`}
+              stroke="var(--color-sheets)"
               strokeWidth={2}
             />
           </AreaChart>
         </ChartContainer>
         <table className="sr-only">
-          <caption>
-            {label} exported per day, {range.toLowerCase()}
-          </caption>
+          <caption>Sheets exported per day, {range.toLowerCase()}</caption>
           <tbody>
             {series
-              .filter((day) => day[metric] > 0)
+              .filter((day) => day.sheets > 0)
               .map((day) => (
                 <tr key={day.date}>
                   <th scope="row">{day.date}</th>
-                  <td>{day[metric]}</td>
+                  <td>{day.sheets}</td>
                 </tr>
               ))}
           </tbody>
