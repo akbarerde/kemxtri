@@ -241,8 +241,9 @@ function GenerateForm({
       <DialogHeader>
         <DialogTitle>Generate</DialogTitle>
         <DialogDescription>
-          The print-ready PDF and the data file, saved to a folder. The
-          wristband is locked afterwards.
+          {scope === "reprint"
+            ? "Printed sheets again, as a print-ready PDF saved to a folder."
+            : "The print-ready PDF and the data file, saved to a folder. The wristband is locked afterwards."}
         </DialogDescription>
       </DialogHeader>
 

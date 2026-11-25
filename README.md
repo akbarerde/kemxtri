@@ -69,6 +69,8 @@ A backup `.zip` holds `backup.json` (app version, time and schema version per mo
 
 Artwork JPGs are decoded in full at import, so a damaged file is refused there. A JPG whose EXIF orientation turns or mirrors it is refused too, because it would print other than Windows shows it. Generate writes the PDF and the data file only after it has recorded the run and locked the codes.
 
+**Reprints.** While a wristband is still locked from its last Generate, the Generate dialog offers **Reprint sheets** "PAGE. a" to "PAGE. b", exactly as printed: the latest "All rows" run and the "New rows only" runs after it decide which rows each PAGE holds. A reprint writes only the PDF (`<project>-<wristband> sheets a-b.pdf`), is logged as a run, and leaves the lock and "New rows only" as they are.
+
 One project can move on its own as a `.kemxtri` file. Use **Export…** on the project page, and **Import…** on the Projects page. The file holds `project.json`, a `project.db` with only that project's rows (wristbands, artwork records, data, the code registry, lock, canvases and export runs), and its artwork files. Each module lists its per-project tables in `portable_tables()`.
 
 An import keeps the project's IDs, so a reprint after an import is identical:
@@ -121,7 +123,7 @@ kemxtri/
 │           │   │                 #   artwork (import, Fill/Fit placement, security cut,
 │           │   │                 #   preview), canvas (text and QR elements on the
 │           │   │                 #   artwork, presets, inspector, sheet and row preview,
-│           │   │                 #   preflight), generate (folder, New rows only,
+│           │   │                 #   preflight), generate (folder, New rows only, reprints,
 │           │   │                 #   progress, cancel), dashboard
 │           │   ├── components/   # Data table shell (dashboard-01 style: views, columns,
 │           │   │                 #   selection, row actions, pages), and the app shell:
@@ -160,7 +162,7 @@ kemxtri/
 │       │                         #   elements bound to data columns), the standard QR and
 │       │                         #   number panel presets, slot imposition by security cut
 │       └── export/               # Crate kemxtri-export: the log of generation runs (New
-│                                 #   rows only, dashboard totals)
+│                                 #   rows only, reprints, dashboard totals)
 ├── packages/
 │   └── ui/                       # Shared design system, imported as @workspace/ui
 │       └── src/
