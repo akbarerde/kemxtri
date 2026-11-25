@@ -82,17 +82,7 @@ impl<'a> Projects<'a> {
     pub fn list_projects(&self) -> Result<Vec<ProjectDto>, ProjectsError> {
         Ok(self
             .repo
-            .project_rows(None)?
-            .into_iter()
-            .map(to_project_dto)
-            .collect())
-    }
-
-    /// The `limit` most recently updated projects.
-    pub fn recent_projects(&self, limit: u32) -> Result<Vec<ProjectDto>, ProjectsError> {
-        Ok(self
-            .repo
-            .project_rows(Some(limit))?
+            .project_rows()?
             .into_iter()
             .map(to_project_dto)
             .collect())

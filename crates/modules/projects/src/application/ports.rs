@@ -35,8 +35,8 @@ pub(crate) trait ProjectRepository {
     fn delete_project(&self, id: ProjectId) -> Result<bool, RepoError>;
     fn find_project(&self, id: ProjectId) -> Result<Option<Project>, RepoError>;
     fn project_row(&self, id: ProjectId) -> Result<Option<ProjectRow>, RepoError>;
-    /// Newest `updated_at_ms` first, ties by name; at most `limit` rows.
-    fn project_rows(&self, limit: Option<u32>) -> Result<Vec<ProjectRow>, RepoError>;
+    /// Newest `updated_at_ms` first, ties by name.
+    fn project_rows(&self) -> Result<Vec<ProjectRow>, RepoError>;
     /// Sets the project's `updated_at_ms`.
     fn touch_project(&self, id: ProjectId, now_ms: i64) -> Result<(), RepoError>;
 

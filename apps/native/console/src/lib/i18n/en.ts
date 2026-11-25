@@ -11,7 +11,6 @@ export const en = {
   "nav.codes": "Registry",
   "nav.help": "Help",
   "nav.settings": "Settings",
-  "nav.projectsUnavailable": "Couldn’t load projects",
   "nav.openSidebar": "Open sidebar",
   "app.infoUnavailable": "App info unavailable",
   "header.back": "Back",

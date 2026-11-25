@@ -11,9 +11,6 @@ use crate::error::CommandError;
 use crate::state::AppState;
 use crate::workflows::{cascade, wristband};
 
-/// How many recent projects the sidebar lists under Projects.
-const RECENT_PROJECTS: u32 = 5;
-
 /// Runs `f` against the projects facade over the locked database.
 pub fn with_projects<T>(
     state: &AppState,
@@ -28,12 +25,6 @@ pub fn with_projects<T>(
 #[specta::specta]
 pub async fn list_projects(state: State<'_, AppState>) -> Result<Vec<ProjectDto>, CommandError> {
     with_projects(&state, |p| p.list_projects())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub async fn recent_projects(state: State<'_, AppState>) -> Result<Vec<ProjectDto>, CommandError> {
-    with_projects(&state, |p| p.recent_projects(RECENT_PROJECTS))
 }
 
 #[tauri::command]

@@ -19,7 +19,6 @@ export const commands = {
 	 */
 	restoreBackup: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("restore_backup", { path }, options),
 	listProjects: (options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto[]>("list_projects", undefined, options),
-	recentProjects: (options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto[]>("recent_projects", undefined, options),
 	getProject: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto>("get_project", { id }, options),
 	createProject: (input: ProjectInput, options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto>("create_project", { input }, options),
 	updateProject: (id: string, input: ProjectInput, options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto>("update_project", { id, input }, options),
