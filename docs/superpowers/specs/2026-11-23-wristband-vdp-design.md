@@ -454,6 +454,14 @@ What those checks cover:
    option.
 5. **Visual diff.** Rasterize ours and the reference at 300 dpi with variable
    content masked: at most 0.1% differing pixels.
+   - *User decision, 2026-11-25:* artwork stays placed by its TrimBox, the
+     print standard.
+   - The reference `Artwork.pdf` draws its content 0.075 mm off its own trim
+     box, and InDesign placed it by content bounds. That offset alone
+     accounts for the 0.9% difference against the samples.
+   - With the content aligned the difference is 0.00–0.03%, so the target
+     holds for artwork exported at exactly 225 × 20 mm trim, preferably with
+     bleed.
 6. **Repo checks:** `pnpm rust:lint` (Clippy with `-D warnings`, rustfmt),
    `pnpm typecheck`, `pnpm lint`, `pnpm build`, and running the app.
 
