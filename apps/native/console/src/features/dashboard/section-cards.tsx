@@ -7,29 +7,30 @@ import {
 } from "@workspace/ui/components/card"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 
-import { formatQuantity } from "@/features/projects/quantity"
 import type { DashboardOverview } from "@/lib/ipc/bindings"
+import { useT } from "@/lib/i18n"
 
 const GRID =
   "grid grid-cols-1 gap-4 px-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-3 dark:*:data-[slot=card]:bg-card"
 
 /** The three headline numbers, in the dashboard-01 card style. */
 export function SectionCards({ overview }: { overview: DashboardOverview }) {
+  const t = useT()
   const cards = [
     {
-      title: "Projects",
+      title: t("dashboard.projects"),
       value: overview.activeProjects,
-      footer: "With wristbands still to print",
+      footer: t("dashboard.projectsNote"),
     },
     {
-      title: "Wristbands",
+      title: t("dashboard.wristbands"),
       value: overview.wristbandsInProgress,
-      footer: "In progress, not yet exported",
+      footer: t("dashboard.wristbandsNote"),
     },
     {
-      title: "Sheets",
+      title: t("dashboard.sheets"),
       value: overview.sheetsExportedLast30Days,
-      footer: "Exported in the last 30 days",
+      footer: t("dashboard.sheetsNote"),
     },
   ]
 
@@ -40,7 +41,7 @@ export function SectionCards({ overview }: { overview: DashboardOverview }) {
           <CardHeader>
             <CardDescription>{card.title}</CardDescription>
             <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-              {formatQuantity(card.value)}
+              {t.count(card.value)}
             </CardTitle>
           </CardHeader>
           <CardFooter className="text-sm text-muted-foreground">

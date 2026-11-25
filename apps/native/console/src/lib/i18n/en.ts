@@ -7,12 +7,14 @@ import { shell } from "./en/shell"
 import { common } from "./en/common"
 import { errors } from "./en/errors"
 import { table } from "./en/table"
+import { dashboard } from "./en/dashboard"
 
 export const en = {
   ...shell,
   ...common,
   ...errors,
   ...table,
+  ...dashboard,
 } as const
 
 export type MessageKey = keyof typeof en

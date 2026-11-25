@@ -30,6 +30,8 @@ export interface Translator<TKey extends string = string> {
   count: (n: number) => string
   /** A number with `options`, such as one decimal: `0.1` or `0,1`. */
   number: (n: number, options?: Intl.NumberFormatOptions) => string
+  /** A day and short month for chart axes: `24 Nov`. */
+  dayMonth: (date: Date) => string
   /** A date: `24/11/2026`. */
   date: (ms: number | null) => string
   /** A date and time: `24 Nov 2026, 09:05` or `24 Nov 2026, 09.05`. */
@@ -61,6 +63,10 @@ export function makeTranslator<TKey extends string>(
     minute: "2-digit",
   })
   const dateFormat = new Intl.DateTimeFormat(dateLocale)
+  const dayMonthFormat = new Intl.DateTimeFormat(dateLocale, {
+    day: "numeric",
+    month: "short",
+  })
 
   const count = (n: number) => counter.format(n)
   const number = (n: number, options?: Intl.NumberFormatOptions) =>
@@ -127,6 +133,7 @@ export function makeTranslator<TKey extends string>(
     has: (key: string): key is TKey => key in messages,
     count,
     number,
+    dayMonth: (date: Date) => dayMonthFormat.format(date),
     date: (ms: number | null) => (ms === null ? "—" : dateFormat.format(ms)),
     dateTime: (ms: number | null) =>
       ms === null ? "—" : dateTimeFormat.format(ms),

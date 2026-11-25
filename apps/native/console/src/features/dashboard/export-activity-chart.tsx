@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import { IconChartAreaLine } from "@tabler/icons-react"
 import {
@@ -30,23 +30,14 @@ import {
 import { fillDays, localIsoDate, parseIsoDate } from "./series"
 import type { RangeDays } from "./series"
 import type { DailyExports } from "@/lib/ipc/bindings"
-import { formatQuantity } from "@/features/projects/quantity"
+import { useT } from "@/lib/i18n"
+import type { MessageKey } from "@/lib/i18n"
 
-const chartConfig = {
-  sheets: { label: "Sheets", color: "var(--chart-3)" },
-} satisfies ChartConfig
-
-const RANGES: Array<{ days: RangeDays; label: string }> = [
-  { days: 90, label: "Last 3 months" },
-  { days: 30, label: "Last 30 days" },
-  { days: 7, label: "Last 7 days" },
+const RANGES: Array<{ days: RangeDays; labelKey: MessageKey }> = [
+  { days: 90, labelKey: "dashboard.chart.last90" },
+  { days: 30, labelKey: "dashboard.chart.last30" },
+  { days: 7, labelKey: "dashboard.chart.last7" },
 ]
-
-const shortDate = (iso: string) =>
-  parseIsoDate(iso).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-  })
 
 /** Sheets exported per day. */
 export function ExportActivityChart({
@@ -55,13 +46,22 @@ export function ExportActivityChart({
   data: ReadonlyArray<DailyExports>
 }) {
   const [days, setDays] = useState<RangeDays>(30)
+  const t = useT()
+  const chartConfig = useMemo(
+    () =>
+      ({
+        sheets: { label: t("dashboard.sheets"), color: "var(--chart-3)" },
+      }) satisfies ChartConfig,
+    [t]
+  )
+  const shortDate = (iso: string) => t.dayMonth(parseIsoDate(iso))
 
   if (data.length === 0) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Sheets exported</CardTitle>
-          <CardDescription>Sheets exported per day</CardDescription>
+          <CardTitle>{t("dashboard.chart.title")}</CardTitle>
+          <CardDescription>{t("dashboard.chart.description")}</CardDescription>
         </CardHeader>
         <CardContent>
           <Empty className="h-[250px]">
@@ -69,9 +69,9 @@ export function ExportActivityChart({
               <EmptyMedia variant="icon">
                 <IconChartAreaLine />
               </EmptyMedia>
-              <EmptyTitle>No exports yet</EmptyTitle>
+              <EmptyTitle>{t("dashboard.chart.emptyTitle")}</EmptyTitle>
               <EmptyDescription>
-                Exported sheets will appear here.
+                {t("dashboard.chart.emptyDescription")}
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -81,16 +81,19 @@ export function ExportActivityChart({
   }
 
   const series = fillDays(data, days, localIsoDate(new Date()))
-  const range = RANGES.find((r) => r.days === days)?.label ?? ""
+  const rangeKey = RANGES.find((r) => r.days === days)?.labelKey
+  const range = rangeKey ? t(rangeKey) : ""
 
   return (
     <Card className="@container/card">
       <CardHeader>
-        <CardTitle>Sheets exported</CardTitle>
-        <CardDescription>{range}, per day</CardDescription>
+        <CardTitle>{t("dashboard.chart.title")}</CardTitle>
+        <CardDescription>
+          {t("dashboard.chart.perDay", { range })}
+        </CardDescription>
         <CardAction className="flex flex-wrap justify-end gap-2">
           <ToggleGroup
-            aria-label="Time range"
+            aria-label={t("dashboard.chart.timeRange")}
             variant="outline"
             size="sm"
             value={[String(days)]}
@@ -101,7 +104,7 @@ export function ExportActivityChart({
           >
             {RANGES.map((r) => (
               <ToggleGroupItem key={r.days} value={String(r.days)}>
-                {r.label}
+                {t(r.labelKey)}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
@@ -141,7 +144,7 @@ export function ExportActivityChart({
               tickLine={false}
               axisLine={false}
               width={40}
-              tickFormatter={(value: number) => formatQuantity(value)}
+              tickFormatter={(value: number) => t.count(value)}
             />
             <ChartTooltip
               cursor={{ strokeDasharray: "3 3" }}
@@ -162,7 +165,9 @@ export function ExportActivityChart({
           </AreaChart>
         </ChartContainer>
         <table className="sr-only">
-          <caption>Sheets exported per day, {range.toLowerCase()}</caption>
+          <caption>
+            {t("dashboard.chart.caption", { range: range.toLowerCase() })}
+          </caption>
           <tbody>
             {series
               .filter((day) => day.sheets > 0)

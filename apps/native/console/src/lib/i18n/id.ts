@@ -7,6 +7,7 @@ import { shell } from "./id/shell"
 import { common } from "./id/common"
 import { errors } from "./id/errors"
 import { table } from "./id/table"
+import { dashboard } from "./id/dashboard"
 import type { Messages } from "./translator"
 
 export const id: Messages<typeof en> = {
@@ -14,4 +15,5 @@ export const id: Messages<typeof en> = {
   ...common,
   ...errors,
   ...table,
+  ...dashboard,
 }
