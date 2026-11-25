@@ -1,32 +1,37 @@
-import type { MessageKey } from "./en"
+/**
+ * Bahasa Indonesia UI copy, split by area under `id/`. Terms follow the
+ * glossary in docs/superpowers/specs/2026-11-26-full-translation-design.md.
+ */
+import type { en } from "./en"
+import { shell } from "./id/shell"
+import { common } from "./id/common"
+import { errors } from "./id/errors"
+import { table } from "./id/table"
+import { dashboard } from "./id/dashboard"
+import { projects } from "./id/projects"
+import { wristband } from "./id/wristband"
+import { artwork } from "./id/artwork"
+import { data } from "./id/data"
+import { canvas } from "./id/canvas"
+import { generate } from "./id/generate"
+import { history } from "./id/history"
+import { help } from "./id/help"
+import { settings } from "./id/settings"
+import type { Messages } from "./translator"
 
-/** Bahasa Indonesia UI copy. */
-export const id: Record<MessageKey, string> = {
-  "nav.dashboard": "Dasbor",
-  "nav.studio": "Studio",
-  "nav.projects": "Proyek",
-  "nav.overview": "Ringkasan",
-  "nav.history": "Riwayat",
-  "nav.codes": "Registri",
-  "nav.warehouse": "Gudang",
-  "nav.inventory": "Inventaris",
-  "nav.documents": "Dokumen",
-  "nav.deliveryOrder": "Surat Jalan",
-  "nav.purchaseOrder": "Pesanan Pembelian",
-  "nav.invoice": "Faktur",
-  "nav.quotation": "Penawaran",
-  "nav.database": "Basis Data",
-  "nav.customer": "Pelanggan",
-  "nav.help": "Bantuan",
-  "nav.settings": "Pengaturan",
-  "nav.openSidebar": "Buka sidebar",
-  "page.inventory.description": "Stok yang tersimpan di gudang.",
-  "page.soon.title": "Segera Hadir",
-  "page.soon.description": "Halaman ini sedang disiapkan.",
-  "header.back": "Kembali",
-  "header.forward": "Maju",
-  "window.minimize": "Minimalkan",
-  "window.maximize": "Maksimalkan",
-  "window.restore": "Pulihkan",
-  "window.close": "Tutup",
+export const id: Messages<typeof en> = {
+  ...shell,
+  ...common,
+  ...errors,
+  ...table,
+  ...dashboard,
+  ...projects,
+  ...wristband,
+  ...artwork,
+  ...data,
+  ...canvas,
+  ...generate,
+  ...history,
+  ...help,
+  ...settings,
 }

@@ -13,7 +13,7 @@ import {
 } from "@workspace/ui/components/toggle-group"
 
 import { SettingRow, SettingsSection } from "./settings-section"
-import { LANGUAGES, setLanguage, useLanguage } from "@/lib/i18n"
+import { LANGUAGES, setLanguage, useLanguage, useT } from "@/lib/i18n"
 import type { Language } from "@/lib/i18n"
 import { setTheme, useTheme } from "@/lib/theme"
 
@@ -24,16 +24,17 @@ const isLanguage = (value: unknown): value is Language =>
 export function GeneralSection() {
   const language = useLanguage()
   const theme = useTheme()
+  const t = useT()
 
   return (
     <SettingsSection
       id="general"
-      title="General"
-      description="How KEMXTRI Console looks on this PC."
+      title={t("settings.general.title")}
+      description={t("settings.general.description")}
     >
       <SettingRow
-        label="Language"
-        description="The language of the sidebar and the header."
+        label={t("settings.language")}
+        description={t("settings.languageText")}
       >
         <Select
           value={language}
@@ -45,7 +46,11 @@ export function GeneralSection() {
             value: code,
           }))}
         >
-          <SelectTrigger size="sm" className="w-48" aria-label="Language">
+          <SelectTrigger
+            size="sm"
+            className="w-48"
+            aria-label={t("settings.language")}
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent align="end" alignItemWithTrigger={false}>
@@ -60,11 +65,11 @@ export function GeneralSection() {
         </Select>
       </SettingRow>
       <SettingRow
-        label="Theme"
-        description="Follows Windows until you pick the other theme."
+        label={t("settings.theme")}
+        description={t("settings.themeText")}
       >
         <ToggleGroup
-          aria-label="Theme"
+          aria-label={t("settings.theme")}
           variant="outline"
           size="sm"
           value={[theme]}
@@ -74,11 +79,11 @@ export function GeneralSection() {
         >
           <ToggleGroupItem value="light">
             <IconSun />
-            Light
+            {t("settings.light")}
           </ToggleGroupItem>
           <ToggleGroupItem value="dark">
             <IconMoon />
-            Dark
+            {t("settings.dark")}
           </ToggleGroupItem>
         </ToggleGroup>
       </SettingRow>

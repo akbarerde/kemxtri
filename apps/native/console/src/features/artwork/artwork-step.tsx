@@ -46,7 +46,7 @@ import { WristbandPreview } from "./wristband-preview"
 import { LockBanner } from "@/features/dataset/lock-banner"
 import { dataQuery } from "@/features/dataset/queries"
 import { useUpdateWristband, wristbandQuery } from "@/features/projects/queries"
-import { formatDate } from "@/lib/format"
+import { translate, useT } from "@/lib/i18n"
 import { commands } from "@/lib/ipc/bindings"
 import type {
   ArtworkFileDto_Serialize,
@@ -69,6 +69,7 @@ export function ArtworkStep({ wristbandId }: { wristbandId: string }) {
   const { data: artwork } = useSuspenseQuery(artworkQuery(wristbandId))
   const { data } = useSuspenseQuery(dataQuery(wristbandId))
   const importArtwork = useImportArtwork()
+  const t = useT()
   const [hover, setHover] = useState(false)
   const [checking, setChecking] = useState(false)
   const [failure, setFailure] = useState<unknown>(null)
@@ -146,7 +147,7 @@ export function ArtworkStep({ wristbandId }: { wristbandId: string }) {
       {failure !== null && (
         <Alert variant="destructive">
           <IconAlertTriangle />
-          <AlertTitle>The artwork was not imported</AlertTitle>
+          <AlertTitle>{t("artwork.notImported")}</AlertTitle>
           <AlertDescription>{commandErrorMessage(failure)}</AlertDescription>
         </Alert>
       )}
@@ -195,19 +196,28 @@ function ArtworkDetails({
   importing,
   onReplace,
 }: ArtworkDetailsProps) {
-  const size = naturalSize(artwork)
+  const t = useT()
+  const size = naturalSize(artwork, t)
   const placed = place(size.width, size.height, artwork.fit)
   const dpi =
     artwork.widthPx !== null ? dpiOf(artwork.widthPx, placed.widthMm) : null
   const details: Array<[string, string]> = [
-    ["File", artwork.fileName],
-    ["Type", KIND_LABELS[artwork.kind]],
-    ["File size", formatFileSize(artwork.byteSize)],
-    [artwork.kind === "pdf" ? "Trim box" : "Pixels", size.label],
+    [t("artwork.file"), artwork.fileName],
+    [t("artwork.type"), KIND_LABELS[artwork.kind]],
+    [t("artwork.fileSize"), formatFileSize(artwork.byteSize, t)],
+    [
+      artwork.kind === "pdf" ? t("artwork.trimBox") : t("artwork.pixels"),
+      size.label,
+    ],
     ...(dpi !== null
-      ? [["Resolution", `${Math.round(dpi)} dpi`] as [string, string]]
+      ? [
+          [
+            t("artwork.resolution"),
+            t("artwork.dpi", { dpi: Math.round(dpi) }),
+          ] as [string, string],
+        ]
       : []),
-    ["Imported", formatDate(artwork.importedAtMs)],
+    [t("artwork.imported"), t.date(artwork.importedAtMs)],
   ]
 
   return (
@@ -225,18 +235,18 @@ function ArtworkDetails({
           securityCut={wristband.securityCut}
         />
         <p className="text-xs text-muted-foreground">
-          {hover
-            ? "Drop to replace the artwork."
-            : "As it will print. Fields from the data are placed on the canvas."}
+          {hover ? t("artwork.dropToReplace") : t("artwork.asItPrints")}
         </p>
       </section>
       {dpi !== null && Math.round(dpi) < SHARP_DPI && (
         <Alert>
           <IconAlertTriangle />
-          <AlertTitle>Low resolution</AlertTitle>
+          <AlertTitle>{t("artwork.lowResolution")}</AlertTitle>
           <AlertDescription>
-            At {placed.widthMm.toFixed(1)} mm wide this image prints at{" "}
-            {Math.round(dpi)} dpi. 300 dpi or more prints sharp.
+            {t("artwork.lowResolutionText", {
+              mm: t.fixed(placed.widthMm),
+              dpi: Math.round(dpi),
+            })}
           </AlertDescription>
         </Alert>
       )}
@@ -245,7 +255,7 @@ function ArtworkDetails({
           <FitField
             artwork={artwork}
             locked={locked}
-            placementText={describePlacement(placed, artwork.fit)}
+            placementText={describePlacement(placed, artwork.fit, t)}
           />
         )}
         <SecurityCutField wristband={wristband} locked={locked} />
@@ -267,7 +277,7 @@ function ArtworkDetails({
               ) : (
                 <IconReplace data-icon="inline-start" />
               )}
-              Replace
+              {t("artwork.replace")}
             </Button>
             <RemoveArtworkButton wristband={wristband} disabled={importing} />
           </div>
@@ -288,9 +298,10 @@ function FitField({
   placementText: string
 }) {
   const setFit = useSetArtworkFit()
+  const t = useT()
   return (
     <Field>
-      <FieldLabel id="artwork-fit">Placement</FieldLabel>
+      <FieldLabel id="artwork-fit">{t("artwork.placement")}</FieldLabel>
       <ToggleGroup
         aria-labelledby="artwork-fit"
         variant="outline"
@@ -306,11 +317,11 @@ function FitField({
           }
         }}
       >
-        <ToggleGroupItem value="fill">Fill</ToggleGroupItem>
-        <ToggleGroupItem value="fit">Fit</ToggleGroupItem>
+        <ToggleGroupItem value="fill">{t("artwork.fill")}</ToggleGroupItem>
+        <ToggleGroupItem value="fit">{t("artwork.fit")}</ToggleGroupItem>
       </ToggleGroup>
       <FieldDescription className="tabular-nums">
-        {placementText} The artwork is not 225 × 20 mm.
+        {t("artwork.notExact", { placement: placementText })}
       </FieldDescription>
     </Field>
   )
@@ -324,6 +335,7 @@ function RemoveArtworkButton({
   disabled: boolean
 }) {
   const remove = useRemoveArtwork()
+  const t = useT()
 
   return (
     <AlertDialog>
@@ -332,28 +344,28 @@ function RemoveArtworkButton({
         render={<Button type="button" variant="destructive" />}
       >
         <IconTrash data-icon="inline-start" />
-        Remove
+        {t("artwork.remove")}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Remove artwork</AlertDialogTitle>
+          <AlertDialogTitle>{t("artwork.removeTitle")}</AlertDialogTitle>
           <AlertDialogDescription>
-            Remove the artwork from “{wristband.name}”?
+            {t("artwork.removeQuestion", { name: wristband.name })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             disabled={remove.isPending}
             onClick={() =>
               remove.mutate(wristband.id, {
-                onSuccess: () => toast.success("Artwork removed"),
+                onSuccess: () => toast.success(translate("artwork.removed")),
                 onError: (error) => toast.error(commandErrorMessage(error)),
               })
             }
           >
-            Remove
+            {t("artwork.remove")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -370,6 +382,7 @@ function SecurityCutField({
   locked: boolean
 }) {
   const update = useUpdateWristband()
+  const t = useT()
   const choose = (next: unknown) => {
     if (
       (next !== "left" && next !== "right") ||
@@ -395,7 +408,9 @@ function SecurityCutField({
 
   return (
     <Field>
-      <FieldLabel id="security-cut">Security cut position</FieldLabel>
+      <FieldLabel id="security-cut">
+        {t("artwork.securityCutPosition")}
+      </FieldLabel>
       <ToggleGroup
         aria-labelledby="security-cut"
         variant="outline"
@@ -403,13 +418,10 @@ function SecurityCutField({
         value={[wristband.securityCut]}
         onValueChange={(next: Array<unknown>) => choose(next[0])}
       >
-        <ToggleGroupItem value="left">Left</ToggleGroupItem>
-        <ToggleGroupItem value="right">Right</ToggleGroupItem>
+        <ToggleGroupItem value="left">{t("common.left")}</ToggleGroupItem>
+        <ToggleGroupItem value="right">{t("common.right")}</ToggleGroupItem>
       </ToggleGroup>
-      <FieldDescription>
-        The end of the artwork that carries the closure tab: the 25 mm zone
-        shaded above. It always faces the middle of the sheet.
-      </FieldDescription>
+      <FieldDescription>{t("artwork.securityCutHelp")}</FieldDescription>
     </Field>
   )
 }

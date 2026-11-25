@@ -30,21 +30,26 @@ import {
   place,
 } from "./placement"
 import type { ArtworkFileDto_Serialize } from "@/lib/ipc/bindings"
+import { useT } from "@/lib/i18n"
+import type { T } from "@/lib/i18n"
 
 type Choice = "fill" | "fit"
 
 /** The file's natural size: mm of a PDF, px of an image. */
-export function naturalSize(file: {
-  widthMm: number | null
-  heightMm: number | null
-  widthPx: number | null
-  heightPx: number | null
-}): { width: number; height: number; label: string } {
+export function naturalSize(
+  file: {
+    widthMm: number | null
+    heightMm: number | null
+    widthPx: number | null
+    heightPx: number | null
+  },
+  t: T
+): { width: number; height: number; label: string } {
   if (file.widthPx !== null && file.heightPx !== null) {
     return {
       width: file.widthPx,
       height: file.heightPx,
-      label: `${file.widthPx.toLocaleString("en-US")} × ${file.heightPx.toLocaleString("en-US")} px`,
+      label: `${t.count(file.widthPx)} × ${t.count(file.heightPx)} px`,
     }
   }
   const width = file.widthMm ?? 0
@@ -52,7 +57,7 @@ export function naturalSize(file: {
   return {
     width,
     height,
-    label: `${width.toFixed(1)} × ${height.toFixed(1)} mm`,
+    label: `${t.fixed(width)} × ${t.fixed(height)} mm`,
   }
 }
 
@@ -70,6 +75,7 @@ export function PlacementSketch({
   fit: Choice
 }) {
   const clip = useId()
+  const t = useT()
   const p = place(width, height, fit)
   const margin = 8
   const x = (BAND_WIDTH_MM - p.widthMm) / 2
@@ -79,7 +85,7 @@ export function PlacementSketch({
       viewBox={`${-margin} ${-margin} ${BAND_WIDTH_MM + margin * 2} ${BAND_HEIGHT_MM + margin * 2}`}
       className="w-full"
       role="img"
-      aria-label={describePlacement(p, fit)}
+      aria-label={describePlacement(p, fit, t)}
     >
       <defs>
         <clipPath id={clip}>
@@ -135,16 +141,19 @@ export function PlacementDialog({
   onCancel,
 }: PlacementDialogProps) {
   const [fit, setFit] = useState<Choice>("fill")
-  const size = naturalSize(file)
+  const t = useT()
+  const size = naturalSize(file, t)
 
   return (
     <Dialog open onOpenChange={(open) => !open && onCancel()}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Place the artwork</DialogTitle>
+          <DialogTitle>{t("artwork.placeTitle")}</DialogTitle>
           <DialogDescription>
-            {file.fileName} is {size.label}, not 225 × 20 mm. Choose how it goes
-            on the wristband.
+            {t("artwork.placeDescription", {
+              file: file.fileName,
+              size: size.label,
+            })}
           </DialogDescription>
         </DialogHeader>
         <RadioGroup
@@ -163,12 +172,12 @@ export function PlacementDialog({
                 <Field orientation="horizontal">
                   <FieldContent>
                     <FieldTitle>
-                      {choice === "fill" ? "Fill" : "Fit"}
+                      {choice === "fill" ? t("artwork.fill") : t("artwork.fit")}
                     </FieldTitle>
                     <FieldDescription>
                       {choice === "fill"
-                        ? "Covers the whole wristband; the overflow is cut."
-                        : "All of the artwork shows; the rest is white."}
+                        ? t("artwork.fillHelp")
+                        : t("artwork.fitHelp")}
                     </FieldDescription>
                     <PlacementSketch
                       width={size.width}
@@ -176,9 +185,14 @@ export function PlacementDialog({
                       fit={choice}
                     />
                     <FieldDescription className="tabular-nums">
-                      {describePlacement(p, choice)}
+                      {describePlacement(p, choice, t)}
                       {dpi !== null &&
-                        ` ${Math.round(dpi)} dpi${Math.round(dpi) < SHARP_DPI ? " (below 300)" : ""}.`}
+                        ` ${t(
+                          Math.round(dpi) < SHARP_DPI
+                            ? "artwork.dpiNoteLow"
+                            : "artwork.dpiNote",
+                          { dpi: Math.round(dpi) }
+                        )}`}
                     </FieldDescription>
                   </FieldContent>
                   <RadioGroupItem value={choice} id={`placement-${choice}`} />
@@ -189,11 +203,11 @@ export function PlacementDialog({
         </RadioGroup>
         <DialogFooter>
           <Button variant="outline" onClick={onCancel}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button disabled={importing} onClick={() => onImport(fit)}>
             {importing && <Spinner data-icon="inline-start" />}
-            Import
+            {t("artwork.import")}
           </Button>
         </DialogFooter>
       </DialogContent>

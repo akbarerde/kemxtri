@@ -29,14 +29,15 @@ import {
 import { dataTableFeatures } from "@/components/data-table/features"
 import type { DataTableFeatures } from "@/components/data-table/features"
 import type { HistoryRunDto, ScopeDto } from "@/lib/ipc/bindings"
-import { formatCount, formatDateTime } from "@/lib/format"
+import { translate, useT } from "@/lib/i18n"
+import type { MessageKey, T } from "@/lib/i18n"
 
 const columnHelper = createColumnHelper<DataTableFeatures, HistoryRunDto>()
 
-const SCOPE_LABEL: Record<ScopeDto, string> = {
-  all: "All rows",
-  newRows: "New rows only",
-  reprint: "Reprint",
+const SCOPE_LABEL: Record<ScopeDto, MessageKey> = {
+  all: "history.scope.all",
+  newRows: "history.scope.newRows",
+  reprint: "history.scope.reprint",
 }
 
 const SCOPE_ICON: Record<ScopeDto, React.ReactNode> = {
@@ -49,107 +50,115 @@ const SCOPE_ICON: Record<ScopeDto, React.ReactNode> = {
 type View = "every" | ScopeDto
 const VIEWS: ReadonlyArray<View> = ["every", "all", "newRows", "reprint"]
 
-const range = (first: number, last: number) =>
-  first === last
-    ? formatCount(first)
-    : `${formatCount(first)}–${formatCount(last)}`
+const range = (first: number, last: number, t: T) =>
+  first === last ? t.count(first) : `${t.count(first)}–${t.count(last)}`
 
 /** A name, or "Deleted" (muted) when its project or wristband is gone. */
 function NameOrDeleted({ name }: { name: string | null | undefined }) {
+  const t = useT()
   return name ? (
     <span>{name}</span>
   ) : (
-    <span className="text-muted-foreground italic">Deleted</span>
+    <span className="text-muted-foreground italic">{t("history.deleted")}</span>
   )
 }
 
-const columns = columnHelper.columns([
-  selectColumn<HistoryRunDto>(),
-  columnHelper.accessor("generatedAtMs", {
-    header: "Generated",
-    cell: ({ getValue }) => formatDateTime(getValue()),
-    enableHiding: false,
-    meta: { className: "tabular-nums whitespace-nowrap" },
-  }),
-  columnHelper.accessor("projectName", {
-    header: "Project",
-    cell: ({ row }) =>
-      row.original.projectName ? (
-        <Link
-          to="/projects/$projectId"
-          params={{ projectId: row.original.projectId }}
-          className="underline-offset-4 hover:underline"
-        >
-          {row.original.projectName}
-        </Link>
-      ) : (
-        <NameOrDeleted name={null} />
+const buildColumns = (t: T) =>
+  columnHelper.columns([
+    selectColumn<HistoryRunDto>(),
+    columnHelper.accessor("generatedAtMs", {
+      header: t("history.generated"),
+      cell: ({ getValue }) => t.dateTime(getValue()),
+      enableHiding: false,
+      meta: { className: "tabular-nums whitespace-nowrap" },
+    }),
+    columnHelper.accessor("projectName", {
+      header: t("projects.project"),
+      cell: ({ row }) =>
+        row.original.projectName ? (
+          <Link
+            to="/projects/$projectId"
+            params={{ projectId: row.original.projectId }}
+            className="underline-offset-4 hover:underline"
+          >
+            {row.original.projectName}
+          </Link>
+        ) : (
+          <NameOrDeleted name={null} />
+        ),
+    }),
+    columnHelper.accessor("wristbandName", {
+      header: t("wristband.wristband"),
+      cell: ({ row }) =>
+        row.original.wristbandName && row.original.projectName ? (
+          <Link
+            to="/projects/$projectId/wristbands/$wristbandId"
+            params={{
+              projectId: row.original.projectId,
+              wristbandId: row.original.wristbandId,
+            }}
+            className="font-medium underline-offset-4 hover:underline"
+          >
+            {row.original.wristbandName}
+          </Link>
+        ) : (
+          <NameOrDeleted name={row.original.wristbandName} />
+        ),
+      enableHiding: false,
+    }),
+    columnHelper.accessor("scope", {
+      header: t("history.print"),
+      cell: ({ getValue }) => (
+        <Badge variant="outline" className="px-1.5 text-muted-foreground">
+          {SCOPE_ICON[getValue()]}
+          {t(SCOPE_LABEL[getValue()])}
+        </Badge>
       ),
-  }),
-  columnHelper.accessor("wristbandName", {
-    header: "Wristband",
-    cell: ({ row }) =>
-      row.original.wristbandName && row.original.projectName ? (
-        <Link
-          to="/projects/$projectId/wristbands/$wristbandId"
-          params={{
-            projectId: row.original.projectId,
-            wristbandId: row.original.wristbandId,
-          }}
-          className="font-medium underline-offset-4 hover:underline"
-        >
-          {row.original.wristbandName}
-        </Link>
-      ) : (
-        <NameOrDeleted name={row.original.wristbandName} />
-      ),
-    enableHiding: false,
-  }),
-  columnHelper.accessor("scope", {
-    header: "Print",
-    cell: ({ getValue }) => (
-      <Badge variant="outline" className="px-1.5 text-muted-foreground">
-        {SCOPE_ICON[getValue()]}
-        {SCOPE_LABEL[getValue()]}
-      </Badge>
-    ),
-  }),
-  columnHelper.display({
-    id: "rows",
-    header: "Rows",
-    cell: ({ row }) => range(row.original.firstRow, row.original.lastRow),
-    meta: { label: "Rows", className: "tabular-nums" },
-  }),
-  columnHelper.display({
-    id: "sheets",
-    header: "Sheets",
-    cell: ({ row }) =>
-      `PAGE. ${range(row.original.firstSheet, row.original.lastSheet)}`,
-    meta: { label: "Sheets", className: "tabular-nums whitespace-nowrap" },
-  }),
-  columnHelper.display({
-    id: "sheetCount",
-    header: "Sheet count",
-    cell: ({ row }) =>
-      formatCount(row.original.lastSheet - row.original.firstSheet + 1),
-    meta: { label: "Sheet count", className: "tabular-nums" },
-  }),
-  columnHelper.display({
-    id: "actions",
-    cell: ({ row }) => <RunActions run={row.original} />,
-    enableHiding: false,
-    meta: { className: "w-px" },
-  }),
-])
+    }),
+    columnHelper.display({
+      id: "rows",
+      header: t("history.rows"),
+      cell: ({ row }) => range(row.original.firstRow, row.original.lastRow, t),
+      meta: { label: t("history.rows"), className: "tabular-nums" },
+    }),
+    columnHelper.display({
+      id: "sheets",
+      header: t("history.sheets"),
+      cell: ({ row }) =>
+        `PAGE. ${range(row.original.firstSheet, row.original.lastSheet, t)}`,
+      meta: {
+        label: t("history.sheets"),
+        className: "tabular-nums whitespace-nowrap",
+      },
+    }),
+    columnHelper.display({
+      id: "sheetCount",
+      header: t("history.sheetCount"),
+      cell: ({ row }) =>
+        t.count(row.original.lastSheet - row.original.firstSheet + 1),
+      meta: { label: t("history.sheetCount"), className: "tabular-nums" },
+    }),
+    columnHelper.display({
+      id: "actions",
+      cell: ({ row }) => <RunActions run={row.original} />,
+      enableHiding: false,
+      meta: { className: "w-px" },
+    }),
+  ])
 
 /** The ⋮ menu of a run: open its wristband or its data, while they exist. */
 function RunActions({ run }: { run: HistoryRunDto }) {
-  const label = `Actions for ${run.wristbandName ?? "a deleted wristband"}`
+  const t = useT()
+  const label = run.wristbandName
+    ? t("common.actionsFor", { name: run.wristbandName })
+    : t("history.actionsForDeleted")
   if (!run.projectName || !run.wristbandName) {
     return (
       <RowActions label={label}>
-        <DropdownMenuItem disabled>Open wristband</DropdownMenuItem>
-        <DropdownMenuItem disabled>Open data</DropdownMenuItem>
+        <DropdownMenuItem disabled>
+          {t("history.openWristband")}
+        </DropdownMenuItem>
+        <DropdownMenuItem disabled>{t("history.openData")}</DropdownMenuItem>
       </RowActions>
     )
   }
@@ -164,7 +173,7 @@ function RunActions({ run }: { run: HistoryRunDto }) {
           />
         }
       >
-        Open wristband
+        {t("history.openWristband")}
       </DropdownMenuItem>
       <DropdownMenuItem
         render={
@@ -174,16 +183,19 @@ function RunActions({ run }: { run: HistoryRunDto }) {
           />
         }
       >
-        Open data
+        {t("history.openData")}
       </DropdownMenuItem>
     </RowActions>
   )
 }
 
-const matches = (run: HistoryRunDto, query: string) =>
-  `${run.projectName ?? "deleted"}\n${run.wristbandName ?? "deleted"}`
+const matches = (run: HistoryRunDto, query: string) => {
+  // A deleted name matches "deleted" in English and in the UI language.
+  const deleted = `deleted ${translate("history.deleted")}`
+  return `${run.projectName ?? deleted}\n${run.wristbandName ?? deleted}`
     .toLowerCase()
     .includes(query)
+}
 
 /**
  * Every Generate run, newest first: print-scope views, a name filter,
@@ -192,6 +204,8 @@ const matches = (run: HistoryRunDto, query: string) =>
 export function ExportHistoryTable({ rows }: { rows: Array<HistoryRunDto> }) {
   const [view, setView] = useState<View>("every")
   const [filter, setFilter] = useState("")
+  const t = useT()
+  const columns = useMemo(() => buildColumns(t), [t])
   const query = filter.trim().toLowerCase()
   const named = useMemo(
     () => (query ? rows.filter((row) => matches(row, query)) : rows),
@@ -227,7 +241,7 @@ export function ExportHistoryTable({ rows }: { rows: Array<HistoryRunDto> }) {
           }}
           views={VIEWS.map((value) => ({
             value,
-            label: value === "every" ? "All" : SCOPE_LABEL[value],
+            label: t(value === "every" ? "common.all" : SCOPE_LABEL[value]),
             count:
               value === "every"
                 ? named.length
@@ -240,8 +254,8 @@ export function ExportHistoryTable({ rows }: { rows: Array<HistoryRunDto> }) {
               <IconSearch />
             </InputGroupAddon>
             <InputGroupInput
-              aria-label="Filter by project or wristband"
-              placeholder="Filter by project or wristband…"
+              aria-label={t("history.filter")}
+              placeholder={t("history.filterPlaceholder")}
               value={filter}
               onChange={(event) => {
                 setFilter(event.target.value)
@@ -252,7 +266,7 @@ export function ExportHistoryTable({ rows }: { rows: Array<HistoryRunDto> }) {
           <DataTableColumnsMenu table={table} />
         </div>
       </DataTableToolbar>
-      <DataTable table={table} emptyMessage="No runs match." />
+      <DataTable table={table} emptyMessage={t("history.noMatch")} />
       <DataTablePagination table={table} />
     </div>
   )

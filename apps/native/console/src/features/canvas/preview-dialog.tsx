@@ -23,9 +23,10 @@ import type { CanvasElement } from "./element"
 import { RowNavigator } from "./row-navigator"
 import { GenerateDialog } from "@/features/generate/generate-dialog"
 import { sheetPreviewQuery } from "@/features/generate/queries"
-import { formatCount } from "@/lib/format"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { useRenderWidth } from "@/lib/use-render-width"
+import { useT } from "@/lib/i18n"
+import { translateMessage } from "@/lib/i18n/error-match"
 
 const ROWS_PER_SHEET = 30
 
@@ -61,6 +62,7 @@ export function PreviewDialog({
   const [view, setView] = useState<"sheets" | "rows">("sheets")
   const [sheetNo, setSheetNo] = useState(1)
   const [generating, setGenerating] = useState(false)
+  const t = useT()
   const sheets = Math.max(1, Math.ceil(total / ROWS_PER_SHEET))
   const sheet = Math.min(sheetNo, sheets)
   const check = useQuery({
@@ -72,16 +74,16 @@ export function PreviewDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-5xl">
         <DialogHeader>
-          <DialogTitle>Preview</DialogTitle>
+          <DialogTitle>{t("canvas.preview")}</DialogTitle>
           <DialogDescription>
             {view === "sheets"
-              ? `${name}: sheet ${formatCount(sheet)} of ${formatCount(sheets)} as it prints, with the saved canvas.`
-              : `${name}: row ${formatCount(rowNo)} as it prints, with the saved canvas.`}
+              ? t("canvas.previewSheet", { name, sheet, sheets })
+              : t("canvas.previewRow", { name, row: rowNo })}
           </DialogDescription>
         </DialogHeader>
         <div className="flex max-h-[70vh] flex-col gap-4 overflow-y-auto">
           <ToggleGroup
-            aria-label="Preview"
+            aria-label={t("canvas.preview")}
             variant="outline"
             size="sm"
             className="self-start"
@@ -91,8 +93,10 @@ export function PreviewDialog({
               if (value === "sheets" || value === "rows") setView(value)
             }}
           >
-            <ToggleGroupItem value="sheets">Sheets</ToggleGroupItem>
-            <ToggleGroupItem value="rows">Rows</ToggleGroupItem>
+            <ToggleGroupItem value="sheets">
+              {t("canvas.sheets")}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="rows">{t("canvas.rows")}</ToggleGroupItem>
           </ToggleGroup>
           {view === "sheets" ? (
             <>
@@ -124,7 +128,9 @@ export function PreviewDialog({
           )}
           <Separator />
           <section className="flex flex-col gap-3">
-            <h3 className="font-heading font-medium">Checks over all rows</h3>
+            <h3 className="font-heading font-medium">
+              {t("canvas.checksTitle")}
+            </h3>
             <PreflightList
               wristbandId={wristbandId}
               elements={elements}
@@ -136,15 +142,15 @@ export function PreviewDialog({
         <DialogFooter className="items-center">
           {check.isSuccess && check.data.length > 0 && (
             <p className="mr-auto text-sm text-muted-foreground">
-              Fix the problems above to generate.
+              {t("canvas.fixToGenerate")}
             </p>
           )}
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Close
+            {t("common.close")}
           </Button>
           <Button disabled={blocked} onClick={() => setGenerating(true)}>
             <IconPrinter data-icon="inline-start" />
-            Generate…
+            {t("canvas.generateEllipsis")}
           </Button>
         </DialogFooter>
         <GenerateDialog
@@ -169,6 +175,7 @@ function SheetImage({
 }) {
   const container = useRef<HTMLDivElement>(null)
   const widthPx = useRenderWidth(container)
+  const t = useT()
   const preview = useQuery({
     ...sheetPreviewQuery(wristbandId, sheetNo, widthPx, savedAtMs),
     enabled: widthPx > 0,
@@ -179,7 +186,7 @@ function SheetImage({
       {preview.data ? (
         <img
           src={`data:image/png;base64,${preview.data.image.pngBase64}`}
-          alt={`Sheet ${sheetNo} as it prints`}
+          alt={t("canvas.sheetAlt", { n: sheetNo })}
           data-slot="sheet-image"
           className="aspect-455/315 w-full rounded-sm bg-white ring-1 ring-foreground/10"
         />
@@ -205,6 +212,7 @@ function RecordImage({
 }) {
   const container = useRef<HTMLDivElement>(null)
   const widthPx = useRenderWidth(container)
+  const t = useT()
   const preview = useQuery({
     ...recordPreviewQuery(wristbandId, rowNo, widthPx, savedAtMs),
     enabled: widthPx > 0,
@@ -215,7 +223,7 @@ function RecordImage({
       {preview.data ? (
         <img
           src={`data:image/png;base64,${preview.data.image.pngBase64}`}
-          alt={`Row ${rowNo} as it prints`}
+          alt={t("canvas.rowAlt", { n: rowNo })}
           className="aspect-225/20 w-full rounded-sm ring-1 ring-foreground/10"
         />
       ) : preview.isError ? (
@@ -232,7 +240,7 @@ function RecordImage({
           data-slot="row-problem"
         >
           <IconAlertTriangle className="size-4 shrink-0" />
-          {problem}
+          {translateMessage(problem, t)}
         </p>
       ))}
     </div>

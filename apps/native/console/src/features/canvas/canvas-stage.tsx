@@ -8,6 +8,7 @@ import type { CanvasElement } from "./element"
 import { shapeQuery } from "./queries"
 import { WristbandPreview } from "@/features/artwork/wristband-preview"
 import type { SecurityCutDto } from "@/lib/ipc/bindings"
+import { useT } from "@/lib/i18n"
 
 /** Drag positions snap to this step (mm). */
 const DRAG_STEP_MM = 0.1
@@ -62,6 +63,7 @@ export function CanvasStage({
   readOnly,
 }: CanvasStageProps) {
   const clipId = useId()
+  const t = useT()
   const svg = useRef<SVGSVGElement>(null)
   const drag = useRef<Drag | null>(null)
   const selected = elements.find((el) => el.id === selectedId) ?? null
@@ -126,7 +128,7 @@ export function CanvasStage({
   return (
     <div
       role="application"
-      aria-label="Canvas"
+      aria-label={t("canvas.canvas")}
       tabIndex={0}
       onKeyDown={onKeyDown}
       className="relative rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
@@ -188,6 +190,7 @@ function CanvasItem({
     enabled: typeof value === "string",
   })
   const missing = value === null
+  const t = useT()
   return (
     <g
       transform={frame(el)}
@@ -228,7 +231,7 @@ function CanvasItem({
             fontSize={1.8}
             className="fill-destructive font-sans"
           >
-            Missing column
+            {t("canvas.missingColumn")}
           </text>
         </>
       )}

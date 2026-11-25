@@ -6,11 +6,14 @@ import { useSyncExternalStore } from "react"
 
 import { en } from "./en"
 import { id } from "./id"
+import { makeTranslator } from "./translator"
 import type { MessageKey } from "./en"
+import type { Language, Params, Translator } from "./translator"
 
-export type { MessageKey }
+export type { Language, MessageKey, Params }
 
-export type Language = "en" | "id"
+/** The translator for the app's messages. */
+export type T = Translator<MessageKey>
 
 export const DEFAULT_LANGUAGE: Language = "en"
 
@@ -20,7 +23,10 @@ export const LANGUAGES: ReadonlyArray<{ code: Language; name: string }> = [
   { code: "id", name: "Bahasa Indonesia" },
 ]
 
-const MESSAGES: Record<Language, Record<MessageKey, string>> = { en, id }
+const TRANSLATORS: Record<Language, T> = {
+  en: makeTranslator("en", en),
+  id: makeTranslator("id", id),
+}
 
 const STORAGE_KEY = "kemxtri.language"
 
@@ -65,17 +71,20 @@ export function useLanguage(): Language {
 }
 
 /**
- * The copy for the current language. `{name}` placeholders are filled from
- * `params`.
+ * The translator for the current language; the same object while the
+ * language stays, so it can be a `useMemo` dependency. A component that
+ * shows copy, numbers or dates calls this, so it re-renders on a change.
  */
-export function useT() {
-  const messages = MESSAGES[useLanguage()]
-  return (key: MessageKey, params?: Record<string, string | number>) => {
-    const text = messages[key]
-    return params
-      ? text.replace(/\{(\w+)\}/g, (match, name: string) =>
-          name in params ? String(params[name]) : match
-        )
-      : text
-  }
+export function useT(): T {
+  return TRANSLATORS[useLanguage()]
+}
+
+/** The current translator, for code outside React (toasts in callbacks). */
+export function getTranslator(): T {
+  return TRANSLATORS[language]
+}
+
+/** One message in the current language, for code outside React. */
+export function translate(key: MessageKey, params?: Params): string {
+  return getTranslator()(key, params)
 }

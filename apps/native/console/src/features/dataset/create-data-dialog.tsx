@@ -35,14 +35,13 @@ import { Spinner } from "@workspace/ui/components/spinner"
 import { cn } from "@workspace/ui/lib/utils"
 
 import {
-  FORMAT_LABELS,
+  FORMAT_LABEL_KEYS,
   MAX_COLUMNS,
   checkColumn,
   checkNames,
   cleanPrefix,
   digitsOnly,
   newColumn,
-  rowsLabel,
   toColumnInput,
 } from "./column-format"
 import type { ColumnDraft, ColumnFormat } from "./column-format"
@@ -50,6 +49,8 @@ import { useCreateData } from "./queries"
 import type { Data } from "./queries"
 import type { WristbandDto } from "@/lib/ipc/bindings"
 import { commandErrorMessage } from "@/lib/ipc/errors"
+import { useT } from "@/lib/i18n"
+import { translateMessage } from "@/lib/i18n/error-match"
 
 const FORMATS: Array<ColumnFormat> = ["uid", "sequential", "static"]
 
@@ -66,6 +67,8 @@ export function CreateDataDialog({
   onClose,
 }: CreateDataDialogProps) {
   const prefix = cleanPrefix(wristband.category)
+  const t = useT()
+  const rowsText = (count: number) => t("data.rows", { count })
   const [nextKey, setNextKey] = useState(2)
   const [columns, setColumns] = useState<Array<ColumnDraft>>(() => {
     const uid = newColumn("uid", 0, prefix, [])
@@ -102,7 +105,7 @@ export function CreateDataDialog({
       { wristbandId: wristband.id, columns: columns.map(toColumnInput) },
       {
         onSuccess: (next) => {
-          toast.success(`${rowsLabel(next.rowCount)} created`)
+          toast.success(t("data.created", { rows: rowsText(next.rowCount) }))
           onClose()
         },
       }
@@ -112,10 +115,9 @@ export function CreateDataDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>Create Data</DialogTitle>
+          <DialogTitle>{t("data.createData")}</DialogTitle>
           <DialogDescription>
-            One row per wristband: {rowsLabel(rows)}. Add the columns the
-            wristband prints.
+            {t("data.createDescription", { rows: rowsText(rows) })}
           </DialogDescription>
         </DialogHeader>
 
@@ -123,9 +125,9 @@ export function CreateDataDialog({
           {data.source !== null && (
             <Alert>
               <IconAlertTriangle />
-              <AlertTitle>This replaces the current data.</AlertTitle>
+              <AlertTitle>{t("data.replacesTitle")}</AlertTitle>
               <AlertDescription>
-                Its UIDs are retired and never used again.
+                {t("data.replacesDescription")}
               </AlertDescription>
             </Alert>
           )}
@@ -154,12 +156,12 @@ export function CreateDataDialog({
                 render={<Button variant="outline" size="sm" />}
               >
                 <IconPlus data-icon="inline-start" />
-                Add Column
+                {t("data.addColumn")}
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-48">
                 {FORMATS.map((format) => (
                   <DropdownMenuItem key={format} onClick={() => add(format)}>
-                    {FORMAT_LABELS[format]}
+                    {t(FORMAT_LABEL_KEYS[format])}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
@@ -167,13 +169,13 @@ export function CreateDataDialog({
           </div>
           {names.error && (
             <p className="text-sm text-destructive" role="alert">
-              {names.error}
+              {translateMessage(names.error, t)}
             </p>
           )}
           {create.isError && (
             <Alert variant="destructive">
               <IconAlertTriangle />
-              <AlertTitle>The data was not created</AlertTitle>
+              <AlertTitle>{t("data.notCreated")}</AlertTitle>
               <AlertDescription>
                 {commandErrorMessage(create.error)}
               </AlertDescription>
@@ -183,11 +185,11 @@ export function CreateDataDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button disabled={!ready || create.isPending} onClick={submit}>
             {create.isPending && <Spinner data-icon="inline-start" />}
-            Create {rowsLabel(rows)}
+            {t("data.createRows", { rows: rowsText(rows) })}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -215,7 +217,9 @@ function ColumnRow({
   onRemove,
 }: ColumnRowProps) {
   const id = `column-${column.key}`
-  const error = nameError ?? check.error
+  const t = useT()
+  const rawError = nameError ?? check.error
+  const error = rawError && translateMessage(rawError, t)
 
   return (
     <li
@@ -223,10 +227,10 @@ function ColumnRow({
         "flex flex-col gap-2 rounded-lg border p-3",
         error && "border-destructive/60"
       )}
-      aria-label={`Column ${index + 1}`}
+      aria-label={t("data.columnN", { n: index + 1 })}
     >
       <div className="flex flex-wrap items-end gap-3">
-        <Cell label="Name" htmlFor={`${id}-name`}>
+        <Cell label={t("common.name")} htmlFor={`${id}-name`}>
           <Input
             id={`${id}-name`}
             value={column.name}
@@ -236,7 +240,7 @@ function ColumnRow({
             className="w-44"
           />
         </Cell>
-        <Cell label="Format" htmlFor={`${id}-format`}>
+        <Cell label={t("data.cell.format")} htmlFor={`${id}-format`}>
           <Select
             value={column.format}
             onValueChange={(value) => {
@@ -249,7 +253,7 @@ function ColumnRow({
               }
             }}
             items={FORMATS.map((format) => ({
-              label: FORMAT_LABELS[format],
+              label: t(FORMAT_LABEL_KEYS[format]),
               value: format,
             }))}
           >
@@ -260,7 +264,7 @@ function ColumnRow({
               <SelectGroup>
                 {FORMATS.map((format) => (
                   <SelectItem key={format} value={format}>
-                    {FORMAT_LABELS[format]}
+                    {t(FORMAT_LABEL_KEYS[format])}
                   </SelectItem>
                 ))}
               </SelectGroup>
@@ -268,7 +272,7 @@ function ColumnRow({
           </Select>
         </Cell>
         {column.format !== "static" && (
-          <Cell label="Prefix" htmlFor={`${id}-prefix`}>
+          <Cell label={t("data.cell.prefix")} htmlFor={`${id}-prefix`}>
             <Input
               id={`${id}-prefix`}
               value={column.prefix}
@@ -282,7 +286,7 @@ function ColumnRow({
           </Cell>
         )}
         {column.format === "uid" && (
-          <Cell label="Hexadecimal" htmlFor={`${id}-length`}>
+          <Cell label={t("data.cell.hex")} htmlFor={`${id}-length`}>
             <Input
               id={`${id}-length`}
               value={column.length}
@@ -297,7 +301,7 @@ function ColumnRow({
         )}
         {column.format === "sequential" && (
           <>
-            <Cell label="Digits" htmlFor={`${id}-digits`}>
+            <Cell label={t("data.cell.digits")} htmlFor={`${id}-digits`}>
               <Input
                 id={`${id}-digits`}
                 value={column.digits}
@@ -311,7 +315,7 @@ function ColumnRow({
                 className="w-20 tabular-nums"
               />
             </Cell>
-            <Cell label="First number" htmlFor={`${id}-start`}>
+            <Cell label={t("data.cell.start")} htmlFor={`${id}-start`}>
               <Input
                 id={`${id}-start`}
                 value={column.start}
@@ -328,14 +332,14 @@ function ColumnRow({
           </>
         )}
         {column.format === "static" && (
-          <Cell label="Text" htmlFor={`${id}-value`}>
+          <Cell label={t("data.cell.text")} htmlFor={`${id}-value`}>
             <Input
               id={`${id}-value`}
               value={column.value}
               onChange={(event) => onChange({ value: event.target.value })}
               autoComplete="off"
               className="w-56"
-              placeholder="For example Gate A"
+              placeholder={t("data.textPlaceholder")}
             />
           </Cell>
         )}
@@ -347,7 +351,9 @@ function ColumnRow({
           onClick={onRemove}
         >
           <IconTrash />
-          <span className="sr-only">Remove column {column.name}</span>
+          <span className="sr-only">
+            {t("data.removeColumn", { name: column.name })}
+          </span>
         </Button>
       </div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">

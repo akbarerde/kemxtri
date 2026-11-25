@@ -16,6 +16,7 @@ import { ImportProjectButton } from "@/features/projects/import-project-button"
 import { NewProjectDialog } from "@/features/projects/new-project-dialog"
 import { ProjectsTable } from "@/features/projects/projects-table"
 import { projectsQuery } from "@/features/projects/queries"
+import { useT } from "@/lib/i18n"
 
 export const Route = createFileRoute("/projects/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(projectsQuery),
@@ -25,16 +26,17 @@ export const Route = createFileRoute("/projects/")({
 function ProjectsPage() {
   const { data: projects } = useSuspenseQuery(projectsQuery)
   const [creating, setCreating] = useState(false)
+  const t = useT()
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-4 lg:p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="font-heading text-2xl font-semibold tracking-tight">
-            Projects
+            {t("projects.title")}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Each project groups the wristbands of one event or client.
+            {t("projects.description")}
           </p>
         </div>
         <ImportProjectButton />
@@ -45,7 +47,7 @@ function ProjectsPage() {
           action={
             <Button size="sm" onClick={() => setCreating(true)}>
               <IconPlus data-icon="inline-start" />
-              New Project
+              {t("projects.new")}
             </Button>
           }
         />
@@ -55,15 +57,15 @@ function ProjectsPage() {
             <EmptyMedia variant="icon">
               <IconFolder />
             </EmptyMedia>
-            <EmptyTitle>No projects yet</EmptyTitle>
+            <EmptyTitle>{t("projects.emptyTitle")}</EmptyTitle>
             <EmptyDescription>
-              Create a project, then add the wristbands to print for it.
+              {t("projects.emptyDescription")}
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button onClick={() => setCreating(true)}>
               <IconPlus data-icon="inline-start" />
-              New Project
+              {t("projects.new")}
             </Button>
           </EmptyContent>
         </Empty>

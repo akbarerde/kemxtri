@@ -13,10 +13,10 @@ import {
 } from "@workspace/ui/components/dialog"
 import { Spinner } from "@workspace/ui/components/spinner"
 
-import { formatQuantity } from "./quantity"
 import { useAddWristband, useUpdateWristband } from "./queries"
 import { WRISTBAND_DEFAULTS } from "./schemas"
 import { WristbandForm } from "./wristband-form"
+import { useT } from "@/lib/i18n"
 import { dataQuery } from "@/features/dataset/queries"
 import type { WristbandDto } from "@/lib/ipc/bindings"
 
@@ -40,6 +40,7 @@ export function WristbandDialog({
   open,
   onOpenChange,
 }: WristbandDialogProps) {
+  const t = useT()
   const add = useAddWristband()
   const update = useUpdateWristband()
   const navigate = useNavigate()
@@ -64,12 +65,12 @@ export function WristbandDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
-            {editing ? "Edit wristband" : "Add wristband"}
+            {editing ? t("wristband.editTitle") : t("wristband.addTitle")}
           </DialogTitle>
           <DialogDescription>
             {editing
-              ? "The details of this wristband."
-              : "One design to print. The artwork and data come next."}
+              ? t("wristband.editDescription")
+              : t("wristband.addDescription")}
           </DialogDescription>
         </DialogHeader>
         <WristbandForm
@@ -81,7 +82,7 @@ export function WristbandDialog({
                   description: wristband.description,
                   category: wristband.category,
                   material: wristband.material,
-                  quantity: formatQuantity(wristband.quantity),
+                  quantity: t.count(wristband.quantity),
                 }
               : WRISTBAND_DEFAULTS
           }
@@ -96,7 +97,7 @@ export function WristbandDialog({
                   onSuccess: () => {
                     onOpenChange(false)
                     update.reset()
-                    toast.success("Saved")
+                    toast.success(t("common.saved"))
                   },
                 }
               )
@@ -119,11 +120,11 @@ export function WristbandDialog({
         />
         <DialogFooter>
           <DialogClose render={<Button variant="outline" />}>
-            Cancel
+            {t("common.cancel")}
           </DialogClose>
           <Button type="submit" form={FORM_ID} disabled={mutation.isPending}>
             {mutation.isPending && <Spinner data-icon="inline-start" />}
-            {editing ? "Save" : "Add Wristband"}
+            {editing ? t("common.save") : t("wristband.addAction")}
           </Button>
         </DialogFooter>
       </DialogContent>

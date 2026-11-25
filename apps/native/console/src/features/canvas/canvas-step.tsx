@@ -52,6 +52,8 @@ import { wristbandQuery } from "@/features/projects/queries"
 import type { LayoutDto_Serialize, WristbandDto } from "@/lib/ipc/bindings"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { destroyWindow, onWindowCloseRequested } from "@/lib/ipc/window"
+import { useT } from "@/lib/i18n"
+import { translateMessage } from "@/lib/i18n/error-match"
 
 const MAX_ELEMENTS = 20
 
@@ -64,6 +66,7 @@ export function CanvasStep({ wristbandId }: { wristbandId: string }) {
   // Kept here: the editor starts afresh after every save.
   const [rowNo, setRowNo] = useState(1)
   const [previewing, setPreviewing] = useState(false)
+  const t = useT()
 
   if (!artwork || data.source === null) {
     const params = { projectId: wristband.projectId, wristbandId }
@@ -73,10 +76,8 @@ export function CanvasStep({ wristbandId }: { wristbandId: string }) {
           <EmptyMedia variant="icon">
             <IconLayoutBoard />
           </EmptyMedia>
-          <EmptyTitle>Add artwork and data first</EmptyTitle>
-          <EmptyDescription>
-            The canvas places fields from the data on the artwork.
-          </EmptyDescription>
+          <EmptyTitle>{t("canvas.needsTitle")}</EmptyTitle>
+          <EmptyDescription>{t("canvas.needsDescription")}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent className="flex-row justify-center">
           {!artwork && (
@@ -89,7 +90,7 @@ export function CanvasStep({ wristbandId }: { wristbandId: string }) {
                 />
               }
             >
-              Go to Artwork
+              {t("canvas.goToArtwork")}
             </Button>
           )}
           {data.source === null && (
@@ -102,7 +103,7 @@ export function CanvasStep({ wristbandId }: { wristbandId: string }) {
                 />
               }
             >
-              Go to Data
+              {t("canvas.goToData")}
             </Button>
           )}
         </EmptyContent>
@@ -165,6 +166,7 @@ function CanvasEditor({
   const [draft, setDraft] = useState<Array<CanvasElement>>(saved)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const save = useSaveLayout()
+  const t = useT()
   const readOnly = data.locked
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved)
 
@@ -226,7 +228,7 @@ function CanvasEditor({
   const add = (choice: AddChoice, column: string) => {
     const place = (added: Array<CanvasElement>) => {
       if (draft.length + added.length > MAX_ELEMENTS) {
-        toast.error("A layout can have at most 20 elements.")
+        toast.error(t("error.canvas.maxElements"))
         return
       }
       setDraft((d) => [...d, ...added])
@@ -245,7 +247,7 @@ function CanvasEditor({
       { wristbandId: wristband.id, elements: draft },
       {
         onSuccess: () => {
-          toast.success("Canvas saved")
+          toast.success(t("canvas.saved"))
           onPreview()
         },
         onError: (error) => toast.error(commandErrorMessage(error)),
@@ -271,13 +273,13 @@ function CanvasEditor({
             onClick={onPreview}
           >
             <IconEye data-icon="inline-start" />
-            Preview
+            {t("canvas.preview")}
           </Button>
           {!readOnly && (
             <div className="flex items-center gap-3">
               {dirty && (
                 <span className="text-sm text-muted-foreground">
-                  Unsaved changes
+                  {t("canvas.unsaved")}
                 </span>
               )}
               <Button disabled={!dirty || save.isPending} onClick={submit}>
@@ -286,7 +288,7 @@ function CanvasEditor({
                 ) : (
                   <IconDeviceFloppy data-icon="inline-start" />
                 )}
-                Save
+                {t("common.save")}
               </Button>
             </div>
           )}
@@ -328,8 +330,8 @@ function CanvasEditor({
           ) : (
             <p className="text-sm text-muted-foreground">
               {draft.length === 0
-                ? "Add a text or a QR code, then pick the column it shows."
-                : "Select an element to edit it. Drag it to move, or use the arrow keys (Shift: 1 mm)."}
+                ? t("canvas.hintEmpty")
+                : t("canvas.hintSelect")}
             </p>
           )}
         </aside>
@@ -345,13 +347,13 @@ function CanvasEditor({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Leave without saving?</AlertDialogTitle>
+            <AlertDialogTitle>{t("canvas.leaveTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Your canvas changes will be lost.
+              {t("canvas.leaveDescription")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Stay</AlertDialogCancel>
+            <AlertDialogCancel>{t("canvas.stay")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={() => {
@@ -364,7 +366,7 @@ function CanvasEditor({
                 }
               }}
             >
-              Leave
+              {t("canvas.leave")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -391,10 +393,13 @@ function SelectedInspector({
     ...shapeQuery(element, value ?? ""),
     enabled: typeof value === "string",
   })
+  const t = useT()
   const problem =
     value === null
-      ? `“${element.column}” is not in the data.`
-      : (shape.data?.problem ?? null)
+      ? t("canvas.notInData", { column: element.column })
+      : shape.data?.problem
+        ? translateMessage(shape.data.problem, t)
+        : null
   return <ElementInspector element={element} problem={problem} {...props} />
 }
 
@@ -408,9 +413,10 @@ function ElementList({
   selectedId: string | null
   onSelect: (id: string) => void
 }) {
+  const t = useT()
   if (elements.length === 0) return null
   return (
-    <ul className="flex flex-wrap gap-2" aria-label="Elements">
+    <ul className="flex flex-wrap gap-2" aria-label={t("canvas.elements")}>
       {elements.map((el, i) => (
         <li key={el.id}>
           <Button
@@ -423,7 +429,7 @@ function ElementList({
             onClick={() => onSelect(el.id)}
           >
             <span className="text-muted-foreground tabular-nums">{i + 1}</span>
-            {elementLabel(el)}
+            {elementLabel(el, t)}
           </Button>
         </li>
       ))}

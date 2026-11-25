@@ -26,6 +26,7 @@ import { dataQuery } from "./queries"
 import { projectQuery, wristbandQuery } from "@/features/projects/queries"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { DATA_EXTENSIONS, onFileDrop, pickDataFile } from "@/lib/ipc/files"
+import { useT } from "@/lib/i18n"
 
 type OpenDialog =
   { kind: "import"; path: string; mode: ImportMode } | { kind: "create" } | null
@@ -37,6 +38,7 @@ export function DataStep({ wristbandId }: { wristbandId: string }) {
   const { data } = useSuspenseQuery(dataQuery(wristbandId))
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const [hover, setHover] = useState(false)
+  const t = useT()
   const locked = data.locked
   // Imported data grows from a file (also while locked); other data is
   // replaced by one.
@@ -90,22 +92,18 @@ export function DataStep({ wristbandId }: { wristbandId: string }) {
               {hover ? <IconUpload /> : <IconFileSpreadsheet />}
             </EmptyMedia>
             <EmptyTitle>
-              {hover ? "Drop to import" : "Drop an XLSX or CSV file here"}
+              {hover ? t("data.dropToImport") : t("data.dropHere")}
             </EmptyTitle>
-            <EmptyDescription>
-              Every column is imported and the quantity becomes the number of
-              rows. Or create the data: UIDs, sequential numbers and static
-              texts, one row per wristband.
-            </EmptyDescription>
+            <EmptyDescription>{t("data.emptyDescription")}</EmptyDescription>
           </EmptyHeader>
           <EmptyContent className="flex-row justify-center">
             <Button variant="outline" onClick={() => chooseFile("replace")}>
               <IconFileSpreadsheet data-icon="inline-start" />
-              Choose file…
+              {t("data.chooseFile")}
             </Button>
             <Button onClick={() => setDialog({ kind: "create" })}>
               <IconTablePlus data-icon="inline-start" />
-              Create Data
+              {t("data.createData")}
             </Button>
           </EmptyContent>
         </Empty>

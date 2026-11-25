@@ -49,7 +49,6 @@ import {
 import { Spinner } from "@workspace/ui/components/spinner"
 
 import { generatePlanQuery } from "./queries"
-import { formatCount } from "@/lib/format"
 import { commands } from "@/lib/ipc/bindings"
 import type {
   GeneratePlanDto,
@@ -61,6 +60,7 @@ import type {
 import { commandErrorMessage, fieldError } from "@/lib/ipc/errors"
 import { pickFolder } from "@/lib/ipc/files"
 import { generateWithProgress } from "@/lib/ipc/generate"
+import { translate, useT } from "@/lib/i18n"
 
 /** The last folder used, remembered on this PC. */
 const FOLDER_KEY = "kemxtri.generate.folder"
@@ -169,6 +169,7 @@ function GenerateForm({
   onClose: () => void
 }) {
   const queryClient = useQueryClient()
+  const t = useT()
   const plan = useQuery(generatePlanQuery(wristbandId))
   const [choice, setChoice] = useState<ScopeDto | null>(null)
   const [folder, setFolder] = useState<string | null>(readFolder)
@@ -200,7 +201,9 @@ function GenerateForm({
     )
       .then((result) => {
         setRun({ state: "done", result, folder })
-        toast.success(`Saved ${baseName(result.pdfPath)}`)
+        toast.success(
+          translate("generate.savedToast", { file: baseName(result.pdfPath) })
+        )
         for (const queryKey of [
           ["generate-plan", wristbandId],
           ["data", wristbandId],
@@ -239,17 +242,17 @@ function GenerateForm({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Generate</DialogTitle>
+        <DialogTitle>{t("generate.title")}</DialogTitle>
         <DialogDescription>
           {scope === "reprint"
-            ? "Printed sheets again, as a print-ready PDF saved to a folder."
-            : "The print-ready PDF and the data file, saved to a folder. The wristband is locked afterwards."}
+            ? t("generate.reprintDescription")
+            : t("generate.description")}
         </DialogDescription>
       </DialogHeader>
 
       {plan.isPending ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Spinner /> Reading the wristband…
+          <Spinner /> {t("generate.reading")}
         </p>
       ) : plan.isError ? (
         <p className="text-sm text-destructive" role="alert">
@@ -258,11 +261,18 @@ function GenerateForm({
       ) : run.state === "done" ? (
         <Alert>
           <IconCircleCheck />
-          <AlertTitle>Done</AlertTitle>
+          <AlertTitle>{t("generate.done")}</AlertTitle>
           <AlertDescription className="break-all">
             {run.result.dataPath
-              ? `Saved ${baseName(run.result.pdfPath)} and ${baseName(run.result.dataPath)} to ${run.folder}.`
-              : `Saved ${baseName(run.result.pdfPath)} to ${run.folder}.`}
+              ? t("generate.savedBoth", {
+                  pdf: baseName(run.result.pdfPath),
+                  data: baseName(run.result.dataPath),
+                  folder: run.folder,
+                })
+              : t("generate.savedPdf", {
+                  pdf: baseName(run.result.pdfPath),
+                  folder: run.folder,
+                })}
           </AlertDescription>
         </Alert>
       ) : (
@@ -273,7 +283,7 @@ function GenerateForm({
         >
           {(newRows || printed !== null) && (
             <FieldSet>
-              <FieldLegend variant="label">Print</FieldLegend>
+              <FieldLegend variant="label">{t("generate.print")}</FieldLegend>
               <RadioGroup
                 value={scope}
                 disabled={running}
@@ -291,12 +301,15 @@ function GenerateForm({
                     <RadioGroupItem value="newRows" id="scope-new" />
                     <FieldContent>
                       <FieldLabel htmlFor="scope-new" className="tabular-nums">
-                        New rows only ({formatCount(newRows.firstRow)}–
-                        {formatCount(newRows.lastRow)})
+                        {t("generate.newRows", {
+                          first: newRows.firstRow,
+                          last: newRows.lastRow,
+                        })}
                       </FieldLabel>
                       <FieldDescription className="tabular-nums">
-                        On new sheets, from PAGE.{" "}
-                        {formatCount(newRows.firstSheet)}.
+                        {t("generate.newRowsHelp", {
+                          page: newRows.firstSheet,
+                        })}
                       </FieldDescription>
                     </FieldContent>
                   </Field>
@@ -304,7 +317,7 @@ function GenerateForm({
                 <Field orientation="horizontal">
                   <RadioGroupItem value="all" id="scope-all" />
                   <FieldLabel htmlFor="scope-all" className="tabular-nums">
-                    All rows (1–{formatCount(rows)})
+                    {t("generate.allRows", { rows })}
                   </FieldLabel>
                 </Field>
                 {printed !== null && (
@@ -312,11 +325,11 @@ function GenerateForm({
                     <RadioGroupItem value="reprint" id="scope-reprint" />
                     <FieldContent>
                       <FieldLabel htmlFor="scope-reprint">
-                        Reprint sheets
+                        {t("generate.reprint")}
                       </FieldLabel>
                       <div className="flex flex-wrap items-center gap-2 text-sm tabular-nums">
                         <Input
-                          aria-label="First sheet"
+                          aria-label={t("generate.firstSheet")}
                           inputMode="numeric"
                           autoComplete="off"
                           className="w-20"
@@ -329,9 +342,9 @@ function GenerateForm({
                             setFirstSheet(event.target.value)
                           }}
                         />
-                        <span>to</span>
+                        <span>{t("generate.to")}</span>
                         <Input
-                          aria-label="Last sheet"
+                          aria-label={t("generate.lastSheet")}
                           inputMode="numeric"
                           autoComplete="off"
                           className="w-20"
@@ -345,16 +358,15 @@ function GenerateForm({
                           }}
                         />
                         <span className="text-muted-foreground">
-                          of PAGE. 1–{formatCount(printed)}
+                          {t("generate.ofPages", { printed })}
                         </span>
                       </div>
                       <FieldDescription>
-                        Exactly as printed, by the PAGE number on the sheet.
-                        Only the PDF is written.
+                        {t("generate.reprintHelp")}
                       </FieldDescription>
                       {sheetsInvalid && (
                         <FieldError>
-                          Choose sheets from 1 to {formatCount(printed)}.
+                          {t("error.generate.sheetRange", { printed })}
                         </FieldError>
                       )}
                     </FieldContent>
@@ -365,7 +377,7 @@ function GenerateForm({
           )}
 
           <Field className="min-w-0">
-            <FieldLabel>Folder</FieldLabel>
+            <FieldLabel>{t("generate.folder")}</FieldLabel>
             <div className="flex min-w-0 items-center gap-2">
               <Button
                 variant="outline"
@@ -374,21 +386,24 @@ function GenerateForm({
                 className="shrink-0"
               >
                 <IconFolder data-icon="inline-start" />
-                Choose folder…
+                {t("generate.chooseFolder")}
               </Button>
               <span
                 className="min-w-0 truncate text-sm text-muted-foreground"
                 title={folder ?? undefined}
                 data-slot="folder"
               >
-                {folder ?? "No folder chosen"}
+                {folder ?? t("generate.noFolder")}
               </span>
             </div>
             {names && (
               <FieldDescription className="break-all" data-slot="file-names">
                 {names.data
-                  ? `Writes ${names.pdf} and ${names.data}.`
-                  : `Writes ${names.pdf}.`}
+                  ? t("generate.writesBoth", {
+                      pdf: names.pdf,
+                      data: names.data,
+                    })
+                  : t("generate.writesPdf", { pdf: names.pdf })}
               </FieldDescription>
             )}
           </Field>
@@ -404,8 +419,11 @@ function GenerateForm({
               />
               <p className="text-sm text-muted-foreground tabular-nums">
                 {progress
-                  ? `Generating sheet ${formatCount(progress.sheetsDone)} of ${formatCount(progress.sheetsTotal)}…`
-                  : "Checking the rows…"}
+                  ? t("generate.progress", {
+                      done: progress.sheetsDone,
+                      total: progress.sheetsTotal,
+                    })
+                  : t("data.checking")}
               </p>
             </div>
           )}
@@ -413,7 +431,7 @@ function GenerateForm({
           {run.state === "failed" && (
             <Alert variant="destructive">
               <IconAlertTriangle />
-              <AlertTitle>Nothing was generated</AlertTitle>
+              <AlertTitle>{t("generate.nothing")}</AlertTitle>
               <AlertDescription>{run.message}</AlertDescription>
             </Alert>
           )}
@@ -422,7 +440,7 @@ function GenerateForm({
 
       <DialogFooter>
         {run.state === "done" ? (
-          <Button onClick={onClose}>Close</Button>
+          <Button onClick={onClose}>{t("common.close")}</Button>
         ) : running ? (
           <Button
             variant="outline"
@@ -434,19 +452,19 @@ function GenerateForm({
                 )
             }}
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
         ) : (
           <>
             <Button variant="outline" onClick={onClose}>
-              Close
+              {t("common.close")}
             </Button>
             <Button
               disabled={!folder || !plan.data || sheetsInvalid}
               onClick={() => start(false)}
             >
               <IconPrinter data-icon="inline-start" />
-              Generate
+              {t("generate.title")}
             </Button>
           </>
         )}
@@ -460,18 +478,18 @@ function GenerateForm({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Replace the existing files?</AlertDialogTitle>
+            <AlertDialogTitle>{t("generate.replaceTitle")}</AlertDialogTitle>
             <AlertDialogDescription className="break-all">
               {run.state === "exists" ? run.message : ""}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={() => start(true)}
             >
-              Replace
+              {t("generate.replace")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

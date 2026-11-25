@@ -22,6 +22,7 @@ import { Button } from "@workspace/ui/components/button"
 import { useUnlockData } from "./queries"
 import type { WristbandDto } from "@/lib/ipc/bindings"
 import { commandErrorMessage } from "@/lib/ipc/errors"
+import { useT } from "@/lib/i18n"
 
 /**
  * Shown on every tab of an exported wristband: its data and print
@@ -29,40 +30,40 @@ import { commandErrorMessage } from "@/lib/ipc/errors"
  */
 export function LockBanner({ wristband }: { wristband: WristbandDto }) {
   const unlock = useUnlockData()
+  const t = useT()
 
   return (
     <Alert>
       <IconLock />
-      <AlertTitle>Exported — data and print settings are locked.</AlertTitle>
-      <AlertDescription>
-        Reprints stay identical. The quantity can still grow.
-      </AlertDescription>
+      <AlertTitle>{t("data.locked.title")}</AlertTitle>
+      <AlertDescription>{t("data.locked.description")}</AlertDescription>
       <AlertAction>
         <AlertDialog>
           <AlertDialogTrigger render={<Button variant="outline" size="sm" />}>
             <IconLockOpen data-icon="inline-start" />
-            Unlock
+            {t("data.unlock")}
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Unlock {wristband.name}?</AlertDialogTitle>
+              <AlertDialogTitle>
+                {t("data.unlockTitle", { name: wristband.name })}
+              </AlertDialogTitle>
               <AlertDialogDescription>
-                Reprints made after changes may no longer match the earlier
-                print.
+                {t("data.unlockDescription")}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
               <AlertDialogAction
                 disabled={unlock.isPending}
                 onClick={() =>
                   unlock.mutate(wristband.id, {
-                    onSuccess: () => toast.success("Unlocked"),
+                    onSuccess: () => toast.success(t("data.unlocked")),
                     onError: (error) => toast.error(commandErrorMessage(error)),
                   })
                 }
               >
-                Unlock
+                {t("data.unlock")}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

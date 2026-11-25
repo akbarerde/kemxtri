@@ -4,8 +4,9 @@
  * unrotated box's top-left and rotation is counter-clockwise degrees about
  * the box centre (as the engine draws it).
  *
- * Pure module with no imports, so scratch checks can load it.
+ * Pure module with type imports only, so scratch checks can load it.
  */
+import type { T } from "../../lib/i18n"
 
 export const BAND_WIDTH_MM = 225
 export const BAND_HEIGHT_MM = 20
@@ -223,5 +224,5 @@ export function fromDto(dto: ElementLike): CanvasElement {
 }
 
 /** A short label: "Text · Name" or "QR Code · UID". */
-export const elementLabel = (el: CanvasElement) =>
-  `${el.kind.kind === "qr" ? "QR Code" : "Text"} · ${el.column}`
+export const elementLabel = (el: CanvasElement, t: T) =>
+  `${t(el.kind.kind === "qr" ? "canvas.qrCode" : "canvas.text")} · ${el.column}`

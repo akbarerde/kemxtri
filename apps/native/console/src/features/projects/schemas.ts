@@ -7,34 +7,60 @@
 import { z } from "zod"
 
 import type { SecurityCutDto, WristbandInput } from "../../lib/ipc/bindings"
-import { formatQuantity, parseQuantity } from "./quantity"
+import { translate } from "../../lib/i18n"
+import type { MessageKey } from "../../lib/i18n"
+import { QUANTITY_MAX, QUANTITY_MIN, parseQuantity } from "./quantity"
+import type { QuantityError } from "./quantity"
 
-function boundedText(label: string, max: number, required: boolean) {
+// Messages are made when a field is checked, in the language of the moment.
+function boundedText(labelKey: MessageKey, max: number, required: boolean) {
   return z
     .string()
     .trim()
-    .refine((value) => !required || value.length > 0, `${label} is required`)
-    .refine(
-      (value) => Array.from(value).length <= max,
-      `${label} must be at most ${formatQuantity(max)} characters`
-    )
+    .refine((value) => !required || value.length > 0, {
+      error: () => translate("form.required", { field: translate(labelKey) }),
+    })
+    .refine((value) => Array.from(value).length <= max, {
+      error: () =>
+        translate("form.tooLong", { field: translate(labelKey), max }),
+    })
+}
+
+/** What is wrong with a typed quantity, in the UI language. */
+export function quantityErrorMessage(error: QuantityError): string {
+  switch (error) {
+    case "empty":
+      return translate("wristband.quantityEmpty")
+    case "format":
+      return translate("wristband.quantityFormat")
+    case "range":
+      return translate("wristband.quantityRange", {
+        min: QUANTITY_MIN,
+        max: QUANTITY_MAX,
+      })
+  }
 }
 
 export const projectFormSchema = z.object({
-  name: boundedText("Name", 120, true),
-  description: boundedText("Description", 2000, false),
+  name: boundedText("common.name", 120, true),
+  description: boundedText("common.description", 2000, false),
 })
 
 export type ProjectFormValues = z.input<typeof projectFormSchema>
 
 export const wristbandFormSchema = z.object({
-  name: boundedText("Name", 120, true),
-  description: boundedText("Description", 500, false),
-  category: boundedText("Category", 40, true),
-  material: boundedText("Material", 40, true),
+  name: boundedText("common.name", 120, true),
+  description: boundedText("common.description", 500, false),
+  category: boundedText("wristband.category", 40, true),
+  material: boundedText("wristband.material", 40, true),
   quantity: z.string().superRefine((value, ctx) => {
     const parsed = parseQuantity(value)
-    if (!parsed.ok) ctx.addIssue({ code: "custom", message: parsed.error })
+    if (!parsed.ok) {
+      ctx.addIssue({
+        code: "custom",
+        message: quantityErrorMessage(parsed.error),
+      })
+    }
   }),
 })
 
@@ -57,7 +83,7 @@ export function toWristbandInput(
   securityCut: SecurityCutDto
 ): WristbandInput {
   const quantity = parseQuantity(values.quantity)
-  if (!quantity.ok) throw new Error(quantity.error)
+  if (!quantity.ok) throw new Error(quantityErrorMessage(quantity.error))
   return {
     name: values.name.trim(),
     description: values.description.trim(),

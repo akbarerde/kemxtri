@@ -10,6 +10,7 @@ import { ExportProjectButton } from "@/features/projects/export-project-button"
 import { projectQuery, wristbandsQuery } from "@/features/projects/queries"
 import { WristbandDialog } from "@/features/projects/wristband-dialog"
 import { WristbandsTable } from "@/features/projects/wristbands-table"
+import { useT } from "@/lib/i18n"
 
 export const Route = createFileRoute("/projects/$projectId/")({
   loader: ({ context, params }) =>
@@ -23,10 +24,11 @@ function ProjectPage() {
   const { data: wristbands } = useSuspenseQuery(wristbandsQuery(projectId))
   const [editing, setEditing] = useState(false)
   const [adding, setAdding] = useState(false)
+  const t = useT()
   const addWristband = (size: "sm" | "default") => (
     <Button size={size} onClick={() => setAdding(true)}>
       <IconPlus data-icon="inline-start" />
-      Add wristband
+      {t("projects.addWristband")}
     </Button>
   )
 
@@ -46,14 +48,16 @@ function ProjectPage() {
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => setEditing(true)}>
             <IconPencil data-icon="inline-start" />
-            Edit
+            {t("common.edit")}
           </Button>
           <ExportProjectButton project={project} />
           <DeleteProjectButton project={project} />
         </div>
       </header>
       <section className="flex flex-col gap-4">
-        <h2 className="font-heading text-lg font-medium">Wristbands</h2>
+        <h2 className="font-heading text-lg font-medium">
+          {t("projects.wristbands")}
+        </h2>
         <WristbandsTable
           rows={wristbands}
           showProject={false}

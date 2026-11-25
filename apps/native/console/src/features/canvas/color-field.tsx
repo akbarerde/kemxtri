@@ -8,6 +8,7 @@ import {
 import { K100, WHITE, cmykToCss, sameColor } from "./element"
 import type { Color } from "./element"
 import { NumberField } from "./number-field"
+import { useT } from "@/lib/i18n"
 
 type Choice = "k100" | "white" | "custom"
 
@@ -25,10 +26,11 @@ interface ColorFieldProps {
 export function ColorField({ id, color, onChange, disabled }: ColorFieldProps) {
   const [custom, setCustom] = useState(choiceOf(color) === "custom")
   const choice: Choice = custom ? "custom" : choiceOf(color)
+  const t = useT()
   return (
     <div className="flex flex-col gap-3">
       <Field>
-        <FieldLabel id={`${id}-label`}>Color</FieldLabel>
+        <FieldLabel id={`${id}-label`}>{t("canvas.color")}</FieldLabel>
         <div className="flex items-center gap-2">
           <span
             aria-hidden
@@ -52,8 +54,10 @@ export function ColorField({ id, color, onChange, disabled }: ColorFieldProps) {
             }}
           >
             <ToggleGroupItem value="k100">K100</ToggleGroupItem>
-            <ToggleGroupItem value="white">White</ToggleGroupItem>
-            <ToggleGroupItem value="custom">Custom</ToggleGroupItem>
+            <ToggleGroupItem value="white">{t("canvas.white")}</ToggleGroupItem>
+            <ToggleGroupItem value="custom">
+              {t("canvas.custom")}
+            </ToggleGroupItem>
           </ToggleGroup>
         </div>
       </Field>

@@ -32,13 +32,13 @@ import {
 } from "@workspace/ui/components/empty"
 
 import { dataQuery } from "@/features/dataset/queries"
-import { formatQuantity } from "@/features/projects/quantity"
 import { useDeleteWristband, wristbandQuery } from "@/features/projects/queries"
-import { STATUS_LABELS } from "@/features/projects/status"
+import { STATUS_LABEL_KEYS } from "@/features/projects/status"
 import { WristbandDialog } from "@/features/projects/wristband-dialog"
 import { WristbandTabs } from "@/features/projects/wristband-tabs"
 import type { WristbandDto } from "@/lib/ipc/bindings"
 import { commandErrorMessage, isNotFound } from "@/lib/ipc/errors"
+import { translate, useT } from "@/lib/i18n"
 
 export const Route = createFileRoute(
   "/projects/$projectId/wristbands/$wristbandId"
@@ -65,10 +65,11 @@ function WristbandLayout() {
   const { projectId, wristbandId } = Route.useParams()
   const { data: wristband } = useSuspenseQuery(wristbandQuery(wristbandId))
   const [editing, setEditing] = useState(false)
+  const t = useT()
   const details = [
     wristband.category,
     wristband.material,
-    `${formatQuantity(wristband.quantity)} pcs`,
+    t("wristband.pcs", { count: wristband.quantity }),
   ].filter((part) => part !== "")
 
   return (
@@ -80,7 +81,7 @@ function WristbandLayout() {
               {wristband.name}
             </h1>
             <Badge variant="outline" className="text-muted-foreground">
-              {STATUS_LABELS[wristband.status]}
+              {t(STATUS_LABEL_KEYS[wristband.status])}
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground tabular-nums">
@@ -95,7 +96,7 @@ function WristbandLayout() {
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => setEditing(true)}>
             <IconPencil data-icon="inline-start" />
-            Edit
+            {t("common.edit")}
           </Button>
           <DeleteWristbandButton wristband={wristband} />
         </div>
@@ -115,29 +116,32 @@ function WristbandLayout() {
 function DeleteWristbandButton({ wristband }: { wristband: WristbandDto }) {
   const remove = useDeleteWristband()
   const navigate = useNavigate()
+  const t = useT()
 
   return (
     <AlertDialog>
       <AlertDialogTrigger render={<Button variant="destructive" />}>
         <IconTrash data-icon="inline-start" />
-        Delete
+        {t("common.delete")}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete wristband</AlertDialogTitle>
+          <AlertDialogTitle>{t("wristband.deleteOne")}</AlertDialogTitle>
           <AlertDialogDescription>
-            Delete “{wristband.name}”? This cannot be undone.
+            {t("common.deleteNamed", { name: wristband.name })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             disabled={remove.isPending}
             onClick={() =>
               remove.mutate(wristband.id, {
                 onSuccess: () => {
-                  toast.success(`Wristband “${wristband.name}” deleted`)
+                  toast.success(
+                    translate("wristband.deletedOne", { name: wristband.name })
+                  )
                   void navigate({
                     to: "/projects/$projectId",
                     params: { projectId: wristband.projectId },
@@ -147,7 +151,7 @@ function DeleteWristbandButton({ wristband }: { wristband: WristbandDto }) {
               })
             }
           >
-            Delete
+            {t("common.delete")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -157,6 +161,7 @@ function DeleteWristbandButton({ wristband }: { wristband: WristbandDto }) {
 
 function WristbandNotFound() {
   const { projectId } = Route.useParams()
+  const t = useT()
   return (
     <div className="flex flex-1 p-4 lg:p-6">
       <Empty className="border">
@@ -164,8 +169,10 @@ function WristbandNotFound() {
           <EmptyMedia variant="icon">
             <IconTagOff />
           </EmptyMedia>
-          <EmptyTitle>Wristband not found</EmptyTitle>
-          <EmptyDescription>It may have been deleted.</EmptyDescription>
+          <EmptyTitle>{t("wristband.notFound")}</EmptyTitle>
+          <EmptyDescription>
+            {t("wristband.notFoundDescription")}
+          </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button
@@ -173,7 +180,7 @@ function WristbandNotFound() {
             nativeButton={false}
             render={<Link to="/projects/$projectId" params={{ projectId }} />}
           >
-            Back to project
+            {t("wristband.backToProject")}
           </Button>
         </EmptyContent>
       </Empty>

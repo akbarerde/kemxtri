@@ -18,41 +18,45 @@ import { deleteQuestion } from "./delete-question"
 import { useDeleteProject } from "./queries"
 import type { ProjectDto } from "@/lib/ipc/bindings"
 import { commandErrorMessage } from "@/lib/ipc/errors"
+import { translate, useT } from "@/lib/i18n"
 
 /** Deletes the project (and its wristbands) after confirmation. */
 export function DeleteProjectButton({ project }: { project: ProjectDto }) {
   const remove = useDeleteProject()
   const navigate = useNavigate()
+  const t = useT()
 
   return (
     <AlertDialog>
       <AlertDialogTrigger render={<Button variant="destructive" />}>
         <IconTrash data-icon="inline-start" />
-        Delete
+        {t("common.delete")}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete project</AlertDialogTitle>
+          <AlertDialogTitle>{t("projects.deleteOne")}</AlertDialogTitle>
           <AlertDialogDescription>
-            {deleteQuestion([project])}
+            {deleteQuestion([project], t)}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             disabled={remove.isPending}
             onClick={() =>
               remove.mutate(project.id, {
                 onSuccess: () => {
-                  toast.success(`Project “${project.name}” deleted`)
+                  toast.success(
+                    translate("projects.deletedOne", { name: project.name })
+                  )
                   void navigate({ to: "/projects" })
                 },
                 onError: (error) => toast.error(commandErrorMessage(error)),
               })
             }
           >
-            Delete
+            {t("common.delete")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

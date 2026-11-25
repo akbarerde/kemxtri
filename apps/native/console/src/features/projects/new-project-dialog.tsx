@@ -11,6 +11,7 @@ import {
 } from "@workspace/ui/components/dialog"
 
 import { ProjectForm } from "./project-form"
+import { useT } from "@/lib/i18n"
 import { useCreateProject } from "./queries"
 
 const FORM_ID = "new-project"
@@ -25,6 +26,7 @@ export function NewProjectDialog({
   open,
   onOpenChange,
 }: NewProjectDialogProps) {
+  const t = useT()
   const create = useCreateProject()
   const navigate = useNavigate()
 
@@ -38,9 +40,9 @@ export function NewProjectDialog({
     >
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>New project</DialogTitle>
+          <DialogTitle>{t("projects.newTitle")}</DialogTitle>
           <DialogDescription>
-            A project groups the wristbands of one event or client.
+            {t("projects.dialogDescription")}
           </DialogDescription>
         </DialogHeader>
         <ProjectForm
@@ -62,10 +64,10 @@ export function NewProjectDialog({
         />
         <DialogFooter>
           <DialogClose render={<Button variant="outline" />}>
-            Cancel
+            {t("common.cancel")}
           </DialogClose>
           <Button type="submit" form={FORM_ID} disabled={create.isPending}>
-            Create
+            {t("common.create")}
           </Button>
         </DialogFooter>
       </DialogContent>

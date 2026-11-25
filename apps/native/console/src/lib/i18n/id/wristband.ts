@@ -1,0 +1,52 @@
+import type { wristband as en } from "../en/wristband"
+import type { Messages } from "../translator"
+
+export const wristband: Messages<typeof en> = {
+  "wristband.wristband": "Gelang",
+  "wristband.project": "Proyek",
+  "wristband.category": "Kategori",
+  "wristband.material": "Bahan",
+  "wristband.quantity": "Jumlah",
+  "wristband.qty": "Jml",
+  "wristband.securityCut": "Potongan pengaman",
+  "wristband.pcs": "{count} pcs",
+  "wristband.status.in_progress": "Dalam proses",
+  "wristband.status.ready_to_export": "Siap diekspor",
+  "wristband.status.exported": "Sudah diekspor",
+  "wristband.tab.artwork": "Desain",
+  "wristband.tab.data": "Data",
+  "wristband.tab.canvas": "Kanvas",
+  "wristband.canvasNeeds": "Tambahkan desain dan data dulu.",
+  "wristband.addTitle": "Tambah gelang",
+  "wristband.editTitle": "Ubah gelang",
+  "wristband.addDescription":
+    "Satu jenis gelang untuk dicetak. Desain dan data menyusul.",
+  "wristband.editDescription": "Detail gelang ini.",
+  "wristband.addAction": "Tambah Gelang",
+  "wristband.namePlaceholder": "Misalnya VIP Hari 1",
+  "wristband.descriptionPlaceholder": "Opsional, misalnya gerbang atau harinya",
+  "wristband.categoryPlaceholder": "Misalnya VVIP, Kru, GA",
+  "wristband.materialPlaceholder": "Misalnya Tyvek, Vinyl, Satin",
+  "wristband.quantityPlaceholder": "Misalnya 10.000",
+  "wristband.suggestedCategories": "Saran kategori",
+  "wristband.suggestedMaterials": "Saran bahan",
+  "wristband.quantityFollowsData":
+    "Jumlah mengikuti data yang diimpor. Impor file baru di tab Data untuk mengubahnya.",
+  "wristband.quantityEquals": "= {count} gelang",
+  "wristband.quantityEmpty": "Isi jumlahnya",
+  "wristband.quantityFormat": "Isi bilangan bulat, misalnya 10.000",
+  "wristband.quantityRange": "Jumlah harus antara {min} dan {max}",
+  "wristband.emptyTitle": "Belum ada gelang",
+  "wristband.emptyDescription":
+    "Tambahkan gelang beserta kategori, jumlah, dan tambahannya.",
+  "wristband.noStatusMatch": "Tidak ada gelang dengan status ini.",
+  "wristband.deleteOne": "Hapus gelang",
+  "wristband.deleteMany": "Hapus gelang",
+  "wristband.deleteManyQuestion":
+    "Hapus {count} gelang? Tindakan ini tidak bisa dibatalkan.",
+  "wristband.deletedOne": "Gelang “{name}” dihapus",
+  "wristband.deletedMany": "{count} gelang dihapus",
+  "wristband.notFound": "Gelang tidak ditemukan",
+  "wristband.notFoundDescription": "Mungkin sudah dihapus.",
+  "wristband.backToProject": "Kembali ke proyek",
+}

@@ -11,6 +11,7 @@ import {
 
 import { ExportHistoryTable } from "@/features/history/export-history-table"
 import { exportHistoryQuery } from "@/features/history/queries"
+import { useT } from "@/lib/i18n"
 
 export const Route = createFileRoute("/exports")({
   loader: ({ context }) =>
@@ -20,16 +21,16 @@ export const Route = createFileRoute("/exports")({
 
 function ExportHistoryPage() {
   const { data: runs } = useSuspenseQuery(exportHistoryQuery)
+  const t = useT()
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-4 lg:p-6">
       <div className="flex flex-col gap-1">
         <h1 className="font-heading text-2xl font-semibold tracking-tight">
-          History
+          {t("history.title")}
         </h1>
         <p className="text-sm text-muted-foreground">
-          Every Generate run on this PC, newest first: what was printed, and
-          when.
+          {t("history.description")}
         </p>
       </div>
       {runs.length > 0 ? (
@@ -40,10 +41,8 @@ function ExportHistoryPage() {
             <EmptyMedia variant="icon">
               <IconHistory />
             </EmptyMedia>
-            <EmptyTitle>No exports yet</EmptyTitle>
-            <EmptyDescription>
-              Generate a wristband to see it here.
-            </EmptyDescription>
+            <EmptyTitle>{t("history.emptyTitle")}</EmptyTitle>
+            <EmptyDescription>{t("history.emptyDescription")}</EmptyDescription>
           </EmptyHeader>
         </Empty>
       )}

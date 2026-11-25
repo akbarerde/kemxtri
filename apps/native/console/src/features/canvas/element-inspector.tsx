@@ -32,6 +32,7 @@ import { ColorField } from "./color-field"
 import { clampElement, columnFor, rotateQuarter } from "./element"
 import type { Align, CanvasElement, Font } from "./element"
 import { NumberField } from "./number-field"
+import { useT } from "@/lib/i18n"
 
 const FONTS: Array<{ value: Font; label: string }> = [
   { value: "geistMonoBold", label: "Geist Mono Bold" },
@@ -59,13 +60,19 @@ export function ElementInspector({
   readOnly,
 }: ElementInspectorProps) {
   const id = `el-${el.id}`
+  const t = useT()
   const set = (patch: Partial<CanvasElement>) =>
     onChange(clampElement({ ...el, ...patch }))
   const bound = columnFor(el, columns)
   const columnItems = [
     ...columns.map((c) => ({ value: c, label: c })),
     ...(bound === null
-      ? [{ value: el.column, label: `${el.column} (missing)` }]
+      ? [
+          {
+            value: el.column,
+            label: t("canvas.missingSuffix", { column: el.column }),
+          },
+        ]
       : []),
   ]
   const qr = el.kind.kind === "qr"
@@ -75,7 +82,7 @@ export function ElementInspector({
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-1">
           <h3 className="font-heading font-medium">
-            {qr ? "QR Code" : "Text"}
+            {qr ? t("canvas.qrCode") : t("canvas.text")}
           </h3>
           {problem && (
             <p
@@ -90,14 +97,16 @@ export function ElementInspector({
         {!readOnly && (
           <Button variant="ghost" size="sm" onClick={onDelete}>
             <IconTrash data-icon="inline-start" />
-            Delete
+            {t("common.delete")}
           </Button>
         )}
       </div>
 
       <FieldGroup>
         <Field>
-          <FieldLabel htmlFor={`${id}-column`}>Source column</FieldLabel>
+          <FieldLabel htmlFor={`${id}-column`}>
+            {t("canvas.sourceColumn")}
+          </FieldLabel>
           <Select
             value={bound ?? el.column}
             onValueChange={(value) => {
@@ -123,7 +132,7 @@ export function ElementInspector({
       </FieldGroup>
 
       <FieldSet>
-        <FieldLegend variant="label">Position and size</FieldLegend>
+        <FieldLegend variant="label">{t("canvas.positionSize")}</FieldLegend>
         <div className="grid grid-cols-2 gap-3">
           <NumberField
             id={`${id}-x`}
@@ -144,7 +153,7 @@ export function ElementInspector({
           {qr ? (
             <NumberField
               id={`${id}-size`}
-              label="Size"
+              label={t("canvas.size")}
               unit="mm"
               value={el.widthMm}
               disabled={readOnly}
@@ -154,7 +163,7 @@ export function ElementInspector({
             <>
               <NumberField
                 id={`${id}-w`}
-                label="Width"
+                label={t("canvas.width")}
                 unit="mm"
                 value={el.widthMm}
                 disabled={readOnly}
@@ -162,7 +171,7 @@ export function ElementInspector({
               />
               <NumberField
                 id={`${id}-h`}
-                label="Height"
+                label={t("canvas.height")}
                 unit="mm"
                 value={el.heightMm}
                 disabled={readOnly}
@@ -174,7 +183,7 @@ export function ElementInspector({
         <div className="flex items-end gap-2">
           <NumberField
             id={`${id}-rotation`}
-            label="Rotation"
+            label={t("canvas.rotation")}
             unit="°"
             digits={2}
             value={el.rotationDeg}
@@ -187,7 +196,7 @@ export function ElementInspector({
             onClick={() => onChange(rotateQuarter(el))}
           >
             <IconRotate data-icon="inline-start" />
-            Rotate 90°
+            {t("canvas.rotate90")}
           </Button>
         </div>
       </FieldSet>
@@ -230,13 +239,15 @@ export function ElementInspector({
               })
             }
           />
-          <FieldLabel htmlFor={`${id}-panel`}>White panel behind</FieldLabel>
+          <FieldLabel htmlFor={`${id}-panel`}>
+            {t("canvas.whitePanel")}
+          </FieldLabel>
         </Field>
         {el.panel && (
           <div className="grid grid-cols-2 gap-3">
             <NumberField
               id={`${id}-panel-x`}
-              label="Offset X"
+              label={t("canvas.offsetX")}
               unit="mm"
               value={el.panel.offsetXMm}
               disabled={readOnly}
@@ -246,7 +257,7 @@ export function ElementInspector({
             />
             <NumberField
               id={`${id}-panel-y`}
-              label="Offset Y"
+              label={t("canvas.offsetY")}
               unit="mm"
               value={el.panel.offsetYMm}
               disabled={readOnly}
@@ -256,7 +267,7 @@ export function ElementInspector({
             />
             <NumberField
               id={`${id}-panel-w`}
-              label="Panel width"
+              label={t("canvas.panelWidth")}
               unit="mm"
               value={el.panel.widthMm}
               disabled={readOnly}
@@ -266,7 +277,7 @@ export function ElementInspector({
             />
             <NumberField
               id={`${id}-panel-h`}
-              label="Panel height"
+              label={t("canvas.panelHeight")}
               unit="mm"
               value={el.panel.heightMm}
               disabled={readOnly}
@@ -296,12 +307,13 @@ function TextFields({
   readOnly: boolean
   onChange: (kind: { font: Font; sizePt: number; align: Align }) => void
 }) {
+  const t = useT()
   return (
     <FieldSet>
-      <FieldLegend variant="label">Text</FieldLegend>
+      <FieldLegend variant="label">{t("canvas.text")}</FieldLegend>
       <div className="grid grid-cols-2 gap-3">
         <Field>
-          <FieldLabel htmlFor={`${id}-font`}>Font</FieldLabel>
+          <FieldLabel htmlFor={`${id}-font`}>{t("canvas.font")}</FieldLabel>
           <Select
             value={font}
             onValueChange={(value) => {
@@ -328,7 +340,7 @@ function TextFields({
         </Field>
         <NumberField
           id={`${id}-size-pt`}
-          label="Size"
+          label={t("canvas.size")}
           unit="pt"
           digits={2}
           value={sizePt}
@@ -337,7 +349,7 @@ function TextFields({
         />
       </div>
       <Field>
-        <FieldLabel id={`${id}-align`}>Alignment</FieldLabel>
+        <FieldLabel id={`${id}-align`}>{t("canvas.alignment")}</FieldLabel>
         <ToggleGroup
           aria-labelledby={`${id}-align`}
           variant="outline"
@@ -351,13 +363,13 @@ function TextFields({
             }
           }}
         >
-          <ToggleGroupItem value="left" aria-label="Align left">
+          <ToggleGroupItem value="left" aria-label={t("canvas.alignLeft")}>
             <IconAlignLeft />
           </ToggleGroupItem>
-          <ToggleGroupItem value="center" aria-label="Align center">
+          <ToggleGroupItem value="center" aria-label={t("canvas.alignCenter")}>
             <IconAlignCenter />
           </ToggleGroupItem>
-          <ToggleGroupItem value="right" aria-label="Align right">
+          <ToggleGroupItem value="right" aria-label={t("canvas.alignRight")}>
             <IconAlignRight />
           </ToggleGroupItem>
         </ToggleGroup>

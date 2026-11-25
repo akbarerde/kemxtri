@@ -29,7 +29,7 @@ import { cn } from "@workspace/ui/lib/utils"
 
 import { PAGE_SIZES } from "./features"
 import type { DataTableFeatures } from "./features"
-import { formatCount } from "@/lib/format"
+import { useT } from "@/lib/i18n"
 
 export type DataTableInstance<TData extends RowData> = ReactTable<
   DataTableFeatures,
@@ -53,6 +53,8 @@ export function DataTable<TData extends RowData>({
   table,
   emptyMessage,
 }: DataTableProps<TData>) {
+  // Subscribes to the language, so headers and cells re-render with it.
+  useT()
   const rows = table.getRowModel().rows
 
   return (
@@ -124,6 +126,7 @@ export function DataTablePagination<TData extends RowData>({
   pageSizes = PAGE_SIZES,
 }: DataTablePaginationProps<TData>) {
   const id = useId()
+  const t = useT()
   const { pageIndex, pageSize } = table.state.pagination
   const pageCount = Math.max(table.getPageCount(), 1)
   const selected = table.getSelectedRowModel().rows.length
@@ -132,12 +135,12 @@ export function DataTablePagination<TData extends RowData>({
     <div className="flex items-center justify-between">
       <div className="hidden flex-1 text-sm text-muted-foreground tabular-nums lg:flex">
         {summary ??
-          `${formatCount(selected)} of ${formatCount(table.getRowCount())} row(s) selected.`}
+          t("table.selected", { selected, total: table.getRowCount() })}
       </div>
       <div className="flex w-full items-center gap-8 lg:w-fit">
         <div className="hidden items-center gap-2 lg:flex">
           <Label htmlFor={id} className="text-sm font-medium">
-            Rows per page
+            {t("table.rowsPerPage")}
           </Label>
           <Select
             value={`${pageSize}`}
@@ -162,7 +165,7 @@ export function DataTablePagination<TData extends RowData>({
           </Select>
         </div>
         <div className="flex w-fit items-center justify-center text-sm font-medium tabular-nums">
-          Page {formatCount(pageIndex + 1)} of {formatCount(pageCount)}
+          {t("table.page", { page: pageIndex + 1, pages: pageCount })}
         </div>
         <div className="ml-auto flex items-center gap-2 lg:ml-0">
           <Button
@@ -172,7 +175,7 @@ export function DataTablePagination<TData extends RowData>({
             onClick={() => table.setPageIndex(0)}
             disabled={!table.getCanPreviousPage()}
           >
-            <span className="sr-only">Go to first page</span>
+            <span className="sr-only">{t("table.firstPage")}</span>
             <IconChevronsLeft />
           </Button>
           <Button
@@ -182,7 +185,7 @@ export function DataTablePagination<TData extends RowData>({
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
           >
-            <span className="sr-only">Go to previous page</span>
+            <span className="sr-only">{t("table.previousPage")}</span>
             <IconChevronLeft />
           </Button>
           <Button
@@ -192,7 +195,7 @@ export function DataTablePagination<TData extends RowData>({
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
           >
-            <span className="sr-only">Go to next page</span>
+            <span className="sr-only">{t("table.nextPage")}</span>
             <IconChevronRight />
           </Button>
           <Button
@@ -202,7 +205,7 @@ export function DataTablePagination<TData extends RowData>({
             onClick={() => table.setPageIndex(pageCount - 1)}
             disabled={!table.getCanNextPage()}
           >
-            <span className="sr-only">Go to last page</span>
+            <span className="sr-only">{t("table.lastPage")}</span>
             <IconChevronsRight />
           </Button>
         </div>

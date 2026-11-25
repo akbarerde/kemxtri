@@ -71,7 +71,9 @@ Artwork JPGs are decoded in full at import, so a damaged file is refused there. 
 
 **Reprints.** While a wristband is still locked from its last Generate, the Generate dialog offers **Reprint sheets** "PAGE. a" to "PAGE. b", exactly as printed: the latest "All rows" run and the "New rows only" runs after it decide which rows each PAGE holds. A reprint writes only the PDF (`<project>-<wristband> sheets a-b.pdf`), is logged as a run, and leaves the lock and "New rows only" as they are.
 
-The sidebar groups **Projects** and the **Registry** under Studio; Projects opens to Overview (every project, with a filter and Sort by: last updated, newest, oldest, name or most wristbands) and History. Warehouse holds **Inventory** (an empty page for now), Documents holds Delivery Order, Purchase Order, Invoice and Quotation, and Database holds Customer; those five pages say "Soon". These six pages follow the UI language, like the sidebar and header. **History** lists every Generate run on this PC, newest first (runs of deleted projects stay, marked Deleted). **Registry** shows how many UIDs are active and retired and finds a code by any part of it, with its project, wristband and row. **Help** sums up the flow as a seven-step guide, what happens after printing, the sheet layout, canvas keys and where the data lives. **Settings** has General (language, theme), Data & backups and About (version, schema, log file).
+The sidebar groups **Projects** and the **Registry** under Studio; Projects opens to Overview (every project, with a filter and Sort by: last updated, newest, oldest, name or most wristbands) and History. Warehouse holds **Inventory** (an empty page for now), Documents holds Delivery Order, Purchase Order, Invoice and Quotation, and Database holds Customer; those five pages say "Soon". **History** lists every Generate run on this PC, newest first (runs of deleted projects stay, marked Deleted). **Registry** shows how many UIDs are active and retired and finds a code by any part of it, with its project, wristband and row. **Help** sums up the flow as a seven-step guide, what happens after printing, the sheet layout, canvas keys and where the data lives. **Settings** has General (language, theme), Data & backups and About (version, schema, log file).
+
+**Language.** Settings → General switches the whole app between English (the default) and Bahasa Indonesia, including numbers and dates (10.000, 0,1 mm) and the backend's messages. The copy lives in `lib/i18n/{en,id}/` by area; `en` is the source of the keys and TypeScript checks that `id` has every one. Rust keeps writing its messages in English, and `lib/i18n/en/errors.ts` holds each one as a template, so **changing a message in Rust means changing its template** (a message without one shows in English). Printed sheets, file names, data files and the log never depend on the language.
 
 One project can move on its own as a `.kemxtri` file. Use **Export…** on the project page, and **Import…** on the Projects page. The file holds `project.json`, a `project.db` with only that project's rows (wristbands, artwork records, data, the code registry, lock, canvases and export runs), and its artwork files. Each module lists its per-project tables in `portable_tables()`.
 
@@ -136,7 +138,8 @@ kemxtri/
 │           │   │                 #   icon-collapsible sidebar, header with
 │           │   │                 #   Back/Forward and window buttons (custom title bar);
 │           │   │                 #   language and theme live in Settings → General
-│           │   ├── lib/i18n/     # UI copy per language (English default, Bahasa Indonesia)
+│           │   ├── lib/i18n/     # UI copy by area per language (English default, Bahasa
+│           │   │                 #   Indonesia), translator, backend message templates
 │           │   ├── lib/theme.ts  # Light/dark theme (follows the system by default)
 │           │   └── lib/ipc/      # Generated bindings, IPC error helpers, file and folder
 │           │                     #   dialogs and drops, the Generate progress channel, window

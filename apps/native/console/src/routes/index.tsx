@@ -11,6 +11,7 @@ import {
 import { wristbandsQuery } from "@/features/projects/queries"
 import { WristbandsTable } from "@/features/projects/wristbands-table"
 import { commandErrorMessage } from "@/lib/ipc/errors"
+import { useT } from "@/lib/i18n"
 
 export const Route = createFileRoute("/")({
   component: DashboardPage,
@@ -20,6 +21,7 @@ export const Route = createFileRoute("/")({
 function DashboardPage() {
   const overview = useQuery(dashboardQuery)
   const wristbands = useQuery(wristbandsQuery())
+  const t = useT()
 
   return (
     <div className="flex flex-1 flex-col">
@@ -40,7 +42,9 @@ function DashboardPage() {
             ) : null}
           </div>
           <section className="flex flex-col gap-4 px-4 lg:px-6">
-            <h2 className="font-heading text-lg font-medium">Wristbands</h2>
+            <h2 className="font-heading text-lg font-medium">
+              {t("dashboard.wristbands")}
+            </h2>
             {wristbands.isPending ? (
               <Skeleton className="h-48 w-full rounded-lg" />
             ) : wristbands.isError ? (
@@ -56,6 +60,8 @@ function DashboardPage() {
 }
 
 function LoadError({ error }: { error: unknown }) {
+  // Re-renders the message when the language changes.
+  useT()
   return (
     <p className="px-4 text-sm text-destructive lg:px-6" role="alert">
       {commandErrorMessage(error)}

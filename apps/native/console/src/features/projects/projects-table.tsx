@@ -49,7 +49,8 @@ import {
 import { dataTableFeatures } from "@/components/data-table/features"
 import type { DataTableFeatures } from "@/components/data-table/features"
 import type { ProjectDto } from "@/lib/ipc/bindings"
-import { formatCount, formatDate } from "@/lib/format"
+import { translate, useT } from "@/lib/i18n"
+import type { MessageKey, T } from "@/lib/i18n"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 
 const columnHelper = createColumnHelper<DataTableFeatures, ProjectDto>()
@@ -59,11 +60,11 @@ interface RowHandlers {
   onDelete: (rows: Array<ProjectDto>) => void
 }
 
-function buildColumns({ onAddWristband, onDelete }: RowHandlers) {
+function buildColumns({ onAddWristband, onDelete }: RowHandlers, t: T) {
   return columnHelper.columns([
     selectColumn<ProjectDto>(),
     columnHelper.accessor("name", {
-      header: "Project",
+      header: t("projects.project"),
       cell: ({ row }) => (
         <Link
           to="/projects/$projectId"
@@ -76,7 +77,7 @@ function buildColumns({ onAddWristband, onDelete }: RowHandlers) {
       enableHiding: false,
     }),
     columnHelper.accessor("description", {
-      header: "Description",
+      header: t("common.description"),
       cell: ({ getValue }) => (
         <span className="block max-w-md truncate text-muted-foreground">
           {getValue() || "—"}
@@ -84,18 +85,18 @@ function buildColumns({ onAddWristband, onDelete }: RowHandlers) {
       ),
     }),
     columnHelper.accessor("wristbandCount", {
-      header: "Wristbands",
-      cell: ({ getValue }) => formatCount(getValue()),
+      header: t("projects.wristbands"),
+      cell: ({ getValue }) => t.count(getValue()),
       meta: { className: "tabular-nums" },
     }),
     columnHelper.accessor("createdAtMs", {
-      header: "Created",
-      cell: ({ getValue }) => formatDate(getValue()),
+      header: t("common.created"),
+      cell: ({ getValue }) => t.date(getValue()),
       meta: { className: "tabular-nums" },
     }),
     columnHelper.accessor("updatedAtMs", {
-      header: "Updated",
-      cell: ({ getValue }) => formatDate(getValue()),
+      header: t("common.updated"),
+      cell: ({ getValue }) => t.date(getValue()),
       meta: { className: "tabular-nums" },
     }),
     columnHelper.display({
@@ -103,21 +104,23 @@ function buildColumns({ onAddWristband, onDelete }: RowHandlers) {
       cell: ({ row }) => {
         const params = { projectId: row.original.id }
         return (
-          <RowActions label={`Actions for ${row.original.name}`}>
+          <RowActions
+            label={t("common.actionsFor", { name: row.original.name })}
+          >
             <DropdownMenuItem
               render={<Link to="/projects/$projectId" params={params} />}
             >
-              Open
+              {t("common.open")}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => onAddWristband(row.original)}>
-              Add wristband…
+              {t("projects.addWristbandEllipsis")}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               variant="destructive"
               onClick={() => onDelete([row.original])}
             >
-              Delete
+              {t("common.delete")}
             </DropdownMenuItem>
           </RowActions>
         )
@@ -140,29 +143,32 @@ const ms = (value: number | null) => value ?? 0
 /** The "Sort by" choices; each breaks ties by name. */
 const SORTS = {
   updated: {
-    label: "Last updated",
+    labelKey: "projects.sort.updated",
     compare: (a: ProjectDto, b: ProjectDto) =>
       ms(b.updatedAtMs) - ms(a.updatedAtMs),
   },
   created: {
-    label: "Newest",
+    labelKey: "projects.sort.created",
     compare: (a: ProjectDto, b: ProjectDto) =>
       ms(b.createdAtMs) - ms(a.createdAtMs),
   },
   oldest: {
-    label: "Oldest",
+    labelKey: "projects.sort.oldest",
     compare: (a: ProjectDto, b: ProjectDto) =>
       ms(a.createdAtMs) - ms(b.createdAtMs),
   },
-  name: { label: "Name (A–Z)", compare: () => 0 },
+  name: { labelKey: "projects.sort.name", compare: () => 0 },
   wristbands: {
-    label: "Most wristbands",
+    labelKey: "projects.sort.wristbands",
     compare: (a: ProjectDto, b: ProjectDto) =>
       b.wristbandCount - a.wristbandCount,
   },
 } satisfies Record<
   string,
-  { label: string; compare: (a: ProjectDto, b: ProjectDto) => number }
+  {
+    labelKey: MessageKey
+    compare: (a: ProjectDto, b: ProjectDto) => number
+  }
 >
 
 type SortKey = keyof typeof SORTS
@@ -178,6 +184,7 @@ interface ProjectsTableProps {
 
 /** Every project with a filter, sort, row actions, selection and pages. */
 export function ProjectsTable({ rows, action }: ProjectsTableProps) {
+  const t = useT()
   const [filter, setFilter] = useState("")
   const [sort, setSort] = useState<SortKey>("updated")
   const [toDelete, setToDelete] = useState<Array<ProjectDto> | null>(null)
@@ -189,8 +196,9 @@ export function ProjectsTable({ rows, action }: ProjectsTableProps) {
   }, [rows, query, sort])
   const [addingTo, setAddingTo] = useState<ProjectDto | null>(null)
   const columns = useMemo(
-    () => buildColumns({ onAddWristband: setAddingTo, onDelete: setToDelete }),
-    []
+    () =>
+      buildColumns({ onAddWristband: setAddingTo, onDelete: setToDelete }, t),
+    [t]
   )
   const table = useTable({
     features: dataTableFeatures,
@@ -210,8 +218,8 @@ export function ProjectsTable({ rows, action }: ProjectsTableProps) {
             <IconSearch />
           </InputGroupAddon>
           <InputGroupInput
-            aria-label="Filter projects"
-            placeholder="Filter projects…"
+            aria-label={t("projects.filter")}
+            placeholder={t("projects.filterPlaceholder")}
             value={filter}
             onChange={(event) => {
               setFilter(event.target.value)
@@ -228,7 +236,7 @@ export function ProjectsTable({ rows, action }: ProjectsTableProps) {
               onClick={() => setToDelete(selected)}
             >
               <IconTrash data-icon="inline-start" />
-              Delete {selected.length}
+              {t("common.deleteCount", { count: selected.length })}
             </Button>
           )}
           <Select
@@ -240,14 +248,18 @@ export function ProjectsTable({ rows, action }: ProjectsTableProps) {
               }
             }}
             items={SORT_KEYS.map((key) => ({
-              label: SORTS[key].label,
+              label: t(SORTS[key].labelKey),
               value: key,
             }))}
           >
-            <SelectTrigger size="sm" aria-label="Sort by" className="w-fit">
+            <SelectTrigger
+              size="sm"
+              aria-label={t("common.sortBy")}
+              className="w-fit"
+            >
               <IconArrowsSort />
               <span className="hidden text-muted-foreground lg:inline">
-                Sort by
+                {t("common.sortBy")}
               </span>
               <SelectValue />
             </SelectTrigger>
@@ -255,7 +267,7 @@ export function ProjectsTable({ rows, action }: ProjectsTableProps) {
               <SelectGroup>
                 {SORT_KEYS.map((key) => (
                   <SelectItem key={key} value={key}>
-                    {SORTS[key].label}
+                    {t(SORTS[key].labelKey)}
                   </SelectItem>
                 ))}
               </SelectGroup>
@@ -265,7 +277,7 @@ export function ProjectsTable({ rows, action }: ProjectsTableProps) {
           {action}
         </div>
       </DataTableToolbar>
-      <DataTable table={table} emptyMessage="No projects match the filter." />
+      <DataTable table={table} emptyMessage={t("projects.noMatch")} />
       <DataTablePagination table={table} />
       {addingTo && (
         <WristbandDialog
@@ -294,6 +306,7 @@ interface DeleteProjectsDialogProps {
 
 function DeleteProjectsDialog({ projects, onDone }: DeleteProjectsDialogProps) {
   const remove = useDeleteProjects()
+  const t = useT()
   const list = projects ?? []
   const single = list.length === 1 ? list[0] : null
 
@@ -307,15 +320,15 @@ function DeleteProjectsDialog({ projects, onDone }: DeleteProjectsDialogProps) {
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            {single ? "Delete project" : "Delete projects"}
+            {single ? t("projects.deleteOne") : t("projects.deleteMany")}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            {deleteQuestion(list)}
+            {deleteQuestion(list, t)}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={remove.isPending}>
-            Cancel
+            {t("common.cancel")}
           </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
@@ -327,8 +340,12 @@ function DeleteProjectsDialog({ projects, onDone }: DeleteProjectsDialogProps) {
                   onSuccess: () => {
                     toast.success(
                       single
-                        ? `Project “${single.name}” deleted`
-                        : `${list.length} projects deleted`
+                        ? translate("projects.deletedOne", {
+                            name: single.name,
+                          })
+                        : translate("projects.deletedMany", {
+                            count: list.length,
+                          })
                     )
                     onDone(true)
                   },
@@ -341,7 +358,7 @@ function DeleteProjectsDialog({ projects, onDone }: DeleteProjectsDialogProps) {
             }
           >
             {remove.isPending && <Spinner data-icon="inline-start" />}
-            Delete
+            {t("common.delete")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

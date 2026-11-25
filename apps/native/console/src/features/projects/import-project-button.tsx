@@ -22,6 +22,7 @@ import {
 import type { ProjectFileSummaryDto } from "@/lib/ipc/bindings"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { pickProjectFile } from "@/lib/ipc/files"
+import { useT } from "@/lib/i18n"
 
 /**
  * Imports a `.kemxtri` file. A project already on this PC is replaced only
@@ -32,6 +33,7 @@ export function ImportProjectButton({
 }: {
   size?: "sm" | "default"
 }) {
+  const t = useT()
   const inspect = useInspectProjectFile()
   const importProject = useImportProject()
   const navigate = useNavigate()
@@ -46,7 +48,7 @@ export function ImportProjectButton({
       {
         onSuccess: (result) => {
           setReplacing(null)
-          toast.success("Project imported")
+          toast.success(t("projects.imported"))
           if (result.sharedCodes > 0) {
             toast.warning(sharedCodesWarning(result.sharedCodes))
           }
@@ -91,7 +93,7 @@ export function ImportProjectButton({
         ) : (
           <IconFileImport data-icon="inline-start" />
         )}
-        Import…
+        {t("common.importEllipsis")}
       </Button>
       <AlertDialog
         open={replacing !== null}
@@ -101,16 +103,18 @@ export function ImportProjectButton({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Replace {localName}?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {t("projects.replaceTitle", { name: localName })}
+            </AlertDialogTitle>
             <AlertDialogDescription>
               {renamed
-                ? `The project on this PC is replaced with “${fileName}” from the file, including its wristbands, data, canvases and export history.`
-                : "The project on this PC is replaced with the one in the file, including its wristbands, data, canvases and export history."}
+                ? t("projects.replaceRenamed", { name: fileName })
+                : t("projects.replaceSame")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={importProject.isPending}>
-              Cancel
+              {t("common.cancel")}
             </AlertDialogCancel>
             <Button
               variant="destructive"
@@ -118,7 +122,9 @@ export function ImportProjectButton({
               onClick={() => replacing && run(replacing.path, true)}
             >
               {importProject.isPending && <Spinner data-icon="inline-start" />}
-              {importProject.isPending ? "Replacing…" : "Replace"}
+              {importProject.isPending
+                ? t("projects.replacing")
+                : t("projects.replace")}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

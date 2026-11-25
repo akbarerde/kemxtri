@@ -10,6 +10,7 @@ import {
 } from "@workspace/ui/components/empty"
 import { Spinner } from "@workspace/ui/components/spinner"
 import { cn } from "@workspace/ui/lib/utils"
+import { useT } from "@/lib/i18n"
 
 interface ArtworkDropzoneProps {
   /** An artwork file is being dragged over the window. */
@@ -24,6 +25,8 @@ export function ArtworkDropzone({
   importing,
   onChoose,
 }: ArtworkDropzoneProps) {
+  const t = useT()
+
   return (
     <Empty
       className={cn(
@@ -35,14 +38,12 @@ export function ArtworkDropzone({
         <EmptyMedia variant="icon">
           {importing ? <Spinner /> : <IconPhoto />}
         </EmptyMedia>
-        <EmptyTitle>Drop the artwork here</EmptyTitle>
-        <EmptyDescription>
-          PDF, PNG or JPG · up to 5 MB · 225 × 20 mm, or fitted to it
-        </EmptyDescription>
+        <EmptyTitle>{t("artwork.dropHere")}</EmptyTitle>
+        <EmptyDescription>{t("artwork.dropHint")}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button onClick={onChoose} disabled={importing}>
-          Choose file
+          {t("artwork.chooseFile")}
         </Button>
       </EmptyContent>
     </Empty>

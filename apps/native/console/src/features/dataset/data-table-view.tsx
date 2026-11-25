@@ -17,7 +17,7 @@ import {
 } from "@workspace/ui/components/dropdown-menu"
 import { Spinner } from "@workspace/ui/components/spinner"
 
-import { FORMAT_LABELS, rowsLabel } from "./column-format"
+import { FORMAT_LABEL_KEYS, FORMAT_NAMES } from "./column-format"
 import { rowsPageQuery } from "./queries"
 import type { Data, DataRow } from "./queries"
 import {
@@ -31,11 +31,12 @@ import {
 } from "@/components/data-table/data-table-toolbar"
 import { dataTableFeatures } from "@/components/data-table/features"
 import type { DataTableFeatures } from "@/components/data-table/features"
-import { formatCount } from "@/lib/format"
 import { commands } from "@/lib/ipc/bindings"
 import type { ColumnDto, ProjectDto, WristbandDto } from "@/lib/ipc/bindings"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { pickCsvSavePath } from "@/lib/ipc/files"
+import { translate, useT } from "@/lib/i18n"
+import type { T } from "@/lib/i18n"
 
 /** Bigger pages than other tables: data runs to 100,000 rows. */
 const PAGE_SIZES = [10, 20, 50, 100]
@@ -51,19 +52,21 @@ const slug = (text: string) =>
     .toLowerCase() || "data"
 
 /** The column's format beside its name, unless the name already says it. */
-const kindHint = (column: ColumnDto) => {
+const kindHint = (column: ColumnDto, t: T) => {
   if (column.kind.kind === "imported") return null
-  const label = FORMAT_LABELS[column.kind.kind]
-  return column.name.toLowerCase().startsWith(label.toLowerCase())
-    ? null
-    : label
+  const label = t(FORMAT_LABEL_KEYS[column.kind.kind])
+  const name = column.name.toLowerCase()
+  const said = [label, FORMAT_NAMES[column.kind.kind]].some((word) =>
+    name.startsWith(word.toLowerCase())
+  )
+  return said ? null : label
 }
 
-function buildColumns(columns: ReadonlyArray<ColumnDto>) {
+function buildColumns(columns: ReadonlyArray<ColumnDto>, t: T) {
   return columnHelper.columns([
     columnHelper.accessor("no", {
-      header: "No.",
-      cell: ({ getValue }) => formatCount(getValue()),
+      header: t("data.no"),
+      cell: ({ getValue }) => t.count(getValue()),
       meta: {
         className: "w-20 tabular-nums",
         cellClassName: "text-muted-foreground",
@@ -75,9 +78,9 @@ function buildColumns(columns: ReadonlyArray<ColumnDto>) {
         header: () => (
           <span className="flex items-baseline gap-1.5">
             {column.name}
-            {kindHint(column) && (
+            {kindHint(column, t) && (
               <span className="text-xs font-normal text-muted-foreground">
-                {kindHint(column)}
+                {kindHint(column, t)}
               </span>
             )}
           </span>
@@ -96,16 +99,16 @@ function buildColumns(columns: ReadonlyArray<ColumnDto>) {
     columnHelper.display({
       id: "actions",
       cell: ({ row }) => (
-        <RowActions label={`Actions for row ${row.original.no}`}>
+        <RowActions label={t("data.actionsForRow", { n: row.original.no })}>
           <DropdownMenuItem
             onClick={() => {
               navigator.clipboard
                 .writeText(row.original.cells.join("\t"))
-                .then(() => toast.success("Row copied"))
-                .catch(() => toast.error("Couldn't copy the row."))
+                .then(() => toast.success(translate("data.rowCopied")))
+                .catch(() => toast.error(translate("data.rowNotCopied")))
             }}
           >
-            Copy row
+            {t("data.copyRow")}
           </DropdownMenuItem>
         </RowActions>
       ),
@@ -134,6 +137,7 @@ export function DataTableView({
   onAddRows,
 }: DataTableViewProps) {
   const total = data.rowCount
+  const t = useT()
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 20,
@@ -147,7 +151,10 @@ export function DataTableView({
   const rows = useQuery(
     rowsPageQuery(wristband.id, page.pageIndex, page.pageSize)
   )
-  const columns = useMemo(() => buildColumns(data.columns), [data.columns])
+  const columns = useMemo(
+    () => buildColumns(data.columns, t),
+    [data.columns, t]
+  )
   const table = useTable({
     features: dataTableFeatures,
     data: rows.data?.rows ?? [],
@@ -164,15 +171,15 @@ export function DataTableView({
   const last = Math.min(total, (page.pageIndex + 1) * page.pageSize)
   const source =
     data.source === "imported"
-      ? `Imported from ${data.fileName ?? "a file"}`
-      : "Created"
+      ? t("data.importedFrom", { file: data.fileName ?? t("data.aFile") })
+      : t("common.created")
 
   const exportCsv = () => {
     pickCsvSavePath(`${slug(project.name)}-${slug(wristband.name)}-data.csv`)
       .then(async (path) => {
         if (!path) return
         await commands.exportDataCsv(wristband.id, path)
-        toast.success("Data saved")
+        toast.success(translate("data.saved"))
       })
       .catch((error: unknown) => toast.error(commandErrorMessage(error)))
   }
@@ -181,10 +188,12 @@ export function DataTableView({
     <section className="@container/data-table flex flex-col gap-4">
       <DataTableToolbar>
         <div className="flex flex-col gap-1">
-          <h2 className="font-heading text-lg font-medium">Data</h2>
+          <h2 className="font-heading text-lg font-medium">
+            {t("data.title")}
+          </h2>
           <p className="text-sm text-muted-foreground tabular-nums">
-            {source} · {rowsLabel(total)} · {data.columns.length}{" "}
-            {data.columns.length === 1 ? "column" : "columns"}
+            {source} · {t("data.rows", { count: total })} ·{" "}
+            {t("data.columns", { count: data.columns.length })}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -192,7 +201,7 @@ export function DataTableView({
           {onAddRows && (
             <Button variant="outline" size="sm" onClick={onAddRows}>
               <IconRowInsertBottom data-icon="inline-start" />
-              Add rows
+              {t("data.addRows")}
             </Button>
           )}
           {onReplace && (
@@ -200,22 +209,22 @@ export function DataTableView({
               <DropdownMenuTrigger
                 render={<Button variant="outline" size="sm" />}
               >
-                Replace data
+                {t("data.replaceData")}
                 <IconChevronDown data-icon="inline-end" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-44">
                 <DropdownMenuItem onClick={() => onReplace("import")}>
-                  Import file…
+                  {t("data.importFile")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => onReplace("create")}>
-                  Create Data…
+                  {t("data.createDataEllipsis")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           )}
           <Button variant="outline" size="sm" onClick={exportCsv}>
             <IconFileExport data-icon="inline-start" />
-            Export CSV
+            {t("data.exportCsv")}
           </Button>
         </div>
       </DataTableToolbar>
@@ -227,14 +236,14 @@ export function DataTableView({
           ) : rows.isPending ? (
             <Spinner className="mx-auto" />
           ) : (
-            "No rows."
+            t("data.noRows")
           )
         }
       />
       <DataTablePagination
         table={table}
         pageSizes={PAGE_SIZES}
-        summary={`${formatCount(first)}–${formatCount(last)} of ${formatCount(total)} rows`}
+        summary={t("data.range", { first, last, total })}
       />
     </section>
   )

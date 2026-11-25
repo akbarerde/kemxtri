@@ -6,13 +6,22 @@
  * Pure module with relative imports only, so scratch checks can load it.
  */
 import type { ColumnInput } from "../../lib/ipc/bindings"
+import type { MessageKey } from "../../lib/i18n"
 
 export type ColumnFormat = "uid" | "sequential" | "static"
 
-export const FORMAT_LABELS: Record<ColumnFormat, string> = {
+/** A new column's name: data, so the same in every UI language. */
+export const FORMAT_NAMES: Record<ColumnFormat, string> = {
   uid: "UID",
   sequential: "Sequential Number",
   static: "Static",
+}
+
+/** The format as the UI names it. */
+export const FORMAT_LABEL_KEYS: Record<ColumnFormat, MessageKey> = {
+  uid: "data.format.uid",
+  sequential: "data.format.sequential",
+  static: "data.format.static",
 }
 
 /** One column as typed: numbers stay text until checked. */
@@ -48,8 +57,6 @@ export const MESSAGES = {
   start: "The first number must be 0 to 999,999.",
   staticText: "Static text uses 1 to 40 letters, digits and spaces.",
 } as const
-
-const numberFormat = new Intl.NumberFormat("en-US")
 
 /** Upper case, letters and digits only, at most 4: what a prefix may be. */
 export function cleanPrefix(text: string): string {
@@ -87,7 +94,7 @@ export function newColumn(
 ): ColumnDraft {
   return {
     key,
-    name: freeName(FORMAT_LABELS[format], taken),
+    name: freeName(FORMAT_NAMES[format], taken),
     format,
     prefix: cleanPrefix(prefix),
     length: "10",
@@ -212,9 +219,4 @@ export function toColumnInput(draft: ColumnDraft): ColumnInput {
     case "static":
       return { name, kind: { kind: "static", value: draft.value } }
   }
-}
-
-/** A row count for display, for example `10,000 rows`. */
-export function rowsLabel(rows: number): string {
-  return `${numberFormat.format(rows)} ${rows === 1 ? "row" : "rows"}`
 }
