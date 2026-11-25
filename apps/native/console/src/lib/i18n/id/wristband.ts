@@ -32,7 +32,6 @@ export const wristband: Messages<typeof en> = {
   "wristband.suggestedMaterials": "Saran bahan",
   "wristband.quantityFollowsData":
     "Jumlah mengikuti data yang diimpor. Impor file baru di tab Data untuk mengubahnya.",
-  "wristband.quantityEquals": "= {count} gelang",
   "wristband.quantityEmpty": "Isi jumlahnya",
   "wristband.quantityFormat": "Isi bilangan bulat, misalnya 10.000",
   "wristband.quantityRange": "Jumlah harus antara {min} dan {max}",
