@@ -26,6 +26,7 @@ import {
   isCommandError,
 } from "@/lib/ipc/errors"
 import { useT } from "@/lib/i18n"
+import type { T } from "@/lib/i18n"
 
 const SERVER_FIELDS = [
   "name",
@@ -49,6 +50,16 @@ interface WristbandFormProps {
 }
 
 /** Name, description, category, material and quantity of a wristband. */
+/**
+ * The typed quantity with the language's thousands separators, as it is
+ * typed: "10000" becomes "10.000" (or "10,000"). Only digits count; seven
+ * are kept, enough for the range message to show.
+ */
+function groupDigits(text: string, t: T): string {
+  const digits = text.replace(/\D/g, "").slice(0, 7)
+  return digits === "" ? "" : t.count(Number(digits))
+}
+
 export function WristbandForm({
   id,
   defaultValues,
@@ -230,7 +241,9 @@ export function WristbandForm({
                   name={field.name}
                   value={field.state.value}
                   onBlur={field.handleBlur}
-                  onChange={(event) => field.handleChange(event.target.value)}
+                  onChange={(event) =>
+                    field.handleChange(groupDigits(event.target.value, t))
+                  }
                   aria-invalid={invalid}
                   inputMode="numeric"
                   autoComplete="off"
@@ -243,16 +256,8 @@ export function WristbandForm({
                     {t("wristband.quantityFollowsData")}
                   </FieldDescription>
                 )}
-                {parsed.ok ? (
-                  <FieldDescription className="tabular-nums">
-                    {t("wristband.quantityEquals", { count: parsed.value })}
-                  </FieldDescription>
-                ) : (
-                  field.state.meta.isTouched && (
-                    <FieldError>
-                      {quantityErrorMessage(parsed.error)}
-                    </FieldError>
-                  )
+                {!parsed.ok && field.state.meta.isTouched && (
+                  <FieldError>{quantityErrorMessage(parsed.error)}</FieldError>
                 )}
                 {server && <FieldError>{server}</FieldError>}
               </Field>

@@ -26,15 +26,11 @@ export const wristband = {
     "Optional, for example the gate or the day",
   "wristband.categoryPlaceholder": "For example VVIP, Crew, GA",
   "wristband.materialPlaceholder": "For example Tyvek, Vinyl, Satin",
-  "wristband.quantityPlaceholder": "For example 10.000",
+  "wristband.quantityPlaceholder": "For example 10,000",
   "wristband.suggestedCategories": "Suggested categories",
   "wristband.suggestedMaterials": "Suggested materials",
   "wristband.quantityFollowsData":
     "The quantity follows the imported data. Import a new file in the Data tab to change it.",
-  "wristband.quantityEquals": {
-    one: "= {count} wristband",
-    other: "= {count} wristbands",
-  },
   "wristband.quantityEmpty": "Enter a quantity",
   "wristband.quantityFormat": "Enter a whole number, for example 10,000",
   "wristband.quantityRange": "Quantity must be between {min} and {max}",
