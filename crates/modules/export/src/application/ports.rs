@@ -17,6 +17,8 @@ pub(crate) trait RunRepository {
     fn insert(&self, run: &RunRecord) -> Result<(), String>;
     /// The wristband's newest run.
     fn latest(&self, wristband_id: &str) -> Result<Option<RunRecord>, String>;
+    /// Every run of the wristband, oldest first.
+    fn all(&self, wristband_id: &str) -> Result<Vec<RunRecord>, String>;
     /// Runs generated at or after `since_ms`, oldest first.
     fn since(&self, since_ms: i64) -> Result<Vec<RunRecord>, String>;
 }

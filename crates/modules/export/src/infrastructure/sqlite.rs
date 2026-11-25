@@ -68,6 +68,21 @@ impl RunRepository for SqliteRunRepository<'_> {
             .map_err(|e| e.to_string())
     }
 
+    fn all(&self, wristband_id: &str) -> Result<Vec<RunRecord>, String> {
+        let mut stmt = self
+            .0
+            .prepare(&format!(
+                "SELECT {COLUMNS} FROM export_runs WHERE wristband_id = ?1
+                 ORDER BY generated_at_ms, id"
+            ))
+            .map_err(|e| e.to_string())?;
+        let rows = stmt
+            .query_map([wristband_id], record)
+            .map_err(|e| e.to_string())?;
+        rows.collect::<rusqlite::Result<Vec<_>>>()
+            .map_err(|e| e.to_string())
+    }
+
     fn since(&self, since_ms: i64) -> Result<Vec<RunRecord>, String> {
         let mut stmt = self
             .0

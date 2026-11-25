@@ -2,4 +2,4 @@
 
 mod run;
 
-pub(crate) use run::{RunRange, Scope, local_date};
+pub(crate) use run::{RunRange, Scope, local_date, printed_layout, sheet_rows};

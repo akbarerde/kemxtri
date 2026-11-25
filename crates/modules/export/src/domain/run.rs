@@ -1,10 +1,12 @@
 //! A generation run's ranges and the calendar date of an instant.
 
-/// All rows, or only the rows added since the latest run.
+/// All rows, only the rows added since the latest run, or printed sheets
+/// again.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Scope {
     All,
     NewRows,
+    Reprint,
 }
 
 impl Scope {
@@ -12,6 +14,7 @@ impl Scope {
         match self {
             Self::All => "all",
             Self::NewRows => "new_rows",
+            Self::Reprint => "reprint",
         }
     }
 
@@ -19,6 +22,7 @@ impl Scope {
         match raw {
             "all" => Some(Self::All),
             "new_rows" => Some(Self::NewRows),
+            "reprint" => Some(Self::Reprint),
             _ => None,
         }
     }
@@ -49,6 +53,36 @@ impl RunRange {
     pub(crate) fn rows(self) -> u32 {
         self.last_row - self.first_row + 1
     }
+}
+
+/// The runs whose sheets are the printed output, oldest first: the newest
+/// `All` run and the `NewRows` runs after it ("New rows only" starts on a
+/// new sheet, so these keep their own numbering). Reprints repeat sheets
+/// and add none. Without an `All` run, every run that isn't a reprint.
+pub(crate) fn printed_layout(runs: &[(Scope, RunRange)]) -> Vec<RunRange> {
+    let start = runs
+        .iter()
+        .rposition(|(scope, _)| *scope == Scope::All)
+        .unwrap_or(0);
+    runs[start..]
+        .iter()
+        .filter(|(scope, _)| *scope != Scope::Reprint)
+        .map(|(_, range)| *range)
+        .collect()
+}
+
+/// The rows printed on `sheet` in `layout`, `per_sheet` to a sheet; the
+/// latest run that printed it wins.
+pub(crate) fn sheet_rows(layout: &[RunRange], sheet: u32, per_sheet: u32) -> Option<(u32, u32)> {
+    layout
+        .iter()
+        .rev()
+        .find(|r| r.first_sheet <= sheet && sheet <= r.last_sheet)
+        .map(|r| {
+            let first = r.first_row + (sheet - r.first_sheet) * per_sheet;
+            (first, (first + per_sheet - 1).min(r.last_row))
+        })
+        .filter(|(first, last)| first <= last)
 }
 
 /// `YYYY-MM-DD` of `unix_ms` at `utc_offset_minutes` east of UTC.

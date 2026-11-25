@@ -1,6 +1,7 @@
 //! Export module: every generation run of a wristband (which rows, which
-//! sheet numbers, when). "New rows only" continues from the latest run, and
-//! the dashboard counts sheets from them. Runs are history: they stay when
+//! sheet numbers, when). "New rows only" continues from the printed output,
+//! reprints find a sheet's rows in it, and the dashboard counts sheets from
+//! the runs. Runs are history: they stay when
 //! a wristband is deleted.
 //!
 //! `domain` is pure; [`Exports`] (the application facade), its DTOs and
@@ -11,7 +12,7 @@ mod application;
 mod domain;
 mod infrastructure;
 
-pub use application::dto::{DayTotals, RunDto, RunInput, ScopeDto};
+pub use application::dto::{DayTotals, PrintedSheet, RunDto, RunInput, ScopeDto};
 pub use application::{error::ExportsError, facade::Exports};
 
 use kemxtri_kernel::portable::PortableTable;

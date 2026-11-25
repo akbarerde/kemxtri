@@ -4,10 +4,10 @@ use kemxtri_kernel::clock::Clock;
 use kemxtri_kernel::uuid::Uuid;
 use rusqlite::Connection;
 
-use super::dto::{DayTotals, RunDto, RunInput, ScopeDto};
+use super::dto::{DayTotals, PrintedSheet, RunDto, RunInput, ScopeDto};
 use super::error::ExportsError;
 use super::ports::{RunRecord, RunRepository};
-use crate::domain::{RunRange, Scope, local_date};
+use crate::domain::{RunRange, Scope, local_date, printed_layout, sheet_rows};
 use crate::infrastructure::sqlite::SqliteRunRepository;
 
 /// Export use cases over one SQLite connection.
@@ -46,6 +46,7 @@ impl<'a> Exports<'a> {
             scope: match input.scope {
                 ScopeDto::All => Scope::All,
                 ScopeDto::NewRows => Scope::NewRows,
+                ScopeDto::Reprint => Scope::Reprint,
             },
             range,
             generated_at_ms: self.clock.now_unix_ms(),
@@ -61,6 +62,49 @@ impl<'a> Exports<'a> {
             .latest(wristband_id)
             .map_err(ExportsError::Storage)?
             .map(to_dto))
+    }
+
+    /// The last run of the printed output (see [`Self::printed_sheets`]):
+    /// where "New rows only" continues from. Reprints are left out.
+    pub fn last_printed(&self, wristband_id: &str) -> Result<Option<RunDto>, ExportsError> {
+        let runs = self.repo.all(wristband_id).map_err(ExportsError::Storage)?;
+        let pairs: Vec<(Scope, RunRange)> = runs.iter().map(|r| (r.scope, r.range)).collect();
+        let Some(last) = printed_layout(&pairs).last().copied() else {
+            return Ok(None);
+        };
+        // The newest run with that range that isn't a reprint.
+        Ok(runs
+            .into_iter()
+            .rev()
+            .find(|r| r.scope != Scope::Reprint && r.range == last)
+            .map(to_dto))
+    }
+
+    /// The rows on sheets `first..=last` as they were printed: the newest
+    /// "All rows" run and the "New rows only" runs after it, `per_sheet` to
+    /// a sheet. `None` when a sheet in the range was never printed.
+    pub fn printed_sheets(
+        &self,
+        wristband_id: &str,
+        first: u32,
+        last: u32,
+        per_sheet: u32,
+    ) -> Result<Option<Vec<PrintedSheet>>, ExportsError> {
+        let runs = self.repo.all(wristband_id).map_err(ExportsError::Storage)?;
+        let pairs: Vec<(Scope, RunRange)> = runs.iter().map(|r| (r.scope, r.range)).collect();
+        let layout = printed_layout(&pairs);
+        if first == 0 || first > last || per_sheet == 0 {
+            return Ok(None);
+        }
+        Ok((first..=last)
+            .map(|sheet| {
+                sheet_rows(&layout, sheet, per_sheet).map(|(first_row, last_row)| PrintedSheet {
+                    sheet,
+                    first_row,
+                    last_row,
+                })
+            })
+            .collect())
     }
 
     /// Sheets generated at or after `since_ms`.
@@ -109,6 +153,7 @@ fn to_dto(r: RunRecord) -> RunDto {
         scope: match r.scope {
             Scope::All => ScopeDto::All,
             Scope::NewRows => ScopeDto::NewRows,
+            Scope::Reprint => ScopeDto::Reprint,
         },
         first_row: r.range.first_row,
         last_row: r.range.last_row,

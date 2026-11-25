@@ -3,12 +3,23 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-/// Which rows a run printed.
+/// Which rows a run printed: all of them, the ones added since, or printed
+/// sheets again.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub enum ScopeDto {
     All,
     NewRows,
+    Reprint,
+}
+
+/// The rows a printed sheet holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PrintedSheet {
+    /// Its "PAGE." number.
+    pub sheet: u32,
+    pub first_row: u32,
+    pub last_row: u32,
 }
 
 /// A run to record.
