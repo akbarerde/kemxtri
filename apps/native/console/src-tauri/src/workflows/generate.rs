@@ -81,8 +81,8 @@ pub struct GenerateResultDto {
 }
 
 /// `name` with the characters Windows forbids in file names replaced by
-/// "-", and no trailing dots or spaces.
-pub(crate) fn file_safe(name: &str) -> String {
+/// "-", and no trailing dots or spaces; `fallback` when nothing is left.
+pub(crate) fn file_safe(name: &str, fallback: &str) -> String {
     let replaced: String = name
         .chars()
         .map(|c| {
@@ -93,7 +93,12 @@ pub(crate) fn file_safe(name: &str) -> String {
             }
         })
         .collect();
-    replaced.trim().trim_end_matches(['.', ' ']).to_owned()
+    let safe = replaced.trim().trim_end_matches(['.', ' ']);
+    if safe.is_empty() {
+        fallback.to_owned()
+    } else {
+        safe.to_owned()
+    }
 }
 
 fn cut_of(wristband: &WristbandDto) -> CutDto {
@@ -129,8 +134,8 @@ fn plan_on(conn: &rusqlite::Connection, id: &str) -> Result<GeneratePlanDto, Com
         new_rows,
         file_base: format!(
             "{}-{}",
-            file_safe(&project.name),
-            file_safe(&wristband.name)
+            file_safe(&project.name, "Project"),
+            file_safe(&wristband.name, "Wristband")
         ),
         data_extension: datasets.data_extension(id)?.to_owned(),
     })
@@ -296,12 +301,21 @@ pub async fn generate(
     .map_err(|e| CommandError::Render {
         message: format!("Generation failed: {e}."),
     })??;
-    write_file(&job.pdf_path, &pdf)?;
-    write_file(&job.data_path, &job.data_file)?;
+    // The files appear only once the run and the lock are recorded: printed
+    // codes are never left unlocked. Should moving them fail after that,
+    // the run stays and generating again writes the same output.
+    let pdf_part = write_part(&job.pdf_path, &pdf)?;
+    let data_part = match write_part(&job.data_path, &job.data_file) {
+        Ok(part) => part,
+        Err(error) => {
+            let _ = std::fs::remove_file(&pdf_part);
+            return Err(error);
+        }
+    };
 
     let last_row = job.first_row + job.rows.len() as u32 - 1;
     let last_sheet = job.first_sheet + sheet_count(job.rows.len() as u32) - 1;
-    {
+    let recorded = (|| -> Result<(), CommandError> {
         let conn = state.lock_db()?;
         let tx = conn.unchecked_transaction()?;
         Exports::new(&conn, &SystemClock).record(RunInput {
@@ -316,6 +330,19 @@ pub async fn generate(
         Datasets::new(&conn, &SystemClock).lock(id)?;
         status::sync(&conn, &state.assets_dir, id)?;
         tx.commit()?;
+        Ok(())
+    })();
+    if let Err(error) = recorded {
+        let _ = std::fs::remove_file(&pdf_part);
+        let _ = std::fs::remove_file(&data_part);
+        return Err(error);
+    }
+    let moved = commit_part(&pdf_part, &job.pdf_path)
+        .and_then(|()| commit_part(&data_part, &job.data_path));
+    if let Err(error) = moved {
+        let _ = std::fs::remove_file(&pdf_part);
+        let _ = std::fs::remove_file(&data_part);
+        return Err(error);
     }
     Ok(GenerateResultDto {
         pdf_path: job.pdf_path.to_string_lossy().into_owned(),
@@ -332,22 +359,30 @@ pub fn cancel(state: &AppState) {
     state.generation.cancel.store(true, Ordering::SeqCst);
 }
 
-/// Writes `bytes` beside `path` first, then moves them into place.
-fn write_file(path: &Path, bytes: &[u8]) -> Result<(), CommandError> {
+fn write_failed(path: &Path, error: &std::io::Error) -> CommandError {
+    CommandError::Database {
+        message: format!("Couldn't write {}: {error}", path.display()),
+    }
+}
+
+/// Writes `bytes` beside `path` as `<name>.part`; returns that path.
+fn write_part(path: &Path, bytes: &[u8]) -> Result<PathBuf, CommandError> {
     let part = path.with_extension(format!(
         "{}.part",
         path.extension()
             .map(|e| e.to_string_lossy())
             .unwrap_or_default()
     ));
-    let failed = |e: std::io::Error| CommandError::Database {
-        message: format!("Couldn't write {}: {e}", path.display()),
-    };
-    std::fs::write(&part, bytes).map_err(failed)?;
-    std::fs::rename(&part, path).map_err(|e| {
+    std::fs::write(&part, bytes).map_err(|e| {
         let _ = std::fs::remove_file(&part);
-        failed(e)
-    })
+        write_failed(path, &e)
+    })?;
+    Ok(part)
+}
+
+/// Moves a written part into place, replacing an older file.
+fn commit_part(part: &Path, path: &Path) -> Result<(), CommandError> {
+    std::fs::rename(part, path).map_err(|e| write_failed(path, &e))
 }
 
 /// The sheets of `job`, reporting after each one; stops when `cancelled`.
