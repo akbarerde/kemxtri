@@ -13,8 +13,6 @@ export const id: Record<MessageKey, string> = {
   "nav.openSidebar": "Buka sidebar",
   "header.back": "Kembali",
   "header.forward": "Maju",
-  "header.darkMode": "Mode gelap",
-  "header.language": "Bahasa",
   "window.minimize": "Minimalkan",
   "window.maximize": "Maksimalkan",
   "window.restore": "Pulihkan",

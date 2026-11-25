@@ -132,8 +132,8 @@ kemxtri/
 │           │   │                 #   selection, row actions, pages), and the app shell:
 │           │   │                 #   launch screen (plush toys on matter-js physics),
 │           │   │                 #   icon-collapsible sidebar, header with
-│           │   │                 #   Back/Forward, language menu, dark mode switch and window
-│           │   │                 #   buttons (custom title bar)
+│           │   │                 #   Back/Forward and window buttons (custom title bar);
+│           │   │                 #   language and theme live in Settings → General
 │           │   ├── lib/i18n/     # UI copy per language (English default, Bahasa Indonesia)
 │           │   ├── lib/theme.ts  # Light/dark theme (follows the system by default)
 │           │   └── lib/ipc/      # Generated bindings, IPC error helpers, file and folder

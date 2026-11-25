@@ -2,7 +2,7 @@
  * Light or dark theme: the `dark` class on <html> (see docs/DESIGN.md §13).
  *
  * By default the theme follows the system, live. Picking the other theme
- * with the toggle saves that choice; picking the system's theme again
+ * in Settings → General saves that choice; picking the system's theme again
  * clears it, so the app follows the system once more.
  * `public/theme-init.js` applies the same rule before the app renders.
  */
