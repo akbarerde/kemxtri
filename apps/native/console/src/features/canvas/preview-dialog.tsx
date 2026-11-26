@@ -1,4 +1,5 @@
-import { useRef, useState } from "react"
+import { useState } from "react"
+import type { ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { IconAlertTriangle, IconPrinter } from "@tabler/icons-react"
 import { Button } from "@workspace/ui/components/button"
@@ -10,8 +11,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@workspace/ui/components/dialog"
-import { Separator } from "@workspace/ui/components/separator"
-import { Skeleton } from "@workspace/ui/components/skeleton"
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -19,16 +18,20 @@ import {
 
 import { PreflightList } from "./preflight-list"
 import { preflightQuery, recordPreviewQuery } from "./queries"
+import { BAND_HEIGHT_MM, BAND_WIDTH_MM } from "./element"
 import type { CanvasElement } from "./element"
+import { OutputViewer } from "./output-viewer"
 import { RowNavigator } from "./row-navigator"
 import { GenerateDialog } from "@/features/generate/generate-dialog"
 import { sheetPreviewQuery } from "@/features/generate/queries"
 import { commandErrorMessage } from "@/lib/ipc/errors"
-import { useRenderWidth } from "@/lib/use-render-width"
 import { useT } from "@/lib/i18n"
 import { translateMessage } from "@/lib/i18n/error-match"
 
 const ROWS_PER_SHEET = 30
+/** The print sheet (mm). */
+const SHEET_WIDTH_MM = 455
+const SHEET_HEIGHT_MM = 315
 
 interface PreviewDialogProps {
   wristbandId: string
@@ -70,9 +73,24 @@ export function PreviewDialog({
     enabled: open,
   })
   const blocked = !check.isSuccess || check.data.length > 0
+  const switcher = (
+    <ToggleGroup
+      aria-label={t("canvas.preview")}
+      variant="outline"
+      size="sm"
+      value={[view]}
+      onValueChange={(next: Array<unknown>) => {
+        const value = next[0]
+        if (value === "sheets" || value === "rows") setView(value)
+      }}
+    >
+      <ToggleGroupItem value="sheets">{t("canvas.sheets")}</ToggleGroupItem>
+      <ToggleGroupItem value="rows">{t("canvas.rows")}</ToggleGroupItem>
+    </ToggleGroup>
+  )
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-5xl">
+      <DialogContent className="flex h-[92vh] flex-col sm:max-w-[min(96vw,110rem)]">
         <DialogHeader>
           <DialogTitle>{t("canvas.preview")}</DialogTitle>
           <DialogDescription>
@@ -81,53 +99,27 @@ export function PreviewDialog({
               : t("canvas.previewRow", { name, row: rowNo })}
           </DialogDescription>
         </DialogHeader>
-        <div className="flex max-h-[70vh] flex-col gap-4 overflow-y-auto">
-          <ToggleGroup
-            aria-label={t("canvas.preview")}
-            variant="outline"
-            size="sm"
-            className="self-start"
-            value={[view]}
-            onValueChange={(next: Array<unknown>) => {
-              const value = next[0]
-              if (value === "sheets" || value === "rows") setView(value)
-            }}
-          >
-            <ToggleGroupItem value="sheets">
-              {t("canvas.sheets")}
-            </ToggleGroupItem>
-            <ToggleGroupItem value="rows">{t("canvas.rows")}</ToggleGroupItem>
-          </ToggleGroup>
+        <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_20rem] lg:overflow-visible">
           {view === "sheets" ? (
-            <>
-              <SheetImage
-                wristbandId={wristbandId}
-                sheetNo={sheet}
-                savedAtMs={savedAtMs}
-              />
-              <RowNavigator
-                noun="Sheet"
-                rowNo={sheet}
-                total={sheets}
-                onChange={setSheetNo}
-              />
-            </>
+            <SheetView
+              wristbandId={wristbandId}
+              sheetNo={sheet}
+              sheets={sheets}
+              onSheetChange={setSheetNo}
+              savedAtMs={savedAtMs}
+              switcher={switcher}
+            />
           ) : (
-            <>
-              <RecordImage
-                wristbandId={wristbandId}
-                rowNo={rowNo}
-                savedAtMs={savedAtMs}
-              />
-              <RowNavigator
-                rowNo={rowNo}
-                total={total}
-                onChange={onRowChange}
-              />
-            </>
+            <RowView
+              wristbandId={wristbandId}
+              rowNo={rowNo}
+              total={total}
+              onRowChange={onRowChange}
+              savedAtMs={savedAtMs}
+              switcher={switcher}
+            />
           )}
-          <Separator />
-          <section className="flex flex-col gap-3">
+          <section className="flex min-h-0 flex-col gap-3 lg:overflow-y-auto">
             <h3 className="font-heading font-medium">
               {t("canvas.checksTitle")}
             </h3>
@@ -163,76 +155,95 @@ export function PreviewDialog({
   )
 }
 
-/** A whole sheet (455 × 315 mm) as it prints. */
-function SheetImage({
+/** Whole sheets (455 × 315 mm) as they print. */
+function SheetView({
   wristbandId,
   sheetNo,
+  sheets,
+  onSheetChange,
   savedAtMs,
+  switcher,
 }: {
   wristbandId: string
   sheetNo: number
+  sheets: number
+  onSheetChange: (sheetNo: number) => void
   savedAtMs: number
+  switcher: ReactNode
 }) {
-  const container = useRef<HTMLDivElement>(null)
-  const widthPx = useRenderWidth(container)
+  const [widthPx, setWidthPx] = useState(1600)
   const t = useT()
-  const preview = useQuery({
-    ...sheetPreviewQuery(wristbandId, sheetNo, widthPx, savedAtMs),
-    enabled: widthPx > 0,
-  })
-
+  const preview = useQuery(
+    sheetPreviewQuery(wristbandId, sheetNo, widthPx, savedAtMs)
+  )
   return (
-    <div ref={container} className="flex flex-col gap-2">
-      {preview.data ? (
-        <img
-          src={`data:image/png;base64,${preview.data.image.pngBase64}`}
-          alt={t("canvas.sheetAlt", { n: sheetNo })}
-          data-slot="sheet-image"
-          className="aspect-455/315 w-full rounded-sm bg-white ring-1 ring-foreground/10"
-        />
-      ) : preview.isError ? (
-        <p className="text-sm text-destructive" role="alert">
-          {commandErrorMessage(preview.error)}
-        </p>
-      ) : (
-        <Skeleton className="aspect-455/315 w-full rounded-sm" />
-      )}
-    </div>
+    <OutputViewer
+      widthMm={SHEET_WIDTH_MM}
+      heightMm={SHEET_HEIGHT_MM}
+      png={preview.data?.image.pngBase64 ?? null}
+      pngWidthPx={preview.data?.image.widthPx ?? null}
+      fetching={preview.isFetching}
+      error={preview.isError ? commandErrorMessage(preview.error) : null}
+      alt={t("canvas.sheetAlt", { n: sheetNo })}
+      onRenderWidth={setWidthPx}
+      onPrevious={sheetNo > 1 ? () => onSheetChange(sheetNo - 1) : undefined}
+      onNext={sheetNo < sheets ? () => onSheetChange(sheetNo + 1) : undefined}
+      toolbar={
+        <>
+          {switcher}
+          <RowNavigator
+            noun="Sheet"
+            rowNo={sheetNo}
+            total={sheets}
+            onChange={onSheetChange}
+          />
+        </>
+      }
+    />
   )
 }
 
-function RecordImage({
+/** One row's wristband as it prints, with what can't be drawn. */
+function RowView({
   wristbandId,
   rowNo,
+  total,
+  onRowChange,
   savedAtMs,
+  switcher,
 }: {
   wristbandId: string
   rowNo: number
+  total: number
+  onRowChange: (rowNo: number) => void
   savedAtMs: number
+  switcher: ReactNode
 }) {
-  const container = useRef<HTMLDivElement>(null)
-  const widthPx = useRenderWidth(container)
+  const [widthPx, setWidthPx] = useState(1600)
   const t = useT()
-  const preview = useQuery({
-    ...recordPreviewQuery(wristbandId, rowNo, widthPx, savedAtMs),
-    enabled: widthPx > 0,
-  })
-
+  const preview = useQuery(
+    recordPreviewQuery(wristbandId, rowNo, widthPx, savedAtMs)
+  )
   return (
-    <div ref={container} className="flex flex-col gap-2">
-      {preview.data ? (
-        <img
-          src={`data:image/png;base64,${preview.data.image.pngBase64}`}
-          alt={t("canvas.rowAlt", { n: rowNo })}
-          className="aspect-225/20 w-full rounded-sm ring-1 ring-foreground/10"
-        />
-      ) : preview.isError ? (
-        <p className="text-sm text-destructive" role="alert">
-          {commandErrorMessage(preview.error)}
-        </p>
-      ) : (
-        <Skeleton className="aspect-225/20 w-full rounded-sm" />
-      )}
+    <div className="flex min-h-0 flex-col gap-2">
+      <OutputViewer
+        widthMm={BAND_WIDTH_MM}
+        heightMm={BAND_HEIGHT_MM}
+        png={preview.data?.image.pngBase64 ?? null}
+        pngWidthPx={preview.data?.image.widthPx ?? null}
+        fetching={preview.isFetching}
+        error={preview.isError ? commandErrorMessage(preview.error) : null}
+        alt={t("canvas.rowAlt", { n: rowNo })}
+        onRenderWidth={setWidthPx}
+        onPrevious={rowNo > 1 ? () => onRowChange(rowNo - 1) : undefined}
+        onNext={rowNo < total ? () => onRowChange(rowNo + 1) : undefined}
+        toolbar={
+          <>
+            {switcher}
+            <RowNavigator rowNo={rowNo} total={total} onChange={onRowChange} />
+          </>
+        }
+      />
       {preview.data?.problems.map((problem) => (
         <p
           key={problem}

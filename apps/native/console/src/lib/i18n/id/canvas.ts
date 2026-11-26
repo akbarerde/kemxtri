@@ -6,8 +6,10 @@ export const canvas: Messages<typeof en> = {
   "canvas.add": "Tambah",
   "canvas.text": "Teks",
   "canvas.qrCode": "Kode QR",
-  "canvas.qrPanel": "Panel QR standar",
-  "canvas.numberPanel": "Panel nomor standar",
+  "canvas.addNumberHint": "Panel nomor di ujung gelang",
+  "canvas.addQrHint": "Panel QR dengan UID di bawahnya (satu grup)",
+  "canvas.addStaticHint": "Teks di tengah gelang",
+  "canvas.addNoColumn": "Tidak ada kolom {format} di Data",
   "canvas.sourceColumn": "Kolom sumber",
   "canvas.missingColumn": "Kolom tidak ada",
   "canvas.needsTitle": "Tambahkan desain dan data dulu",
@@ -19,7 +21,7 @@ export const canvas: Messages<typeof en> = {
   "canvas.preview": "Pratinjau",
   "canvas.unsaved": "Perubahan belum disimpan",
   "canvas.hintEmpty":
-    "Tambahkan teks atau kode QR, lalu pilih kolom yang ditampilkannya.",
+    "Tambahkan Nomor Urut, Kode QR, atau teks Statis, lalu tempatkan.",
   "canvas.hintSelect":
     "Klik objek untuk memilihnya; klik sekali lagi untuk memutarnya. Seret untuk memindahkan; tombol panah menggeser (Shift: 1 mm).",
   "canvas.leaveTitle": "Keluar tanpa menyimpan?",
@@ -78,12 +80,18 @@ export const canvas: Messages<typeof en> = {
   "canvas.generateEllipsis": "Hasilkan…",
   "canvas.sheetAlt": "Lembar {n} seperti yang dicetak",
   "canvas.rowAlt": "Baris {n} seperti yang dicetak",
+  "canvas.fitView": "Pas",
+  "canvas.actualSize": "Ukuran asli",
+  "canvas.rendering": "Merender lebih tajam…",
+  "canvas.previewHint":
+    "Roda untuk zoom, seret untuk menggeser, klik dua kali untuk memperbesar. ← → sebelumnya atau berikutnya; 0 pas, 1 ukuran asli.",
   // Editor: panel, toolbar, menu, dan pintasan.
   "canvas.properties": "Properti",
   "canvas.objects": "Objek",
   "canvas.wristband": "Gelang",
   "canvas.ofMax": "{count} dari {max}",
-  "canvas.noObjects": "Belum ada objek. Tambahkan teks atau kode QR.",
+  "canvas.noObjects":
+    "Belum ada objek. Tambahkan Nomor Urut, Kode QR, atau teks Statis.",
   "canvas.objectsCount": "{count} objek",
   "canvas.groupOf": "Grup · {count} objek",
   "canvas.boundsSize": "{width} × {height} mm",

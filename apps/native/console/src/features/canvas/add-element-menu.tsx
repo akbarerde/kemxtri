@@ -6,34 +6,46 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
 
-import { FORMAT_LABEL_KEYS } from "@/features/dataset/column-format"
 import type { ColumnDto } from "@/lib/ipc/bindings"
 import { useT } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n"
 
-/** What "Add" can place. */
-export type AddChoice = "text" | "qr" | "qrPanel" | "numberPanel"
+/**
+ * What "Add" places: the standard number panel, the standard QR panel
+ * (the QR and its code text as one group), or a text.
+ */
+export type AddChoice = "number" | "qr" | "static"
 
 const CHOICES: Array<{
   value: AddChoice
   labelKey: MessageKey
-  /** Columns of this format are listed first. */
-  prefer: ColumnDto["kind"]["kind"] | null
+  hintKey: MessageKey
+  /** Created data offers columns of this format; imported data, all. */
+  format: ColumnDto["kind"]["kind"]
 }> = [
-  { value: "text", labelKey: "canvas.text", prefer: null },
-  { value: "qr", labelKey: "canvas.qrCode", prefer: "uid" },
-  { value: "qrPanel", labelKey: "canvas.qrPanel", prefer: "uid" },
   {
-    value: "numberPanel",
-    labelKey: "canvas.numberPanel",
-    prefer: "sequential",
+    value: "number",
+    labelKey: "data.format.sequential",
+    hintKey: "canvas.addNumberHint",
+    format: "sequential",
+  },
+  {
+    value: "qr",
+    labelKey: "canvas.qrCode",
+    hintKey: "canvas.addQrHint",
+    format: "uid",
+  },
+  {
+    value: "static",
+    labelKey: "data.format.static",
+    hintKey: "canvas.addStaticHint",
+    format: "static",
   },
 ]
 
@@ -43,7 +55,10 @@ interface AddElementMenuProps {
   disabled?: boolean
 }
 
-/** "Add": a mode or a preset, then its source column. */
+/**
+ * "Add": Sequential Number, QR Code or Static, each from a column of that
+ * format (a submenu when there are several).
+ */
 export function AddElementMenu({
   columns,
   onAdd,
@@ -57,41 +72,59 @@ export function AddElementMenu({
         <IconPlus data-icon="inline-start" />
         {t("canvas.add")}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-56">
-        {CHOICES.map((choice, i) => {
-          const ordered = [
-            ...columns.filter((c) => c.kind.kind === choice.prefer),
-            ...columns.filter((c) => c.kind.kind !== choice.prefer),
-          ]
-          return (
-            <DropdownMenuGroup key={choice.value}>
-              {i === 2 && <DropdownMenuSeparator />}
-              <DropdownMenuSub>
+      <DropdownMenuContent align="start" className="w-72">
+        <DropdownMenuGroup>
+          {CHOICES.map((choice) => {
+            const label = t(choice.labelKey)
+            const usable = columns.filter(
+              (c) => c.kind.kind === choice.format || c.kind.kind === "imported"
+            )
+            const text = (hint: string) => (
+              <span className="flex min-w-0 flex-col">
+                <span>{label}</span>
+                <span className="text-xs text-muted-foreground">{hint}</span>
+              </span>
+            )
+            if (usable.length === 1) {
+              const only = usable[0].name
+              return (
+                <DropdownMenuItem
+                  key={choice.value}
+                  onClick={() => onAdd(choice.value, only)}
+                >
+                  {text(t(choice.hintKey))}
+                </DropdownMenuItem>
+              )
+            }
+            if (usable.length === 0) {
+              return (
+                <DropdownMenuItem key={choice.value} disabled>
+                  {text(t("canvas.addNoColumn", { format: label }))}
+                </DropdownMenuItem>
+              )
+            }
+            return (
+              <DropdownMenuSub key={choice.value}>
                 <DropdownMenuSubTrigger>
-                  {t(choice.labelKey)}
+                  {text(t(choice.hintKey))}
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="w-56">
                   <DropdownMenuLabel>
                     {t("canvas.sourceColumn")}
                   </DropdownMenuLabel>
-                  {ordered.map((column) => (
+                  {usable.map((column) => (
                     <DropdownMenuItem
                       key={column.name}
                       onClick={() => onAdd(choice.value, column.name)}
                     >
                       <span className="truncate">{column.name}</span>
-                      {column.kind.kind !== "imported" && (
-                        <span className="ml-auto text-xs text-muted-foreground">
-                          {t(FORMAT_LABEL_KEYS[column.kind.kind])}
-                        </span>
-                      )}
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
-            </DropdownMenuGroup>
-          )
-        })}
+            )
+          })}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )

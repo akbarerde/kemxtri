@@ -19,10 +19,10 @@ export const help = {
     "Import an XLSX or CSV file, or Create Data with UID (random codes, never issued twice on this PC), Sequential Number and Static columns, added one by one; Edit changes created data until it is exported.",
   "help.flow.canvas": "Canvas",
   "help.flow.canvasText":
-    "Add text and QR code elements, each bound to a data column, and place them as in CorelDRAW: zoom, snap, scale and rotate with the handles, group, undo. The standard QR and number presets reproduce the reference positions (the QR and its code as one group). Save the canvas.",
+    "Add a Sequential Number (the number panel), a QR Code (the QR panel with its UID, one group) or a Static text, each from a data column; the panels start at the reference positions. Place them as in CorelDRAW: zoom, snap, scale and rotate with the handles, group, undo. Save the canvas.",
   "help.flow.preview": "Preview",
   "help.flow.previewText":
-    "Check every sheet and row as it prints, and fix the problems the preview lists.",
+    "Check every sheet and row as it prints (zoom in with the wheel, drag to pan), and fix the problems the preview lists.",
   "help.flow.generate": "Generate",
   "help.flow.generateText":
     "Choose a folder: KEMXTRI writes the print-ready PDF and the data file (XLSX or CSV), then locks the wristband so a reprint is identical.",
