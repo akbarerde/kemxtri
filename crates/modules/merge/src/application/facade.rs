@@ -77,10 +77,10 @@ impl<'a> Layouts<'a> {
     }
 
     /// The standard QR panel for `cut`: the QR (with its white panel) and
-    /// the code text under it, both bound to `column`.
+    /// the code text under it, both bound to `column` and grouped.
     pub fn qr_panel_preset(&self, cut: CutDto, column: &str) -> Vec<ElementDto> {
         let cap5 = self.metrics.cap_height_mm(Font::GeistMonoBold, 5.0);
-        qr_panel(cut.into(), column, cap5, [new_id(), new_id()])
+        qr_panel(cut.into(), column, cap5, [new_id(), new_id(), new_id()])
             .into_iter()
             .map(ElementDto::from)
             .collect()

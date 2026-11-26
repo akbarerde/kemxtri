@@ -71,6 +71,10 @@ pub struct ElementDto {
     pub color: ColorDto,
     pub panel: Option<PanelDto>,
     pub kind: ElementKindDto,
+    /// Elements sharing this id move as one in the editor; absent in
+    /// layouts saved before groups.
+    #[serde(default)]
+    pub group: Option<String>,
 }
 
 /// A wristband's canvas layout.
@@ -142,6 +146,7 @@ impl From<&ElementDto> for Element {
                 },
                 ElementKindDto::Qr => Kind::Qr,
             },
+            group: e.group.clone(),
         }
     }
 }
@@ -187,6 +192,7 @@ impl From<Element> for ElementDto {
                 },
                 Kind::Qr => ElementKindDto::Qr,
             },
+            group: e.group,
         }
     }
 }

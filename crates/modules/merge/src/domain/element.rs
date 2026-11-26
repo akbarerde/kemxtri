@@ -78,6 +78,8 @@ pub(crate) struct Element {
     pub(crate) color: Color,
     pub(crate) panel: Option<Panel>,
     pub(crate) kind: Kind,
+    /// Elements sharing this id move as one in the editor (one level).
+    pub(crate) group: Option<String>,
 }
 
 fn within(v: f64, min: f64, max: f64) -> bool {
@@ -94,6 +96,11 @@ pub(crate) fn validate(elements: &[Element]) -> Result<(), DomainError> {
         let n = i + 1;
         if e.id.is_empty() || e.id.len() > MAX_ID_LEN || !ids.insert(e.id.as_str()) {
             return Err(DomainError::Id { n });
+        }
+        if let Some(group) = &e.group
+            && (group.is_empty() || group.len() > MAX_ID_LEN)
+        {
+            return Err(DomainError::Group { n });
         }
         let column = e.column.trim();
         if column.is_empty() || column.chars().count() > MAX_COLUMN_LEN {

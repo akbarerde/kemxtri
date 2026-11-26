@@ -6,6 +6,8 @@ pub(crate) enum DomainError {
     TooMany,
     #[error("Element {n}: the id is missing or repeated.")]
     Id { n: usize },
+    #[error("Element {n}: the group id is invalid.")]
+    Group { n: usize },
     #[error("Element {n}: choose a source column.")]
     Column { n: usize },
     #[error("Element {n}: QR codes must be 8 to 20 mm.")]

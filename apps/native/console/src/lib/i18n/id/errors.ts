@@ -99,6 +99,7 @@ export const errors: Messages<typeof en> = {
 
   "error.canvas.maxElements": "Satu tata letak maksimal 20 elemen.",
   "error.canvas.id": "Elemen {n}: id-nya kosong atau ganda.",
+  "error.canvas.group": "Elemen {n}: id grupnya tidak valid.",
   "error.canvas.source": "Elemen {n}: pilih kolom sumber.",
   "error.canvas.qrSize": "Elemen {n}: kode QR harus 8 sampai 20 mm.",
   "error.canvas.box":

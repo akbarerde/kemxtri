@@ -19,7 +19,7 @@ export const help = {
     "Import an XLSX or CSV file, or Create Data with UID (random codes, never issued twice on this PC), Sequential Number and Static columns, added one by one; Edit changes created data until it is exported.",
   "help.flow.canvas": "Canvas",
   "help.flow.canvasText":
-    "Add text and QR code elements, each bound to a data column, and place them. The standard QR and number presets reproduce the reference positions. Save the canvas.",
+    "Add text and QR code elements, each bound to a data column, and place them as in CorelDRAW: zoom, snap, scale and rotate with the handles, group, undo. The standard QR and number presets reproduce the reference positions (the QR and its code as one group). Save the canvas.",
   "help.flow.preview": "Preview",
   "help.flow.previewText":
     "Check every sheet and row as it prints, and fix the problems the preview lists.",
@@ -61,7 +61,20 @@ export const help = {
   "help.keys.select": "Select an element",
   "help.keys.click": "Click",
   "help.keys.move": "Move it",
-  "help.keys.moveText": "In 0.1 mm steps.",
+  "help.keys.moveText":
+    "Snaps to objects, the wristband and guides; hold Alt to place freely.",
+  "help.keys.rotate": "Rotate it",
+  "help.keys.rotateText":
+    "Click a selected object again for the rotate arrows.",
+  "help.keys.clickAgain": "Click again",
+  "help.keys.undo": "Undo, redo",
+  "help.keys.group": "Group, ungroup",
+  "help.keys.zoom": "Zoom",
+  "help.keys.zoomText": "At the pointer; Space+drag pans.",
+  "help.keys.wheel": "Wheel",
+  "help.keys.all": "Every shortcut",
+  "help.keys.allText":
+    "The keyboard button on the canvas toolbar lists them all.",
   "help.keys.drag": "Drag",
   "help.keys.nudgeSmall": "Nudge 0.1 mm",
   "help.keys.nudgeLarge": "Nudge 1 mm",

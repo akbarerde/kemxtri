@@ -21,7 +21,7 @@ export const help: Messages<typeof en> = {
     "Impor file XLSX atau CSV, atau Buat Data dengan kolom UID (kode acak, tidak pernah diterbitkan dua kali di PC ini), Nomor Urut, dan Statis yang ditambahkan satu per satu; Ubah mengganti data yang dibuat selama belum diekspor.",
   "help.flow.canvas": "Kanvas",
   "help.flow.canvasText":
-    "Tambahkan elemen teks dan kode QR, masing-masing terhubung ke satu kolom data, lalu tempatkan. Panel QR dan panel nomor standar mengikuti posisi acuan. Simpan kanvasnya.",
+    "Tambahkan elemen teks dan kode QR, masing-masing terhubung ke satu kolom data, lalu tempatkan seperti di CorelDRAW: zoom, snap, ubah ukuran dan putar dengan pegangan, grup, urungkan. Panel QR dan panel nomor standar mengikuti posisi acuan (QR dan kodenya satu grup). Simpan kanvasnya.",
   "help.flow.preview": "Pratinjau",
   "help.flow.previewText":
     "Periksa setiap lembar dan baris seperti yang akan dicetak, lalu perbaiki masalah yang ditampilkan pratinjau.",
@@ -63,7 +63,20 @@ export const help: Messages<typeof en> = {
   "help.keys.select": "Pilih elemen",
   "help.keys.click": "Klik",
   "help.keys.move": "Pindahkan",
-  "help.keys.moveText": "Per langkah 0,1 mm.",
+  "help.keys.moveText":
+    "Snap ke objek, gelang, dan garis bantu; tahan Alt untuk menempatkan dengan bebas.",
+  "help.keys.rotate": "Putar",
+  "help.keys.rotateText":
+    "Klik objek yang sudah dipilih sekali lagi untuk panah putar.",
+  "help.keys.clickAgain": "Klik lagi",
+  "help.keys.undo": "Urungkan, ulangi",
+  "help.keys.group": "Grup, lepas grup",
+  "help.keys.zoom": "Zoom",
+  "help.keys.zoomText": "Di posisi penunjuk; Spasi+seret menggeser tampilan.",
+  "help.keys.wheel": "Roda",
+  "help.keys.all": "Semua pintasan",
+  "help.keys.allText":
+    "Tombol keyboard di toolbar kanvas menampilkan semuanya.",
   "help.keys.drag": "Seret",
   "help.keys.nudgeSmall": "Geser 0,1 mm",
   "help.keys.nudgeLarge": "Geser 1 mm",

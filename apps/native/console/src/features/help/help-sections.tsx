@@ -142,6 +142,12 @@ export function CanvasKeysSection() {
         <Value>{t("help.keys.click")}</Value>
       </SettingRow>
       <SettingRow
+        label={t("help.keys.rotate")}
+        description={t("help.keys.rotateText")}
+      >
+        <Value>{t("help.keys.clickAgain")}</Value>
+      </SettingRow>
+      <SettingRow
         label={t("help.keys.move")}
         description={t("help.keys.moveText")}
       >
@@ -171,6 +177,28 @@ export function CanvasKeysSection() {
           <Kbd>Backspace</Kbd>
         </KbdGroup>
       </SettingRow>
+      <SettingRow label={t("help.keys.undo")}>
+        <KbdGroup>
+          <Kbd>Ctrl+Z</Kbd>
+          <Kbd>Ctrl+Y</Kbd>
+        </KbdGroup>
+      </SettingRow>
+      <SettingRow label={t("help.keys.group")}>
+        <KbdGroup>
+          <Kbd>Ctrl+G</Kbd>
+          <Kbd>Ctrl+U</Kbd>
+        </KbdGroup>
+      </SettingRow>
+      <SettingRow
+        label={t("help.keys.zoom")}
+        description={t("help.keys.zoomText")}
+      >
+        <Value>{t("help.keys.wheel")}</Value>
+      </SettingRow>
+      <SettingRow
+        label={t("help.keys.all")}
+        description={t("help.keys.allText")}
+      />
       <SettingRow
         label={t("help.keys.unsaved")}
         description={t("help.keys.unsavedText")}

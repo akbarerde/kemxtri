@@ -50,15 +50,16 @@ fn number_panel_x(cut: SecurityCut, with_qr: bool) -> f64 {
 }
 
 /// The QR element (with the white panel) and its code text, both bound to
-/// `column`. `cap5_mm` is Geist Mono Bold's cap height at 5 pt.
+/// `column` and grouped, so the editor moves them as one. `cap5_mm` is
+/// Geist Mono Bold's cap height at 5 pt. `ids`: the QR, the text, the group.
 pub(crate) fn qr_panel(
     cut: SecurityCut,
     column: &str,
     cap5_mm: f64,
-    ids: [String; 2],
+    ids: [String; 3],
 ) -> [Element; 2] {
     let p = qr_panel_x(cut);
-    let [qr_id, text_id] = ids;
+    let [qr_id, text_id, group] = ids;
     let (text_w, text_h) = QR_TEXT_BOX;
     [
         Element {
@@ -77,6 +78,7 @@ pub(crate) fn qr_panel(
                 height: BAND_HEIGHT,
             }),
             kind: Kind::Qr,
+            group: Some(group.clone()),
         },
         Element {
             id: text_id,
@@ -93,6 +95,7 @@ pub(crate) fn qr_panel(
                 size_pt: QR_TEXT_SIZE_PT,
                 align: Align::Center,
             },
+            group: Some(group),
         },
     ]
 }
@@ -127,5 +130,6 @@ pub(crate) fn number_panel(cut: SecurityCut, with_qr: bool, column: &str, id: St
             size_pt: NUMBER_TEXT_SIZE_PT,
             align: Align::Center,
         },
+        group: None,
     }
 }

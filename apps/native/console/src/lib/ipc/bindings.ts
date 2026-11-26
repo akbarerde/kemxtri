@@ -472,6 +472,11 @@ export type ElementDto_Deserialize = {
 	color: ColorDto,
 	panel?: PanelDto | null,
 	kind: ElementKindDto,
+	/**
+	 *  Elements sharing this id move as one in the editor; absent in
+	 *  layouts saved before groups.
+	 */
+	group?: string | null,
 };
 
 /**
@@ -491,6 +496,11 @@ export type ElementDto_Serialize = {
 	color: ColorDto,
 	panel: PanelDto | null,
 	kind: ElementKindDto,
+	/**
+	 *  Elements sharing this id move as one in the editor; absent in
+	 *  layouts saved before groups.
+	 */
+	group: string | null,
 };
 
 /**  What an element shows. */
