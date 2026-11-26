@@ -222,7 +222,7 @@ export function CreateDataDialog({
           <Button disabled={!ready || create.isPending} onClick={submit}>
             {create.isPending && <Spinner data-icon="inline-start" />}
             {editing
-              ? t("data.recreateRows", { rows: rowsText(rows) })
+              ? t("common.save")
               : t("data.createRows", { rows: rowsText(rows) })}
           </Button>
         </DialogFooter>
