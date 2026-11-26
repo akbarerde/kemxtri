@@ -21,13 +21,13 @@ export const help: Messages<typeof en> = {
     "Impor file XLSX atau CSV, atau Buat Data dengan kolom UID (kode acak, tidak pernah diterbitkan dua kali di PC ini), Nomor Urut, dan Statis yang ditambahkan satu per satu; Ubah mengganti data yang dibuat selama belum diekspor.",
   "help.flow.canvas": "Kanvas",
   "help.flow.canvasText":
-    "Tambahkan Nomor Urut (panel nomor), Kode QR (panel QR dengan UID-nya, satu grup), atau teks Statis, masing-masing dari satu kolom data; panelnya mulai di posisi acuan. Tempatkan seperti di CorelDRAW: zoom, snap, ubah ukuran dan putar dengan pegangan, grup, urungkan. Simpan kanvasnya.",
+    "Tambahkan Nomor Urut (panel nomor), Kode QR (simbol dan UID dalam satu objek), atau teks Statis, masing-masing dari satu kolom data; panelnya mulai di posisi acuan. Tempatkan seperti di CorelDRAW: zoom, snap, ubah ukuran dan putar dengan pegangan, grup, urungkan.",
   "help.flow.preview": "Pratinjau",
   "help.flow.previewText":
-    "Periksa setiap lembar dan baris seperti yang akan dicetak (zoom dengan roda, seret untuk menggeser), lalu perbaiki masalah yang ditampilkan pratinjau.",
+    "Kanvas disimpan otomatis. Buka Pratinjau kapan saja untuk memeriksa semua baris. Gunakan roda untuk memperbesar dan seret untuk menggeser.",
   "help.flow.generate": "Hasilkan",
   "help.flow.generateText":
-    "Hasilkan… dari Pratinjau, halaman gelang, atau menu barisnya (centang beberapa gelang untuk menghasilkannya bergantian). Pilih folder: KEMXTRI menulis PDF siap cetak dan file data (XLSX atau CSV), lalu mengunci gelang agar cetak ulang tetap identik.",
+    "Pilih Hasilkan… dari menu baris gelang di halaman proyek. Centang beberapa gelang untuk menghasilkannya bergantian. KEMXTRI menulis PDF siap cetak dan file data (XLSX atau CSV) di folder pilihan Anda, lalu mengunci gelang agar cetak ulang tetap identik.",
   "help.flow.openProjects": "Buka Proyek",
   "help.after.title": "Setelah dicetak",
   "help.after.description":
@@ -85,7 +85,7 @@ export const help: Messages<typeof en> = {
   "help.keys.or": "atau",
   "help.keys.unsaved": "Perubahan belum disimpan",
   "help.keys.unsavedText":
-    "Keluar dari kanvas atau menutup aplikasi akan ditanyakan dulu.",
+    "Aplikasi menyimpan kanvas sebelum Anda keluar. Jika penyimpanan gagal, aplikasi akan meminta konfirmasi sebelum membuang perubahan.",
   "help.data.title": "Data & cadangan",
   "help.data.description": "Semuanya tersimpan di PC ini.",
   "help.data.dataFolder": "Folder data",

@@ -82,7 +82,7 @@ const STATUS_ICONS: Record<WristbandStatusDto, React.ReactNode> = {
 interface RowHandlers {
   onEdit: (row: WristbandDto) => void
   onDelete: (rows: Array<WristbandDto>) => void
-  onGenerate: (rows: Array<WristbandDto>) => void
+  onGenerate?: (rows: Array<WristbandDto>) => void
 }
 
 function buildColumns(
@@ -92,22 +92,6 @@ function buildColumns(
 ) {
   return columnHelper.columns([
     selectColumn<WristbandDto>(),
-    columnHelper.accessor("name", {
-      header: t("wristband.wristband"),
-      cell: ({ row }) => (
-        <Link
-          to="/projects/$projectId/wristbands/$wristbandId"
-          params={{
-            projectId: row.original.projectId,
-            wristbandId: row.original.id,
-          }}
-          className="font-medium underline-offset-4 hover:underline"
-        >
-          {row.original.name}
-        </Link>
-      ),
-      enableHiding: false,
-    }),
     ...(showProject
       ? [
           columnHelper.accessor("projectName", {
@@ -124,6 +108,22 @@ function buildColumns(
           }),
         ]
       : []),
+    columnHelper.accessor("name", {
+      header: t("wristband.wristband"),
+      cell: ({ row }) => (
+        <Link
+          to="/projects/$projectId/wristbands/$wristbandId"
+          params={{
+            projectId: row.original.projectId,
+            wristbandId: row.original.id,
+          }}
+          className="font-medium underline-offset-4 hover:underline"
+        >
+          {row.original.name}
+        </Link>
+      ),
+      enableHiding: false,
+    }),
     columnHelper.accessor("category", {
       header: t("wristband.category"),
       cell: ({ getValue }) => (
@@ -138,14 +138,9 @@ function buildColumns(
         getValue() || <span className="text-muted-foreground">—</span>,
     }),
     columnHelper.accessor("quantity", {
-      header: t("wristband.qty"),
+      header: t("wristband.quantity"),
       cell: ({ getValue }) => t.count(getValue()),
       meta: { className: "tabular-nums" },
-    }),
-    columnHelper.accessor("securityCut", {
-      header: t("wristband.securityCut"),
-      cell: ({ getValue }) =>
-        getValue() === "left" ? t("common.left") : t("common.right"),
     }),
     columnHelper.accessor("status", {
       header: t("common.status"),
@@ -195,12 +190,14 @@ function buildColumns(
             <DropdownMenuItem onClick={() => onEdit(row.original)}>
               {t("common.editEllipsis")}
             </DropdownMenuItem>
-            <DropdownMenuItem
-              disabled={!canGenerate(row.original)}
-              onClick={() => onGenerate([row.original])}
-            >
-              {t("canvas.generateEllipsis")}
-            </DropdownMenuItem>
+            {onGenerate && (
+              <DropdownMenuItem
+                disabled={!canGenerate(row.original)}
+                onClick={() => onGenerate([row.original])}
+              >
+                {t("canvas.generateEllipsis")}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem
               variant="destructive"
@@ -221,6 +218,7 @@ interface WristbandsTableProps {
   rows: Array<WristbandDto>
   /** Adds a Project column, for lists that span projects. */
   showProject: boolean
+  showGenerate?: boolean
   /** A toolbar button, for example "Add wristband". */
   action?: React.ReactNode
   /** Shown in the empty state, for example an "Add wristband" button. */
@@ -231,6 +229,7 @@ interface WristbandsTableProps {
 export function WristbandsTable({
   rows,
   showProject,
+  showGenerate = false,
   action,
   emptyAction,
 }: WristbandsTableProps) {
@@ -248,11 +247,11 @@ export function WristbandsTable({
         {
           onEdit: setEditing,
           onDelete: setToDelete,
-          onGenerate: setGenerating,
+          onGenerate: showGenerate ? setGenerating : undefined,
         },
         t
       ),
-    [showProject, t]
+    [showProject, showGenerate, t]
   )
   const table = useTable({
     features: dataTableFeatures,
@@ -295,7 +294,7 @@ export function WristbandsTable({
           }))}
         />
         <div className="flex items-center gap-2">
-          {selected.length > 0 && (
+          {showGenerate && selected.length > 0 && (
             <Button
               variant="outline"
               size="sm"
@@ -333,23 +332,26 @@ export function WristbandsTable({
           }}
         />
       )}
-      {/* One wristband: the full dialog (with reprints); several: a batch. */}
-      <GenerateDialog
-        wristbandId={generating[0]?.id ?? ""}
-        open={generating.length === 1}
-        onOpenChange={(open) => {
-          if (!open) setGenerating([])
-        }}
-      />
-      <BatchGenerateDialog
-        wristbands={generating}
-        open={generating.length > 1}
-        onOpenChange={(open) => {
-          if (open) return
-          setGenerating([])
-          table.resetRowSelection()
-        }}
-      />
+      {showGenerate && (
+        <>
+          <GenerateDialog
+            wristbandId={generating[0]?.id ?? ""}
+            open={generating.length === 1}
+            onOpenChange={(open) => {
+              if (!open) setGenerating([])
+            }}
+          />
+          <BatchGenerateDialog
+            wristbands={generating}
+            open={generating.length > 1}
+            onOpenChange={(open) => {
+              if (open) return
+              setGenerating([])
+              table.resetRowSelection()
+            }}
+          />
+        </>
+      )}
       <DeleteWristbandsDialog
         wristbands={toDelete}
         onDone={(deleted) => {

@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use crate::domain::{Align, Color, Element, Font, Kind, Panel, SecurityCut};
+use crate::domain::{Align, Color, Element, Font, Kind, Panel, QrCaption, SecurityCut};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -20,6 +20,44 @@ pub enum AlignDto {
     Right,
 }
 
+impl From<FontDto> for Font {
+    fn from(font: FontDto) -> Self {
+        match font {
+            FontDto::GeistMonoBold => Self::GeistMonoBold,
+            FontDto::GeistBold => Self::GeistBold,
+        }
+    }
+}
+
+impl From<Font> for FontDto {
+    fn from(font: Font) -> Self {
+        match font {
+            Font::GeistMonoBold => Self::GeistMonoBold,
+            Font::GeistBold => Self::GeistBold,
+        }
+    }
+}
+
+impl From<AlignDto> for Align {
+    fn from(align: AlignDto) -> Self {
+        match align {
+            AlignDto::Left => Self::Left,
+            AlignDto::Center => Self::Center,
+            AlignDto::Right => Self::Right,
+        }
+    }
+}
+
+impl From<Align> for AlignDto {
+    fn from(align: Align) -> Self {
+        match align {
+            Align::Left => Self::Left,
+            Align::Center => Self::Center,
+            Align::Right => Self::Right,
+        }
+    }
+}
+
 /// What an element shows.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -31,11 +69,27 @@ pub enum ElementKindDto {
         align: AlignDto,
     },
     /// A square QR code: width = height = its size.
-    Qr,
+    Qr {
+        #[serde(default)]
+        caption: Option<QrCaptionDto>,
+    },
+}
+
+/// Caption positions, dimensions and point size per millimetre of QR symbol width.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct QrCaptionDto {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+    pub size_pt: f64,
+    pub font: FontDto,
+    pub align: AlignDto,
 }
 
 /// CMYK percentages, 0 to 100.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, Type)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Serialize, Deserialize, Type)]
 pub struct ColorDto {
     pub c: f64,
     pub m: f64,
@@ -43,11 +97,17 @@ pub struct ColorDto {
     pub k: f64,
 }
 
-/// A white knock-out behind an element, relative to its box's top-left in
+/// A background behind an element, relative to its box's top-left in
 /// the element's own (rotated) frame.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct PanelDto {
+    /// Hidden panels keep their dimensions for when they are shown again.
+    #[serde(default)]
+    pub hidden: bool,
+    /// Layouts saved before backgrounds could be colored use CMYK white.
+    #[serde(default)]
+    pub color: ColorDto,
     pub offset_x_mm: f64,
     pub offset_y_mm: f64,
     pub width_mm: f64,
@@ -105,6 +165,28 @@ impl From<CutDto> for SecurityCut {
     }
 }
 
+impl From<ColorDto> for Color {
+    fn from(c: ColorDto) -> Self {
+        Self {
+            c: c.c,
+            m: c.m,
+            y: c.y,
+            k: c.k,
+        }
+    }
+}
+
+impl From<Color> for ColorDto {
+    fn from(c: Color) -> Self {
+        Self {
+            c: c.c,
+            m: c.m,
+            y: c.y,
+            k: c.k,
+        }
+    }
+}
+
 impl From<&ElementDto> for Element {
     fn from(e: &ElementDto) -> Self {
         Element {
@@ -115,13 +197,10 @@ impl From<&ElementDto> for Element {
             width: e.width_mm,
             height: e.height_mm,
             rotation: e.rotation_deg,
-            color: Color {
-                c: e.color.c,
-                m: e.color.m,
-                y: e.color.y,
-                k: e.color.k,
-            },
+            color: e.color.into(),
             panel: e.panel.as_ref().map(|p| Panel {
+                hidden: p.hidden,
+                color: p.color.into(),
                 offset_x: p.offset_x_mm,
                 offset_y: p.offset_y_mm,
                 width: p.width_mm,
@@ -133,18 +212,21 @@ impl From<&ElementDto> for Element {
                     size_pt,
                     align,
                 } => Kind::Text {
-                    font: match font {
-                        FontDto::GeistMonoBold => Font::GeistMonoBold,
-                        FontDto::GeistBold => Font::GeistBold,
-                    },
+                    font: (*font).into(),
                     size_pt: *size_pt,
-                    align: match align {
-                        AlignDto::Left => Align::Left,
-                        AlignDto::Center => Align::Center,
-                        AlignDto::Right => Align::Right,
-                    },
+                    align: (*align).into(),
                 },
-                ElementKindDto::Qr => Kind::Qr,
+                ElementKindDto::Qr { caption } => Kind::Qr {
+                    caption: caption.map(|c| QrCaption {
+                        x: c.x,
+                        y: c.y,
+                        width: c.width,
+                        height: c.height,
+                        size_pt: c.size_pt,
+                        font: c.font.into(),
+                        align: c.align.into(),
+                    }),
+                },
             },
             group: e.group.clone(),
         }
@@ -161,13 +243,10 @@ impl From<Element> for ElementDto {
             width_mm: e.width,
             height_mm: e.height,
             rotation_deg: e.rotation,
-            color: ColorDto {
-                c: e.color.c,
-                m: e.color.m,
-                y: e.color.y,
-                k: e.color.k,
-            },
+            color: e.color.into(),
             panel: e.panel.map(|p| PanelDto {
+                hidden: p.hidden,
+                color: p.color.into(),
                 offset_x_mm: p.offset_x,
                 offset_y_mm: p.offset_y,
                 width_mm: p.width,
@@ -179,18 +258,21 @@ impl From<Element> for ElementDto {
                     size_pt,
                     align,
                 } => ElementKindDto::Text {
-                    font: match font {
-                        Font::GeistMonoBold => FontDto::GeistMonoBold,
-                        Font::GeistBold => FontDto::GeistBold,
-                    },
+                    font: font.into(),
                     size_pt,
-                    align: match align {
-                        Align::Left => AlignDto::Left,
-                        Align::Center => AlignDto::Center,
-                        Align::Right => AlignDto::Right,
-                    },
+                    align: align.into(),
                 },
-                Kind::Qr => ElementKindDto::Qr,
+                Kind::Qr { caption } => ElementKindDto::Qr {
+                    caption: caption.map(|c| QrCaptionDto {
+                        x: c.x,
+                        y: c.y,
+                        width: c.width,
+                        height: c.height,
+                        size_pt: c.size_pt,
+                        font: c.font.into(),
+                        align: c.align.into(),
+                    }),
+                },
             },
             group: e.group,
         }

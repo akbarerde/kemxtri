@@ -13,7 +13,7 @@ pub enum DatasetsError {
     },
     /// The wristband was exported and is locked; `what` names what can't
     /// change (for example "data").
-    #[error("This wristband was exported, so its {what} can't change. Unlock it first.")]
+    #[error("This wristband is locked, so its {what} can't change. Unlock it first.")]
     Locked { what: &'static str },
     /// The database failed.
     #[error("Storage error: {0}")]

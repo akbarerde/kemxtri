@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react"
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { IconAlertTriangle, IconReplace, IconTrash } from "@tabler/icons-react"
+import {
+  IconAlertTriangle,
+  IconInfoCircle,
+  IconReplace,
+  IconTrash,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
 import {
   Alert,
@@ -20,11 +25,23 @@ import {
 } from "@workspace/ui/components/alert-dialog"
 import { Button } from "@workspace/ui/components/button"
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@workspace/ui/components/dialog"
+import {
   Field,
   FieldDescription,
   FieldLabel,
 } from "@workspace/ui/components/field"
 import { Spinner } from "@workspace/ui/components/spinner"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@workspace/ui/components/tooltip"
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -222,21 +239,88 @@ function ArtworkDetails({
 
   return (
     <>
-      <section
-        className={cn(
-          "flex flex-col gap-2 rounded-md transition-shadow",
-          hover && "ring-2 ring-primary ring-offset-4 ring-offset-background"
-        )}
-      >
-        <WristbandPreview
-          wristbandId={wristband.id}
-          name={wristband.name}
-          revision={`${wristband.updatedAtMs}-${artwork.sha256}-${artwork.fit}`}
-          securityCut={wristband.securityCut}
-        />
-        <p className="text-xs text-muted-foreground">
-          {hover ? t("artwork.dropToReplace") : t("artwork.asItPrints")}
-        </p>
+      <section className="flex flex-col gap-4">
+        <figure className="flex flex-col gap-3">
+          <div
+            className={cn(
+              "relative rounded-sm transition-shadow",
+              hover &&
+                "ring-2 ring-primary ring-offset-4 ring-offset-background"
+            )}
+          >
+            <WristbandPreview
+              wristbandId={wristband.id}
+              name={wristband.name}
+              revision={`${wristband.updatedAtMs}-${artwork.sha256}-${artwork.fit}`}
+              securityCut={wristband.securityCut}
+            />
+            <Dialog>
+              <DialogTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="absolute top-1.5 right-1.5 text-white hover:bg-transparent hover:text-white dark:hover:bg-transparent"
+                  />
+                }
+                aria-label={t("artwork.fileDetails")}
+                title={t("artwork.fileDetails")}
+              >
+                <IconInfoCircle
+                  aria-hidden
+                  className="drop-shadow-sm drop-shadow-black"
+                />
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>{t("artwork.fileDetails")}</DialogTitle>
+                </DialogHeader>
+                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+                  {details.map(([label, value]) => (
+                    <div key={label} className="contents">
+                      <dt className="text-muted-foreground">{label}</dt>
+                      <dd className="wrap-anywhere tabular-nums">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </DialogContent>
+            </Dialog>
+          </div>
+          {hover && !locked && (
+            <figcaption className="text-sm text-muted-foreground">
+              {t("artwork.dropToReplace")}
+            </figcaption>
+          )}
+        </figure>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex min-w-0 flex-1 basis-48 flex-col gap-4">
+            <SecurityCutField wristband={wristband} locked={locked} />
+            {artwork.fit !== "exact" && (
+              <FitField
+                artwork={artwork}
+                locked={locked}
+                placementText={describePlacement(placed, artwork.fit, t)}
+              />
+            )}
+          </div>
+          {!locked && (
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+              <Button
+                variant="outline"
+                disabled={importing}
+                onClick={onReplace}
+              >
+                {importing ? (
+                  <Spinner data-icon="inline-start" />
+                ) : (
+                  <IconReplace data-icon="inline-start" />
+                )}
+                {t("artwork.replace")}
+              </Button>
+              <RemoveArtworkButton wristband={wristband} disabled={importing} />
+            </div>
+          )}
+        </div>
       </section>
       {dpi !== null && Math.round(dpi) < SHARP_DPI && (
         <Alert>
@@ -250,39 +334,6 @@ function ArtworkDetails({
           </AlertDescription>
         </Alert>
       )}
-      <div className="grid gap-6 md:grid-cols-2">
-        {artwork.fit !== "exact" && (
-          <FitField
-            artwork={artwork}
-            locked={locked}
-            placementText={describePlacement(placed, artwork.fit, t)}
-          />
-        )}
-        <SecurityCutField wristband={wristband} locked={locked} />
-      </div>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-          {details.map(([label, value]) => (
-            <div key={label} className="contents">
-              <dt className="text-muted-foreground">{label}</dt>
-              <dd className="tabular-nums">{value}</dd>
-            </div>
-          ))}
-        </dl>
-        {!locked && (
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={onReplace} disabled={importing}>
-              {importing ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <IconReplace data-icon="inline-start" />
-              )}
-              {t("artwork.replace")}
-            </Button>
-            <RemoveArtworkButton wristband={wristband} disabled={importing} />
-          </div>
-        )}
-      </div>
     </>
   )
 }
@@ -339,13 +390,22 @@ function RemoveArtworkButton({
 
   return (
     <AlertDialog>
-      <AlertDialogTrigger
-        disabled={disabled}
-        render={<Button type="button" variant="destructive" />}
-      >
-        <IconTrash data-icon="inline-start" />
-        {t("artwork.remove")}
-      </AlertDialogTrigger>
+      <Tooltip>
+        <TooltipTrigger
+          aria-label={t("artwork.remove")}
+          render={
+            <AlertDialogTrigger
+              disabled={disabled}
+              render={
+                <Button type="button" variant="destructive" size="icon" />
+              }
+            />
+          }
+        >
+          <IconTrash aria-hidden />
+        </TooltipTrigger>
+        <TooltipContent>{t("artwork.remove")}</TooltipContent>
+      </Tooltip>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{t("artwork.removeTitle")}</AlertDialogTitle>
@@ -407,21 +467,31 @@ function SecurityCutField({
   }
 
   return (
-    <Field>
-      <FieldLabel id="security-cut">
-        {t("artwork.securityCutPosition")}
-      </FieldLabel>
-      <ToggleGroup
-        aria-labelledby="security-cut"
-        variant="outline"
-        disabled={locked || update.isPending}
-        value={[wristband.securityCut]}
-        onValueChange={(next: Array<unknown>) => choose(next[0])}
-      >
-        <ToggleGroupItem value="left">{t("common.left")}</ToggleGroupItem>
-        <ToggleGroupItem value="right">{t("common.right")}</ToggleGroupItem>
-      </ToggleGroup>
-      <FieldDescription>{t("artwork.securityCutHelp")}</FieldDescription>
-    </Field>
+    <ToggleGroup
+      aria-label={t("artwork.securityCutPosition")}
+      size="sm"
+      spacing={0}
+      className="rounded-lg border bg-muted/25"
+      disabled={locked || update.isPending}
+      value={[wristband.securityCut]}
+      onValueChange={(next: Array<unknown>) => choose(next[0])}
+    >
+      {(["left", "right"] as const).map((side) => (
+        <ToggleGroupItem
+          key={side}
+          value={side}
+          className="relative w-[4.75rem] text-xs text-muted-foreground aria-pressed:bg-primary/10 aria-pressed:text-foreground"
+        >
+          <span
+            aria-hidden
+            className={cn(
+              "absolute h-3 w-1 rounded-full bg-muted-foreground/45 group-aria-pressed/toggle:bg-primary",
+              side === "left" ? "left-2" : "right-2"
+            )}
+          />
+          {t(`common.${side}`)}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   )
 }

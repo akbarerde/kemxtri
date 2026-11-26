@@ -77,7 +77,7 @@ export const errors = {
 
   // Data
   "error.data.locked":
-    "This wristband was exported, so its {what} can't change. Unlock it first.",
+    "This wristband is locked, so its {what} can't change. Unlock it first.",
   "error.data.empty": "This file is empty.",
   "error.data.fileRows": "A file can have at most 100,000 rows.",
   "error.data.fileColumns": "A file can have at most 50 columns.",
@@ -124,7 +124,7 @@ export const errors = {
   "error.canvas.position":
     "Element {n}: the position is too far off the wristband.",
   "error.canvas.panel":
-    "Element {n}: the panel must be 0.1 to 225 mm wide and 0.1 to 40 mm high.",
+    "Element {n}: the panel must be 0.1 to 227 mm wide and 0.1 to 42 mm high.",
   "error.canvas.columnMissing": "Element {n}: “{column}” is not in the data.",
   "error.canvas.element": "Element {n}: {problem}",
   "error.canvas.rowMissing": "Row {row} is not in the data.",

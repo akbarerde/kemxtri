@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { IconAlertTriangle, IconCircleCheck } from "@tabler/icons-react"
-import { Spinner } from "@workspace/ui/components/spinner"
+import { Skeleton } from "@workspace/ui/components/skeleton"
 
 import { preflightQuery } from "./queries"
 import type { CanvasElement } from "./element"
@@ -26,28 +26,28 @@ export function issueText(issue: PreflightIssueDto, t: T): string {
 
 interface PreflightListProps {
   wristbandId: string
-  /** The saved layout's elements, for the headings. */
   elements: ReadonlyArray<CanvasElement>
   total: number
-  /** The saved layout's time: a new save checks again. */
-  savedAtMs: number
 }
 
-/** Problems the saved layout has with the data, over every row. */
+/** Problems the current canvas has with the data, over every row. */
 export function PreflightList({
   wristbandId,
   elements,
   total,
-  savedAtMs,
 }: PreflightListProps) {
-  const check = useQuery(preflightQuery(wristbandId, savedAtMs))
+  const check = useQuery(preflightQuery(wristbandId, elements))
   const t = useT()
 
   if (check.isPending) {
     return (
-      <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Spinner /> {t("canvas.checking", { count: total })}
-      </p>
+      <div role="status" className="flex flex-col gap-2">
+        <p className="text-sm text-muted-foreground">
+          {t("canvas.checking", { count: total })}
+        </p>
+        <Skeleton className="h-3 w-3/4" />
+        <Skeleton className="h-3 w-1/2" />
+      </div>
     )
   }
   if (check.isError) {

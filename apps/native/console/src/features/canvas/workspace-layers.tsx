@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query"
 import { cn } from "@workspace/ui/lib/utils"
 
-import { cmykToCss } from "./element"
+import { BAND_HEIGHT_MM, BAND_WIDTH_MM, cmykToCss } from "./element"
 import type { CanvasElement } from "./element"
-import { framePoint, rectPoints, toWorld } from "./geometry"
+import { elementInkBox, framePoint, rectPoints, toWorld } from "./geometry"
 import type { Frame, Point } from "./geometry"
 import type { Handle } from "./ops"
 import { shapeQuery } from "./queries"
-import { toScreen, toWorldPoint } from "./viewport"
+import { toScreen } from "./viewport"
 import type { View } from "./viewport"
 import { useT } from "@/lib/i18n"
 
@@ -30,9 +30,7 @@ function resizeCursor(v: Point) {
 
 /** The element's box corners on the wristband. */
 export const boxPoints = (el: CanvasElement) =>
-  rectPoints({ x: 0, y: 0, width: el.widthMm, height: el.heightMm }).map((p) =>
-    toWorld(el, p)
-  )
+  rectPoints(elementInkBox(el)).map((p) => toWorld(el, p))
 
 /** Translates to the box and turns it about its centre (counter-clockwise). */
 const placeFrame = (el: CanvasElement) =>
@@ -61,25 +59,24 @@ export function CanvasItem({
       data-element={interactive ? el.id : undefined}
       className={cn(interactive && !readOnly && "cursor-move")}
     >
-      {el.panel && (
+      {el.panel && !el.panel.hidden && (
         <rect
           x={el.panel.offsetXMm}
           y={el.panel.offsetYMm}
           width={el.panel.widthMm}
           height={el.panel.heightMm}
-          fill="#ffffff"
+          fill={cmykToCss(el.panel.color)}
         />
       )}
       {!missing && shape.data?.path && (
         <path d={shape.data.path} fill={cmykToCss(el.color)} />
       )}
       {/* The whole box takes clicks, not only the ink. */}
-      {interactive && (
-        <rect width={el.widthMm} height={el.heightMm} fill="transparent" />
-      )}
+      {interactive && <rect {...elementInkBox(el)} fill="transparent" />}
       {missing && (
         <>
           <rect
+            data-color-warning
             width={el.widthMm}
             height={el.heightMm}
             fill="none"
@@ -89,6 +86,7 @@ export function CanvasItem({
             vectorEffect="non-scaling-stroke"
           />
           <text
+            data-color-warning
             x={el.widthMm / 2}
             y={el.heightMm / 2}
             textAnchor="middle"
@@ -342,32 +340,21 @@ export function GuideLine({
   )
 }
 
-/** Grid lines across the view; coarser when they would crowd. */
-export function GridLines({
-  view,
-  width,
-  height,
-  stepMm,
-}: {
-  view: View
-  width: number
-  height: number
-  stepMm: number
-}) {
+/** Keep the grid on the artwork and coarsen it when zoomed out. */
+export function GridLines({ zoom, stepMm }: { zoom: number; stepMm: number }) {
   let step = stepMm
-  while (step * view.zoom < 6) step *= 5
-  const a = toWorldPoint(view, { x: 0, y: 0 })
-  const b = toWorldPoint(view, { x: width, y: height })
+  while (step * zoom < 6) step *= 5
   const parts: Array<string> = []
-  for (let x = Math.ceil(a.x / step) * step; x <= b.x; x += step) {
-    parts.push(`M${x} ${a.y}V${b.y}`)
+  for (let x = step; x < BAND_WIDTH_MM; x += step) {
+    parts.push(`M${x} 0V${BAND_HEIGHT_MM}`)
   }
-  for (let y = Math.ceil(a.y / step) * step; y <= b.y; y += step) {
-    parts.push(`M${a.x} ${y}H${b.x}`)
+  for (let y = step; y < BAND_HEIGHT_MM; y += step) {
+    parts.push(`M0 ${y}H${BAND_WIDTH_MM}`)
   }
   return (
     <path
       d={parts.join("")}
+      fill="none"
       className="stroke-sky-500/30"
       strokeWidth={1}
       vectorEffect="non-scaling-stroke"

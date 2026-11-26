@@ -19,13 +19,13 @@ export const help = {
     "Import an XLSX or CSV file, or Create Data with UID (random codes, never issued twice on this PC), Sequential Number and Static columns, added one by one; Edit changes created data until it is exported.",
   "help.flow.canvas": "Canvas",
   "help.flow.canvasText":
-    "Add a Sequential Number (the number panel), a QR Code (the QR panel with its UID, one group) or a Static text, each from a data column; the panels start at the reference positions. Place them as in CorelDRAW: zoom, snap, scale and rotate with the handles, group, undo. Save the canvas.",
+    "Add a Sequential Number (the number panel), a QR Code (the symbol and UID in one object) or a Static text, each from a data column; the panels start at the reference positions. Place them as in CorelDRAW: zoom, snap, scale and rotate with the handles, group, undo.",
   "help.flow.preview": "Preview",
   "help.flow.previewText":
-    "Check every sheet and row as it prints (zoom in with the wheel, drag to pan), and fix the problems the preview lists.",
+    "The canvas saves automatically. Use Preview at any time to check all rows. Scroll to zoom and drag to pan.",
   "help.flow.generate": "Generate",
   "help.flow.generateText":
-    "Generate… from the Preview, the wristband page or its row menu (tick several wristbands to generate them in turn). Choose a folder: KEMXTRI writes the print-ready PDF and the data file (XLSX or CSV), then locks the wristband so a reprint is identical.",
+    "Choose Generate… from the wristband’s row menu on its project page. Select several wristbands to generate them in turn. KEMXTRI writes the print-ready PDF and data file (XLSX or CSV) in the folder you choose, then locks the wristband so a reprint is identical.",
   "help.flow.openProjects": "Open Projects",
   "help.after.title": "After printing",
   "help.after.description":
@@ -82,7 +82,8 @@ export const help = {
   "help.keys.remove": "Remove it",
   "help.keys.or": "or",
   "help.keys.unsaved": "Unsaved changes",
-  "help.keys.unsavedText": "Leaving the canvas or closing the app asks first.",
+  "help.keys.unsavedText":
+    "The app saves before you leave or close it and asks before discarding changes if saving fails.",
   "help.data.title": "Data & backups",
   "help.data.description": "Everything is stored on this PC.",
   "help.data.dataFolder": "Data folder",

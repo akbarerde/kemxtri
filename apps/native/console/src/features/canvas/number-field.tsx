@@ -25,6 +25,7 @@ interface NumberFieldProps {
   /** Decimals shown (the stored value keeps its precision). */
   digits?: number
   disabled?: boolean
+  compact?: boolean
 }
 
 /**
@@ -41,6 +42,7 @@ export function NumberField({
   onChange,
   digits = 3,
   disabled,
+  compact = false,
 }: NumberFieldProps) {
   const [text, setText] = useState<string | null>(null)
   const noteId = useId()
@@ -54,14 +56,16 @@ export function NumberField({
       ? `${show(value)}${unit === "°" ? "" : " "}${unit}`
       : null
   return (
-    <Field>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <InputGroup>
+    <Field className="min-w-0">
+      <FieldLabel htmlFor={id} className={compact ? "sr-only" : undefined}>
+        {label}
+      </FieldLabel>
+      <InputGroup className={compact ? "h-7 text-xs" : undefined}>
         <InputGroupInput
           id={id}
           inputMode="decimal"
           autoComplete="off"
-          className="tabular-nums"
+          className={compact ? "px-2 text-xs tabular-nums" : "tabular-nums"}
           disabled={disabled}
           aria-describedby={applied ? noteId : undefined}
           value={text ?? show(value)}
@@ -77,11 +81,17 @@ export function NumberField({
           }}
         />
         <InputGroupAddon align="inline-end">
-          <InputGroupText>{unit}</InputGroupText>
+          <InputGroupText className={compact ? "text-xs" : undefined}>
+            {unit}
+          </InputGroupText>
         </InputGroupAddon>
       </InputGroup>
       {applied && (
-        <FieldDescription id={noteId} aria-live="polite">
+        <FieldDescription
+          id={noteId}
+          aria-live="polite"
+          className={compact ? "sr-only" : undefined}
+        >
           {t("canvas.appliedAs", { value: applied })}
         </FieldDescription>
       )}

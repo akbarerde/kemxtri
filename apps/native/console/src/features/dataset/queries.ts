@@ -6,7 +6,12 @@ import {
 } from "@tanstack/react-query"
 
 import { commands } from "@/lib/ipc/bindings"
-import type { ColumnInput, DataDto_Serialize, RowDto } from "@/lib/ipc/bindings"
+import type {
+  ColumnInput,
+  DataDto_Serialize,
+  EditColumnsInput,
+  RowDto,
+} from "@/lib/ipc/bindings"
 
 /** A wristband's data, as the commands return it. */
 export type Data = DataDto_Serialize
@@ -45,6 +50,7 @@ function useOnDataChange() {
       ["rows", data.wristbandId],
       ["preview", data.wristbandId],
       ["text-metrics", data.wristbandId],
+      ["generate-plan", data.wristbandId],
       ["wristbands"],
       ["projects"],
       ["dashboard"],
@@ -93,10 +99,12 @@ export function useCreateData() {
     mutationFn: ({
       wristbandId,
       columns,
+      edit,
     }: {
       wristbandId: string
       columns: Array<ColumnInput>
-    }) => commands.createData(wristbandId, columns),
+      edit: EditColumnsInput | null
+    }) => commands.createData(wristbandId, columns, edit),
     onSuccess,
   })
 }
@@ -105,6 +113,14 @@ export function useUnlockData() {
   const onSuccess = useOnDataChange()
   return useMutation({
     mutationFn: (wristbandId: string) => commands.unlockData(wristbandId),
+    onSuccess,
+  })
+}
+
+export function useLockData() {
+  const onSuccess = useOnDataChange()
+  return useMutation({
+    mutationFn: (wristbandId: string) => commands.lockData(wristbandId),
     onSuccess,
   })
 }

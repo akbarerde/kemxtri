@@ -128,14 +128,7 @@ export function DataStep({ wristbandId }: { wristbandId: string }) {
                 ? () => setDialog({ kind: "edit" })
                 : undefined
             }
-            onReplace={
-              locked
-                ? undefined
-                : (how) =>
-                    how === "create"
-                      ? setDialog({ kind: "create" })
-                      : chooseFile("replace")
-            }
+            onImport={locked ? undefined : () => chooseFile("replace")}
           />
         </div>
       )}

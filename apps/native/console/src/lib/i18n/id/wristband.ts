@@ -17,6 +17,8 @@ export const wristband: Messages<typeof en> = {
   "wristband.tab.data": "Data",
   "wristband.tab.canvas": "Kanvas",
   "wristband.canvasNeeds": "Tambahkan desain dan data dulu.",
+  "wristband.next": "Lanjut",
+  "wristband.nextNeedsArtwork": "Tambahkan desain untuk melanjutkan.",
   "wristband.addTitle": "Tambah gelang",
   "wristband.editTitle": "Ubah gelang",
   "wristband.addDescription":

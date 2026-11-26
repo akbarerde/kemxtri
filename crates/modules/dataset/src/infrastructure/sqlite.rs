@@ -432,12 +432,20 @@ impl DatasetRepository for SqliteDatasetRepository<'_> {
             .map_err(text)
     }
 
-    fn set_lock(&self, wristband_id: &str, at_ms: Option<i64>, now_ms: i64) -> Result<(), String> {
-        match at_ms {
-            Some(at) => self.0.execute(
-                "INSERT INTO dataset_locks (wristband_id, locked_at_ms) VALUES (?1, ?2)
-                 ON CONFLICT (wristband_id) DO UPDATE SET locked_at_ms = excluded.locked_at_ms",
-                params![wristband_id, at],
+    fn is_export_locked(&self, wristband_id: &str) -> Result<bool, String> {
+        self.0.query_row(
+            "SELECT EXISTS (SELECT 1 FROM dataset_locks WHERE wristband_id = ?1 AND exported = 1)",
+            [wristband_id],
+            |row| row.get(0),
+        ).map_err(text)
+    }
+
+    fn set_lock(&self, wristband_id: &str, lock: Option<bool>, now_ms: i64) -> Result<(), String> {
+        match lock {
+            Some(exported) => self.0.execute(
+                "INSERT INTO dataset_locks (wristband_id, locked_at_ms, exported) VALUES (?1, ?2, ?3)
+                 ON CONFLICT (wristband_id) DO UPDATE SET locked_at_ms = excluded.locked_at_ms, exported = excluded.exported",
+                params![wristband_id, now_ms, exported],
             ),
             None => self.0.execute(
                 "DELETE FROM dataset_locks WHERE wristband_id = ?1",
@@ -450,7 +458,7 @@ impl DatasetRepository for SqliteDatasetRepository<'_> {
                 "INSERT INTO dataset_lock_events (wristband_id, action, at_ms) VALUES (?1, ?2, ?3)",
                 params![
                     wristband_id,
-                    if at_ms.is_some() { "lock" } else { "unlock" },
+                    if lock.is_some() { "lock" } else { "unlock" },
                     now_ms
                 ],
             )

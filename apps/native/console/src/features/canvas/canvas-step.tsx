@@ -6,7 +6,12 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query"
 import { Link, useBlocker } from "@tanstack/react-router"
-import { IconLayoutBoard } from "@tabler/icons-react"
+import {
+  IconArrowLeft,
+  IconDeviceFloppy,
+  IconLayoutBoard,
+  IconLock,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
 import {
   AlertDialog,
@@ -19,6 +24,7 @@ import {
   AlertDialogTitle,
 } from "@workspace/ui/components/alert-dialog"
 import { Button } from "@workspace/ui/components/button"
+import { Spinner } from "@workspace/ui/components/spinner"
 import {
   Empty,
   EmptyContent,
@@ -29,17 +35,22 @@ import {
 } from "@workspace/ui/components/empty"
 
 import { PreviewDialog } from "./preview-dialog"
-import { columnFor, fromDto } from "./element"
+import { columnFor } from "./element"
 import { layoutQuery } from "./queries"
 import { useCanvasShortcuts } from "./shortcuts"
 import { SidePanel } from "./side-panel"
-import { Toolbar } from "./toolbar"
+import { RowNavigator } from "./row-navigator"
+import { Toolbar, ToolButton } from "./toolbar"
 import { useCanvasEditor } from "./use-canvas-editor"
 import { Workspace } from "./workspace"
 import { artworkQuery } from "@/features/artwork/queries"
 import type { Artwork } from "@/features/artwork/queries"
-import { LockBanner } from "@/features/dataset/lock-banner"
-import { dataQuery, rowsPageQuery } from "@/features/dataset/queries"
+import { UnlockDataButton } from "@/features/dataset/lock-banner"
+import {
+  dataQuery,
+  rowsPageQuery,
+  useLockData,
+} from "@/features/dataset/queries"
 import type { Data } from "@/features/dataset/queries"
 import { wristbandQuery } from "@/features/projects/queries"
 import type { LayoutDto_Serialize, WristbandDto } from "@/lib/ipc/bindings"
@@ -53,9 +64,6 @@ export function CanvasStep({ wristbandId }: { wristbandId: string }) {
   const { data: artwork } = useSuspenseQuery(artworkQuery(wristbandId))
   const { data } = useSuspenseQuery(dataQuery(wristbandId))
   const { data: layout } = useSuspenseQuery(layoutQuery(wristbandId))
-  // Kept here so the Preview opens on the same row.
-  const [rowNo, setRowNo] = useState(1)
-  const [previewing, setPreviewing] = useState(false)
   const t = useT()
 
   if (!artwork || data.source === null) {
@@ -101,32 +109,14 @@ export function CanvasStep({ wristbandId }: { wristbandId: string }) {
     )
   }
 
-  const savedAtMs = layout.savedAtMs
   return (
-    <>
-      <CanvasEditor
-        wristband={wristband}
-        artwork={artwork}
-        data={data}
-        layout={layout}
-        rowNo={Math.min(rowNo, data.rowCount)}
-        onRowChange={setRowNo}
-        onPreview={() => setPreviewing(true)}
-      />
-      {savedAtMs !== null && (
-        <PreviewDialog
-          wristbandId={wristbandId}
-          name={wristband.name}
-          elements={layout.elements.map(fromDto)}
-          savedAtMs={savedAtMs}
-          total={data.rowCount}
-          rowNo={Math.min(rowNo, data.rowCount)}
-          onRowChange={setRowNo}
-          open={previewing}
-          onOpenChange={setPreviewing}
-        />
-      )}
-    </>
+    <CanvasEditor
+      key={wristbandId}
+      wristband={wristband}
+      artwork={artwork}
+      data={data}
+      layout={layout}
+    />
   )
 }
 
@@ -135,14 +125,10 @@ interface CanvasEditorProps {
   artwork: Artwork
   data: Data
   layout: LayoutDto_Serialize
-  rowNo: number
-  onRowChange: (rowNo: number) => void
-  /** Opens the Preview of the saved canvas. */
-  onPreview: () => void
 }
 
-/** Pixels kept free under the editor (page padding and the inset). */
-const BOTTOM_GAP_PX = 32
+/** Footer, its gap above, and the window inset below the editor. */
+const BOTTOM_GAP_PX = 74
 const MIN_HEIGHT_PX = 420
 
 /** The height that fills the window from `ref`'s top. */
@@ -170,43 +156,61 @@ function useFillHeight(ref: RefObject<HTMLElement | null>): number {
   return height
 }
 
-function CanvasEditor({
-  wristband,
-  artwork,
-  data,
-  layout,
-  rowNo,
-  onRowChange,
-  onPreview,
-}: CanvasEditorProps) {
+function CanvasEditor({ wristband, artwork, data, layout }: CanvasEditorProps) {
   const t = useT()
-  const readOnly = data.locked
+  const [selectedRow, setRowNo] = useState(1)
+  const rowNo = Math.min(selectedRow, data.rowCount)
+  const [previewing, setPreviewing] = useState(false)
+  const [preparingLock, setPreparingLock] = useState(false)
+  const lock = useLockData()
+  const readOnly = data.locked || lock.isPending
   const editor = useCanvasEditor({
     wristband,
     layout,
     readOnly,
-    onSaved: onPreview,
   })
   useCanvasShortcuts(editor)
   const shell = useRef<HTMLDivElement>(null)
   const height = useFillHeight(shell)
-  const { dirty } = editor
+  const { dirty, saving, saveForExit } = editor
+  const guardClose = dirty || saving
+
+  const lockCanvas = async () => {
+    if (preparingLock || readOnly) return
+    setPreparingLock(true)
+    try {
+      if (!(await saveForExit())) return
+      await lock.mutateAsync(wristband.id)
+      toast.success(t("data.manuallyLocked"))
+    } catch (error) {
+      toast.error(commandErrorMessage(error))
+    } finally {
+      setPreparingLock(false)
+    }
+  }
 
   const blocker = useBlocker({
-    shouldBlockFn: () => dirty && !editor.saving,
+    shouldBlockFn: async () => guardClose && !(await saveForExit()),
     enableBeforeUnload: false,
     withResolver: true,
   })
-  // Closing the window asks too, only while there is something to lose.
+  // Flush pending edits before closing; ask before discarding a failed save.
   const [closing, setClosing] = useState(false)
-  const guardClose = dirty && !editor.saving
   useEffect(() => {
     if (!guardClose) return
     let stop: (() => void) | undefined
     let disposed = false
+    let handlingClose = false
     onWindowCloseRequested((event) => {
       event.preventDefault()
-      setClosing(true)
+      if (handlingClose) return
+      handlingClose = true
+      void saveForExit()
+        .then((saved) => (saved ? destroyWindow() : setClosing(true)))
+        .catch((error: unknown) => toast.error(commandErrorMessage(error)))
+        .finally(() => {
+          handlingClose = false
+        })
     })
       .then((unlisten) => {
         if (disposed) unlisten()
@@ -217,7 +221,7 @@ function CanvasEditor({
       disposed = true
       stop?.()
     }
-  }, [guardClose])
+  }, [guardClose, saveForExit])
 
   const columnNames = data.columns.map((c) => c.name)
   // The previous row stays on the canvas while the next one loads.
@@ -235,29 +239,84 @@ function CanvasEditor({
 
   return (
     <div className="flex flex-col gap-4">
-      {readOnly && <LockBanner wristband={wristband} />}
       <div
         ref={shell}
+        data-canvas-editor
         style={{ height }}
         className="@container/editor grid min-h-0 grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-xl border bg-card"
       >
         <Toolbar
           editor={editor}
           columns={data.columns}
-          rowNo={rowNo}
-          total={data.rowCount}
-          onRowChange={onRowChange}
-          onPreview={layout.savedAtMs === null ? null : onPreview}
+          onPreview={() => setPreviewing(true)}
+          lockAction={
+            data.locked ? (
+              <UnlockDataButton wristband={wristband} iconOnly />
+            ) : (
+              <ToolButton
+                variant="outline"
+                label={t("data.lock")}
+                disabled={preparingLock}
+                onClick={() => void lockCanvas()}
+              >
+                <IconLock aria-hidden />
+              </ToolButton>
+            )
+          }
         />
-        <div className="grid min-h-0 grid-cols-[minmax(0,1fr)_18rem]">
-          <Workspace
-            editor={editor}
-            revision={`${wristband.updatedAtMs}-${artwork.sha256}-${artwork.fit}`}
-            values={values}
-          />
-          <SidePanel editor={editor} columns={columnNames} values={values} />
-        </div>
+        <Workspace
+          editor={editor}
+          revision={`${wristband.updatedAtMs}-${artwork.sha256}-${artwork.fit}`}
+          values={values}
+          rowNavigation={
+            <RowNavigator
+              rowNo={rowNo}
+              total={data.rowCount}
+              onChange={setRowNo}
+              className="shrink-0 text-foreground"
+            />
+          }
+        >
+          {editor.selected.length > 0 && (
+            <SidePanel editor={editor} columns={columnNames} values={values} />
+          )}
+        </Workspace>
       </div>
+
+      <footer className="sticky bottom-0 z-20 -mx-4 -mb-4 flex min-h-[calc(var(--header-height)+1px)] shrink-0 items-center justify-end gap-2 border-t bg-background px-4 py-2 lg:-mx-6 lg:-mb-6 lg:px-6">
+        <Button
+          variant="outline"
+          nativeButton={false}
+          render={
+            <Link
+              to="/projects/$projectId"
+              params={{ projectId: wristband.projectId }}
+            />
+          }
+        >
+          <IconArrowLeft data-icon="inline-start" />
+          {t("wristband.backToProject")}
+        </Button>
+        <Button disabled={readOnly || saving || !dirty} onClick={editor.save}>
+          {saving ? (
+            <Spinner data-icon="inline-start" />
+          ) : (
+            <IconDeviceFloppy data-icon="inline-start" />
+          )}
+          {t(saving ? "canvas.saving" : "common.save")}
+        </Button>
+      </footer>
+
+      <PreviewDialog
+        wristbandId={wristband.id}
+        name={wristband.name}
+        elements={editor.elements}
+        total={data.rowCount}
+        rowNo={rowNo}
+        onRowChange={setRowNo}
+        open={previewing}
+        onOpenChange={setPreviewing}
+      />
 
       <AlertDialog
         open={blocker.status === "blocked" || closing}

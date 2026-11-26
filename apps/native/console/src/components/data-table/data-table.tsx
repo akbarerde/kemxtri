@@ -9,6 +9,7 @@ import {
 } from "@tabler/icons-react"
 import { Button } from "@workspace/ui/components/button"
 import { Label } from "@workspace/ui/components/label"
+import { Skeleton } from "@workspace/ui/components/skeleton"
 import {
   Select,
   SelectContent,
@@ -38,6 +39,8 @@ export type DataTableInstance<TData extends RowData> = ReactTable<
 
 interface DataTableProps<TData extends RowData> {
   table: DataTableInstance<TData>
+  className?: string
+  loadingRows?: number
   /** Shown in place of the rows when there are none. */
   emptyMessage: React.ReactNode
 }
@@ -52,14 +55,16 @@ const CELL = "px-4"
 export function DataTable<TData extends RowData>({
   table,
   emptyMessage,
+  className,
+  loadingRows = 0,
 }: DataTableProps<TData>) {
   // Subscribes to the language, so headers and cells re-render with it.
   useT()
   const rows = table.getRowModel().rows
 
   return (
-    <div className="overflow-hidden rounded-lg border">
-      <Table>
+    <div className={cn("overflow-hidden rounded-lg border", className)}>
+      <Table aria-busy={loadingRows > 0}>
         <TableHeader className="sticky top-0 z-10 bg-muted">
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id}>
@@ -76,7 +81,17 @@ export function DataTable<TData extends RowData>({
           ))}
         </TableHeader>
         <TableBody>
-          {rows.length > 0 ? (
+          {loadingRows > 0 ? (
+            Array.from({ length: loadingRows }, (_, row) => (
+              <TableRow key={row} aria-hidden>
+                {table.getVisibleLeafColumns().map((column) => (
+                  <TableCell key={column.id} className="h-12 px-4">
+                    <Skeleton className="h-3 w-16 max-w-full" />
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))
+          ) : rows.length > 0 ? (
             rows.map((row) => (
               <TableRow
                 key={row.id}

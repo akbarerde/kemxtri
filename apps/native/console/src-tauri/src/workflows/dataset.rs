@@ -4,7 +4,9 @@
 
 use std::path::Path;
 
-use kemxtri_dataset::{AppendCheckDto, ColumnInput, DataDto, Datasets, RowsPageDto, table_data};
+use kemxtri_dataset::{
+    AppendCheckDto, ColumnInput, DataDto, Datasets, EditColumnsInput, RowsPageDto, table_data,
+};
 use kemxtri_kernel::clock::SystemClock;
 use kemxtri_projects::{Projects, WristbandDto, WristbandInput};
 use rusqlite::Connection;
@@ -34,16 +36,28 @@ pub fn check_columns(
     Ok(Datasets::new(&conn, &SystemClock).check_columns(columns, wristband.quantity)?)
 }
 
-/// Replaces the data with as many rows of new columns as the quantity.
+/// Creates a dataset or applies changes to an existing created dataset.
 pub fn create(
     state: &AppState,
     id: &str,
     columns: &[ColumnInput],
+    edit: Option<&EditColumnsInput>,
 ) -> Result<DataDto, CommandError> {
     let conn = state.lock_db()?;
     let wristband = wristband(&conn, id)?;
     let datasets = Datasets::new(&conn, &SystemClock);
-    datasets.create(id, &wristband.project_id, columns, wristband.quantity)?;
+    if let Some(edit) = edit {
+        datasets.edit_created(id, columns, edit)?;
+    } else {
+        if datasets.source(id)?.is_some() {
+            return Err(kemxtri_dataset::DatasetsError::Invalid {
+                field: "columns",
+                message: "This wristband already has data.".into(),
+            }
+            .into());
+        }
+        datasets.create(id, &wristband.project_id, columns, wristband.quantity)?;
+    }
     status::sync(&conn, &state.assets_dir, id)?;
     Ok(datasets.data(id)?)
 }
@@ -160,11 +174,18 @@ pub fn csv(state: &AppState, id: &str) -> Result<String, CommandError> {
     Ok(Datasets::new(&conn, &SystemClock).csv(id)?)
 }
 
-pub fn unlock(state: &AppState, id: &str) -> Result<DataDto, CommandError> {
+pub fn set_locked(state: &AppState, id: &str, locked: bool) -> Result<DataDto, CommandError> {
     let conn = state.lock_db()?;
+    let tx = conn.unchecked_transaction()?;
     wristband(&conn, id)?;
     let datasets = Datasets::new(&conn, &SystemClock);
-    datasets.unlock(id)?;
+    if locked {
+        datasets.lock_manually(id)?;
+    } else {
+        datasets.unlock(id)?;
+    }
     status::sync(&conn, &state.assets_dir, id)?;
-    Ok(datasets.data(id)?)
+    let data = datasets.data(id)?;
+    tx.commit()?;
+    Ok(data)
 }

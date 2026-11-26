@@ -34,11 +34,22 @@ pub(crate) enum Kind {
         align: Align,
     },
     /// A square: `width` = `height` = the size.
-    Qr,
+    Qr { caption: Option<QrCaption> },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct QrCaption {
+    pub(crate) x: f64,
+    pub(crate) y: f64,
+    pub(crate) width: f64,
+    pub(crate) height: f64,
+    pub(crate) size_pt: f64,
+    pub(crate) font: Font,
+    pub(crate) align: Align,
 }
 
 /// CMYK percentages, 0 to 100.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub(crate) struct Color {
     pub(crate) c: f64,
     pub(crate) m: f64,
@@ -53,12 +64,20 @@ impl Color {
         y: 0.0,
         k: 100.0,
     };
+
+    fn is_valid(self) -> bool {
+        [self.c, self.m, self.y, self.k]
+            .into_iter()
+            .all(|v| within(v, 0.0, 100.0))
+    }
 }
 
-/// A white knock-out behind the element, relative to the box's top-left
+/// A background behind the element, relative to the box's top-left
 /// in the element's own frame.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Panel {
+    pub(crate) hidden: bool,
+    pub(crate) color: Color,
     pub(crate) offset_x: f64,
     pub(crate) offset_y: f64,
     pub(crate) width: f64,
@@ -107,9 +126,21 @@ pub(crate) fn validate(elements: &[Element]) -> Result<(), DomainError> {
             return Err(DomainError::Column { n });
         }
         match e.kind {
-            Kind::Qr => {
+            Kind::Qr { caption } => {
                 if !within(e.width, 8.0, 20.0) || e.height != e.width {
                     return Err(DomainError::QrSize { n });
+                }
+                if let Some(c) = caption {
+                    if !within(c.x, -4.0, 4.0)
+                        || !within(c.y, -4.0, 4.0)
+                        || !within(c.width, 0.01, 4.0)
+                        || !within(c.height, 0.01, 4.0)
+                    {
+                        return Err(DomainError::Box { n });
+                    }
+                    if !within(c.size_pt, 0.05, 9.0) {
+                        return Err(DomainError::TextSize { n });
+                    }
                 }
             }
             Kind::Text { size_pt, .. } => {
@@ -124,16 +155,16 @@ pub(crate) fn validate(elements: &[Element]) -> Result<(), DomainError> {
         if !(0.0..360.0).contains(&e.rotation) {
             return Err(DomainError::Rotation { n });
         }
-        let c = e.color;
-        if ![c.c, c.m, c.y, c.k].iter().all(|&v| within(v, 0.0, 100.0)) {
+        if !e.color.is_valid() || e.panel.is_some_and(|p| !p.color.is_valid()) {
             return Err(DomainError::Color { n });
         }
         if !within(e.x, -225.0, 450.0) || !within(e.y, -20.0, 40.0) {
             return Err(DomainError::Position { n });
         }
         if let Some(p) = e.panel {
-            let fits = within(p.width, 0.1, 225.0)
-                && within(p.height, 0.1, 40.0)
+            // Allow 1 mm of padding on both sides of the largest text box.
+            let fits = within(p.width, 0.1, 227.0)
+                && within(p.height, 0.1, 42.0)
                 && within(p.offset_x, -225.0, 225.0)
                 && within(p.offset_y, -225.0, 225.0);
             if !fits {

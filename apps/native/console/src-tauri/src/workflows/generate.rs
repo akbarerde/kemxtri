@@ -134,7 +134,11 @@ fn plan_on(conn: &rusqlite::Connection, id: &str) -> Result<GeneratePlanDto, Com
     // What was printed holds only while the wristband stays locked:
     // unlocking allows replacing the data or the canvas. Reprints print
     // nothing new, so "New rows only" continues from the printed output.
-    let printed = exports.last_printed(id)?.filter(|_| data.locked);
+    let printed = if datasets.is_export_locked(id)? {
+        exports.last_printed(id)?
+    } else {
+        None
+    };
     let new_rows = printed
         .as_ref()
         .filter(|run| run.last_row < row_count)
@@ -588,15 +592,17 @@ fn build_pdf(
     Ok(writer.finish())
 }
 
-/// Sheet `sheet_no` (numbered as for all rows) with the saved layout, as it
+/// Sheet `sheet_no` (numbered as for all rows) with the supplied layout, as it
 /// prints. Elements that can't be drawn are left out and named.
 pub async fn sheet_preview(
     state: &AppState,
     id: &str,
     sheet_no: u32,
     width_px: u32,
+    elements: Vec<ElementDto>,
 ) -> Result<RecordPreviewDto, CommandError> {
-    let (wristband, artwork, elements, columns, rows) = {
+    Layouts::validate(&elements)?;
+    let (wristband, artwork, columns, rows) = {
         let conn = state.lock_db()?;
         let wristband = Projects::new(&conn, &SystemClock).get_wristband(id)?;
         let datasets = Datasets::new(&conn, &SystemClock);
@@ -611,7 +617,6 @@ pub async fn sheet_preview(
         (
             wristband,
             Artworks::new(&conn, &SystemClock, &state.assets_dir).bytes(id)?,
-            Layouts::new(&conn, &SystemClock).get(id)?.elements,
             data.columns,
             read_rows(&datasets, id, first, last)?,
         )

@@ -2,6 +2,7 @@
 //! progress and cancel; the sheet preview.
 
 use kemxtri_export::ScopeDto;
+use kemxtri_merge::ElementDto;
 use tauri::State;
 use tauri::ipc::Channel;
 
@@ -56,7 +57,7 @@ pub async fn cancel_generate(state: State<'_, AppState>) -> Result<(), CommandEr
     Ok(())
 }
 
-/// Sheet `sheet_no` with the saved canvas, as it prints, `width_px` wide.
+/// Sheet `sheet_no` rendered with the supplied canvas elements, `width_px` wide.
 #[tauri::command]
 #[specta::specta]
 pub async fn sheet_preview(
@@ -64,6 +65,7 @@ pub async fn sheet_preview(
     wristband_id: String,
     sheet_no: u32,
     width_px: u32,
+    elements: Vec<ElementDto>,
 ) -> Result<RecordPreviewDto, CommandError> {
-    generate::sheet_preview(&state, &wristband_id, sheet_no, width_px).await
+    generate::sheet_preview(&state, &wristband_id, sheet_no, width_px, elements).await
 }

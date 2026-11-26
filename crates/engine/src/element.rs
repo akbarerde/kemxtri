@@ -1,5 +1,5 @@
 //! Canvas elements: a text or a QR code in a box, with a rotation, a CMYK
-//! color and an optional white panel. [`element_shape`] turns an element
+//! color and an optional background. [`element_shape`] turns an element
 //! and its value into filled paths in element-local millimetres; the PDF
 //! writer draws exactly those paths and the canvas shows them as SVG.
 
@@ -28,13 +28,30 @@ pub enum ElementContent<'a> {
         align: TextAlign,
     },
     /// A QR symbol (level Q) filling the box, with no quiet zone.
-    Qr { value: &'a str },
+    Qr {
+        value: &'a str,
+        caption: Option<QrCaption>,
+    },
 }
 
-/// A white knock-out rectangle behind an element, relative to the box's
+/// Optional ink beneath the symbol, in element-local millimetres.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct QrCaption {
+    pub x_mm: f64,
+    pub y_mm: f64,
+    pub width_mm: f64,
+    pub height_mm: f64,
+    pub size_pt: f64,
+    pub font: FontFace,
+    pub align: TextAlign,
+}
+
+/// A background rectangle behind an element, relative to the box's
 /// top-left in the element's own (rotated) frame.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PanelRect {
+    /// C, M, Y, K from 0 to 1.
+    pub cmyk: [f32; 4],
     pub offset_x_mm: f64,
     pub offset_y_mm: f64,
     pub width_mm: f64,
@@ -117,22 +134,19 @@ pub fn element_shape(element: &Element<'_>) -> Result<ElementShape, EngineError>
             font,
             size_pt,
             align,
-        } => {
-            let font = Font::get(font);
-            let width = font.text_width_mm(value, size_pt)?;
-            let x = match align {
-                TextAlign::Left => 0.0,
-                TextAlign::Center => (element.width_mm - width) / 2.0,
-                TextAlign::Right => element.width_mm - width,
-            };
-            let baseline = element.height_mm / 2.0 + font.cap_height_mm(size_pt) / 2.0;
-            Ok(ElementShape {
-                fills: font.outline_fills(value, size_pt, x, baseline)?,
-                text_width_mm: Some(width),
-                qr_module_mm: None,
-            })
-        }
-        ElementContent::Qr { value } => {
+        } => text_shape(
+            value,
+            QrCaption {
+                x_mm: 0.0,
+                y_mm: 0.0,
+                width_mm: element.width_mm,
+                height_mm: element.height_mm,
+                size_pt,
+                font,
+                align,
+            },
+        ),
+        ElementContent::Qr { value, caption } => {
             if value.is_empty() {
                 return Err(EngineError::EmptyText);
             }
@@ -152,11 +166,36 @@ pub fn element_shape(element: &Element<'_>) -> Result<ElementShape, EngineError>
                     }
                 }
             }
-            Ok(ElementShape {
+            let mut shape = ElementShape {
                 fills: vec![rects],
                 text_width_mm: None,
                 qr_module_mm: Some(module),
-            })
+            };
+            if let Some(caption) = caption {
+                let text = text_shape(value, caption)?;
+                shape.fills.extend(text.fills);
+                shape.text_width_mm = text.text_width_mm;
+            }
+            Ok(shape)
         }
     }
+}
+
+fn text_shape(value: &str, box_style: QrCaption) -> Result<ElementShape, EngineError> {
+    let font = Font::get(box_style.font);
+    let size = box_style.size_pt;
+    let width = font.text_width_mm(value, size)?;
+    let free = box_style.width_mm - width;
+    let x = box_style.x_mm
+        + match box_style.align {
+            TextAlign::Left => 0.0,
+            TextAlign::Center => free / 2.0,
+            TextAlign::Right => free,
+        };
+    let baseline = box_style.y_mm + (box_style.height_mm + font.cap_height_mm(size)) / 2.0;
+    Ok(ElementShape {
+        fills: font.outline_fills(value, size, x, baseline)?,
+        text_width_mm: Some(width),
+        qr_module_mm: None,
+    })
 }

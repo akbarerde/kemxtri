@@ -8,8 +8,8 @@ mod infrastructure;
 
 pub use application::dto::{
     AppendCheckDto, CodeSearch, CodeSourceDto, CodeStatusDto, CodeTotalsDto, ColumnDto,
-    ColumnInput, ColumnKindDto, DataDto, DataSourceDto, IssuedCodeDto, RowDto, RowsPageDto,
-    TablePreviewDto,
+    ColumnInput, ColumnKindDto, DataDto, DataSourceDto, EditColumnsInput, IssuedCodeDto, RowDto,
+    RowsPageDto, TablePreviewDto,
 };
 pub use application::error::DatasetsError;
 pub use application::facade::Datasets;

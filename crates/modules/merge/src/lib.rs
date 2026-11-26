@@ -13,6 +13,7 @@ mod infrastructure;
 
 pub use application::dto::{
     AlignDto, ColorDto, CutDto, ElementDto, ElementKindDto, FontDto, LayoutDto, PanelDto,
+    QrCaptionDto,
 };
 pub use application::{error::LayoutsError, facade::Layouts};
 pub use infrastructure::engine::engine_element;

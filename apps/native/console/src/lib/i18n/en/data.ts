@@ -10,6 +10,9 @@ export const data = {
   "data.locked.description":
     "Reprints stay identical. The quantity can still grow.",
   "data.unlock": "Unlock",
+  "data.lock": "Lock",
+  "data.manuallyLocked": "Data and print settings are locked.",
+  "data.unlockManualDescription": "Unlock to edit the data and print settings.",
   "data.unlockTitle": "Unlock {name}?",
   "data.unlockDescription":
     "Reprints made after changes may no longer match the earlier print.",
@@ -20,7 +23,6 @@ export const data = {
     "Every column is imported and the quantity becomes the number of rows. Or create the data: UIDs, sequential numbers and static texts, one row per wristband.",
   "data.chooseFile": "Choose file…",
   "data.createData": "Create Data",
-  "data.createDataEllipsis": "Create Data…",
   "data.createDescription":
     "One row per wristband: {rows}. Add the columns the wristband prints.",
   "data.replacesTitle": "This replaces the current data.",
@@ -31,11 +33,9 @@ export const data = {
     "Add Column: a UID, a sequential number or a static text.",
   "data.editData": "Edit Data",
   "data.editDescription":
-    "Change the columns of the {rows}. Saving creates every row again.",
-  "data.recreatesTitle": "Every row is created again.",
-  "data.recreatesDescription":
-    "The current UIDs are retired and never used again.",
-  "data.recreated": "{rows} created again",
+    "Edit the columns for {rows}. Existing values are kept when the column’s format settings stay the same.",
+  "data.edited": "Data updated",
+  "data.notEdited": "The data was not updated",
   "data.notCreated": "The data was not created",
   "data.createRows": "Create {rows}",
   "data.created": "{rows} created",
@@ -50,7 +50,7 @@ export const data = {
   "data.removeColumn": "Remove column {name}",
   "data.addRows": "Add rows",
   "data.addRowsCount": "Add {rows}",
-  "data.importTitle": "Import data",
+  "data.importTitle": "Import Data",
   "data.importMode": "Import mode",
   "data.addAfterRow": "Add after row {row}",
   "data.replace": "Replace",
@@ -81,8 +81,6 @@ export const data = {
   "data.importedFrom": "Imported from {file}",
   "data.aFile": "a file",
   "data.saved": "Data saved",
-  "data.replaceData": "Replace data",
-  "data.importFile": "Import file…",
   "data.exportCsv": "Export CSV",
   "data.noRows": "No rows.",
   "data.range": "{first}–{last} of {total} rows",

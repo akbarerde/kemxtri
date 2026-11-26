@@ -26,6 +26,8 @@ use crate::workflows::status;
 const PAGE: u32 = 1000;
 /// Row numbers listed per preflight issue.
 const LISTED_ROWS: usize = 5;
+/// One step of the canvas editor's fitted box width (0.0001 mm).
+const TEXT_WIDTH_TOLERANCE_MM: f64 = 1e-4;
 
 const QR_TOO_SMALL: &str = "Doesn't fit a QR code of this size.";
 const TOO_WIDE: &str = "Wider than the box.";
@@ -53,7 +55,7 @@ pub struct ElementShapeDto {
     pub problem: Option<String>,
 }
 
-/// A row rendered with the saved layout.
+/// A row or sheet rendered with its canvas elements.
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct RecordPreviewDto {
@@ -157,7 +159,14 @@ fn soft_problem(
     text_width: Option<f64>,
     module: Option<f64>,
 ) -> Option<&'static str> {
-    if text_width.is_some_and(|w| w > element.width_mm + 1e-6) {
+    let limit = match element.content {
+        ElementContent::Qr {
+            caption: Some(caption),
+            ..
+        } => caption.width_mm,
+        _ => element.width_mm,
+    };
+    if text_width.is_some_and(|w| w > limit + TEXT_WIDTH_TOLERANCE_MM) {
         return Some(TOO_WIDE);
     }
     if module.is_some_and(|m| m < MIN_QR_MODULE_MM) {
@@ -242,15 +251,17 @@ pub(crate) fn drawable<'a>(
     (drawn, problems)
 }
 
-/// Renders row `row_no` with the saved layout. Elements whose value can't
+/// Renders row `row_no` with the supplied layout. Elements whose value can't
 /// be drawn are left out and named in `problems`.
 pub async fn record_preview(
     state: &AppState,
     id: &str,
     row_no: u32,
     width_px: u32,
+    elements: Vec<ElementDto>,
 ) -> Result<RecordPreviewDto, CommandError> {
-    let (artwork, layout, columns, cells) = {
+    Layouts::validate(&elements)?;
+    let (artwork, columns, cells) = {
         let conn = state.lock_db()?;
         Projects::new(&conn, &SystemClock).get_wristband(id)?;
         let datasets = Datasets::new(&conn, &SystemClock);
@@ -269,7 +280,6 @@ pub async fn record_preview(
             .unwrap_or_default();
         (
             Artworks::new(&conn, &SystemClock, &state.assets_dir).bytes(id)?,
-            Layouts::new(&conn, &SystemClock).get(id)?,
             data.columns,
             cells,
         )
@@ -277,13 +287,13 @@ pub async fn record_preview(
     let width = clamp_width(width_px);
     tauri::async_runtime::spawn_blocking(move || {
         let artwork = load_artwork(artwork)?;
-        let values = row_values(&layout.elements, &columns, &cells);
-        let (elements, problems) = drawable(&layout.elements, &values);
+        let values = row_values(&elements, &columns, &cells);
+        let (drawn, problems) = drawable(&elements, &values);
         let scene = WristbandScene {
             artwork: artwork
                 .as_ref()
                 .map(|(artwork, fit)| PlacedArtwork { artwork, fit: *fit }),
-            elements: &elements,
+            elements: &drawn,
         };
         let image = png_image(&render_wristband_pdf(&scene, false)?, width)?;
         Ok(RecordPreviewDto { image, problems })
@@ -315,21 +325,21 @@ fn all_rows(
     Ok(rows)
 }
 
-/// Checks every row against the saved layout.
-pub async fn check(state: &AppState, id: &str) -> Result<Vec<PreflightIssueDto>, CommandError> {
-    let (layout, columns, rows) = {
+/// Checks every row against the supplied layout.
+pub async fn check(
+    state: &AppState,
+    id: &str,
+    elements: Vec<ElementDto>,
+) -> Result<Vec<PreflightIssueDto>, CommandError> {
+    Layouts::validate(&elements)?;
+    let (columns, rows) = {
         let conn = state.lock_db()?;
         Projects::new(&conn, &SystemClock).get_wristband(id)?;
         let datasets = Datasets::new(&conn, &SystemClock);
         let data = datasets.data(id)?;
-        let rows = all_rows(&datasets, id, data.row_count)?;
-        (
-            Layouts::new(&conn, &SystemClock).get(id)?,
-            data.columns,
-            rows,
-        )
+        (data.columns, all_rows(&datasets, id, data.row_count)?)
     };
-    tauri::async_runtime::spawn_blocking(move || preflight(&layout.elements, &columns, &rows))
+    tauri::async_runtime::spawn_blocking(move || preflight(&elements, &columns, &rows))
         .await
         .map_err(|e| CommandError::Render {
             message: format!("Checking failed: {e}."),
@@ -394,20 +404,24 @@ fn row_problem(dto: &ElementDto, value: &str) -> Option<PreflightKindDto> {
     }
     match engine_element(dto, value).content {
         ElementContent::Text { font, size_pt, .. } => {
-            match Font::get(font).text_width_mm(value, size_pt) {
-                Ok(width) if width > dto.width_mm + 1e-6 => Some(PreflightKindDto::TooWide),
-                Ok(_) => None,
-                Err(_) => Some(PreflightKindDto::UnsupportedCharacter),
-            }
+            text_problem(value, font, size_pt, dto.width_mm)
         }
         // The version alone: building every symbol would take minutes.
-        ElementContent::Qr { .. } => match QrSymbol::modules_for(value) {
+        ElementContent::Qr { caption, .. } => match QrSymbol::modules_for(value) {
             Ok(modules) if dto.width_mm / (modules as f64) < MIN_QR_MODULE_MM => {
                 Some(PreflightKindDto::QrTooDense)
             }
-            Ok(_) => None,
+            Ok(_) => caption.and_then(|c| text_problem(value, c.font, c.size_pt, c.width_mm)),
             Err(_) => Some(PreflightKindDto::QrTooDense),
         },
+    }
+}
+
+fn text_problem(value: &str, font: FontFace, size_pt: f64, limit: f64) -> Option<PreflightKindDto> {
+    match Font::get(font).text_width_mm(value, size_pt) {
+        Ok(width) if width > limit + TEXT_WIDTH_TOLERANCE_MM => Some(PreflightKindDto::TooWide),
+        Ok(_) => None,
+        Err(_) => Some(PreflightKindDto::UnsupportedCharacter),
     }
 }
 
@@ -470,4 +484,69 @@ pub(crate) fn widest(
         width_per_pt_mm: width,
         cap_height_per_pt_mm: font.cap_height_mm(1.0),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use kemxtri_merge::ElementKindDto;
+
+    #[test]
+    fn qr_preset_draws_symbol_and_uid_from_one_element() {
+        let conn = rusqlite::Connection::open_in_memory().unwrap();
+        let elements = Layouts::new(&conn, &SystemClock).qr_panel_preset(CutDto::Left, "UID");
+        assert_eq!(elements.len(), 1);
+        assert!(elements[0].group.is_none());
+        Layouts::validate(&elements).unwrap();
+        let qr = engine_element(&elements[0], "FEST-BA7821F80A");
+        let shape = element_shape(&qr).unwrap();
+        assert!(shape.qr_module_mm.is_some());
+        assert!(shape.text_width_mm.is_some());
+        assert!(shape.fills.len() > 1);
+        let pdf = render_wristband_pdf(
+            &WristbandScene {
+                artwork: None,
+                elements: &[qr],
+            },
+            false,
+        )
+        .unwrap();
+        assert!(pdf.starts_with(b"%PDF"));
+    }
+
+    #[test]
+    fn rounded_text_box_still_fits() {
+        let conn = rusqlite::Connection::open_in_memory().unwrap();
+        let mut label = Layouts::new(&conn, &SystemClock)
+            .qr_panel_preset(CutDto::Left, "QR Code")
+            .pop()
+            .unwrap();
+        let value = "TEST-3838BD0C";
+        let ElementKindDto::Qr {
+            caption: Some(caption),
+        } = &mut label.kind
+        else {
+            panic!("expected the preset's QR caption");
+        };
+        let width = Font::get(FontFace::GeistMonoBold)
+            .text_width_mm(value, caption.size_pt * label.width_mm)
+            .unwrap();
+        caption.width = (width * 10000.0).round() / (10000.0 * label.width_mm);
+        assert!(width > caption.width * label.width_mm + 1e-6);
+        assert_eq!(row_problem(&label, value), None);
+        assert_eq!(shapes(&[label.clone()], &[value.into()])[0].problem, None);
+
+        let ElementKindDto::Qr {
+            caption: Some(caption),
+        } = &mut label.kind
+        else {
+            unreachable!()
+        };
+        caption.width -= 0.1 / label.width_mm;
+        assert_eq!(row_problem(&label, value), Some(PreflightKindDto::TooWide));
+        assert_eq!(
+            shapes(&[label], &[value.into()])[0].problem.as_deref(),
+            Some(TOO_WIDE)
+        );
+    }
 }

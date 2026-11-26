@@ -15,6 +15,8 @@ export const wristband = {
   "wristband.tab.data": "Data",
   "wristband.tab.canvas": "Canvas",
   "wristband.canvasNeeds": "Add artwork and data first.",
+  "wristband.next": "Next",
+  "wristband.nextNeedsArtwork": "Add artwork to continue.",
   "wristband.addTitle": "Add wristband",
   "wristband.editTitle": "Edit wristband",
   "wristband.addDescription":

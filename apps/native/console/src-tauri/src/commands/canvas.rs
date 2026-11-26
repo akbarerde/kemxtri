@@ -55,8 +55,8 @@ pub async fn element_shapes(
     Ok(canvas::shapes(&elements, &values))
 }
 
-/// Row `row_no` (from 1) on the wristband with the saved layout, as it
-/// prints, `width_px` wide (clamped to 400–4000).
+/// Row `row_no` (from 1) rendered with the supplied canvas elements,
+/// `width_px` wide (clamped to 400–4000).
 #[tauri::command]
 #[specta::specta]
 pub async fn record_preview(
@@ -64,8 +64,9 @@ pub async fn record_preview(
     wristband_id: String,
     row_no: u32,
     width_px: u32,
+    elements: Vec<ElementDto>,
 ) -> Result<RecordPreviewDto, CommandError> {
-    canvas::record_preview(&state, &wristband_id, row_no, width_px).await
+    canvas::record_preview(&state, &wristband_id, row_no, width_px, elements).await
 }
 
 /// The widest value of `column` in `font` and the cap height, at 1 pt, so
@@ -81,12 +82,13 @@ pub async fn text_metrics(
     canvas::text_metrics(&state, &wristband_id, &column, font).await
 }
 
-/// Problems the saved layout has with the data, over every row.
+/// Problems the supplied canvas elements have with the data, over every row.
 #[tauri::command]
 #[specta::specta]
 pub async fn check_layout(
     state: State<'_, AppState>,
     wristband_id: String,
+    elements: Vec<ElementDto>,
 ) -> Result<Vec<PreflightIssueDto>, CommandError> {
-    canvas::check(&state, &wristband_id).await
+    canvas::check(&state, &wristband_id, elements).await
 }

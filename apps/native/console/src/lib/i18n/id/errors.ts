@@ -64,7 +64,7 @@ export const errors: Messages<typeof en> = {
     "JPG desain tersimpan dalam posisi diputar atau dicerminkan. Simpan dalam posisi tegak (tanpa rotasi), lalu pilih lagi.",
 
   "error.data.locked":
-    "{what} gelang ini tidak bisa diubah karena sudah diekspor. Buka kuncinya dulu.",
+    "{what} gelang ini tidak bisa diubah karena dikunci. Buka kuncinya dulu.",
   "error.data.empty": "File ini kosong.",
   "error.data.fileRows": "Satu file maksimal 100.000 baris.",
   "error.data.fileColumns": "Satu file maksimal 50 kolom.",
@@ -109,7 +109,7 @@ export const errors: Messages<typeof en> = {
   "error.canvas.colors": "Elemen {n}: nilai warna 0 sampai 100%.",
   "error.canvas.position": "Elemen {n}: posisinya terlalu jauh di luar gelang.",
   "error.canvas.panel":
-    "Elemen {n}: panel harus selebar 0,1 sampai 225 mm dan setinggi 0,1 sampai 40 mm.",
+    "Elemen {n}: panel harus selebar 0,1 sampai 227 mm dan setinggi 0,1 sampai 42 mm.",
   "error.canvas.columnMissing": "Elemen {n}: “{column}” tidak ada di data.",
   "error.canvas.element": "Elemen {n}: {problem}",
   "error.canvas.rowMissing": "Baris {row} tidak ada di data.",

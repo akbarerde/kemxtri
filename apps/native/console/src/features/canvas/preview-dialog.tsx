@@ -1,13 +1,11 @@
 import { useState } from "react"
 import type { ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { IconAlertTriangle, IconPrinter } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
+import { IconAlertTriangle } from "@tabler/icons-react"
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@workspace/ui/components/dialog"
@@ -17,13 +15,11 @@ import {
 } from "@workspace/ui/components/toggle-group"
 
 import { PreflightList } from "./preflight-list"
-import { preflightQuery, recordPreviewQuery } from "./queries"
+import { recordPreviewQuery, sheetPreviewQuery } from "./queries"
 import { BAND_HEIGHT_MM, BAND_WIDTH_MM } from "./element"
 import type { CanvasElement } from "./element"
 import { OutputViewer } from "./output-viewer"
 import { RowNavigator } from "./row-navigator"
-import { GenerateDialog } from "@/features/generate/generate-dialog"
-import { sheetPreviewQuery } from "@/features/generate/queries"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { useT } from "@/lib/i18n"
 import { translateMessage } from "@/lib/i18n/error-match"
@@ -36,9 +32,7 @@ const SHEET_HEIGHT_MM = 315
 interface PreviewDialogProps {
   wristbandId: string
   name: string
-  /** The saved layout. */
   elements: ReadonlyArray<CanvasElement>
-  savedAtMs: number
   total: number
   rowNo: number
   onRowChange: (rowNo: number) => void
@@ -46,16 +40,11 @@ interface PreviewDialogProps {
   onOpenChange: (open: boolean) => void
 }
 
-/**
- * The output exactly as it prints (rendered by the engine from the saved
- * canvas): whole sheets, or one row's wristband; the problems the canvas
- * has with any row; and Generate.
- */
+/** Print previews of the current canvas, with checks over all rows. */
 export function PreviewDialog({
   wristbandId,
   name,
   elements,
-  savedAtMs,
   total,
   rowNo,
   onRowChange,
@@ -64,15 +53,9 @@ export function PreviewDialog({
 }: PreviewDialogProps) {
   const [view, setView] = useState<"sheets" | "rows">("sheets")
   const [sheetNo, setSheetNo] = useState(1)
-  const [generating, setGenerating] = useState(false)
   const t = useT()
   const sheets = Math.max(1, Math.ceil(total / ROWS_PER_SHEET))
   const sheet = Math.min(sheetNo, sheets)
-  const check = useQuery({
-    ...preflightQuery(wristbandId, savedAtMs),
-    enabled: open,
-  })
-  const blocked = !check.isSuccess || check.data.length > 0
   const switcher = (
     <ToggleGroup
       aria-label={t("canvas.preview")}
@@ -106,7 +89,7 @@ export function PreviewDialog({
               sheetNo={sheet}
               sheets={sheets}
               onSheetChange={setSheetNo}
-              savedAtMs={savedAtMs}
+              elements={elements}
               switcher={switcher}
             />
           ) : (
@@ -115,7 +98,7 @@ export function PreviewDialog({
               rowNo={rowNo}
               total={total}
               onRowChange={onRowChange}
-              savedAtMs={savedAtMs}
+              elements={elements}
               switcher={switcher}
             />
           )}
@@ -127,29 +110,9 @@ export function PreviewDialog({
               wristbandId={wristbandId}
               elements={elements}
               total={total}
-              savedAtMs={savedAtMs}
             />
           </section>
         </div>
-        <DialogFooter className="items-center">
-          {check.isSuccess && check.data.length > 0 && (
-            <p className="mr-auto text-sm text-muted-foreground">
-              {t("canvas.fixToGenerate")}
-            </p>
-          )}
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            {t("common.close")}
-          </Button>
-          <Button disabled={blocked} onClick={() => setGenerating(true)}>
-            <IconPrinter data-icon="inline-start" />
-            {t("canvas.generateEllipsis")}
-          </Button>
-        </DialogFooter>
-        <GenerateDialog
-          wristbandId={wristbandId}
-          open={generating}
-          onOpenChange={setGenerating}
-        />
       </DialogContent>
     </Dialog>
   )
@@ -161,20 +124,20 @@ function SheetView({
   sheetNo,
   sheets,
   onSheetChange,
-  savedAtMs,
+  elements,
   switcher,
 }: {
   wristbandId: string
   sheetNo: number
   sheets: number
   onSheetChange: (sheetNo: number) => void
-  savedAtMs: number
+  elements: ReadonlyArray<CanvasElement>
   switcher: ReactNode
 }) {
   const [widthPx, setWidthPx] = useState(1600)
   const t = useT()
   const preview = useQuery(
-    sheetPreviewQuery(wristbandId, sheetNo, widthPx, savedAtMs)
+    sheetPreviewQuery(wristbandId, sheetNo, widthPx, elements)
   )
   return (
     <OutputViewer
@@ -209,20 +172,20 @@ function RowView({
   rowNo,
   total,
   onRowChange,
-  savedAtMs,
+  elements,
   switcher,
 }: {
   wristbandId: string
   rowNo: number
   total: number
   onRowChange: (rowNo: number) => void
-  savedAtMs: number
+  elements: ReadonlyArray<CanvasElement>
   switcher: ReactNode
 }) {
   const [widthPx, setWidthPx] = useState(1600)
   const t = useT()
   const preview = useQuery(
-    recordPreviewQuery(wristbandId, rowNo, widthPx, savedAtMs)
+    recordPreviewQuery(wristbandId, rowNo, widthPx, elements)
   )
   return (
     <div className="flex min-h-0 flex-col gap-2">
@@ -244,16 +207,17 @@ function RowView({
           </>
         }
       />
-      {preview.data?.problems.map((problem) => (
-        <p
-          key={problem}
-          className="flex items-center gap-1.5 text-sm text-destructive"
-          data-slot="row-problem"
-        >
-          <IconAlertTriangle className="size-4 shrink-0" />
-          {translateMessage(problem, t)}
-        </p>
-      ))}
+      {!preview.isPlaceholderData &&
+        preview.data?.problems.map((problem) => (
+          <p
+            key={problem}
+            className="flex items-center gap-1.5 text-sm text-destructive"
+            data-slot="row-problem"
+          >
+            <IconAlertTriangle className="size-4 shrink-0" />
+            {translateMessage(problem, t)}
+          </p>
+        ))}
     </div>
   )
 }

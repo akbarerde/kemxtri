@@ -16,6 +16,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
+import { Skeleton } from "@workspace/ui/components/skeleton"
 import { cn } from "@workspace/ui/lib/utils"
 
 import type { Point } from "./geometry"
@@ -343,8 +344,8 @@ export function OutputViewer({
             {error}
           </p>
         ) : (
-          <div
-            className="absolute animate-pulse rounded-sm bg-muted"
+          <Skeleton
+            className="absolute rounded-sm"
             style={{
               left: view.x,
               top: view.y,
@@ -358,7 +359,7 @@ export function OutputViewer({
             className="absolute top-2 right-2 flex items-center gap-1.5 rounded-md bg-background/85 px-2 py-1 text-xs text-muted-foreground"
             role="status"
           >
-            <IconLoader2 className="size-3.5 animate-spin" />
+            <IconLoader2 className="size-3.5 motion-safe:animate-spin" />
             {t("canvas.rendering")}
           </span>
         )}

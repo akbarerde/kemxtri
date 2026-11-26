@@ -87,4 +87,9 @@ pub(crate) const MIGRATIONS: &[(u32, &str)] = &[(
         PRIMARY KEY (wristband_id, no)
     ) STRICT;",
     ),
+    (
+        3,
+        "ALTER TABLE dataset_locks ADD COLUMN exported INTEGER NOT NULL DEFAULT 1
+         CHECK (exported IN (0, 1));",
+    ),
 ];

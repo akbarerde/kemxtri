@@ -4,6 +4,7 @@ import type { Messages } from "../translator"
 export const artwork: Messages<typeof en> = {
   "artwork.notImported": "Desain gagal diimpor",
   "artwork.file": "File",
+  "artwork.fileDetails": "Detail file",
   "artwork.type": "Jenis",
   "artwork.fileSize": "Ukuran file",
   "artwork.trimBox": "Trim box",
@@ -12,8 +13,6 @@ export const artwork: Messages<typeof en> = {
   "artwork.dpi": "{dpi} dpi",
   "artwork.imported": "Diimpor",
   "artwork.dropToReplace": "Lepas di sini untuk mengganti desain.",
-  "artwork.asItPrints":
-    "Seperti yang akan dicetak. Kolom dari data ditempatkan di kanvas.",
   "artwork.lowResolution": "Resolusi rendah",
   "artwork.lowResolutionText":
     "Dengan lebar {mm} mm, gambar ini tercetak pada {dpi} dpi. 300 dpi atau lebih hasilnya tajam.",
@@ -27,8 +26,6 @@ export const artwork: Messages<typeof en> = {
   "artwork.removeQuestion": "Hapus desain dari “{name}”?",
   "artwork.removed": "Desain dihapus",
   "artwork.securityCutPosition": "Posisi potongan pengaman",
-  "artwork.securityCutHelp":
-    "Ujung desain tempat tab pengunci: zona 25 mm yang diarsir di atas. Selalu menghadap ke tengah lembar.",
   "artwork.previewOf": "Pratinjau {name}",
   "artwork.dropHere": "Lepas desain di sini",
   "artwork.dropHint":

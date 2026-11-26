@@ -2,6 +2,7 @@
 export const artwork = {
   "artwork.notImported": "The artwork was not imported",
   "artwork.file": "File",
+  "artwork.fileDetails": "File details",
   "artwork.type": "Type",
   "artwork.fileSize": "File size",
   "artwork.trimBox": "Trim box",
@@ -10,8 +11,6 @@ export const artwork = {
   "artwork.dpi": "{dpi} dpi",
   "artwork.imported": "Imported",
   "artwork.dropToReplace": "Drop to replace the artwork.",
-  "artwork.asItPrints":
-    "As it will print. Fields from the data are placed on the canvas.",
   "artwork.lowResolution": "Low resolution",
   "artwork.lowResolutionText":
     "At {mm} mm wide this image prints at {dpi} dpi. 300 dpi or more prints sharp.",
@@ -25,8 +24,6 @@ export const artwork = {
   "artwork.removeQuestion": "Remove the artwork from “{name}”?",
   "artwork.removed": "Artwork removed",
   "artwork.securityCutPosition": "Security cut position",
-  "artwork.securityCutHelp":
-    "The end of the artwork that carries the closure tab: the 25 mm zone shaded above. It always faces the middle of the sheet.",
   "artwork.previewOf": "Preview of {name}",
   "artwork.dropHere": "Drop the artwork here",
   "artwork.dropHint":

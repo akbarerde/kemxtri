@@ -1,4 +1,4 @@
-//! One wristband: the artwork, then each element (its white panel, then
+//! One wristband: the artwork, then each element (its background, then
 //! its ink), all clipped to 225 × 20 mm.
 
 use pdf_writer::{Content, Name};
@@ -8,8 +8,6 @@ use crate::element::{Element, ElementShape, PathOp, element_shape};
 use crate::error::EngineError;
 use crate::layout::{WRISTBAND_HEIGHT, WRISTBAND_WIDTH};
 use crate::pdf::{Canvas, DocumentWriter, SlotTransform, pt};
-
-const WHITE: [f32; 4] = [0.0, 0.0, 0.0, 0.0];
 
 /// What to draw on one wristband. Element positions come from the
 /// caller's layout (the `merge` module).
@@ -151,7 +149,7 @@ fn draw_element(canvas: &mut Canvas<'_>, element: &Element<'_>, shape: &ElementS
         -pt(element.height_mm / 2.0),
     ]);
     if let Some(panel) = element.panel {
-        canvas.set_cmyk(WHITE);
+        canvas.set_cmyk(panel.cmyk);
         canvas.content.rect(
             pt(panel.offset_x_mm),
             pt(panel.offset_y_mm),

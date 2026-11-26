@@ -7,7 +7,8 @@ use std::collections::HashSet;
 
 use super::dto::{
     AppendCheckDto, CodeSearch, CodeSourceDto, CodeStatusDto, CodeTotalsDto, ColumnDto,
-    ColumnInput, ColumnKindDto, DataDto, DataSourceDto, IssuedCodeDto, RowDto, RowsPageDto,
+    ColumnInput, ColumnKindDto, DataDto, DataSourceDto, EditColumnsInput, IssuedCodeDto, RowDto,
+    RowsPageDto,
 };
 use super::error::DatasetsError;
 use super::files;
@@ -95,6 +96,119 @@ impl<'a> Datasets<'a> {
             self.repo.retire_all(wristband_id, now)?;
             self.repo.replace(wristband_id, &source, &columns, now)?;
             self.fill(wristband_id, project_id, &columns, 1, rows, now)
+        })
+    }
+
+    /// Rebuilds the column layout with stored values for surviving columns
+    /// whose generation rules are unchanged, including renamed UID columns.
+    pub fn edit_created(
+        &self,
+        wristband_id: &str,
+        columns: &[ColumnInput],
+        edit: &EditColumnsInput,
+    ) -> Result<()> {
+        let stale = || {
+            DatasetsError::invalid(
+                "columns",
+                "The data changed. Reopen Edit Data and try again.",
+            )
+        };
+        self.repo.atomically(|| {
+            self.ensure_unlocked(wristband_id, "data")?;
+            let source = self
+                .repo
+                .source(wristband_id)?
+                .filter(|source| source.kind == Source::Created)
+                .ok_or_else(stale)?;
+            let old = self.repo.columns(wristband_id)?;
+            if old.len() != edit.before.len()
+                || !old.iter().zip(&edit.before).all(|(column, expected)| {
+                    let actual = column_dto(column);
+                    actual.name == expected.name && actual.kind == expected.kind
+                })
+            {
+                return Err(stale());
+            }
+            let columns = created_columns(columns, source.row_count)?;
+            let mut seen = HashSet::new();
+            if columns.len() != edit.positions.len()
+                || edit
+                    .positions
+                    .iter()
+                    .flatten()
+                    .any(|&i| i as usize >= old.len() || !seen.insert(i))
+            {
+                return Err(stale());
+            }
+
+            let keep: Vec<_> = columns
+                .iter()
+                .zip(&edit.positions)
+                .map(|(column, pos)| {
+                    pos.map(|i| i as usize)
+                        .filter(|&i| old[i].kind == column.kind)
+                })
+                .collect();
+            let kept: HashSet<_> = keep.iter().flatten().copied().collect();
+            let retired_columns: Vec<_> = old
+                .iter()
+                .enumerate()
+                .filter(|(i, column)| {
+                    !kept.contains(i) && matches!(column.kind, ColumnKind::Uid { .. })
+                })
+                .map(|(i, _)| i)
+                .collect();
+            let rows = self.repo.rows(wristband_id, 1, source.row_count)?;
+            if rows.len() != source.row_count as usize
+                || rows
+                    .iter()
+                    .enumerate()
+                    .any(|(i, (no, cells))| *no != i as u32 + 1 || cells.len() != old.len())
+            {
+                return Err(DatasetsError::Storage(
+                    "Created data has incomplete rows.".into(),
+                ));
+            }
+
+            let now = self.clock.now_unix_ms();
+            let generated = columns
+                .iter()
+                .zip(&keep)
+                .map(|(column, keep)| {
+                    if keep.is_some() {
+                        return Ok(Vec::new());
+                    }
+                    self.column_values(
+                        wristband_id,
+                        &source.project_id,
+                        &column.kind,
+                        1,
+                        source.row_count,
+                        now,
+                    )
+                })
+                .collect::<Result<Vec<_>>>()?;
+
+            self.repo.replace(wristband_id, &source, &columns, now)?;
+            for batch in rows.chunks(BATCH as usize) {
+                let mut retired = Vec::new();
+                let mut updated = Vec::with_capacity(batch.len());
+                for (no, cells) in batch {
+                    let values = keep
+                        .iter()
+                        .zip(&generated)
+                        .map(|(position, new)| {
+                            position
+                                .map_or_else(|| new[*no as usize - 1].clone(), |i| cells[i].clone())
+                        })
+                        .collect();
+                    updated.push(values);
+                    retired.extend(retired_columns.iter().map(|&i| cells[i].clone()));
+                }
+                self.repo.retire(wristband_id, &retired, now)?;
+                self.repo.insert_rows(wristband_id, batch[0].0, &updated)?;
+            }
+            Ok(())
         })
     }
 
@@ -446,13 +560,26 @@ impl<'a> Datasets<'a> {
         String::from_utf8(bytes).map_err(|e| DatasetsError::Storage(e.to_string()))
     }
 
-    /// Locks the wristband after export (no-op when locked).
+    /// Locks the wristband after export, promoting a manual lock.
     pub fn lock(&self, wristband_id: &str) -> Result<()> {
-        if self.is_locked(wristband_id)? {
+        if self.is_export_locked(wristband_id)? {
             return Ok(());
         }
         let now = self.clock.now_unix_ms();
-        Ok(self.repo.set_lock(wristband_id, Some(now), now)?)
+        Ok(self.repo.set_lock(wristband_id, Some(true), now)?)
+    }
+
+    pub fn lock_manually(&self, wristband_id: &str) -> Result<()> {
+        if self.is_locked(wristband_id)? {
+            return Ok(());
+        }
+        Ok(self
+            .repo
+            .set_lock(wristband_id, Some(false), self.clock.now_unix_ms())?)
+    }
+
+    pub fn is_export_locked(&self, wristband_id: &str) -> Result<bool> {
+        Ok(self.repo.is_export_locked(wristband_id)?)
     }
 
     /// Unlocks the wristband; the action is logged.
@@ -569,21 +696,15 @@ impl<'a> Datasets<'a> {
         let count = last - first + 1;
         // One vector of cells per column, then transposed into rows.
         let mut by_column: Vec<Vec<String>> = Vec::with_capacity(columns.len());
-        let mut rng = OsRandom::new();
         for column in columns {
-            let cells = match &column.kind {
-                ColumnKind::Uid { prefix, length } => {
-                    let taken = |code: &str| self.repo.ever_issued(code).unwrap_or(true);
-                    let codes = generate(prefix, *length, count, &taken, &mut rng)
-                        .map_err(DatasetsError::domain("columns"))?;
-                    self.repo.issue(&codes, wristband_id, project_id, now)?;
-                    codes
-                }
-                kind => (first..=last)
-                    .map(|no| kind.computed(no).unwrap_or_default())
-                    .collect(),
-            };
-            by_column.push(cells);
+            by_column.push(self.column_values(
+                wristband_id,
+                project_id,
+                &column.kind,
+                first,
+                last,
+                now,
+            )?);
         }
         let mut start = 0;
         while start < count {
@@ -595,6 +716,35 @@ impl<'a> Datasets<'a> {
             start = end;
         }
         Ok(())
+    }
+
+    fn column_values(
+        &self,
+        wristband_id: &str,
+        project_id: &str,
+        kind: &ColumnKind,
+        first: u32,
+        last: u32,
+        now: i64,
+    ) -> Result<Vec<String>> {
+        match kind {
+            ColumnKind::Uid { prefix, length } => {
+                let taken = |code: &str| self.repo.ever_issued(code).unwrap_or(true);
+                let codes = generate(
+                    prefix,
+                    *length,
+                    last - first + 1,
+                    &taken,
+                    &mut OsRandom::new(),
+                )
+                .map_err(DatasetsError::domain("columns"))?;
+                self.repo.issue(&codes, wristband_id, project_id, now)?;
+                Ok(codes)
+            }
+            kind => Ok((first..=last)
+                .map(|no| kind.computed(no).unwrap_or_default())
+                .collect()),
+        }
     }
 }
 
@@ -621,6 +771,92 @@ fn created_columns(inputs: &[ColumnInput], rows: u32) -> Result<Vec<Column>> {
     crate::domain::column::check_created(&columns, rows)
         .map_err(DatasetsError::domain("columns"))?;
     Ok(columns)
+}
+
+#[cfg(test)]
+mod edit_tests {
+    use super::*;
+    use kemxtri_kernel::clock::SystemClock;
+
+    #[test]
+    fn manual_lock_is_distinct_from_export_and_existing_locks_stay_exported() {
+        let conn = Connection::open_in_memory().unwrap();
+        let migrations = crate::migrations();
+        for (_, sql) in &migrations[..2] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.execute(
+            "INSERT INTO dataset_locks (wristband_id, locked_at_ms) VALUES ('legacy', 1)",
+            [],
+        )
+        .unwrap();
+        conn.execute_batch(migrations[2].1).unwrap();
+        let datasets = Datasets::new(&conn, &SystemClock);
+        assert!(datasets.is_export_locked("legacy").unwrap());
+
+        datasets.lock_manually("w").unwrap();
+        assert!(datasets.is_locked("w").unwrap());
+        assert!(!datasets.is_export_locked("w").unwrap());
+        assert!(datasets.ensure_unlocked("w", "data").is_err());
+        datasets.lock("w").unwrap();
+        datasets.lock_manually("w").unwrap();
+        assert!(datasets.is_export_locked("w").unwrap());
+
+        datasets.unlock("w").unwrap();
+        assert!(!datasets.is_locked("w").unwrap());
+        datasets.lock_manually("w").unwrap();
+        assert!(!datasets.is_export_locked("w").unwrap());
+    }
+
+    #[test]
+    fn editing_preserves_existing_values_and_retires_only_replaced_uids() {
+        let conn = Connection::open_in_memory().unwrap();
+        for (_, sql) in crate::migrations() {
+            conn.execute_batch(sql).unwrap();
+        }
+        let datasets = Datasets::new(&conn, &SystemClock);
+        let uid = |name: &str, prefix: &str| ColumnInput {
+            name: name.into(),
+            kind: ColumnKindDto::Uid {
+                prefix: prefix.into(),
+                length: 8,
+            },
+        };
+        let text = |value: &str| ColumnInput {
+            name: "Gate".into(),
+            kind: ColumnKindDto::Static {
+                value: value.into(),
+            },
+        };
+        let original = vec![uid("Code", "KEEP"), uid("Extra", "OLD"), text("Gate A")];
+        datasets.create("w", "p", &original, 3).unwrap();
+        let before = datasets.rows("w", 0, 10).unwrap().rows;
+        let columns = vec![text("Gate B"), uid("Main code", "KEEP"), uid("New", "NEW")];
+        let edit = EditColumnsInput {
+            before: original,
+            positions: vec![Some(2), Some(0), None],
+        };
+        datasets.edit_created("w", &columns, &edit).unwrap();
+        let after = datasets.rows("w", 0, 10).unwrap().rows;
+        assert_eq!(after.len(), before.len());
+        for (old, new) in before.iter().zip(after) {
+            assert_eq!(new.cells[0], "Gate B");
+            assert_eq!(new.cells[1], old.cells[0]);
+            assert!(new.cells[2].starts_with("NEW-"));
+            let status = |code: &str| {
+                conn.query_row(
+                    "SELECT status FROM dataset_issued_codes WHERE code = ?1",
+                    [code],
+                    |row| row.get::<_, String>(0),
+                )
+                .unwrap()
+            };
+            assert_eq!(status(&old.cells[0]), "active");
+            assert_eq!(status(&old.cells[1]), "retired");
+            assert_eq!(status(&new.cells[2]), "active");
+        }
+        assert!(datasets.edit_created("w", &columns, &edit).is_err());
+    }
 }
 
 /// `cells` padded with "" or cut to `width`.

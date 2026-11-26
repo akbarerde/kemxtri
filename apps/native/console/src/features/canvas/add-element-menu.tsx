@@ -11,6 +11,11 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@workspace/ui/components/tooltip"
 
 import type { ColumnDto } from "@/lib/ipc/bindings"
 import { useT } from "@/lib/i18n"
@@ -18,7 +23,7 @@ import type { MessageKey } from "@/lib/i18n"
 
 /**
  * What "Add" places: the standard number panel, the standard QR panel
- * (the QR and its code text as one group), or a text.
+ * (one object with the QR symbol and its UID), or a text.
  */
 export type AddChoice = "number" | "qr" | "static"
 
@@ -68,10 +73,20 @@ export function AddElementMenu({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button size="sm" disabled={disabled} />}>
-        <IconPlus data-icon="inline-start" />
-        {t("canvas.add")}
-      </DropdownMenuTrigger>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DropdownMenuTrigger
+              disabled={disabled}
+              render={<Button variant="ghost" size="icon-sm" />}
+            />
+          }
+          aria-label={t("canvas.add")}
+        >
+          <IconPlus aria-hidden />
+        </TooltipTrigger>
+        <TooltipContent>{t("canvas.add")}</TooltipContent>
+      </Tooltip>
       <DropdownMenuContent align="start" className="w-72">
         <DropdownMenuGroup>
           {CHOICES.map((choice) => {

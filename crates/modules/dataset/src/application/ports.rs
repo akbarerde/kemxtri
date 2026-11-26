@@ -102,8 +102,9 @@ pub(crate) trait DatasetRepository {
     fn issued_elsewhere(&self, wristband_ids: &[String]) -> Result<u32, String>;
 
     fn locked_at(&self, wristband_id: &str) -> Result<Option<i64>, String>;
-    /// Locks (`Some`) or unlocks (`None`) and logs the action.
-    fn set_lock(&self, wristband_id: &str, at_ms: Option<i64>, now_ms: i64) -> Result<(), String>;
+    fn is_export_locked(&self, wristband_id: &str) -> Result<bool, String>;
+    /// Locks (`Some(exported)`) or unlocks (`None`) and logs the action.
+    fn set_lock(&self, wristband_id: &str, lock: Option<bool>, now_ms: i64) -> Result<(), String>;
 
     /// Deletes the source, the columns, the rows and the lock.
     fn forget(&self, wristband_id: &str) -> Result<(), String>;

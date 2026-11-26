@@ -1,5 +1,4 @@
 import { useNavigate } from "@tanstack/react-router"
-import { IconTrash } from "@tabler/icons-react"
 import { toast } from "sonner"
 import {
   AlertDialog,
@@ -10,9 +9,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@workspace/ui/components/alert-dialog"
-import { Button } from "@workspace/ui/components/button"
 
 import { deleteQuestion } from "./delete-question"
 import { useDeleteProject } from "./queries"
@@ -21,17 +18,21 @@ import { commandErrorMessage } from "@/lib/ipc/errors"
 import { translate, useT } from "@/lib/i18n"
 
 /** Deletes the project (and its wristbands) after confirmation. */
-export function DeleteProjectButton({ project }: { project: ProjectDto }) {
+export function DeleteProjectDialog({
+  project,
+  open,
+  onOpenChange,
+}: {
+  project: ProjectDto
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   const remove = useDeleteProject()
   const navigate = useNavigate()
   const t = useT()
 
   return (
-    <AlertDialog>
-      <AlertDialogTrigger render={<Button variant="destructive" />}>
-        <IconTrash data-icon="inline-start" />
-        {t("common.delete")}
-      </AlertDialogTrigger>
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{t("projects.deleteOne")}</AlertDialogTitle>

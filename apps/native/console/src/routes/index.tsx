@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 
+import { TableSkeleton } from "@/components/page-skeleton"
 import { ExportActivityChart } from "@/features/dashboard/export-activity-chart"
 import { dashboardQuery } from "@/features/dashboard/queries"
 import {
@@ -46,7 +47,7 @@ function DashboardPage() {
               {t("dashboard.wristbands")}
             </h2>
             {wristbands.isPending ? (
-              <Skeleton className="h-48 w-full rounded-lg" />
+              <TableSkeleton columns={7} />
             ) : wristbands.isError ? (
               <LoadError error={wristbands.error} />
             ) : (

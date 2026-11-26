@@ -2,12 +2,16 @@ import { createRouter } from "@tanstack/react-router"
 import type { QueryClient } from "@tanstack/react-query"
 
 import { routeTree } from "./routeTree.gen"
+import { PageSkeleton } from "./components/page-skeleton"
 
 export function createAppRouter(queryClient: QueryClient) {
   return createRouter({
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
+    defaultPendingComponent: PageSkeleton,
+    defaultPendingMs: 150,
+    defaultPendingMinMs: 180,
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
   })

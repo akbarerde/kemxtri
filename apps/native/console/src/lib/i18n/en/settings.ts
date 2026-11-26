@@ -44,4 +44,5 @@ export const settings = {
     "Problems are written here; send it along when asking for help.",
   "settings.unavailable": "Unavailable",
   "app.notFound": "The requested page could not be found.",
+  "app.loading": "Loading…",
 } as const

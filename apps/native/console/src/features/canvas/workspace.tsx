@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react"
-import type { PointerEvent as ReactPointerEvent } from "react"
+import type { PointerEvent as ReactPointerEvent, ReactNode } from "react"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import {
   ContextMenu,
@@ -19,11 +19,13 @@ import {
 } from "./workspace-layers"
 import { BAND_HEIGHT_MM, BAND_WIDTH_MM, SECURITY_CUT_MM } from "./element"
 import type { CanvasElement } from "./element"
+import type { TextMetrics } from "./fit"
 import {
   angleOf,
   containsRect,
   elementBounds,
   frameOf,
+  framePoint,
   rectPoints,
 } from "./geometry"
 import type { Frame, Point, Rect } from "./geometry"
@@ -32,12 +34,13 @@ import {
   moveIds,
   rotateIds,
   scaleIds,
+  snapResize,
   unitOf,
   unitsOf,
 } from "./ops"
 import type { Handle } from "./ops"
 import { isTyping } from "./shortcuts"
-import { snapCoord, snapRect, snapTargets } from "./snap"
+import { snapRect, snapTargets } from "./snap"
 import type { SnapLine, SnapTargets } from "./snap"
 import type { CanvasEditor } from "./use-canvas-editor"
 import { toScreen, toWorldPoint } from "./viewport"
@@ -68,6 +71,8 @@ type Drag =
   | {
       kind: "scale"
       handle: Handle
+      offset: Point
+      metrics?: TextMetrics
       frame: Frame
       ids: Array<string>
       start: Array<CanvasElement>
@@ -100,6 +105,8 @@ const renderWidth = (shownPx: number) =>
 
 interface WorkspaceProps {
   editor: CanvasEditor
+  rowNavigation: ReactNode
+  children?: ReactNode
   /** Changes whenever the artwork or the wristband's settings change. */
   revision: string
   /** Each element's value for the current row; null: its column is missing; undefined: loading. */
@@ -111,7 +118,13 @@ interface WorkspaceProps {
  * render of the artwork and the elements from the engine's outlines, with
  * rulers, guides, snapping and CorelDRAW's scale and rotate handles.
  */
-export function Workspace({ editor, revision, values }: WorkspaceProps) {
+export function Workspace({
+  editor,
+  revision,
+  values,
+  rowNavigation,
+  children,
+}: WorkspaceProps) {
   const t = useT()
   const ids = useId()
   const hatchId = `${ids}-hatch`
@@ -270,16 +283,23 @@ export function Workspace({ editor, revision, values }: WorkspaceProps) {
 
     const handle = target.closest("[data-handle]")?.getAttribute("data-handle")
     if (handle && !readOnly) {
-      const frame = frameOf(elements, selection)
-      if (!frame) return
       const [kind = "", u = "0", v = "0"] = handle.split(":")
+      const frame = frameOf(elements, selection, kind === "scale")
+      if (!frame) return
       capture()
       editor.beginDrag(elements)
       editor.dragging.current = true
       if (kind === "scale") {
+        const corner = { u: Number(u), v: Number(v) }
+        const grip = framePoint(frame, corner.u, corner.v)
+        const down = world(p)
+        const selected =
+          editor.selected.length === 1 ? editor.selected[0] : undefined
         drag.current = {
           kind: "scale",
-          handle: { u: Number(u), v: Number(v) },
+          handle: corner,
+          offset: { x: grip.x - down.x, y: grip.y - down.y },
+          metrics: selected ? editor.metricsFor(selected) : undefined,
           frame,
           ids: selection,
           start: elements,
@@ -435,24 +455,33 @@ export function Workspace({ editor, revision, values }: WorkspaceProps) {
         return
       }
       case "scale": {
-        let q = w
-        const found: Array<SnapLine> = []
-        if (!free && d.frame.rotationDeg === 0) {
-          if (d.handle.u !== 0.5) {
-            const s = snapCoord(q.x, "x", d.targets, tolerance)
-            q = { ...q, x: s.value }
-            if (s.line) found.push(s.line)
-          }
-          if (d.handle.v !== 0.5) {
-            const s = snapCoord(q.y, "y", d.targets, tolerance)
-            q = { ...q, y: s.value }
-            if (s.line) found.push(s.line)
-          }
-        }
-        setLines(found)
-        editor.previewDrag(
-          scaleIds(d.start, d.ids, d.frame, d.handle, q, event.shiftKey)
-        )
+        const q = { x: w.x + d.offset.x, y: w.y + d.offset.y }
+        const result = free
+          ? {
+              elements: scaleIds(
+                d.start,
+                d.ids,
+                d.frame,
+                d.handle,
+                q,
+                event.shiftKey,
+                d.metrics
+              ),
+              lines: [],
+            }
+          : snapResize(
+              d.start,
+              d.ids,
+              d.frame,
+              d.handle,
+              q,
+              event.shiftKey,
+              d.targets,
+              tolerance,
+              d.metrics
+            )
+        setLines(result.lines)
+        editor.previewDrag(result.elements)
         return
       }
       case "rotate": {
@@ -542,7 +571,7 @@ export function Workspace({ editor, revision, values }: WorkspaceProps) {
   }
 
   // What the overlay shows.
-  const frame = frameOf(elements, selection)
+  const frame = frameOf(elements, selection, editor.mode === "scale")
   const selectionMembers =
     selection.length > 1 ? elements.filter((e) => selection.includes(e.id)) : []
   const hoverUnit =
@@ -572,13 +601,16 @@ export function Workspace({ editor, revision, values }: WorkspaceProps) {
           : "row-resize"
         : undefined
 
-  return (
+  const mm = (v: number) =>
+    t.number(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+  const drawing = (
     <div
       ref={root}
       data-workspace
       tabIndex={0}
       aria-label={t("canvas.canvas")}
-      className="grid min-h-0 min-w-0 grid-cols-[20px_minmax(0,1fr)] grid-rows-[20px_minmax(0,1fr)_24px] outline-none select-none"
+      className="row-span-2 grid min-h-0 min-w-0 grid-cols-[20px_minmax(0,1fr)] grid-rows-subgrid outline-none select-none"
       style={{ cursor }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -627,7 +659,7 @@ export function Workspace({ editor, revision, values }: WorkspaceProps) {
             <div
               ref={areaRef}
               data-area
-              className="relative overflow-hidden bg-muted/60 dark:bg-muted/30"
+              className="relative overflow-hidden bg-muted/60 data-sampling-color:cursor-crosshair data-sampling-color:**:cursor-crosshair! dark:bg-muted/30"
             />
           }
         >
@@ -669,12 +701,15 @@ export function Workspace({ editor, revision, values }: WorkspaceProps) {
                   className="fill-black/15"
                 />
                 <rect
+                  data-color-band
+                  data-color-source
                   width={BAND_WIDTH_MM}
                   height={BAND_HEIGHT_MM}
                   fill="#ffffff"
                 />
                 {artwork.data && (
                   <image
+                    data-color-source
                     href={`data:image/png;base64,${artwork.data.pngBase64}`}
                     width={BAND_WIDTH_MM}
                     height={BAND_HEIGHT_MM}
@@ -693,12 +728,9 @@ export function Workspace({ editor, revision, values }: WorkspaceProps) {
                   pointerEvents="none"
                 />
                 {editor.snap.showGrid && (
-                  <GridLines
-                    view={view}
-                    width={area.width}
-                    height={area.height}
-                    stepMm={editor.snap.gridMm}
-                  />
+                  <g clipPath={`url(#${clipId})`} pointerEvents="none">
+                    <GridLines zoom={view.zoom} stepMm={editor.snap.gridMm} />
+                  </g>
                 )}
                 {/* Off the wristband nothing prints: shown faintly there. */}
                 <g opacity={0.3}>
@@ -712,7 +744,11 @@ export function Workspace({ editor, revision, values }: WorkspaceProps) {
                     />
                   ))}
                 </g>
-                <g clipPath={`url(#${clipId})`} pointerEvents="none">
+                <g
+                  data-color-source
+                  clipPath={`url(#${clipId})`}
+                  pointerEvents="none"
+                >
                   {elements.map((el, i) => (
                     <CanvasItem
                       key={el.id}
@@ -827,10 +863,25 @@ export function Workspace({ editor, revision, values }: WorkspaceProps) {
               )}
             </svg>
           )}
+          <div className="pointer-events-none absolute bottom-2 left-2 flex gap-3 rounded-md border bg-card px-2 py-1 text-xs text-muted-foreground tabular-nums">
+            <span className="min-w-[11ch]">
+              X {pointer ? `${mm(pointer.x)} mm` : "—"}
+            </span>
+            <span className="min-w-[11ch]">
+              Y {pointer ? `${mm(pointer.y)} mm` : "—"}
+            </span>
+          </div>
         </ContextMenuTrigger>
         <CanvasContextMenu editor={editor} />
       </ContextMenu>
-      <StatusBar editor={editor} pointer={pointer} />
+    </div>
+  )
+
+  return (
+    <div className="relative grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[20px_minmax(0,1fr)_auto]">
+      {drawing}
+      {children}
+      <StatusBar editor={editor} rowNavigation={rowNavigation} />
     </div>
   )
 }

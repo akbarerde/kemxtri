@@ -15,7 +15,7 @@ export function SiteHeader() {
     // buttons center on whole pixels, in line with the sidebar header.
     <header
       data-tauri-drag-region="deep"
-      className="box-content flex h-(--header-height) shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height)"
+      className="sticky top-0 z-30 box-content flex h-(--header-height) shrink-0 items-center gap-2 border-b bg-background transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height) md:rounded-t-xl"
     >
       <div className="flex w-full items-center gap-1 px-4 lg:gap-2 lg:px-6">
         {isMobile && <SidebarTrigger className="-ml-1 size-8 cursor-pointer" />}

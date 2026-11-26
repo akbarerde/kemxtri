@@ -32,6 +32,14 @@ pub struct ColumnInput {
     pub kind: ColumnKindDto,
 }
 
+/// The columns at dialog open and each submitted column's original index.
+#[derive(Debug, Clone, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct EditColumnsInput {
+    pub before: Vec<ColumnInput>,
+    pub positions: Vec<Option<u32>>,
+}
+
 /// A stored column.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]

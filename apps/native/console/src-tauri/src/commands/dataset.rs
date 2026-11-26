@@ -5,7 +5,8 @@
 use std::path::Path;
 
 use kemxtri_dataset::{
-    AppendCheckDto, ColumnInput, DataDto, RowsPageDto, TablePreviewDto, read_table,
+    AppendCheckDto, ColumnInput, DataDto, EditColumnsInput, RowsPageDto, TablePreviewDto,
+    read_table,
 };
 use tauri::State;
 
@@ -78,15 +79,16 @@ pub async fn check_data_columns(
     dataset::check_columns(&state, &wristband_id, &columns)
 }
 
-/// Replaces the data with new columns, one row per wristband.
+/// Creates new data or edits the submitted columns.
 #[tauri::command]
 #[specta::specta]
 pub async fn create_data(
     state: State<'_, AppState>,
     wristband_id: String,
     columns: Vec<ColumnInput>,
+    edit: Option<EditColumnsInput>,
 ) -> Result<DataDto, CommandError> {
-    dataset::create(&state, &wristband_id, &columns)
+    dataset::create(&state, &wristband_id, &columns, edit.as_ref())
 }
 
 /// A page of rows (`limit` is capped at 1,000).
@@ -116,12 +118,22 @@ pub async fn export_data_csv(
     })
 }
 
-/// Unlocks an exported wristband (the UI confirms first); logged.
+/// Locks editing without recording an export.
+#[tauri::command]
+#[specta::specta]
+pub async fn lock_data(
+    state: State<'_, AppState>,
+    wristband_id: String,
+) -> Result<DataDto, CommandError> {
+    dataset::set_locked(&state, &wristband_id, true)
+}
+
+/// Unlocks a wristband (the UI confirms first); logged.
 #[tauri::command]
 #[specta::specta]
 pub async fn unlock_data(
     state: State<'_, AppState>,
     wristband_id: String,
 ) -> Result<DataDto, CommandError> {
-    dataset::unlock(&state, &wristband_id)
+    dataset::set_locked(&state, &wristband_id, false)
 }

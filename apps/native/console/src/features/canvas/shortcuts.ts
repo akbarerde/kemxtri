@@ -51,7 +51,6 @@ export function useCanvasShortcuts(editor: CanvasEditor) {
       if (
         event.defaultPrevented ||
         ed.dragging.current ||
-        isTyping(event.target) ||
         inOverlay(event.target)
       ) {
         return
@@ -63,14 +62,15 @@ export function useCanvasShortcuts(editor: CanvasEditor) {
       const key = event.key
       const ctrl = event.ctrlKey || event.metaKey
 
+      if (ctrl && key.toLowerCase() === "s") return run(ed.save)
+      if (isTyping(event.target)) return
+
       if (ctrl) {
         switch (key.toLowerCase()) {
           case "z":
             return run(event.shiftKey ? ed.redo : ed.undo)
           case "y":
             return run(ed.redo)
-          case "s":
-            return run(ed.save)
           case "a":
             return run(ed.selectAll)
           case "c":

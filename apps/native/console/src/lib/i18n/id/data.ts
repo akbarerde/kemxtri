@@ -12,6 +12,10 @@ export const data: Messages<typeof en> = {
   "data.locked.description":
     "Cetak ulang tetap identik. Jumlah masih bisa bertambah.",
   "data.unlock": "Buka Kunci",
+  "data.lock": "Kunci",
+  "data.manuallyLocked": "Data dan pengaturan cetak dikunci.",
+  "data.unlockManualDescription":
+    "Buka kunci untuk mengubah data dan pengaturan cetak.",
   "data.unlockTitle": "Buka kunci {name}?",
   "data.unlockDescription":
     "Cetak ulang setelah ada perubahan mungkin tidak lagi sama dengan cetakan sebelumnya.",
@@ -22,7 +26,6 @@ export const data: Messages<typeof en> = {
     "Semua kolom diimpor dan jumlah menjadi banyaknya baris. Atau buat datanya: UID, nomor urut, dan teks statis, satu baris per gelang.",
   "data.chooseFile": "Pilih file…",
   "data.createData": "Buat Data",
-  "data.createDataEllipsis": "Buat Data…",
   "data.createDescription":
     "Satu baris per gelang: {rows}. Tambahkan kolom yang dicetak di gelang.",
   "data.replacesTitle": "Ini mengganti data yang ada.",
@@ -34,11 +37,9 @@ export const data: Messages<typeof en> = {
     "Tambah Kolom: UID, nomor urut, atau teks statis.",
   "data.editData": "Ubah Data",
   "data.editDescription":
-    "Ubah kolom untuk {rows}. Saat disimpan, semua baris dibuat ulang.",
-  "data.recreatesTitle": "Semua baris dibuat ulang.",
-  "data.recreatesDescription":
-    "UID yang ada sekarang dinonaktifkan dan tidak pernah dipakai lagi.",
-  "data.recreated": "{rows} dibuat ulang",
+    "Ubah kolom untuk {rows}. Nilai lama dipertahankan selama pengaturan format kolom tetap sama.",
+  "data.edited": "Data diperbarui",
+  "data.notEdited": "Data gagal diperbarui",
   "data.notCreated": "Data gagal dibuat",
   "data.createRows": "Buat {rows}",
   "data.created": "{rows} dibuat",
@@ -81,8 +82,6 @@ export const data: Messages<typeof en> = {
   "data.importedFrom": "Diimpor dari {file}",
   "data.aFile": "sebuah file",
   "data.saved": "Data disimpan",
-  "data.replaceData": "Ganti data",
-  "data.importFile": "Impor file…",
   "data.exportCsv": "Ekspor CSV",
   "data.noRows": "Tidak ada baris.",
   "data.range": "{first}–{last} dari {total} baris",

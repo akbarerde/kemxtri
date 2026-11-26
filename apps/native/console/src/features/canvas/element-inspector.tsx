@@ -1,11 +1,4 @@
-import {
-  IconAlertTriangle,
-  IconAlignCenter,
-  IconAlignLeft,
-  IconAlignRight,
-  IconRotate,
-  IconTrash,
-} from "@tabler/icons-react"
+import { IconAlertTriangle, IconRotate, IconTrash } from "@tabler/icons-react"
 import { Button } from "@workspace/ui/components/button"
 import {
   Field,
@@ -23,21 +16,19 @@ import {
   SelectValue,
 } from "@workspace/ui/components/select"
 import { Switch } from "@workspace/ui/components/switch"
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@workspace/ui/components/toggle-group"
+import { Separator } from "@workspace/ui/components/separator"
 
 import { ColorField } from "./color-field"
-import { clampElement, columnFor, rotateQuarter } from "./element"
-import type { Align, CanvasElement, Font } from "./element"
+import {
+  clampElement,
+  columnFor,
+  hasPaddedPanel,
+  paddedPanel,
+  rotateQuarter,
+} from "./element"
+import type { CanvasElement } from "./element"
 import { NumberField } from "./number-field"
 import { useT } from "@/lib/i18n"
-
-const FONTS: Array<{ value: Font; label: string }> = [
-  { value: "geistMonoBold", label: "Geist Mono Bold" },
-  { value: "geistBold", label: "Geist Bold" },
-]
 
 interface ElementInspectorProps {
   element: CanvasElement
@@ -64,8 +55,42 @@ export function ElementInspector({
 }: ElementInspectorProps) {
   const id = `el-${el.id}`
   const t = useT()
-  const set = (patch: Partial<CanvasElement>) =>
-    onChange(clampElement({ ...el, ...patch }))
+  const set = (patch: Partial<CanvasElement>) => {
+    const next = clampElement({ ...el, ...patch })
+    if (
+      next.panel &&
+      el.kind.kind === "qr" &&
+      el.kind.caption &&
+      next.widthMm !== el.widthMm
+    ) {
+      const scale = next.widthMm / el.widthMm
+      onChange(
+        clampElement({
+          ...next,
+          panel: {
+            ...next.panel,
+            offsetXMm: next.panel.offsetXMm * scale,
+            offsetYMm: next.panel.offsetYMm * scale,
+            widthMm: next.panel.widthMm * scale,
+            heightMm: next.panel.heightMm * scale,
+          },
+        })
+      )
+      return
+    }
+    if (
+      el.panel &&
+      (next.widthMm !== el.widthMm || next.heightMm !== el.heightMm) &&
+      hasPaddedPanel(el)
+    ) {
+      next.panel = paddedPanel(
+        next.widthMm,
+        next.heightMm,
+        next.panel ?? el.panel
+      )
+    }
+    onChange(next)
+  }
   const bound = columnFor(el, columns)
   const columnItems = [
     ...columns.map((c) => ({ value: c, label: c })),
@@ -79,9 +104,10 @@ export function ElementInspector({
       : []),
   ]
   const qr = el.kind.kind === "qr"
+  const panel = el.panel
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-1">
           <h3 className="font-heading font-medium">
@@ -106,7 +132,7 @@ export function ElementInspector({
       </div>
 
       <FieldGroup>
-        <Field>
+        <Field className="min-w-0">
           <FieldLabel htmlFor={`${id}-column`}>
             {t("canvas.sourceColumn")}
           </FieldLabel>
@@ -134,9 +160,9 @@ export function ElementInspector({
         </Field>
       </FieldGroup>
 
-      <FieldSet>
+      <FieldSet className="gap-3">
         <FieldLegend variant="label">{t("canvas.positionSize")}</FieldLegend>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2">
           <NumberField
             id={`${id}-x`}
             label="X"
@@ -184,7 +210,7 @@ export function ElementInspector({
           )}
         </div>
         {fitted && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {t("canvas.fitsText")}
           </p>
         )}
@@ -200,188 +226,98 @@ export function ElementInspector({
           />
           <Button
             variant="outline"
+            size="icon"
+            className="shrink-0"
+            aria-label={t("canvas.rotate90")}
+            title={t("canvas.rotate90")}
             disabled={readOnly}
             onClick={() => onChange(rotateQuarter(el))}
           >
-            <IconRotate data-icon="inline-start" />
-            {t("canvas.rotate90")}
+            <IconRotate aria-hidden />
           </Button>
         </div>
       </FieldSet>
 
-      {el.kind.kind === "text" && (
-        <TextFields
-          id={id}
-          font={el.kind.font}
-          sizePt={el.kind.sizePt}
-          align={el.kind.align}
-          readOnly={readOnly}
-          onChange={(kind) => set({ kind: { kind: "text", ...kind } })}
-        />
-      )}
-
+      <Separator />
       <ColorField
-        key={el.id}
         id={`${id}-color`}
+        label={t(qr ? "canvas.qrColor" : "canvas.textColor")}
         color={el.color}
         disabled={readOnly}
         onChange={(color) => set({ color })}
       />
 
-      <FieldSet>
+      <Separator />
+      <FieldSet className="gap-3">
         <Field orientation="horizontal">
+          <FieldLabel htmlFor={`${id}-panel`}>
+            {t("canvas.background")}
+          </FieldLabel>
           <Switch
             id={`${id}-panel`}
-            checked={el.panel !== null}
+            checked={el.panel !== null && !el.panel.hidden}
             disabled={readOnly}
             onCheckedChange={(checked) =>
               set({
-                panel: checked
-                  ? {
-                      offsetXMm: -1,
-                      offsetYMm: -1,
-                      widthMm: el.widthMm + 2,
-                      heightMm: el.heightMm + 2,
-                    }
-                  : null,
+                panel: el.panel
+                  ? { ...el.panel, hidden: !checked }
+                  : checked
+                    ? paddedPanel(el.widthMm, el.heightMm)
+                    : null,
               })
             }
           />
-          <FieldLabel htmlFor={`${id}-panel`}>
-            {t("canvas.whitePanel")}
-          </FieldLabel>
         </Field>
-        {el.panel && (
-          <div className="grid grid-cols-2 gap-3">
-            <NumberField
-              id={`${id}-panel-x`}
-              label={t("canvas.offsetX")}
-              unit="mm"
-              value={el.panel.offsetXMm}
+        {panel && !panel.hidden && (
+          <>
+            <ColorField
+              id={`${id}-background-color`}
+              label={t("canvas.backgroundColor")}
+              color={panel.color}
               disabled={readOnly}
-              onChange={(offsetXMm) =>
-                el.panel && set({ panel: { ...el.panel, offsetXMm } })
-              }
+              onChange={(color) => set({ panel: { ...panel, color } })}
             />
-            <NumberField
-              id={`${id}-panel-y`}
-              label={t("canvas.offsetY")}
-              unit="mm"
-              value={el.panel.offsetYMm}
-              disabled={readOnly}
-              onChange={(offsetYMm) =>
-                el.panel && set({ panel: { ...el.panel, offsetYMm } })
-              }
-            />
-            <NumberField
-              id={`${id}-panel-w`}
-              label={t("canvas.panelWidth")}
-              unit="mm"
-              value={el.panel.widthMm}
-              disabled={readOnly}
-              onChange={(widthMm) =>
-                el.panel && set({ panel: { ...el.panel, widthMm } })
-              }
-            />
-            <NumberField
-              id={`${id}-panel-h`}
-              label={t("canvas.panelHeight")}
-              unit="mm"
-              value={el.panel.heightMm}
-              disabled={readOnly}
-              onChange={(heightMm) =>
-                el.panel && set({ panel: { ...el.panel, heightMm } })
-              }
-            />
-          </div>
+            <div className="grid grid-cols-2 gap-2">
+              <NumberField
+                id={`${id}-panel-x`}
+                label={t("canvas.offsetX")}
+                unit="mm"
+                value={panel.offsetXMm}
+                disabled={readOnly}
+                onChange={(offsetXMm) =>
+                  set({ panel: { ...panel, offsetXMm } })
+                }
+              />
+              <NumberField
+                id={`${id}-panel-y`}
+                label={t("canvas.offsetY")}
+                unit="mm"
+                value={panel.offsetYMm}
+                disabled={readOnly}
+                onChange={(offsetYMm) =>
+                  set({ panel: { ...panel, offsetYMm } })
+                }
+              />
+              <NumberField
+                id={`${id}-panel-w`}
+                label={t("canvas.panelWidth")}
+                unit="mm"
+                value={panel.widthMm}
+                disabled={readOnly}
+                onChange={(widthMm) => set({ panel: { ...panel, widthMm } })}
+              />
+              <NumberField
+                id={`${id}-panel-h`}
+                label={t("canvas.panelHeight")}
+                unit="mm"
+                value={panel.heightMm}
+                disabled={readOnly}
+                onChange={(heightMm) => set({ panel: { ...panel, heightMm } })}
+              />
+            </div>
+          </>
         )}
       </FieldSet>
     </div>
-  )
-}
-
-function TextFields({
-  id,
-  font,
-  sizePt,
-  align,
-  readOnly,
-  onChange,
-}: {
-  id: string
-  font: Font
-  sizePt: number
-  align: Align
-  readOnly: boolean
-  onChange: (kind: { font: Font; sizePt: number; align: Align }) => void
-}) {
-  const t = useT()
-  return (
-    <FieldSet>
-      <FieldLegend variant="label">{t("canvas.text")}</FieldLegend>
-      <div className="grid grid-cols-2 gap-3">
-        <Field>
-          <FieldLabel htmlFor={`${id}-font`}>{t("canvas.font")}</FieldLabel>
-          <Select
-            value={font}
-            onValueChange={(value) => {
-              if (value === "geistMonoBold" || value === "geistBold") {
-                onChange({ font: value, sizePt, align })
-              }
-            }}
-            items={FONTS}
-            disabled={readOnly}
-          >
-            <SelectTrigger id={`${id}-font`} className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {FONTS.map((f) => (
-                  <SelectItem key={f.value} value={f.value}>
-                    {f.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </Field>
-        <NumberField
-          id={`${id}-size-pt`}
-          label={t("canvas.size")}
-          unit="pt"
-          digits={2}
-          value={sizePt}
-          disabled={readOnly}
-          onChange={(next) => onChange({ font, sizePt: next, align })}
-        />
-      </div>
-      <Field>
-        <FieldLabel id={`${id}-align`}>{t("canvas.alignment")}</FieldLabel>
-        <ToggleGroup
-          aria-labelledby={`${id}-align`}
-          variant="outline"
-          size="sm"
-          disabled={readOnly}
-          value={[align]}
-          onValueChange={(next: Array<unknown>) => {
-            const value = next[0]
-            if (value === "left" || value === "center" || value === "right") {
-              onChange({ font, sizePt, align: value })
-            }
-          }}
-        >
-          <ToggleGroupItem value="left" aria-label={t("canvas.alignLeft")}>
-            <IconAlignLeft />
-          </ToggleGroupItem>
-          <ToggleGroupItem value="center" aria-label={t("canvas.alignCenter")}>
-            <IconAlignCenter />
-          </ToggleGroupItem>
-          <ToggleGroupItem value="right" aria-label={t("canvas.alignRight")}>
-            <IconAlignRight />
-          </ToggleGroupItem>
-        </ToggleGroup>
-      </Field>
-    </FieldSet>
   )
 }

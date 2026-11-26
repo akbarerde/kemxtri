@@ -74,8 +74,7 @@ export const presetElements = (
 ) => commands.layoutPresets(wristbandId, preset, column, withQr)
 
 /**
- * Saves the layout. The wristband's status may change with it, and the
- * previews and checks of the saved layout go stale.
+ * Saves the layout and refreshes lists whose wristband status can change.
  */
 export function useSaveLayout() {
   const queryClient = useQueryClient()
@@ -89,39 +88,52 @@ export function useSaveLayout() {
     }) => commands.saveLayout(wristbandId, elements.map(toDto)),
     onSuccess: (layout) => {
       queryClient.setQueryData(layoutQuery(layout.wristbandId).queryKey, layout)
-      for (const queryKey of [
-        ["record-preview", layout.wristbandId],
-        ["preflight", layout.wristbandId],
-        ["wristbands"],
-        ["projects"],
-        ["dashboard"],
-      ]) {
+      for (const queryKey of [["wristbands"], ["projects"], ["dashboard"]]) {
         void queryClient.invalidateQueries({ queryKey })
       }
     },
   })
 }
 
-/** Row `rowNo` rendered with the saved layout (`savedAtMs` keys the save). */
+/** Row `rowNo` rendered with the current canvas. */
 export const recordPreviewQuery = (
   wristbandId: string,
   rowNo: number,
   widthPx: number,
-  savedAtMs: number
+  elements: ReadonlyArray<CanvasElement>
 ) =>
   queryOptions({
-    queryKey: ["record-preview", wristbandId, rowNo, widthPx, savedAtMs],
-    queryFn: () => commands.recordPreview(wristbandId, rowNo, widthPx),
+    queryKey: ["record-preview", wristbandId, rowNo, widthPx, elements],
+    queryFn: () =>
+      commands.recordPreview(wristbandId, rowNo, widthPx, elements.map(toDto)),
     placeholderData: keepPreviousData,
     // Rendered again on every open: the data or artwork may have changed.
     gcTime: 0,
   })
 
-/** The saved layout checked against every row. */
-export const preflightQuery = (wristbandId: string, savedAtMs: number) =>
+/** Sheet `sheetNo` rendered with the current canvas. */
+export const sheetPreviewQuery = (
+  wristbandId: string,
+  sheetNo: number,
+  widthPx: number,
+  elements: ReadonlyArray<CanvasElement>
+) =>
   queryOptions({
-    queryKey: ["preflight", wristbandId, savedAtMs],
-    queryFn: () => commands.checkLayout(wristbandId),
+    queryKey: ["sheet-preview", wristbandId, sheetNo, widthPx, elements],
+    queryFn: () =>
+      commands.sheetPreview(wristbandId, sheetNo, widthPx, elements.map(toDto)),
+    placeholderData: keepPreviousData,
+    gcTime: 0,
+  })
+
+/** The current canvas checked against every row. */
+export const preflightQuery = (
+  wristbandId: string,
+  elements: ReadonlyArray<CanvasElement>
+) =>
+  queryOptions({
+    queryKey: ["preflight", wristbandId, elements],
+    queryFn: () => commands.checkLayout(wristbandId, elements.map(toDto)),
     // Checked again on every open: the data may have changed.
     gcTime: 0,
   })

@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 import { useQueries } from "@tanstack/react-query"
 import { toast } from "sonner"
 
@@ -12,7 +19,7 @@ import {
   newText,
 } from "./element"
 import type { CanvasElement, Color, Font } from "./element"
-import { fitTexts, metricsKey } from "./fit"
+import { FIT_PRECISION_MM, fitTexts, metricsKey } from "./fit"
 import type { TextMetrics } from "./fit"
 import { elementBounds, unionOf } from "./geometry"
 import type { Rect } from "./geometry"
@@ -58,6 +65,7 @@ const newId = () => crypto.randomUUID()
 const tidy = (v: number) => Math.round(v * 10000) / 10000
 /** Clicks closer than this after a mode switch are a double-click's second. */
 const DOUBLE_CLICK_MS = 400
+const AUTOSAVE_MS = 550
 
 /** Copied elements, kept while the app runs (any wristband). */
 let clipboard: Array<CanvasElement> = []
@@ -66,17 +74,10 @@ interface Options {
   wristband: WristbandDto
   layout: LayoutDto_Serialize
   readOnly: boolean
-  /** After a save: show the Preview. */
-  onSaved: () => void
 }
 
 /** The canvas editor's state and every action on it. */
-export function useCanvasEditor({
-  wristband,
-  layout,
-  readOnly,
-  onSaved,
-}: Options) {
+export function useCanvasEditor({ wristband, layout, readOnly }: Options) {
   const t = useT()
   const saved = useMemo(() => normalize(layout.elements.map(fromDto)), [layout])
   const history = useHistory(saved, sameElements)
@@ -114,14 +115,19 @@ export function useCanvasEditor({
     if (fitted !== elements) replacePresent(fitted)
   }, [elements, metrics, readOnly, replacePresent])
   /** Whether the element's box follows its text. */
-  const fitsText = (el: CanvasElement) =>
-    el.kind.kind === "text" && metrics.has(metricsKey(el.column, el.kind.font))
-  // Fitting alone changes nothing that prints, so it is not a change.
+  const metricsFor = (el: CanvasElement) =>
+    el.kind.kind === "text"
+      ? metrics.get(metricsKey(el.column, el.kind.font))
+      : undefined
+  const fitsText = (el: CanvasElement) => metricsFor(el) !== undefined
   const baseline = useMemo(
     () => (readOnly ? saved : fitTexts(saved, metrics)),
     [saved, metrics, readOnly]
   )
-  const dirty = !sameElements(elements, baseline)
+  // A wider fitted box may need to be saved for older layouts to pass export checks.
+  const dirty =
+    !sameElements(elements, baseline) ||
+    saved.some((el, i) => baseline[i].widthMm > el.widthMm + FIT_PRECISION_MM)
 
   // Selection and the handles' mode.
   const [rawSelection, setRawSelection] = useState<Array<string>>([])
@@ -335,20 +341,82 @@ export function useCanvasEditor({
   }
 
   // Saving.
-  const saving = useSaveLayout()
-  const save = () => {
-    if (readOnly || !dirty || saving.isPending) return
-    saving.mutate(
-      { wristbandId: wristband.id, elements },
-      {
-        onSuccess: () => {
-          toast.success(t("canvas.saved"))
-          onSaved()
-        },
-        onError: (error) => toast.error(commandErrorMessage(error)),
+  const { mutateAsync, isPending } = useSaveLayout()
+  const pendingSave = useRef<Promise<boolean> | null>(null)
+  const lastAttempt = useRef<Array<CanvasElement> | null>(null)
+  const lastSaved = useRef<Array<CanvasElement> | null>(null)
+  const latest = useRef({ elements, dirty })
+  useLayoutEffect(() => {
+    latest.current = { elements, dirty }
+  }, [elements, dirty])
+
+  const write = useCallback(
+    (snapshot: Array<CanvasElement>) => {
+      lastAttempt.current = snapshot
+      const pending = mutateAsync({
+        wristbandId: wristband.id,
+        elements: snapshot,
+      })
+        .then(
+          () => {
+            lastSaved.current = snapshot
+            return true
+          },
+          (error: unknown) => {
+            toast.error(commandErrorMessage(error))
+            return false
+          }
+        )
+        .finally(() => {
+          pendingSave.current = null
+        })
+      pendingSave.current = pending
+      return pending
+    },
+    [mutateAsync, wristband.id]
+  )
+
+  useEffect(() => {
+    if (readOnly || !dirty || isPending || lastAttempt.current === elements)
+      return
+    let timer = window.setTimeout(autosave, AUTOSAVE_MS)
+    function autosave() {
+      if (dragging.current) {
+        timer = window.setTimeout(autosave, AUTOSAVE_MS)
+      } else if (!pendingSave.current && lastAttempt.current !== elements) {
+        void write(elements)
       }
-    )
+    }
+    return () => window.clearTimeout(timer)
+  }, [dirty, elements, isPending, readOnly, write])
+
+  const save = () => {
+    if (readOnly || !dirty || pendingSave.current || dragging.current) return
+    void write(elements).then((ok) => {
+      if (ok) toast.success(t("canvas.saved"))
+    })
   }
+
+  // Wait for the in-flight write, then flush any edits made during it.
+  const saveForExit = useCallback(async () => {
+    if (readOnly) return true
+    for (;;) {
+      if (pendingSave.current) {
+        if (!(await pendingSave.current)) return false
+        continue
+      }
+      const draft = latest.current
+      const savedSnapshot = lastSaved.current
+      if (
+        savedSnapshot
+          ? sameElements(draft.elements, savedSnapshot)
+          : !draft.dirty
+      ) {
+        return true
+      }
+      if (dragging.current || !(await write(draft.elements))) return false
+    }
+  }, [readOnly, write])
 
   return {
     wristband,
@@ -359,12 +427,13 @@ export function useCanvasEditor({
     unitCount: units.length,
     mode,
     dirty,
-    saving: saving.isPending,
+    saving: isPending,
     canUndo: history.canUndo,
     canRedo: history.canRedo,
     dragging,
     page,
     fitsText,
+    metricsFor,
     // Edits.
     select,
     toggleMode,
@@ -394,6 +463,7 @@ export function useCanvasEditor({
     commitDrag: history.commit,
     cancelDrag: history.cancel,
     save,
+    saveForExit,
     canPaste,
     // View.
     view,

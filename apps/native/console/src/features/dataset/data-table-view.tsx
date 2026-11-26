@@ -3,20 +3,14 @@ import { useQuery } from "@tanstack/react-query"
 import { createColumnHelper, useTable } from "@tanstack/react-table"
 import type { PaginationState } from "@tanstack/react-table"
 import {
-  IconChevronDown,
   IconFileExport,
+  IconFileImport,
   IconPencil,
   IconRowInsertBottom,
 } from "@tabler/icons-react"
 import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@workspace/ui/components/dropdown-menu"
-import { Spinner } from "@workspace/ui/components/spinner"
+import { DropdownMenuItem } from "@workspace/ui/components/dropdown-menu"
 
 import { FORMAT_LABEL_KEYS, FORMAT_NAMES } from "./column-format"
 import { rowsPageQuery } from "./queries"
@@ -77,8 +71,10 @@ function buildColumns(columns: ReadonlyArray<ColumnDto>, t: T) {
       columnHelper.accessor((row) => row.cells[index] ?? "", {
         id: `c${index}`,
         header: () => (
-          <span className="flex items-baseline gap-1.5">
-            {column.name}
+          <span className="flex flex-col gap-0.5 py-2.5">
+            <span className="max-w-64 truncate" title={column.name}>
+              {column.name}
+            </span>
             {kindHint(column, t) && (
               <span className="text-xs font-normal text-muted-foreground">
                 {kindHint(column, t)}
@@ -123,8 +119,7 @@ interface DataTableViewProps {
   project: ProjectDto
   wristband: WristbandDto
   data: Data
-  /** Opens the import (file chosen) or Create Data dialog; hidden when locked. */
-  onReplace?: (how: "import" | "create") => void
+  onImport?: () => void
   /** Picks a file whose rows go after the last row; imported data only. */
   onAddRows?: () => void
   /** Opens Edit Data; created data that is not locked only. */
@@ -136,7 +131,7 @@ export function DataTableView({
   project,
   wristband,
   data,
-  onReplace,
+  onImport,
   onAddRows,
   onEdit,
 }: DataTableViewProps) {
@@ -144,7 +139,7 @@ export function DataTableView({
   const t = useT()
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
-    pageSize: 20,
+    pageSize: 10,
   })
   // Keep the page in range when the data shrinks.
   const pageCount = Math.max(1, Math.ceil(total / pagination.pageSize))
@@ -189,18 +184,18 @@ export function DataTableView({
   }
 
   return (
-    <section className="@container/data-table flex flex-col gap-4">
+    <section className="@container/data-table flex min-w-0 flex-col gap-4">
       <DataTableToolbar>
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-1">
           <h2 className="font-heading text-lg font-medium">
             {t("data.title")}
           </h2>
-          <p className="text-sm text-muted-foreground tabular-nums">
+          <p className="text-sm wrap-anywhere text-muted-foreground tabular-nums">
             {source} · {t("data.rows", { count: total })} ·{" "}
             {t("data.columns", { count: data.columns.length })}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <DataTableColumnsMenu table={table} />
           {onEdit && (
             <Button variant="outline" size="sm" onClick={onEdit}>
@@ -214,23 +209,11 @@ export function DataTableView({
               {t("data.addRows")}
             </Button>
           )}
-          {onReplace && (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={<Button variant="outline" size="sm" />}
-              >
-                {t("data.replaceData")}
-                <IconChevronDown data-icon="inline-end" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-44">
-                <DropdownMenuItem onClick={() => onReplace("import")}>
-                  {t("data.importFile")}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => onReplace("create")}>
-                  {t("data.createDataEllipsis")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+          {onImport && (
+            <Button variant="outline" size="sm" onClick={onImport}>
+              <IconFileImport data-icon="inline-start" />
+              {t("data.importTitle")}
+            </Button>
           )}
           <Button variant="outline" size="sm" onClick={exportCsv}>
             <IconFileExport data-icon="inline-start" />
@@ -240,14 +223,12 @@ export function DataTableView({
       </DataTableToolbar>
       <DataTable
         table={table}
+        loadingRows={
+          rows.isPending ? Math.min(5, Math.max(1, last - first + 1)) : 0
+        }
+        className="[&>[data-slot=table-container]]:max-h-[clamp(11rem,calc(100dvh-30rem),36rem)]"
         emptyMessage={
-          rows.isError ? (
-            commandErrorMessage(rows.error)
-          ) : rows.isPending ? (
-            <Spinner className="mx-auto" />
-          ) : (
-            t("data.noRows")
-          )
+          rows.isError ? commandErrorMessage(rows.error) : t("data.noRows")
         }
       />
       <DataTablePagination

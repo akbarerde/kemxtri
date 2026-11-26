@@ -1,12 +1,11 @@
 import { useState } from "react"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { IconPencil, IconPlus } from "@tabler/icons-react"
+import { IconPlus } from "@tabler/icons-react"
 import { Button } from "@workspace/ui/components/button"
 
-import { DeleteProjectButton } from "@/features/projects/delete-project-button"
 import { EditProjectDialog } from "@/features/projects/edit-project-dialog"
-import { ExportProjectButton } from "@/features/projects/export-project-button"
+import { ProjectActions } from "@/features/projects/project-actions"
 import { projectQuery, wristbandsQuery } from "@/features/projects/queries"
 import { WristbandDialog } from "@/features/projects/wristband-dialog"
 import { WristbandsTable } from "@/features/projects/wristbands-table"
@@ -33,25 +32,20 @@ function ProjectPage() {
   )
 
   return (
-    <div className="flex flex-1 flex-col gap-6 p-4 lg:p-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="font-heading text-2xl font-semibold tracking-tight">
+    <div className="flex min-w-0 flex-1 flex-col gap-5 p-4 lg:p-6">
+      <header className="flex flex-wrap items-start gap-x-6 gap-y-3 border-b pb-4">
+        <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1">
+          <h1 className="font-heading text-2xl font-semibold tracking-tight wrap-anywhere">
             {project.name}
           </h1>
           {project.description && (
-            <p className="text-sm whitespace-pre-line text-muted-foreground">
+            <p className="max-w-xl text-sm wrap-anywhere whitespace-pre-line text-muted-foreground">
               {project.description}
             </p>
           )}
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setEditing(true)}>
-            <IconPencil data-icon="inline-start" />
-            {t("common.edit")}
-          </Button>
-          <ExportProjectButton project={project} />
-          <DeleteProjectButton project={project} />
+        <div className="ml-auto shrink-0">
+          <ProjectActions project={project} onEdit={() => setEditing(true)} />
         </div>
       </header>
       <section className="flex flex-col gap-4">
@@ -61,6 +55,7 @@ function ProjectPage() {
         <WristbandsTable
           rows={wristbands}
           showProject={false}
+          showGenerate
           action={addWristband("sm")}
           emptyAction={addWristband("default")}
         />

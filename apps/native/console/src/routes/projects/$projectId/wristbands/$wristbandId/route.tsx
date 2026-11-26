@@ -8,8 +8,14 @@ import {
   useNavigate,
 } from "@tanstack/react-router"
 import {
+  IconCircleCheck,
+  IconCircleCheckFilled,
+  IconDotsVertical,
+  IconLayersIntersect,
+  IconLoader,
   IconPencil,
-  IconPrinter,
+  IconStack2,
+  IconTag,
   IconTagOff,
   IconTrash,
 } from "@tabler/icons-react"
@@ -23,15 +29,16 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@workspace/ui/components/alert-dialog"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@workspace/ui/components/tooltip"
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@workspace/ui/components/dropdown-menu"
 import {
   Empty,
   EmptyContent,
@@ -42,12 +49,10 @@ import {
 } from "@workspace/ui/components/empty"
 
 import { dataQuery } from "@/features/dataset/queries"
-import { canGenerate } from "@/features/generate/batch-generate-dialog"
-import { GenerateDialog } from "@/features/generate/generate-dialog"
 import { useDeleteWristband, wristbandQuery } from "@/features/projects/queries"
 import { STATUS_LABEL_KEYS } from "@/features/projects/status"
 import { WristbandDialog } from "@/features/projects/wristband-dialog"
-import { WristbandTabs } from "@/features/projects/wristband-tabs"
+import { WristbandNext } from "@/features/projects/wristband-next"
 import type { WristbandDto } from "@/lib/ipc/bindings"
 import { commandErrorMessage, isNotFound } from "@/lib/ipc/errors"
 import { translate, useT } from "@/lib/i18n"
@@ -73,119 +78,147 @@ export const Route = createFileRoute(
   component: WristbandLayout,
 })
 
+const STATUS_ICONS = {
+  in_progress: IconLoader,
+  ready_to_export: IconCircleCheck,
+  exported: IconCircleCheckFilled,
+}
+
 function WristbandLayout() {
   const { projectId, wristbandId } = Route.useParams()
   const { data: wristband } = useSuspenseQuery(wristbandQuery(wristbandId))
   const [editing, setEditing] = useState(false)
-  const [generating, setGenerating] = useState(false)
   const t = useT()
-  const ready = canGenerate(wristband)
+  const StatusIcon = STATUS_ICONS[wristband.status]
   const details = [
-    wristband.category,
-    wristband.material,
-    t("wristband.pcs", { count: wristband.quantity }),
-  ].filter((part) => part !== "")
+    { key: "category", Icon: IconTag, value: wristband.category },
+    { key: "material", Icon: IconLayersIntersect, value: wristband.material },
+    {
+      key: "quantity",
+      Icon: IconStack2,
+      value: t("wristband.pcs", { count: wristband.quantity }),
+    },
+  ].filter(({ value }) => value !== "")
 
   return (
-    <div className="flex flex-1 flex-col gap-6 p-4 lg:p-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <h1 className="font-heading text-2xl font-semibold tracking-tight">
+    <div className="flex min-w-0 flex-1 flex-col gap-5 p-4 lg:p-6">
+      <header className="flex flex-wrap items-start gap-x-6 gap-y-3 border-b pb-4">
+        <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <h1 className="font-heading text-2xl font-semibold tracking-tight wrap-anywhere">
               {wristband.name}
             </h1>
-            <Badge variant="outline" className="text-muted-foreground">
+            <Badge variant="secondary">
+              <StatusIcon aria-hidden data-icon="inline-start" />
               {t(STATUS_LABEL_KEYS[wristband.status])}
             </Badge>
           </div>
-          <p className="text-sm text-muted-foreground tabular-nums">
-            {details.join(" · ")}
-          </p>
+          <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground tabular-nums">
+            {details.map(({ key, Icon, value }) => (
+              <li key={key} className="flex min-w-0 items-center gap-1.5">
+                <Icon aria-hidden className="size-4 shrink-0" />
+                <span className="wrap-anywhere">{value}</span>
+              </li>
+            ))}
+          </ul>
           {wristband.description && (
-            <p className="text-sm whitespace-pre-line text-muted-foreground">
+            <p className="max-w-xl text-sm wrap-anywhere whitespace-pre-line text-muted-foreground">
               {wristband.description}
             </p>
           )}
         </div>
-        <div className="flex gap-2">
-          <Tooltip>
-            <TooltipTrigger render={<span tabIndex={ready ? -1 : 0} />}>
-              <Button disabled={!ready} onClick={() => setGenerating(true)}>
-                <IconPrinter data-icon="inline-start" />
-                {t("canvas.generateEllipsis")}
-              </Button>
-            </TooltipTrigger>
-            {!ready && (
-              <TooltipContent>{t("generate.notReady")}</TooltipContent>
-            )}
-          </Tooltip>
-          <Button variant="outline" onClick={() => setEditing(true)}>
-            <IconPencil data-icon="inline-start" />
-            {t("common.edit")}
-          </Button>
-          <DeleteWristbandButton wristband={wristband} />
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          <WristbandActions
+            wristband={wristband}
+            onEdit={() => setEditing(true)}
+          />
         </div>
       </header>
-      <WristbandTabs projectId={projectId} wristbandId={wristbandId} />
       <Outlet />
+      <WristbandNext projectId={projectId} wristbandId={wristbandId} />
       <WristbandDialog
         projectId={projectId}
         wristband={wristband}
         open={editing}
         onOpenChange={setEditing}
       />
-      <GenerateDialog
-        wristbandId={wristbandId}
-        open={generating}
-        onOpenChange={setGenerating}
-      />
     </div>
   )
 }
 
-function DeleteWristbandButton({ wristband }: { wristband: WristbandDto }) {
+function WristbandActions({
+  wristband,
+  onEdit,
+}: {
+  wristband: WristbandDto
+  onEdit: () => void
+}) {
+  const [deleting, setDeleting] = useState(false)
   const remove = useDeleteWristband()
   const navigate = useNavigate()
   const t = useT()
 
   return (
-    <AlertDialog>
-      <AlertDialogTrigger render={<Button variant="destructive" />}>
-        <IconTrash data-icon="inline-start" />
-        {t("common.delete")}
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t("wristband.deleteOne")}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {t("common.deleteNamed", { name: wristband.name })}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={remove.isPending}
-            onClick={() =>
-              remove.mutate(wristband.id, {
-                onSuccess: () => {
-                  toast.success(
-                    translate("wristband.deletedOne", { name: wristband.name })
-                  )
-                  void navigate({
-                    to: "/projects/$projectId",
-                    params: { projectId: wristband.projectId },
-                  })
-                },
-                onError: (error) => toast.error(commandErrorMessage(error)),
-              })
-            }
-          >
-            {t("common.delete")}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={<Button variant="outline" size="icon" />}
+          aria-label={t("common.actionsFor", { name: wristband.name })}
+        >
+          <IconDotsVertical aria-hidden />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuGroup>
+            <DropdownMenuItem onClick={onEdit}>
+              <IconPencil aria-hidden />
+              {t("common.editEllipsis")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => setDeleting(true)}
+            >
+              <IconTrash aria-hidden />
+              {t("common.delete")}
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <AlertDialog open={deleting} onOpenChange={setDeleting}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("wristband.deleteOne")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("common.deleteNamed", { name: wristband.name })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={remove.isPending}
+              onClick={() =>
+                remove.mutate(wristband.id, {
+                  onSuccess: () => {
+                    toast.success(
+                      translate("wristband.deletedOne", {
+                        name: wristband.name,
+                      })
+                    )
+                    void navigate({
+                      to: "/projects/$projectId",
+                      params: { projectId: wristband.projectId },
+                    })
+                  },
+                  onError: (error) => toast.error(commandErrorMessage(error)),
+                })
+              }
+            >
+              {t("common.delete")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   )
 }
 

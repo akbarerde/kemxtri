@@ -46,4 +46,5 @@ export const settings: Messages<typeof en> = {
     "Masalah dicatat di sini; kirimkan file ini saat meminta bantuan.",
   "settings.unavailable": "Tidak tersedia",
   "app.notFound": "Halaman yang diminta tidak ditemukan.",
+  "app.loading": "Memuat…",
 }

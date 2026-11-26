@@ -8,7 +8,7 @@
  *
  * Pure module with relative imports only, so scratch checks can load it.
  */
-import { LIMITS, clampElement } from "./element"
+import { LIMITS, clampElement, hasPaddedPanel, paddedPanel } from "./element"
 import type { CanvasElement, Font } from "./element"
 import { toWorld } from "./geometry"
 
@@ -18,6 +18,7 @@ export interface TextMetrics {
   capHeightPerPtMm: number
 }
 
+export const FIT_PRECISION_MM = 1e-4
 const tidy = (v: number) => Math.round(v * 10000) / 10000
 const clamp = (v: number, [min, max]: readonly [number, number]) =>
   Math.min(max, Math.max(min, v))
@@ -32,7 +33,10 @@ export function fitText(el: CanvasElement, m: TextMetrics): CanvasElement {
   const size = el.kind.sizePt
   const w = tidy(clamp(m.widthPerPtMm * size, LIMITS.width))
   const h = tidy(clamp(m.capHeightPerPtMm * size, LIMITS.height))
-  if (Math.abs(w - el.widthMm) < 1e-4 && Math.abs(h - el.heightMm) < 1e-4) {
+  if (
+    Math.abs(w - el.widthMm) < FIT_PRECISION_MM &&
+    Math.abs(h - el.heightMm) < FIT_PRECISION_MM
+  ) {
     return el
   }
   // The new box in the old box's frame.
@@ -51,11 +55,50 @@ export function fitText(el: CanvasElement, m: TextMetrics): CanvasElement {
     yMm: tidy(center.y - h / 2),
     widthMm: w,
     heightMm: h,
-    // The panel stays where it was on the wristband.
-    panel: el.panel && {
-      ...el.panel,
-      offsetXMm: tidy(el.panel.offsetXMm - x0),
-      offsetYMm: tidy(el.panel.offsetYMm - y0),
+    // Custom panels stay where they were on the wristband.
+    panel:
+      el.panel &&
+      (hasPaddedPanel(el)
+        ? paddedPanel(w, h, el.panel)
+        : {
+            ...el.panel,
+            offsetXMm: tidy(el.panel.offsetXMm - x0),
+            offsetYMm: tidy(el.panel.offsetYMm - y0),
+          }),
+  })
+}
+
+/** Fit the value within a resized panel, leaving 1 mm clear on each side. */
+export function fitTextInPanel(
+  el: CanvasElement,
+  m: TextMetrics
+): CanvasElement {
+  const panel = el.panel
+  if (!panel || panel.hidden || el.kind.kind !== "text") return el
+  const sizePt = clamp(
+    Math.min(
+      (panel.widthMm - 2) / m.widthPerPtMm,
+      (panel.heightMm - 2) / m.capHeightPerPtMm
+    ),
+    LIMITS.sizePt
+  )
+  const widthMm = tidy(clamp(m.widthPerPtMm * sizePt, LIMITS.width))
+  const heightMm = tidy(clamp(m.capHeightPerPtMm * sizePt, LIMITS.height))
+  const align = { left: 0, center: 0.5, right: 1 }[el.kind.align]
+  const x = panel.offsetXMm + 1 + (panel.widthMm - 2 - widthMm) * align
+  const y = panel.offsetYMm + (panel.heightMm - heightMm) / 2
+  const center = toWorld(el, { x: x + widthMm / 2, y: y + heightMm / 2 })
+  return clampElement({
+    ...el,
+    xMm: tidy(center.x - widthMm / 2),
+    yMm: tidy(center.y - heightMm / 2),
+    widthMm,
+    heightMm,
+    kind: { ...el.kind, sizePt },
+    panel: {
+      ...panel,
+      offsetXMm: tidy(panel.offsetXMm - x),
+      offsetYMm: tidy(panel.offsetYMm - y),
     },
   })
 }

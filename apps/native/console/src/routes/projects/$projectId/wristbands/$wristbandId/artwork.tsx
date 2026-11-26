@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 
+import { ArtworkSkeleton } from "@/components/page-skeleton"
 import { ArtworkStep } from "@/features/artwork/artwork-step"
 import { artworkQuery } from "@/features/artwork/queries"
 
@@ -10,6 +11,7 @@ export const Route = createFileRoute(
     await context.queryClient.ensureQueryData(artworkQuery(params.wristbandId))
   },
   component: ArtworkPage,
+  pendingComponent: ArtworkSkeleton,
 })
 
 function ArtworkPage() {

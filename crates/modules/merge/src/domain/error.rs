@@ -22,6 +22,6 @@ pub(crate) enum DomainError {
     Color { n: usize },
     #[error("Element {n}: the position is too far off the wristband.")]
     Position { n: usize },
-    #[error("Element {n}: the panel must be 0.1 to 225 mm wide and 0.1 to 40 mm high.")]
+    #[error("Element {n}: the panel must be 0.1 to 227 mm wide and 0.1 to 42 mm high.")]
     Panel { n: usize },
 }

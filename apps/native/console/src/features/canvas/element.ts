@@ -7,6 +7,7 @@
  * Pure module with type imports only, so scratch checks can load it.
  */
 import type { T } from "../../lib/i18n"
+import type { QrCaptionDto } from "../../lib/ipc/bindings"
 
 export const BAND_WIDTH_MM = 225
 export const BAND_HEIGHT_MM = 20
@@ -26,14 +27,27 @@ export interface Color {
 }
 
 export interface Panel {
+  hidden: boolean
+  color: Color
   offsetXMm: number
   offsetYMm: number
   widthMm: number
   heightMm: number
 }
 
+type QrCaption = {
+  x: number
+  y: number
+  width: number
+  height: number
+  sizePt: number
+  font: Font
+  align: Align
+}
+
 export type ElementKind =
-  { kind: "text"; font: Font; sizePt: number; align: Align } | { kind: "qr" }
+  | { kind: "text"; font: Font; sizePt: number; align: Align }
+  | { kind: "qr"; caption?: QrCaption | null }
 
 export interface CanvasElement {
   id: string
@@ -60,8 +74,8 @@ export const LIMITS = {
   height: [1, 40],
   qr: [8, 20],
   sizePt: [3, 72],
-  panelWidth: [0.1, 225],
-  panelHeight: [0.1, 40],
+  panelWidth: [0.1, 227],
+  panelHeight: [0.1, 42],
   panelOffset: [-225, 225],
 } as const
 
@@ -71,18 +85,48 @@ const clamp = (v: number, [min, max]: readonly [number, number]) =>
 /** Rounds away float noise (1e-4 mm). */
 const tidy = (v: number) => Math.round(v * 10000) / 10000
 
-/** A text element in the middle of the wristband. */
+export function paddedPanel(
+  widthMm: number,
+  heightMm: number,
+  panel?: Panel
+): Panel {
+  return {
+    hidden: panel?.hidden ?? false,
+    color: panel?.color ?? WHITE,
+    offsetXMm: -1,
+    offsetYMm: -1,
+    widthMm: tidy(clamp(widthMm + 2, LIMITS.panelWidth)),
+    heightMm: tidy(clamp(heightMm + 2, LIMITS.panelHeight)),
+  }
+}
+
+/** Match the automatic padding without changing custom or preset panels. */
+export function hasPaddedPanel(el: CanvasElement): boolean {
+  const panel = el.panel
+  if (!panel) return false
+  const expected = paddedPanel(el.widthMm, el.heightMm)
+  return (
+    panel.offsetXMm === expected.offsetXMm &&
+    panel.offsetYMm === expected.offsetYMm &&
+    tidy(panel.widthMm) === expected.widthMm &&
+    tidy(panel.heightMm) === expected.heightMm
+  )
+}
+
+/** A static text element with a padded white panel. */
 export function newText(column: string, id: string): CanvasElement {
+  const widthMm = 40
+  const heightMm = 6
   return {
     id,
     column,
     xMm: 92.5,
     yMm: 7,
-    widthMm: 40,
-    heightMm: 6,
+    widthMm,
+    heightMm,
     rotationDeg: 0,
     color: K100,
-    panel: null,
+    panel: paddedPanel(widthMm, heightMm),
     kind: { kind: "text", font: "geistMonoBold", sizePt: 8, align: "center" },
     group: null,
   }
@@ -92,12 +136,6 @@ export function newText(column: string, id: string): CanvasElement {
 export function clampElement(el: CanvasElement): CanvasElement {
   const qr = el.kind.kind === "qr"
   const width = clamp(el.widthMm, qr ? LIMITS.qr : LIMITS.width)
-  const color = {
-    c: clamp(el.color.c, [0, 100]),
-    m: clamp(el.color.m, [0, 100]),
-    y: clamp(el.color.y, [0, 100]),
-    k: clamp(el.color.k, [0, 100]),
-  }
   return {
     ...el,
     xMm: clamp(el.xMm, LIMITS.x),
@@ -105,8 +143,10 @@ export function clampElement(el: CanvasElement): CanvasElement {
     widthMm: width,
     heightMm: qr ? width : clamp(el.heightMm, LIMITS.height),
     rotationDeg: tidy(((el.rotationDeg % 360) + 360) % 360) % 360,
-    color,
+    color: clampColor(el.color),
     panel: el.panel && {
+      ...el.panel,
+      color: clampColor(el.panel.color),
       offsetXMm: clamp(el.panel.offsetXMm, LIMITS.panelOffset),
       offsetYMm: clamp(el.panel.offsetYMm, LIMITS.panelOffset),
       widthMm: clamp(el.panel.widthMm, LIMITS.panelWidth),
@@ -116,6 +156,15 @@ export function clampElement(el: CanvasElement): CanvasElement {
       el.kind.kind === "text"
         ? { ...el.kind, sizePt: clamp(el.kind.sizePt, LIMITS.sizePt) }
         : el.kind,
+  }
+}
+
+function clampColor({ c, m, y, k }: Color): Color {
+  return {
+    c: clamp(c, [0, 100]),
+    m: clamp(m, [0, 100]),
+    y: clamp(y, [0, 100]),
+    k: clamp(k, [0, 100]),
   }
 }
 
@@ -141,6 +190,19 @@ export function rotateQuarter(el: CanvasElement): CanvasElement {
 export function cmykToCss({ c, m, y, k }: Color): string {
   const channel = (v: number) => Math.round(255 * (1 - v / 100) * (1 - k / 100))
   return `rgb(${channel(c)} ${channel(m)} ${channel(y)})`
+}
+
+/** Convert an sRGB sample using the inverse of the editor's CMYK display. */
+export function rgbToCmyk(r: number, g: number, b: number): Color {
+  const max = Math.max(r, g, b)
+  if (max === 0) return K100
+  const ink = (channel: number) => Math.round((1 - channel) * 1000) / 10
+  return {
+    c: ink(r / max),
+    m: ink(g / max),
+    y: ink(b / max),
+    k: ink(max / 255),
+  }
 }
 
 export const sameColor = (a: Color, b: Color) =>
@@ -171,6 +233,8 @@ interface ElementLike {
     k: number | null
   }
   panel?: {
+    hidden?: boolean
+    color?: ElementLike["color"] | null
     offsetXMm: number | null
     offsetYMm: number | null
     widthMm: number | null
@@ -178,12 +242,19 @@ interface ElementLike {
   } | null
   kind:
     | { kind: "text"; font: Font; sizePt: number | null; align: Align }
-    | { kind: "qr" }
+    | { kind: "qr"; caption?: QrCaptionDto | null }
   group?: string | null
 }
 
 export function fromDto(dto: ElementLike): CanvasElement {
   const n = (v: number | null) => v ?? 0
+  const color = ({ c, m, y, k }: ElementLike["color"]): Color => ({
+    c: n(c),
+    m: n(m),
+    y: n(y),
+    k: n(k),
+  })
+  const caption = dto.kind.kind === "qr" ? dto.kind.caption : null
   return {
     id: dto.id,
     column: dto.column,
@@ -192,14 +263,11 @@ export function fromDto(dto: ElementLike): CanvasElement {
     widthMm: n(dto.widthMm),
     heightMm: n(dto.heightMm),
     rotationDeg: n(dto.rotationDeg),
-    color: {
-      c: n(dto.color.c),
-      m: n(dto.color.m),
-      y: n(dto.color.y),
-      k: n(dto.color.k),
-    },
+    color: color(dto.color),
     panel: dto.panel
       ? {
+          hidden: dto.panel.hidden ?? false,
+          color: dto.panel.color ? color(dto.panel.color) : WHITE,
           offsetXMm: n(dto.panel.offsetXMm),
           offsetYMm: n(dto.panel.offsetYMm),
           widthMm: n(dto.panel.widthMm),
@@ -209,7 +277,17 @@ export function fromDto(dto: ElementLike): CanvasElement {
     kind:
       dto.kind.kind === "text"
         ? { ...dto.kind, sizePt: n(dto.kind.sizePt) }
-        : { kind: "qr" },
+        : {
+            kind: "qr",
+            caption: caption && {
+              ...caption,
+              x: n(caption.x),
+              y: n(caption.y),
+              width: n(caption.width),
+              height: n(caption.height),
+              sizePt: n(caption.sizePt),
+            },
+          },
     group: dto.group ?? null,
   }
 }

@@ -10,7 +10,7 @@ import type { MessageKey } from "../../lib/i18n"
 
 export type ColumnFormat = "uid" | "sequential" | "static"
 
-/** A new column's name: data, so the same in every UI language. */
+/** Format names used to recognize a column's name. */
 export const FORMAT_NAMES: Record<ColumnFormat, string> = {
   uid: "UID",
   sequential: "Sequential Number",
@@ -76,52 +76,24 @@ const lead = (prefix: string) => (prefix === "" ? "" : `${prefix}-`)
 const isPrefix = (prefix: string) =>
   Array.from(prefix).length <= PREFIX_MAX && /^[A-Z0-9]*$/.test(prefix)
 
-/** A column name not taken yet: "UID", "UID 2", "UID 3", … */
-export function freeName(base: string, taken: ReadonlyArray<string>): string {
-  const used = new Set(taken.map((name) => name.trim().toLowerCase()))
-  if (!used.has(base.toLowerCase())) return base
-  let n = 2
-  while (used.has(`${base} ${n}`.toLowerCase())) n += 1
-  return `${base} ${n}`
-}
-
-/** A new column of `format` with the defaults. */
-export function newColumn(
-  format: ColumnFormat,
-  key: number,
-  prefix: string,
-  taken: ReadonlyArray<string>
-): ColumnDraft {
+/** A new column with the chosen format and empty inputs. */
+export function newColumn(format: ColumnFormat, key: number): ColumnDraft {
   return {
     key,
-    name: freeName(FORMAT_NAMES[format], taken),
+    name: "",
     format,
-    prefix: cleanPrefix(prefix),
-    length: "10",
-    digits: "6",
-    start: "1",
+    prefix: "",
+    length: "",
+    digits: "",
+    start: "",
     value: "",
   }
 }
 
-/**
- * A created column as a draft, for Edit Data (`prefix`: the default when
- * the format changes later). Imported columns have no draft.
- */
-export function fromColumn(
-  column: ColumnDto,
-  key: number,
-  prefix: string
-): ColumnDraft | null {
-  const base = {
-    key,
-    name: column.name,
-    prefix: cleanPrefix(prefix),
-    length: "10",
-    digits: "6",
-    start: "1",
-    value: "",
-  }
+/** An editable draft of a saved created column. */
+export function fromColumn(column: ColumnDto, key: number): ColumnDraft | null {
+  if (column.kind.kind === "imported") return null
+  const base = { ...newColumn(column.kind.kind, key), name: column.name }
   switch (column.kind.kind) {
     case "uid":
       return {
@@ -140,8 +112,6 @@ export function fromColumn(
       }
     case "static":
       return { ...base, format: "static", value: column.kind.value }
-    case "imported":
-      return null
   }
 }
 
@@ -157,7 +127,10 @@ export function checkColumn(draft: ColumnDraft, rows: number): ColumnCheck {
   switch (draft.format) {
     case "uid": {
       const length = Number(draft.length || "0")
-      const example = `${lead(draft.prefix)}${"1E7BD98D6C3A".slice(0, Math.max(0, Math.min(length, 10)))}`
+      const example =
+        draft.length === ""
+          ? ""
+          : `${lead(draft.prefix)}${"1E7BD98D6C3A".slice(0, Math.max(0, Math.min(length, 10)))}`
       if (!isPrefix(draft.prefix)) return { error: MESSAGES.prefix, example }
       if (length < 4 || length > 10) {
         return { error: MESSAGES.hexLength, example }
@@ -176,7 +149,10 @@ export function checkColumn(draft: ColumnDraft, rows: number): ColumnCheck {
       const pad = (n: number) =>
         `${lead(draft.prefix)}${String(n).padStart(Math.max(digits, 1), "0")}`
       const last = Math.max(start, 0) + Math.max(rows, 1) - 1
-      const example = `${pad(Math.max(start, 0))} … ${pad(last)}`
+      const example =
+        draft.digits === "" || draft.start === ""
+          ? ""
+          : `${pad(Math.max(start, 0))} … ${pad(last)}`
       if (!isPrefix(draft.prefix)) return { error: MESSAGES.prefix, example }
       if (digits < 1 || digits > 6) return { error: MESSAGES.digits, example }
       if (start < 0 || start > 999_999) {

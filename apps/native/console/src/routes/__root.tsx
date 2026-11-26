@@ -1,5 +1,10 @@
-import { Outlet, createRootRouteWithContext } from "@tanstack/react-router"
+import {
+  Outlet,
+  createRootRouteWithContext,
+  useRouterState,
+} from "@tanstack/react-router"
 import type { QueryClient } from "@tanstack/react-query"
+import { useEffect, useRef } from "react"
 import type { CSSProperties } from "react"
 import { SidebarInset, SidebarProvider } from "@workspace/ui/components/sidebar"
 import { Toaster } from "@workspace/ui/components/sonner"
@@ -49,11 +54,37 @@ function RootLayout() {
           <AppSidebar variant="inset" />
           <SidebarInset>
             <SiteHeader />
-            <Outlet />
+            <RouteContent />
           </SidebarInset>
           <Toaster theme={theme} />
         </SidebarProvider>
       </LaunchScreen>
     </TooltipProvider>
+  )
+}
+
+function RouteContent() {
+  const content = useRef<HTMLDivElement>(null)
+  const pathname = useRouterState({
+    select: (state) => state.resolvedLocation?.pathname,
+  })
+
+  useEffect(() => {
+    if (
+      !pathname ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return
+    const animation = content.current?.animate(
+      [{ opacity: 0.55 }, { opacity: 1 }],
+      { duration: 180, easing: "ease-out" }
+    )
+    return () => animation?.cancel()
+  }, [pathname])
+
+  return (
+    <div ref={content} className="flex min-w-0 flex-1 flex-col">
+      <Outlet />
+    </div>
   )
 }

@@ -1,5 +1,5 @@
-//! A wristband's status, derived from the other modules: Exported while its
-//! data is locked; otherwise Ready to export once it has artwork, data and
+//! A wristband's status, derived from the other modules: Exported while it
+//! has an export lock; otherwise Ready to export once it has artwork, data and
 //! a saved layout with at least one element; otherwise In progress.
 
 use std::path::Path;
@@ -17,7 +17,7 @@ use crate::error::CommandError;
 /// change to the artwork, the data, the layout or the lock.
 pub fn sync(conn: &Connection, assets_dir: &Path, wristband_id: &str) -> Result<(), CommandError> {
     let datasets = Datasets::new(conn, &SystemClock);
-    let status = if datasets.is_locked(wristband_id)? {
+    let status = if datasets.is_export_locked(wristband_id)? {
         WristbandStatusDto::Exported
     } else {
         let ready = Artworks::new(conn, &SystemClock, assets_dir)

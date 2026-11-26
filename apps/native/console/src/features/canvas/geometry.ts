@@ -93,11 +93,25 @@ export const containsRect = (outer: Rect, inner: Rect) =>
   inner.y + inner.height <= outer.y + outer.height
 
 /** Everything the element covers on the wristband: its box and panel. */
+export function elementInkBox(el: CanvasElement): Rect {
+  const symbol = { x: 0, y: 0, width: el.widthMm, height: el.heightMm }
+  const caption = el.kind.kind === "qr" ? el.kind.caption : null
+  if (!caption) return symbol
+  const size = el.widthMm
+  return boundsOf([
+    ...rectPoints(symbol),
+    ...rectPoints({
+      x: caption.x * size,
+      y: caption.y * size,
+      width: caption.width * size,
+      height: caption.height * size,
+    }),
+  ])
+}
+
 export function elementBounds(el: CanvasElement): Rect {
-  const local: Array<Rect> = [
-    { x: 0, y: 0, width: el.widthMm, height: el.heightMm },
-  ]
-  if (el.panel) {
+  const local = [elementInkBox(el)]
+  if (el.panel && !el.panel.hidden) {
     local.push({
       x: el.panel.offsetXMm,
       y: el.panel.offsetYMm,
@@ -109,7 +123,7 @@ export function elementBounds(el: CanvasElement): Rect {
 }
 
 /**
- * The selection's frame: one element's own (turned) box, or the upright
+ * The selection's frame: one element's turned box or panel, or the upright
  * bounds of several.
  */
 export interface Frame {
@@ -119,19 +133,36 @@ export interface Frame {
   rotationDeg: number
 }
 
+export function elementFrame(el: CanvasElement, usePanel = true): Frame {
+  const panel = usePanel && el.panel && !el.panel.hidden ? el.panel : null
+  const ink = elementInkBox(el)
+  const panelBox = panel && {
+    x: panel.offsetXMm,
+    y: panel.offsetYMm,
+    width: panel.widthMm,
+    height: panel.heightMm,
+  }
+  const box = panelBox
+    ? el.kind.kind === "qr" && el.kind.caption
+      ? boundsOf([...rectPoints(ink), ...rectPoints(panelBox)])
+      : panelBox
+    : ink
+  return {
+    center: toWorld(el, rectCenter(box)),
+    width: box.width,
+    height: box.height,
+    rotationDeg: el.rotationDeg,
+  }
+}
+
 export function frameOf(
   elements: ReadonlyArray<CanvasElement>,
-  ids: ReadonlyArray<string>
+  ids: ReadonlyArray<string>,
+  usePanel = true
 ): Frame | null {
   const chosen = elements.filter((el) => ids.includes(el.id))
   if (chosen.length === 1) {
-    const only = chosen[0]
-    return {
-      center: centerOf(only),
-      width: only.widthMm,
-      height: only.heightMm,
-      rotationDeg: only.rotationDeg,
-    }
+    return elementFrame(chosen[0], usePanel)
   }
   const bounds = unionOf(chosen.map(elementBounds))
   if (!bounds) return null

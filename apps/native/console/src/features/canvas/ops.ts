@@ -5,17 +5,23 @@
  *
  * Pure module with relative imports only, so scratch checks can load it.
  */
-import { clampElement } from "./element"
+import { LIMITS, clampElement, hasPaddedPanel, paddedPanel } from "./element"
 import type { CanvasElement } from "./element"
+import { fitTextInPanel } from "./fit"
+import type { TextMetrics } from "./fit"
 import {
   centerOf,
   elementBounds,
+  elementFrame,
+  frameOf,
   framePoint,
   turn,
   unionOf,
   withCenter,
 } from "./geometry"
 import type { Frame, Point, Rect } from "./geometry"
+import { snapCoord } from "./snap"
+import type { SnapLine, SnapTargets } from "./snap"
 
 /** Rounds away float noise (1e-4). */
 const tidy = (v: number) => Math.round(v * 10000) / 10000
@@ -319,13 +325,24 @@ export interface Handle {
   v: number
 }
 
-const scalePanel = (el: CanvasElement, sx: number, sy: number) =>
-  el.panel && {
+const scalePanel = (
+  el: CanvasElement,
+  next: CanvasElement,
+  sx: number,
+  sy: number
+) => {
+  if (!el.panel) return null
+  if (hasPaddedPanel(el)) {
+    return paddedPanel(next.widthMm, next.heightMm, el.panel)
+  }
+  return {
+    ...el.panel,
     offsetXMm: tidy(el.panel.offsetXMm * sx),
     offsetYMm: tidy(el.panel.offsetYMm * sy),
     widthMm: tidy(el.panel.widthMm * sx),
     heightMm: tidy(el.panel.heightMm * sy),
   }
+}
 
 const MIN_FACTOR = 0.01
 
@@ -342,7 +359,8 @@ export function scaleIds(
   frame: Frame,
   handle: Handle,
   pointer: Point,
-  fromCenter: boolean
+  fromCenter: boolean,
+  metrics?: TextMetrics
 ): Array<CanvasElement> {
   const w = frame.width
   const h = frame.height
@@ -365,7 +383,15 @@ export function scaleIds(
   const single = chosen.length === 1 ? chosen[0] : undefined
 
   if (single) {
+    if (Math.abs(sx - 1) < 1e-8 && Math.abs(sy - 1) < 1e-8) return start
     const qr = single.kind.kind === "qr"
+    const padded =
+      single.panel && !single.panel.hidden && hasPaddedPanel(single)
+    if (padded) {
+      // The visible frame includes padding that stays fixed during the drag.
+      sx = Math.max(1 + ((sx - 1) * w) / single.widthMm, MIN_FACTOR)
+      sy = Math.max(1 + ((sy - 1) * h) / single.heightMm, MIN_FACTOR)
+    }
     if (corner || qr) {
       const s = handle.u === 0.5 ? sy : handle.v === 0.5 ? sx : Math.max(sx, sy)
       sx = s
@@ -385,21 +411,49 @@ export function scaleIds(
     })
     const fx = next.widthMm / single.widthMm
     const fy = next.heightMm / single.heightMm
-    next = { ...next, panel: scalePanel(single, fx, fy) }
+    next = clampElement({ ...next, panel: scalePanel(single, next, fx, fy) })
+    if (metrics && next.panel && !next.panel.hidden) {
+      const [minSize] = LIMITS.sizePt
+      next = fitTextInPanel(
+        {
+          ...next,
+          panel: {
+            ...next.panel,
+            widthMm: Math.max(
+              next.panel.widthMm,
+              Math.min(
+                LIMITS.width[1],
+                Math.max(LIMITS.width[0], metrics.widthPerPtMm * minSize)
+              ) + 2
+            ),
+            heightMm: Math.max(
+              next.panel.heightMm,
+              Math.min(
+                LIMITS.height[1],
+                Math.max(LIMITS.height[0], metrics.capHeightPerPtMm * minSize)
+              ) + 2
+            ),
+          },
+        },
+        metrics
+      )
+      if (padded)
+        next = {
+          ...next,
+          panel: paddedPanel(
+            next.widthMm,
+            next.heightMm,
+            next.panel ?? undefined
+          ),
+        }
+    }
     // The anchor stays where it was on the wristband.
     const anchor = framePoint(frame, au, av)
-    const off = turn(
-      { x: (au - 0.5) * next.widthMm, y: (av - 0.5) * next.heightMm },
-      frame.rotationDeg
-    )
-    const placed = withCenter(next, {
-      x: anchor.x - off.x,
-      y: anchor.y - off.y,
-    })
+    const resizedAnchor = framePoint(elementFrame(next), au, av)
     const done = clampElement({
-      ...placed,
-      xMm: tidy(placed.xMm),
-      yMm: tidy(placed.yMm),
+      ...next,
+      xMm: tidy(next.xMm + anchor.x - resizedAnchor.x),
+      yMm: tidy(next.yMm + anchor.y - resizedAnchor.y),
     })
     return start.map((e) => (e.id === single.id ? done : e))
   }
@@ -429,7 +483,7 @@ export function scaleIds(
             : e.kind,
       })
       const f = sized.widthMm / e.widthMm
-      sized = { ...sized, panel: scalePanel(e, f, f) }
+      sized = { ...sized, panel: scalePanel(e, sized, f, f) }
     } else if (e.kind.kind === "text") {
       const quarter = Math.round(e.rotationDeg / 90)
       if (Math.abs(e.rotationDeg - quarter * 90) < 0.01) {
@@ -445,6 +499,7 @@ export function scaleIds(
           ...sized,
           panel: scalePanel(
             e,
+            sized,
             sized.widthMm / e.widthMm,
             sized.heightMm / e.heightMm
           ),
@@ -458,6 +513,59 @@ export function scaleIds(
       yMm: tidy(placed.yMm),
     })
   })
+}
+
+/** Snap the rendered handle along its resize path, including rotated frames. */
+export function snapResize(
+  start: Array<CanvasElement>,
+  ids: ReadonlyArray<string>,
+  frame: Frame,
+  handle: Handle,
+  pointer: Point,
+  fromCenter: boolean,
+  targets: SnapTargets,
+  tolerance: number,
+  metrics?: TextMetrics
+): { elements: Array<CanvasElement>; lines: Array<SnapLine> } {
+  const resize = (p: Point) =>
+    scaleIds(start, ids, frame, handle, p, fromCenter, metrics)
+  const handleAt = (elements: Array<CanvasElement>) =>
+    framePoint(frameOf(elements, ids) ?? frame, handle.u, handle.v)
+  let elements = resize(pointer)
+  const actual = handleAt(elements)
+  const only =
+    ids.length === 1 ? start.find((el) => el.id === ids[0]) : undefined
+  const padded =
+    only?.panel && !only.panel.hidden && hasPaddedPanel(only) ? only : undefined
+  const direction = turn(
+    {
+      x: (handle.u - 0.5) * (padded?.widthMm ?? frame.width),
+      y: (handle.v - 0.5) * (padded?.heightMm ?? frame.height),
+    },
+    frame.rotationDeg
+  )
+  const length = Math.hypot(direction.x, direction.y)
+  if (length === 0) return { elements, lines: [] }
+  const unit = { x: direction.x / length, y: direction.y / length }
+  let nearest = Infinity
+  let lines: Array<SnapLine> = []
+  for (const axis of ["x", "y"] as const) {
+    if (Math.abs(unit[axis]) < 1e-6) continue
+    const snap = snapCoord(actual[axis], axis, targets, tolerance)
+    if (!snap.line) continue
+    const distance = (snap.value - actual[axis]) / unit[axis]
+    if (Math.abs(distance) > tolerance || Math.abs(distance) >= nearest)
+      continue
+    const candidate = resize({
+      x: actual.x + unit.x * distance,
+      y: actual.y + unit.y * distance,
+    })
+    if (Math.abs(handleAt(candidate)[axis] - snap.value) > 0.001) continue
+    elements = candidate
+    lines = [snap.line]
+    nearest = Math.abs(distance)
+  }
+  return { elements, lines }
 }
 
 /** Turns the elements `ids` of `start` by `deg` (counter-clockwise) about `center`. */

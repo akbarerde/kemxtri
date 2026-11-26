@@ -80,12 +80,12 @@ export const commands = {
 	 */
 	elementShapes: (elements: ElementDto_Deserialize[], values: string[], options?: InvokeOptions) => __TAURI_INVOKE<ElementShapeDto_Serialize[]>("element_shapes", { elements, values }, options),
 	/**
-	 *  Row `row_no` (from 1) on the wristband with the saved layout, as it
-	 *  prints, `width_px` wide (clamped to 400–4000).
+	 *  Row `row_no` (from 1) rendered with the supplied canvas elements,
+	 *  `width_px` wide (clamped to 400–4000).
 	 */
-	recordPreview: (wristbandId: string, rowNo: number, widthPx: number, options?: InvokeOptions) => __TAURI_INVOKE<RecordPreviewDto>("record_preview", { wristbandId, rowNo, widthPx }, options),
-	/**  Problems the saved layout has with the data, over every row. */
-	checkLayout: (wristbandId: string, options?: InvokeOptions) => __TAURI_INVOKE<PreflightIssueDto[]>("check_layout", { wristbandId }, options),
+	recordPreview: (wristbandId: string, rowNo: number, widthPx: number, elements: ElementDto_Deserialize[], options?: InvokeOptions) => __TAURI_INVOKE<RecordPreviewDto>("record_preview", { wristbandId, rowNo, widthPx, elements }, options),
+	/**  Problems the supplied canvas elements have with the data, over every row. */
+	checkLayout: (wristbandId: string, elements: ElementDto_Deserialize[], options?: InvokeOptions) => __TAURI_INVOKE<PreflightIssueDto[]>("check_layout", { wristbandId, elements }, options),
 	/**
 	 *  The widest value of `column` in `font` and the cap height, at 1 pt, so
 	 *  a text box can fit its text; `None` when there is nothing to measure.
@@ -101,8 +101,8 @@ export const commands = {
 	generate: (wristbandId: string, folder: string, scope: ScopeDto, sheets: SheetRangeDto | null, overwrite: boolean, onProgress: Channel<GenerateProgressDto>, options?: InvokeOptions) => __TAURI_INVOKE<GenerateResultDto_Serialize>("generate", { wristbandId, folder, scope, sheets, overwrite, onProgress }, options),
 	/**  Stops the running generation after its current sheet. */
 	cancelGenerate: (options?: InvokeOptions) => __TAURI_INVOKE<null>("cancel_generate", undefined, options),
-	/**  Sheet `sheet_no` with the saved canvas, as it prints, `width_px` wide. */
-	sheetPreview: (wristbandId: string, sheetNo: number, widthPx: number, options?: InvokeOptions) => __TAURI_INVOKE<RecordPreviewDto>("sheet_preview", { wristbandId, sheetNo, widthPx }, options),
+	/**  Sheet `sheet_no` rendered with the supplied canvas elements, `width_px` wide. */
+	sheetPreview: (wristbandId: string, sheetNo: number, widthPx: number, elements: ElementDto_Deserialize[], options?: InvokeOptions) => __TAURI_INVOKE<RecordPreviewDto>("sheet_preview", { wristbandId, sheetNo, widthPx, elements }, options),
 	getData: (wristbandId: string, options?: InvokeOptions) => __TAURI_INVOKE<DataDto_Serialize>("get_data", { wristbandId }, options),
 	/**  A CSV or spreadsheet file as the import dialog shows it. */
 	previewDataFile: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<TablePreviewDto>("preview_data_file", { path }, options),
@@ -120,13 +120,15 @@ export const commands = {
 	appendDataFile: (wristbandId: string, path: string, hasHeader: boolean, options?: InvokeOptions) => __TAURI_INVOKE<DataDto_Serialize>("append_data_file", { wristbandId, path, hasHeader }, options),
 	/**  Checks Create Data columns against the quantity without storing. */
 	checkDataColumns: (wristbandId: string, columns: ColumnInput[], options?: InvokeOptions) => __TAURI_INVOKE<null>("check_data_columns", { wristbandId, columns }, options),
-	/**  Replaces the data with new columns, one row per wristband. */
-	createData: (wristbandId: string, columns: ColumnInput[], options?: InvokeOptions) => __TAURI_INVOKE<DataDto_Serialize>("create_data", { wristbandId, columns }, options),
+	/**  Creates new data or edits the submitted columns. */
+	createData: (wristbandId: string, columns: ColumnInput[], edit: EditColumnsInput | null, options?: InvokeOptions) => __TAURI_INVOKE<DataDto_Serialize>("create_data", { wristbandId, columns, edit }, options),
 	/**  A page of rows (`limit` is capped at 1,000). */
 	listDataRows: (wristbandId: string, offset: number, limit: number, options?: InvokeOptions) => __TAURI_INVOKE<RowsPageDto>("list_data_rows", { wristbandId, offset, limit }, options),
 	/**  Writes the data as CSV to `path` (chosen in a save dialog). */
 	exportDataCsv: (wristbandId: string, path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("export_data_csv", { wristbandId, path }, options),
-	/**  Unlocks an exported wristband (the UI confirms first); logged. */
+	/**  Locks editing without recording an export. */
+	lockData: (wristbandId: string, options?: InvokeOptions) => __TAURI_INVOKE<DataDto_Serialize>("lock_data", { wristbandId }, options),
+	/**  Unlocks a wristband (the UI confirms first); logged. */
 	unlockData: (wristbandId: string, options?: InvokeOptions) => __TAURI_INVOKE<DataDto_Serialize>("unlock_data", { wristbandId }, options),
 };
 
@@ -453,6 +455,12 @@ export type DataDto_Serialize = {
 /**  Where a wristband's data came from. */
 export type DataSourceDto = "imported" | "created";
 
+/**  The columns at dialog open and each submitted column's original index. */
+export type EditColumnsInput = {
+	before: ColumnInput[],
+	positions: (number | null)[],
+};
+
 /**
  *  One canvas element. `x_mm`, `y_mm` is the unrotated box's top-left on
  *  the wristband (mm, y down); `rotation_deg` is counter-clockwise about
@@ -475,8 +483,8 @@ export type ElementDto_Deserialize = {
 	heightMm: number | null,
 	rotationDeg: number | null,
 	color: ColorDto,
-	panel?: PanelDto | null,
-	kind: ElementKindDto,
+	panel?: PanelDto_Deserialize | null,
+	kind: ElementKindDto_Deserialize,
 	/**
 	 *  Elements sharing this id move as one in the editor; absent in
 	 *  layouts saved before groups.
@@ -499,8 +507,8 @@ export type ElementDto_Serialize = {
 	heightMm: number | null,
 	rotationDeg: number | null,
 	color: ColorDto,
-	panel: PanelDto | null,
-	kind: ElementKindDto,
+	panel: PanelDto_Serialize | null,
+	kind: ElementKindDto_Serialize,
 	/**
 	 *  Elements sharing this id move as one in the editor; absent in
 	 *  layouts saved before groups.
@@ -509,9 +517,17 @@ export type ElementDto_Serialize = {
 };
 
 /**  What an element shows. */
-export type ElementKindDto = { kind: "text"; font: FontDto; sizePt: number | null; align: AlignDto } | 
+export type ElementKindDto = ElementKindDto_Serialize | ElementKindDto_Deserialize;
+
+/**  What an element shows. */
+export type ElementKindDto_Deserialize = { kind: "text"; font: FontDto; sizePt: number | null; align: AlignDto } |
 /**  A square QR code: width = height = its size. */
-{ kind: "qr" };
+{ kind: "qr"; caption?: QrCaptionDto | null };
+
+/**  What an element shows. */
+export type ElementKindDto_Serialize = { kind: "text"; font: FontDto; sizePt: number | null; align: AlignDto } |
+/**  A square QR code: width = height = its size. */
+{ kind: "qr"; caption: QrCaptionDto | null };
 
 /**  An element's outline for the editor. */
 export type ElementShapeDto = ElementShapeDto_Serialize | ElementShapeDto_Deserialize;
@@ -710,10 +726,35 @@ export type NewRowsDto = {
 };
 
 /**
- *  A white knock-out behind an element, relative to its box's top-left in
+ *  A background behind an element, relative to its box's top-left in
  *  the element's own (rotated) frame.
  */
-export type PanelDto = {
+export type PanelDto = PanelDto_Serialize | PanelDto_Deserialize;
+
+/**
+ *  A background behind an element, relative to its box's top-left in
+ *  the element's own (rotated) frame.
+ */
+export type PanelDto_Deserialize = {
+	/**  Hidden panels keep their dimensions for when they are shown again. */
+	hidden?: boolean,
+	/**  Layouts saved before backgrounds could be colored use CMYK white. */
+	color?: ColorDto,
+	offsetXMm: number | null,
+	offsetYMm: number | null,
+	widthMm: number | null,
+	heightMm: number | null,
+};
+
+/**
+ *  A background behind an element, relative to its box's top-left in
+ *  the element's own (rotated) frame.
+ */
+export type PanelDto_Serialize = {
+	/**  Hidden panels keep their dimensions for when they are shown again. */
+	hidden: boolean,
+	/**  Layouts saved before backgrounds could be colored use CMYK white. */
+	color: ColorDto,
 	offsetXMm: number | null,
 	offsetYMm: number | null,
 	widthMm: number | null,
@@ -807,7 +848,18 @@ export type ProjectInput = {
 	description: string,
 };
 
-/**  A row rendered with the saved layout. */
+/**  Caption positions, dimensions and point size per millimetre of QR symbol width. */
+export type QrCaptionDto = {
+	x: number | null,
+	y: number | null,
+	width: number | null,
+	height: number | null,
+	sizePt: number | null,
+	font: FontDto,
+	align: AlignDto,
+};
+
+/**  A row or sheet rendered with its canvas elements. */
 export type RecordPreviewDto = {
 	image: PreviewImage,
 	/**  "Element {n}: {problem}"; elements that can't be drawn are left out. */

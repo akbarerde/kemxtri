@@ -7,7 +7,7 @@ use rusqlite::Connection;
 use super::dto::{CutDto, ElementDto, LayoutDto};
 use super::error::LayoutsError;
 use super::ports::{LayoutRecord, LayoutRepository, TextMetrics};
-use crate::domain::{Element, Font, number_panel, qr_panel, validate};
+use crate::domain::{Element, Font, combine_legacy_qr, number_panel, qr_panel, validate};
 use crate::infrastructure::metrics::EngineMetrics;
 use crate::infrastructure::sqlite::SqliteLayoutRepository;
 
@@ -20,6 +20,14 @@ pub struct Layouts<'a> {
 
 fn new_id() -> String {
     Uuid::now_v7().to_string()
+}
+
+fn upgrade_qr(elements: Vec<ElementDto>) -> Vec<ElementDto> {
+    let domain = elements.iter().map(Element::from).collect();
+    combine_legacy_qr(domain)
+        .into_iter()
+        .map(ElementDto::from)
+        .collect()
 }
 
 impl<'a> Layouts<'a> {
@@ -39,7 +47,7 @@ impl<'a> Layouts<'a> {
         Ok(match record {
             Some(r) => LayoutDto {
                 wristband_id: wristband_id.to_owned(),
-                elements: r.elements,
+                elements: upgrade_qr(r.elements),
                 saved_at_ms: Some(r.saved_at_ms as f64),
             },
             None => LayoutDto {
@@ -50,6 +58,13 @@ impl<'a> Layouts<'a> {
         })
     }
 
+    /// Checks a layout's elements against the same limits as a saved layout.
+    pub fn validate(elements: &[ElementDto]) -> Result<(), LayoutsError> {
+        let domain: Vec<Element> = elements.iter().map(Element::from).collect();
+        validate(&domain)?;
+        Ok(())
+    }
+
     /// Checks and stores the layout, replacing the earlier one. Nothing is
     /// stored when a rule is broken.
     pub fn save(
@@ -57,10 +72,9 @@ impl<'a> Layouts<'a> {
         wristband_id: &str,
         elements: Vec<ElementDto>,
     ) -> Result<LayoutDto, LayoutsError> {
-        let domain: Vec<Element> = elements.iter().map(Element::from).collect();
-        validate(&domain)?;
+        Self::validate(&elements)?;
         let record = LayoutRecord {
-            elements,
+            elements: upgrade_qr(elements),
             saved_at_ms: self.clock.now_unix_ms(),
         };
         self.repo
@@ -76,14 +90,10 @@ impl<'a> Layouts<'a> {
             .map_err(LayoutsError::Storage)
     }
 
-    /// The standard QR panel for `cut`: the QR (with its white panel) and
-    /// the code text under it, both bound to `column` and grouped.
+    /// The standard QR panel, with the symbol and its UID in one element.
     pub fn qr_panel_preset(&self, cut: CutDto, column: &str) -> Vec<ElementDto> {
         let cap5 = self.metrics.cap_height_mm(Font::GeistMonoBold, 5.0);
-        qr_panel(cut.into(), column, cap5, [new_id(), new_id(), new_id()])
-            .into_iter()
-            .map(ElementDto::from)
-            .collect()
+        vec![qr_panel(cut.into(), column, cap5, new_id()).into()]
     }
 
     /// The standard number panel for `cut`, at the far end when the layout

@@ -18,6 +18,11 @@ import {
   AlertDialogTrigger,
 } from "@workspace/ui/components/alert-dialog"
 import { Button } from "@workspace/ui/components/button"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@workspace/ui/components/tooltip"
 
 import { useUnlockData } from "./queries"
 import type { WristbandDto } from "@/lib/ipc/bindings"
@@ -29,46 +34,83 @@ import { useT } from "@/lib/i18n"
  * settings are locked so reprints match. Unlock asks first.
  */
 export function LockBanner({ wristband }: { wristband: WristbandDto }) {
-  const unlock = useUnlockData()
   const t = useT()
+  const exported = wristband.status === "exported"
 
   return (
     <Alert>
       <IconLock />
-      <AlertTitle>{t("data.locked.title")}</AlertTitle>
-      <AlertDescription>{t("data.locked.description")}</AlertDescription>
+      <AlertTitle>
+        {t(exported ? "data.locked.title" : "data.manuallyLocked")}
+      </AlertTitle>
+      {exported && (
+        <AlertDescription>{t("data.locked.description")}</AlertDescription>
+      )}
       <AlertAction>
-        <AlertDialog>
-          <AlertDialogTrigger render={<Button variant="outline" size="sm" />}>
-            <IconLockOpen data-icon="inline-start" />
-            {t("data.unlock")}
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {t("data.unlockTitle", { name: wristband.name })}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {t("data.unlockDescription")}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-              <AlertDialogAction
-                disabled={unlock.isPending}
-                onClick={() =>
-                  unlock.mutate(wristband.id, {
-                    onSuccess: () => toast.success(t("data.unlocked")),
-                    onError: (error) => toast.error(commandErrorMessage(error)),
-                  })
-                }
-              >
-                {t("data.unlock")}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <UnlockDataButton wristband={wristband} />
       </AlertAction>
     </Alert>
+  )
+}
+
+export function UnlockDataButton({
+  wristband,
+  iconOnly = false,
+}: {
+  wristband: WristbandDto
+  iconOnly?: boolean
+}) {
+  const unlock = useUnlockData()
+  const t = useT()
+  const label = t("data.unlock")
+  const trigger = (
+    <AlertDialogTrigger
+      render={<Button variant="outline" size={iconOnly ? "icon-sm" : "sm"} />}
+      aria-label={label}
+      disabled={unlock.isPending}
+    >
+      <IconLockOpen aria-hidden data-icon="inline-start" />
+      {!iconOnly && label}
+    </AlertDialogTrigger>
+  )
+  return (
+    <AlertDialog>
+      {iconOnly ? (
+        <Tooltip>
+          <TooltipTrigger render={trigger} />
+          <TooltipContent>{label}</TooltipContent>
+        </Tooltip>
+      ) : (
+        trigger
+      )}
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {t("data.unlockTitle", { name: wristband.name })}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {t(
+              wristband.status === "exported"
+                ? "data.unlockDescription"
+                : "data.unlockManualDescription"
+            )}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+          <AlertDialogAction
+            disabled={unlock.isPending}
+            onClick={() =>
+              unlock.mutate(wristband.id, {
+                onSuccess: () => toast.success(t("data.unlocked")),
+                onError: (error) => toast.error(commandErrorMessage(error)),
+              })
+            }
+          >
+            {t("data.unlock")}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }

@@ -59,7 +59,7 @@ const FORMATS: Array<ColumnFormat> = ["uid", "sequential", "static"]
 interface CreateDataDialogProps {
   wristband: WristbandDto
   data: Data
-  /** "edit" starts from the created data's columns and creates it again. */
+  /** "edit" starts from the existing columns. */
   mode: "create" | "edit"
   onClose: () => void
 }
@@ -74,21 +74,19 @@ export function CreateDataDialog({
   mode,
   onClose,
 }: CreateDataDialogProps) {
-  const prefix = cleanPrefix(wristband.category)
   const t = useT()
   const rowsText = (count: number) => t("data.rows", { count })
   const editing = mode === "edit"
+  const [original] = useState(() => (editing ? data.columns : []))
   const [columns, setColumns] = useState<Array<ColumnDraft>>(() =>
-    editing
-      ? data.columns.flatMap((c, key) => fromColumn(c, key, prefix) ?? [])
-      : []
+    original.flatMap((c, key) => fromColumn(c, key) ?? [])
   )
-  const [nextKey, setNextKey] = useState(columns.length)
+  const [nextKey, setNextKey] = useState(original.length)
   const create = useCreateData()
-  const rows = wristband.quantity
+  const rows = editing ? data.rowCount : wristband.quantity
   const names = checkNames(columns)
   const checks = new Map(columns.map((c) => [c.key, checkColumn(c, rows)]))
-  const unchanged = editing && sameColumns(columns, data.columns)
+  const unchanged = editing && sameColumns(columns, original)
   const ready =
     !unchanged &&
     names.error === null &&
@@ -100,28 +98,29 @@ export function CreateDataDialog({
       current.map((c) => (c.key === key ? { ...c, ...patch } : c))
     )
   const add = (format: ColumnFormat) => {
-    setColumns((current) => [
-      ...current,
-      newColumn(
-        format,
-        nextKey,
-        prefix,
-        current.map((c) => c.name)
-      ),
-    ])
+    setColumns((current) => [...current, newColumn(format, nextKey)])
     setNextKey((key) => key + 1)
   }
 
   const submit = () =>
     create.mutate(
-      { wristbandId: wristband.id, columns: columns.map(toColumnInput) },
+      {
+        wristbandId: wristband.id,
+        columns: columns.map(toColumnInput),
+        edit: editing
+          ? {
+              before: original,
+              positions: columns.map(({ key }) =>
+                key < original.length ? key : null
+              ),
+            }
+          : null,
+      },
       {
         onSuccess: (next) => {
           const done = rowsText(next.rowCount)
           toast.success(
-            editing
-              ? t("data.recreated", { rows: done })
-              : t("data.created", { rows: done })
+            editing ? t("data.edited") : t("data.created", { rows: done })
           )
           onClose()
         },
@@ -143,19 +142,6 @@ export function CreateDataDialog({
         </DialogHeader>
 
         <div className="flex max-h-[60vh] flex-col gap-3 overflow-y-auto pr-1">
-          {data.source !== null && (
-            <Alert>
-              <IconAlertTriangle />
-              <AlertTitle>
-                {editing ? t("data.recreatesTitle") : t("data.replacesTitle")}
-              </AlertTitle>
-              <AlertDescription>
-                {editing
-                  ? t("data.recreatesDescription")
-                  : t("data.replacesDescription")}
-              </AlertDescription>
-            </Alert>
-          )}
           {columns.length === 0 && (
             <div className="flex flex-col items-center gap-1 rounded-lg border border-dashed p-6 text-center">
               <p className="text-sm font-medium">{t("data.noColumnsTitle")}</p>
@@ -207,7 +193,9 @@ export function CreateDataDialog({
           {create.isError && (
             <Alert variant="destructive">
               <IconAlertTriangle />
-              <AlertTitle>{t("data.notCreated")}</AlertTitle>
+              <AlertTitle>
+                {t(editing ? "data.notEdited" : "data.notCreated")}
+              </AlertTitle>
               <AlertDescription>
                 {commandErrorMessage(create.error)}
               </AlertDescription>

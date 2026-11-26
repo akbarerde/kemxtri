@@ -41,7 +41,7 @@ export function WristbandPreview({
           <img
             src={`data:image/png;base64,${preview.data.pngBase64}`}
             alt={t("artwork.previewOf", { name })}
-            className="aspect-225/20 w-full rounded-sm ring-1 ring-foreground/10"
+            className="aspect-225/20 w-full rounded-sm ring-1 ring-foreground/10 motion-safe:animate-in motion-safe:duration-200 motion-safe:fade-in-0"
           />
           {securityCut && (
             <div
