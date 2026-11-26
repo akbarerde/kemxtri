@@ -18,7 +18,7 @@ export const help: Messages<typeof en> = {
     "PDF, PNG, atau JPG maksimal 5 MB. Desain berukuran tepat 225 × 20 mm ditempatkan apa adanya; ukuran lain ditempatkan dengan Penuh atau Pas. Lalu pilih sisi potongan pengaman (ujung pengunci 25 mm).",
   "help.flow.data": "Data",
   "help.flow.dataText":
-    "Impor file XLSX atau CSV, atau Buat Data dengan kolom UID (kode acak, tidak pernah diterbitkan dua kali di PC ini), Nomor Urut, dan Statis.",
+    "Impor file XLSX atau CSV, atau Buat Data dengan kolom UID (kode acak, tidak pernah diterbitkan dua kali di PC ini), Nomor Urut, dan Statis yang ditambahkan satu per satu; Ubah mengganti data yang dibuat selama belum diekspor.",
   "help.flow.canvas": "Kanvas",
   "help.flow.canvasText":
     "Tambahkan elemen teks dan kode QR, masing-masing terhubung ke satu kolom data, lalu tempatkan. Panel QR dan panel nomor standar mengikuti posisi acuan. Simpan kanvasnya.",

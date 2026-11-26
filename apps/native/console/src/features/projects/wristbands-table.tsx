@@ -45,7 +45,6 @@ import {
 } from "./status"
 import type { StatusTab } from "./status"
 import { WristbandDialog } from "./wristband-dialog"
-import { WristbandQuickView } from "./wristband-quick-view"
 import {
   DataTable,
   DataTablePagination,
@@ -88,7 +87,18 @@ function buildColumns(
     selectColumn<WristbandDto>(),
     columnHelper.accessor("name", {
       header: t("wristband.wristband"),
-      cell: ({ row }) => <WristbandQuickView row={row.original} />,
+      cell: ({ row }) => (
+        <Link
+          to="/projects/$projectId/wristbands/$wristbandId"
+          params={{
+            projectId: row.original.projectId,
+            wristbandId: row.original.id,
+          }}
+          className="font-medium underline-offset-4 hover:underline"
+        >
+          {row.original.name}
+        </Link>
+      ),
       enableHiding: false,
     }),
     ...(showProject

@@ -126,7 +126,7 @@ kemxtri/
 │           │   │                 #   pages (/delivery-orders, /purchase-orders, /invoices,
 │           │   │                 #   /quotations, /customers), /help, /settings
 │           │   ├── features/     # Per-module UI: projects (modals, tables, tabs), dataset
-│           │   │                 #   (import, add rows, Create Data, data table, lock),
+│           │   │                 #   (import, add rows, Create/Edit Data, data table, lock),
 │           │   │                 #   artwork (import, Fill/Fit placement, security cut,
 │           │   │                 #   preview), canvas (text and QR elements on the
 │           │   │                 #   artwork, presets, inspector, sheet and row preview,

@@ -29,7 +29,10 @@ import { DATA_EXTENSIONS, onFileDrop, pickDataFile } from "@/lib/ipc/files"
 import { useT } from "@/lib/i18n"
 
 type OpenDialog =
-  { kind: "import"; path: string; mode: ImportMode } | { kind: "create" } | null
+  | { kind: "import"; path: string; mode: ImportMode }
+  | { kind: "create" }
+  | { kind: "edit" }
+  | null
 
 /** The Data tab: import an XLSX/CSV file or create the data, then browse it. */
 export function DataStep({ wristbandId }: { wristbandId: string }) {
@@ -120,6 +123,11 @@ export function DataStep({ wristbandId }: { wristbandId: string }) {
             wristband={wristband}
             data={data}
             onAddRows={imported ? () => chooseFile("add") : undefined}
+            onEdit={
+              data.source === "created" && !locked
+                ? () => setDialog({ kind: "edit" })
+                : undefined
+            }
             onReplace={
               locked
                 ? undefined
@@ -140,10 +148,11 @@ export function DataStep({ wristbandId }: { wristbandId: string }) {
           onClose={() => setDialog(null)}
         />
       )}
-      {dialog?.kind === "create" && (
+      {(dialog?.kind === "create" || dialog?.kind === "edit") && (
         <CreateDataDialog
           wristband={wristband}
           data={data}
+          mode={dialog.kind}
           onClose={() => setDialog(null)}
         />
       )}

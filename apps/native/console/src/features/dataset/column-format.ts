@@ -5,7 +5,7 @@
  *
  * Pure module with relative imports only, so scratch checks can load it.
  */
-import type { ColumnInput } from "../../lib/ipc/bindings"
+import type { ColumnDto, ColumnInput } from "../../lib/ipc/bindings"
 import type { MessageKey } from "../../lib/i18n"
 
 export type ColumnFormat = "uid" | "sequential" | "static"
@@ -104,6 +104,47 @@ export function newColumn(
   }
 }
 
+/**
+ * A created column as a draft, for Edit Data (`prefix`: the default when
+ * the format changes later). Imported columns have no draft.
+ */
+export function fromColumn(
+  column: ColumnDto,
+  key: number,
+  prefix: string
+): ColumnDraft | null {
+  const base = {
+    key,
+    name: column.name,
+    prefix: cleanPrefix(prefix),
+    length: "10",
+    digits: "6",
+    start: "1",
+    value: "",
+  }
+  switch (column.kind.kind) {
+    case "uid":
+      return {
+        ...base,
+        format: "uid",
+        prefix: column.kind.prefix,
+        length: String(column.kind.length),
+      }
+    case "sequential":
+      return {
+        ...base,
+        format: "sequential",
+        prefix: column.kind.prefix,
+        digits: String(column.kind.digits),
+        start: String(column.kind.start),
+      }
+    case "static":
+      return { ...base, format: "static", value: column.kind.value }
+    case "imported":
+      return null
+  }
+}
+
 export interface ColumnCheck {
   /** The rule this column breaks, if any (names are checked as a set). */
   error: string | null
@@ -191,6 +232,24 @@ export function checkNames(drafts: ReadonlyArray<ColumnDraft>): {
     }
   }
   return { byKey, error: null }
+}
+
+/** Whether the drafts would create exactly `columns` again. */
+export function sameColumns(
+  drafts: ReadonlyArray<ColumnDraft>,
+  columns: ReadonlyArray<ColumnDto>
+): boolean {
+  const canon = (c: ColumnInput | ColumnDto) =>
+    JSON.stringify([
+      c.name,
+      Object.entries(c.kind).sort(([a], [b]) => a.localeCompare(b)),
+    ])
+  return (
+    drafts.length === columns.length &&
+    drafts.every(
+      (draft, i) => canon(toColumnInput(draft)) === canon(columns[i])
+    )
+  )
 }
 
 /** The IPC input for a valid draft. */

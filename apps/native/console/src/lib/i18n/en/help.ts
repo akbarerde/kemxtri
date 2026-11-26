@@ -16,7 +16,7 @@ export const help = {
     "A PDF, PNG or JPG of at most 5 MB. Artwork of exactly 225 × 20 mm is placed as it is; other sizes are placed by Fill or Fit. Then choose the security cut side (the 25 mm closure end).",
   "help.flow.data": "Data",
   "help.flow.dataText":
-    "Import an XLSX or CSV file, or Create Data with UID (random codes, never issued twice on this PC), Sequential Number and Static columns.",
+    "Import an XLSX or CSV file, or Create Data with UID (random codes, never issued twice on this PC), Sequential Number and Static columns, added one by one; Edit changes created data until it is exported.",
   "help.flow.canvas": "Canvas",
   "help.flow.canvasText":
     "Add text and QR code elements, each bound to a data column, and place them. The standard QR and number presets reproduce the reference positions. Save the canvas.",

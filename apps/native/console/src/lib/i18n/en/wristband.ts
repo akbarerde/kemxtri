@@ -1,4 +1,4 @@
-/** Wristbands: the form, the tables, the quick view and the page. */
+/** Wristbands: the form, the tables and the page. */
 export const wristband = {
   "wristband.wristband": "Wristband",
   "wristband.project": "Project",
