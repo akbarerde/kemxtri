@@ -4,8 +4,10 @@ export const canvas = {
   "canvas.add": "Add",
   "canvas.text": "Text",
   "canvas.qrCode": "QR Code",
-  "canvas.qrPanel": "Standard QR panel",
-  "canvas.numberPanel": "Standard number panel",
+  "canvas.addNumberHint": "The number panel at the end of the wristband",
+  "canvas.addQrHint": "The QR panel, its UID under it (one group)",
+  "canvas.addStaticHint": "A text in the middle of the wristband",
+  "canvas.addNoColumn": "No {format} column in Data",
   "canvas.sourceColumn": "Source column",
   "canvas.missingColumn": "Missing column",
   "canvas.needsTitle": "Add artwork and data first",
@@ -16,7 +18,8 @@ export const canvas = {
   "canvas.saved": "Canvas saved",
   "canvas.preview": "Preview",
   "canvas.unsaved": "Unsaved changes",
-  "canvas.hintEmpty": "Add a text or a QR code, then pick the column it shows.",
+  "canvas.hintEmpty":
+    "Add a Sequential Number, a QR Code or a Static text, then place it.",
   "canvas.hintSelect":
     "Click an object to select it; click it again to rotate it. Drag to move; the arrow keys nudge (Shift: 1 mm).",
   "canvas.leaveTitle": "Leave without saving?",
@@ -87,12 +90,18 @@ export const canvas = {
   "canvas.generateEllipsis": "Generate…",
   "canvas.sheetAlt": "Sheet {n} as it prints",
   "canvas.rowAlt": "Row {n} as it prints",
+  "canvas.fitView": "Fit",
+  "canvas.actualSize": "Actual size",
+  "canvas.rendering": "Rendering sharper…",
+  "canvas.previewHint":
+    "Wheel zooms, drag pans, double-click zooms in. ← → previous or next; 0 fits, 1 is actual size.",
   // The editor: panel, toolbar, menus and shortcuts.
   "canvas.properties": "Properties",
   "canvas.objects": "Objects",
   "canvas.wristband": "Wristband",
   "canvas.ofMax": "{count} of {max}",
-  "canvas.noObjects": "No objects yet. Add a text or a QR code.",
+  "canvas.noObjects":
+    "No objects yet. Add a Sequential Number, a QR Code or a Static text.",
   "canvas.objectsCount": { one: "{count} object", other: "{count} objects" },
   "canvas.groupOf": {
     one: "Group · {count} object",

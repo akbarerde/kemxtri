@@ -88,23 +88,6 @@ export function newText(column: string, id: string): CanvasElement {
   }
 }
 
-/** A 16 mm QR code in the middle of the wristband. */
-export function newQr(column: string, id: string): CanvasElement {
-  return {
-    id,
-    column,
-    xMm: 104.5,
-    yMm: 2,
-    widthMm: 16,
-    heightMm: 16,
-    rotationDeg: 0,
-    color: K100,
-    panel: null,
-    kind: { kind: "qr" },
-    group: null,
-  }
-}
-
 /** Keeps every value within the layout limits; a QR stays square. */
 export function clampElement(el: CanvasElement): CanvasElement {
   const qr = el.kind.kind === "qr"

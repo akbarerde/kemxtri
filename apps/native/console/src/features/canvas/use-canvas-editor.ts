@@ -8,7 +8,6 @@ import {
   MAX_ELEMENTS,
   SECURITY_CUT_MM,
   fromDto,
-  newQr,
   newText,
 } from "./element"
 import type { CanvasElement, Color } from "./element"
@@ -116,11 +115,12 @@ export function useCanvasEditor({
     select(added.map((e) => e.id))
   }
 
+  /** Static: a text; QR Code and Sequential Number: the standard panels. */
   const add = (choice: AddChoice, column: string) => {
-    if (choice === "text") return place([newText(column, newId())])
-    if (choice === "qr") return place([newQr(column, newId())])
+    if (choice === "static") return place([newText(column, newId())])
     const withQr = elements.some((el) => el.kind.kind === "qr")
-    presetElements(wristband.id, choice, column, withQr)
+    const preset = choice === "qr" ? "qrPanel" : "numberPanel"
+    presetElements(wristband.id, preset, column, withQr)
       .then((dtos) => place(dtos.map(fromDto)))
       .catch((error: unknown) => toast.error(commandErrorMessage(error)))
   }

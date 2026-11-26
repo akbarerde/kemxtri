@@ -130,8 +130,9 @@ kemxtri/
 │           │   │                 #   artwork (import, Fill/Fit placement, security cut,
 │           │   │                 #   preview), canvas (a CorelDRAW-like editor: zoom,
 │           │   │                 #   rulers, guides, snapping, scale/rotate handles,
-│           │   │                 #   groups, undo, shortcuts, right panel; presets, sheet
-│           │   │                 #   and row preview, preflight), generate (folder, New
+│           │   │                 #   groups, undo, shortcuts, right panel; Add: Sequential
+│           │   │                 #   Number, QR Code, Static; zoomable sheet and row
+│           │   │                 #   preview, preflight), generate (folder, New
 │           │   │                 #   rows only, reprints, progress, cancel), dashboard
 │           │   ├── components/   # Data table shell (dashboard-01 style: views, columns,
 │           │   │                 #   selection, row actions, pages), and the app shell:
