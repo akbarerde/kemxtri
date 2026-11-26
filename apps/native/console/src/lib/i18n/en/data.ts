@@ -35,7 +35,6 @@ export const data = {
   "data.recreatesTitle": "Every row is created again.",
   "data.recreatesDescription":
     "The current UIDs are retired and never used again.",
-  "data.recreateRows": "Create {rows} again",
   "data.recreated": "{rows} created again",
   "data.notCreated": "The data was not created",
   "data.createRows": "Create {rows}",

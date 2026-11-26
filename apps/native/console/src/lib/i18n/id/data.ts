@@ -38,7 +38,6 @@ export const data: Messages<typeof en> = {
   "data.recreatesTitle": "Semua baris dibuat ulang.",
   "data.recreatesDescription":
     "UID yang ada sekarang dinonaktifkan dan tidak pernah dipakai lagi.",
-  "data.recreateRows": "Buat ulang {rows}",
   "data.recreated": "{rows} dibuat ulang",
   "data.notCreated": "Data gagal dibuat",
   "data.createRows": "Buat {rows}",
