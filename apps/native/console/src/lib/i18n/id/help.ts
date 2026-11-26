@@ -27,7 +27,7 @@ export const help: Messages<typeof en> = {
     "Periksa setiap lembar dan baris seperti yang akan dicetak (zoom dengan roda, seret untuk menggeser), lalu perbaiki masalah yang ditampilkan pratinjau.",
   "help.flow.generate": "Hasilkan",
   "help.flow.generateText":
-    "Pilih folder: KEMXTRI menulis PDF siap cetak dan file data (XLSX atau CSV), lalu mengunci gelang agar cetak ulang tetap identik.",
+    "Hasilkan… dari Pratinjau, halaman gelang, atau menu barisnya (centang beberapa gelang untuk menghasilkannya bergantian). Pilih folder: KEMXTRI menulis PDF siap cetak dan file data (XLSX atau CSV), lalu mengunci gelang agar cetak ulang tetap identik.",
   "help.flow.openProjects": "Buka Proyek",
   "help.after.title": "Setelah dicetak",
   "help.after.description":

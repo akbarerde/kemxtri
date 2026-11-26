@@ -32,4 +32,15 @@ export const generate: Messages<typeof en> = {
   "generate.nothing": "Tidak ada yang dihasilkan",
   "generate.replaceTitle": "Ganti file yang sudah ada?",
   "generate.replace": "Ganti",
+  "generate.notReady": "Butuh desain, data, dan kanvas yang sudah disimpan.",
+  "generate.generateCount": "Hasilkan {count}…",
+  "generate.batchTitle": "Hasilkan {count} gelang",
+  "generate.batchDescription":
+    "Satu per satu ke satu folder: masing-masing PDF dan file datanya. Hanya baris baru bila ada baris yang ditambahkan sejak cetakan terakhir, selain itu semua baris.",
+  "generate.replaceExisting": "Ganti file yang sudah ada",
+  "generate.batchStart": "Hasilkan {count}",
+  "generate.batchSaved": "{pdf} disimpan.",
+  "generate.batchCancelled": "Dibatalkan.",
+  "generate.batchSummary": "{done} dari {count} dihasilkan",
+  "generate.batchToast": "{done} dari {count} dihasilkan",
 }

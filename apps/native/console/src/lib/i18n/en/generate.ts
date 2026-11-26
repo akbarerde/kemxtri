@@ -30,4 +30,18 @@ export const generate = {
   "generate.nothing": "Nothing was generated",
   "generate.replaceTitle": "Replace the existing files?",
   "generate.replace": "Replace",
+  "generate.notReady": "Needs artwork, data and a saved canvas.",
+  "generate.generateCount": "Generate {count}…",
+  "generate.batchTitle": {
+    one: "Generate {count} wristband",
+    other: "Generate {count} wristbands",
+  },
+  "generate.batchDescription":
+    "One after the other into one folder: each its PDF and data file. New rows only where rows were added since the last print, otherwise all rows.",
+  "generate.replaceExisting": "Replace files that already exist",
+  "generate.batchStart": "Generate {count}",
+  "generate.batchSaved": "Saved {pdf}.",
+  "generate.batchCancelled": "Cancelled.",
+  "generate.batchSummary": "{done} of {count} generated",
+  "generate.batchToast": "{done} of {count} generated",
 } as const

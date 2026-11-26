@@ -5,6 +5,7 @@ import {
   IconCircleCheck,
   IconCircleCheckFilled,
   IconLoader,
+  IconPrinter,
   IconTag,
   IconTrash,
 } from "@tabler/icons-react"
@@ -46,6 +47,11 @@ import {
 import type { StatusTab } from "./status"
 import { WristbandDialog } from "./wristband-dialog"
 import {
+  BatchGenerateDialog,
+  canGenerate,
+} from "@/features/generate/batch-generate-dialog"
+import { GenerateDialog } from "@/features/generate/generate-dialog"
+import {
   DataTable,
   DataTablePagination,
 } from "@/components/data-table/data-table"
@@ -76,11 +82,12 @@ const STATUS_ICONS: Record<WristbandStatusDto, React.ReactNode> = {
 interface RowHandlers {
   onEdit: (row: WristbandDto) => void
   onDelete: (rows: Array<WristbandDto>) => void
+  onGenerate: (rows: Array<WristbandDto>) => void
 }
 
 function buildColumns(
   showProject: boolean,
-  { onEdit, onDelete }: RowHandlers,
+  { onEdit, onDelete, onGenerate }: RowHandlers,
   t: T
 ) {
   return columnHelper.columns([
@@ -188,6 +195,12 @@ function buildColumns(
             <DropdownMenuItem onClick={() => onEdit(row.original)}>
               {t("common.editEllipsis")}
             </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={!canGenerate(row.original)}
+              onClick={() => onGenerate([row.original])}
+            >
+              {t("canvas.generateEllipsis")}
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               variant="destructive"
@@ -224,6 +237,7 @@ export function WristbandsTable({
   const [tab, setTab] = useState<StatusTab>("all")
   const [toDelete, setToDelete] = useState<Array<WristbandDto> | null>(null)
   const [editing, setEditing] = useState<WristbandDto | null>(null)
+  const [generating, setGenerating] = useState<Array<WristbandDto>>([])
   const t = useT()
   const counts = countByStatus(rows)
   const visible = useMemo(() => filterByStatus(rows, tab), [rows, tab])
@@ -231,7 +245,11 @@ export function WristbandsTable({
     () =>
       buildColumns(
         showProject,
-        { onEdit: setEditing, onDelete: setToDelete },
+        {
+          onEdit: setEditing,
+          onDelete: setToDelete,
+          onGenerate: setGenerating,
+        },
         t
       ),
     [showProject, t]
@@ -281,6 +299,17 @@ export function WristbandsTable({
             <Button
               variant="outline"
               size="sm"
+              disabled={!selected.some(canGenerate)}
+              onClick={() => setGenerating(selected)}
+            >
+              <IconPrinter data-icon="inline-start" />
+              {t("generate.generateCount", { count: selected.length })}
+            </Button>
+          )}
+          {selected.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
               className="text-destructive"
               onClick={() => setToDelete(selected)}
             >
@@ -304,6 +333,23 @@ export function WristbandsTable({
           }}
         />
       )}
+      {/* One wristband: the full dialog (with reprints); several: a batch. */}
+      <GenerateDialog
+        wristbandId={generating[0]?.id ?? ""}
+        open={generating.length === 1}
+        onOpenChange={(open) => {
+          if (!open) setGenerating([])
+        }}
+      />
+      <BatchGenerateDialog
+        wristbands={generating}
+        open={generating.length > 1}
+        onOpenChange={(open) => {
+          if (open) return
+          setGenerating([])
+          table.resetRowSelection()
+        }}
+      />
       <DeleteWristbandsDialog
         wristbands={toDelete}
         onDone={(deleted) => {

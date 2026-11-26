@@ -7,7 +7,12 @@ import {
   notFound,
   useNavigate,
 } from "@tanstack/react-router"
-import { IconPencil, IconTagOff, IconTrash } from "@tabler/icons-react"
+import {
+  IconPencil,
+  IconPrinter,
+  IconTagOff,
+  IconTrash,
+} from "@tabler/icons-react"
 import { toast } from "sonner"
 import {
   AlertDialog,
@@ -23,6 +28,11 @@ import {
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@workspace/ui/components/tooltip"
+import {
   Empty,
   EmptyContent,
   EmptyDescription,
@@ -32,6 +42,8 @@ import {
 } from "@workspace/ui/components/empty"
 
 import { dataQuery } from "@/features/dataset/queries"
+import { canGenerate } from "@/features/generate/batch-generate-dialog"
+import { GenerateDialog } from "@/features/generate/generate-dialog"
 import { useDeleteWristband, wristbandQuery } from "@/features/projects/queries"
 import { STATUS_LABEL_KEYS } from "@/features/projects/status"
 import { WristbandDialog } from "@/features/projects/wristband-dialog"
@@ -65,7 +77,9 @@ function WristbandLayout() {
   const { projectId, wristbandId } = Route.useParams()
   const { data: wristband } = useSuspenseQuery(wristbandQuery(wristbandId))
   const [editing, setEditing] = useState(false)
+  const [generating, setGenerating] = useState(false)
   const t = useT()
+  const ready = canGenerate(wristband)
   const details = [
     wristband.category,
     wristband.material,
@@ -94,6 +108,17 @@ function WristbandLayout() {
           )}
         </div>
         <div className="flex gap-2">
+          <Tooltip>
+            <TooltipTrigger render={<span tabIndex={ready ? -1 : 0} />}>
+              <Button disabled={!ready} onClick={() => setGenerating(true)}>
+                <IconPrinter data-icon="inline-start" />
+                {t("canvas.generateEllipsis")}
+              </Button>
+            </TooltipTrigger>
+            {!ready && (
+              <TooltipContent>{t("generate.notReady")}</TooltipContent>
+            )}
+          </Tooltip>
           <Button variant="outline" onClick={() => setEditing(true)}>
             <IconPencil data-icon="inline-start" />
             {t("common.edit")}
@@ -108,6 +133,11 @@ function WristbandLayout() {
         wristband={wristband}
         open={editing}
         onOpenChange={setEditing}
+      />
+      <GenerateDialog
+        wristbandId={wristbandId}
+        open={generating}
+        onOpenChange={setGenerating}
       />
     </div>
   )
