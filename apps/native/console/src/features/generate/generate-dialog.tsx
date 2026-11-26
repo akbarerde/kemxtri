@@ -48,6 +48,7 @@ import {
 } from "@workspace/ui/components/radio-group"
 import { Spinner } from "@workspace/ui/components/spinner"
 
+import { baseName, readFolder, rememberFolder } from "./folder"
 import { generatePlanQuery } from "./queries"
 import { commands } from "@/lib/ipc/bindings"
 import type {
@@ -61,27 +62,6 @@ import { commandErrorMessage, fieldError } from "@/lib/ipc/errors"
 import { pickFolder } from "@/lib/ipc/files"
 import { generateWithProgress } from "@/lib/ipc/generate"
 import { translate, useT } from "@/lib/i18n"
-
-/** The last folder used, remembered on this PC. */
-const FOLDER_KEY = "kemxtri.generate.folder"
-
-const readFolder = (): string | null => {
-  try {
-    return localStorage.getItem(FOLDER_KEY)
-  } catch {
-    return null
-  }
-}
-
-const rememberFolder = (folder: string) => {
-  try {
-    localStorage.setItem(FOLDER_KEY, folder)
-  } catch {
-    // Remembering the folder is a convenience only.
-  }
-}
-
-const baseName = (path: string) => path.split(/[\\/]/).pop() ?? path
 
 /** The file names a scope writes (a reprint writes the PDF only). */
 function fileNames(

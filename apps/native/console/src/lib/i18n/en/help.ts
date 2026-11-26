@@ -25,7 +25,7 @@ export const help = {
     "Check every sheet and row as it prints (zoom in with the wheel, drag to pan), and fix the problems the preview lists.",
   "help.flow.generate": "Generate",
   "help.flow.generateText":
-    "Choose a folder: KEMXTRI writes the print-ready PDF and the data file (XLSX or CSV), then locks the wristband so a reprint is identical.",
+    "Generate… from the Preview, the wristband page or its row menu (tick several wristbands to generate them in turn). Choose a folder: KEMXTRI writes the print-ready PDF and the data file (XLSX or CSV), then locks the wristband so a reprint is identical.",
   "help.flow.openProjects": "Open Projects",
   "help.after.title": "After printing",
   "help.after.description":
