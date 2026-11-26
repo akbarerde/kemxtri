@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useQueries } from "@tanstack/react-query"
 import { toast } from "sonner"
 
 import type { AddChoice } from "./add-element-menu"
@@ -10,7 +11,9 @@ import {
   fromDto,
   newText,
 } from "./element"
-import type { CanvasElement, Color } from "./element"
+import type { CanvasElement, Color, Font } from "./element"
+import { fitTexts, metricsKey } from "./fit"
+import type { TextMetrics } from "./fit"
 import { elementBounds, unionOf } from "./geometry"
 import type { Rect } from "./geometry"
 import { useHistory } from "./history"
@@ -30,7 +33,7 @@ import {
 } from "./ops"
 import type { AlignEdge, OrderMove } from "./ops"
 import { loadGuides, loadSnap, saveGuides, saveSnap } from "./prefs"
-import { presetElements, useSaveLayout } from "./queries"
+import { presetElements, textMetricsQuery, useSaveLayout } from "./queries"
 import type { Guides, Page, SnapSettings } from "./snap"
 import { PX_PER_MM, fitView, zoomAround } from "./viewport"
 import type { Size, View } from "./viewport"
@@ -78,7 +81,47 @@ export function useCanvasEditor({
   const saved = useMemo(() => normalize(layout.elements.map(fromDto)), [layout])
   const history = useHistory(saved, sameElements)
   const elements = history.present
-  const dirty = !sameElements(elements, saved)
+
+  // Text boxes fit their text: as wide as the column's widest value.
+  const textKeys = new Map<string, { column: string; font: Font }>()
+  for (const el of [...saved, ...elements]) {
+    if (el.kind.kind === "text") {
+      textKeys.set(metricsKey(el.column, el.kind.font), {
+        column: el.column,
+        font: el.kind.font,
+      })
+    }
+  }
+  const measured = useQueries({
+    queries: [...textKeys.values()].map(({ column, font }) =>
+      textMetricsQuery(wristband.id, column, font)
+    ),
+  })
+  const signature = JSON.stringify(
+    [...textKeys.keys()].map((key, i) => [key, measured[i]?.data ?? null])
+  )
+  const metrics = useMemo(() => {
+    const map = new Map<string, TextMetrics>()
+    const entries = JSON.parse(signature) as Array<[string, TextMetrics | null]>
+    for (const [key, m] of entries) if (m) map.set(key, m)
+    return map
+  }, [signature])
+  const { preview: replacePresent } = history
+  useEffect(() => {
+    if (readOnly) return
+    const fitted = fitTexts(elements, metrics)
+    // Part of the edit that changed the text, not an undo step of its own.
+    if (fitted !== elements) replacePresent(fitted)
+  }, [elements, metrics, readOnly, replacePresent])
+  /** Whether the element's box follows its text. */
+  const fitsText = (el: CanvasElement) =>
+    el.kind.kind === "text" && metrics.has(metricsKey(el.column, el.kind.font))
+  // Fitting alone changes nothing that prints, so it is not a change.
+  const baseline = useMemo(
+    () => (readOnly ? saved : fitTexts(saved, metrics)),
+    [saved, metrics, readOnly]
+  )
+  const dirty = !sameElements(elements, baseline)
 
   // Selection and the handles' mode.
   const [rawSelection, setRawSelection] = useState<Array<string>>([])
@@ -321,6 +364,7 @@ export function useCanvasEditor({
     canRedo: history.canRedo,
     dragging,
     page,
+    fitsText,
     // Edits.
     select,
     toggleMode,

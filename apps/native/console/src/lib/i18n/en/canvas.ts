@@ -42,6 +42,8 @@ export const canvas = {
   "canvas.panelHeight": "Panel height",
   "canvas.font": "Font",
   "canvas.alignment": "Alignment",
+  "canvas.fitsText":
+    "The box fits the widest value of the column; drag a corner to change the size.",
   "canvas.alignLeft": "Align left",
   "canvas.alignCenter": "Align center",
   "canvas.alignRight": "Align right",

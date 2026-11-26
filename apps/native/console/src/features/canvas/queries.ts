@@ -5,7 +5,8 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 
-import type { CanvasElement } from "./element"
+import type { CanvasElement, Font } from "./element"
+import type { TextMetrics } from "./fit"
 import { commands } from "@/lib/ipc/bindings"
 import type { ElementDto_Deserialize, PresetDto } from "@/lib/ipc/bindings"
 
@@ -40,6 +41,28 @@ export const shapeQuery = (el: CanvasElement, value: string) =>
       (await commands.elementShapes([toDto(el)], [value]))[0] ?? null,
     staleTime: Infinity,
     placeholderData: keepPreviousData,
+  })
+
+/**
+ * A column's widest value in `font` and the cap height, at 1 pt, so text
+ * boxes can fit their text; null when there is nothing to measure. Read
+ * again whenever the canvas opens (the data may have changed).
+ */
+export const textMetricsQuery = (
+  wristbandId: string,
+  column: string,
+  font: Font
+) =>
+  queryOptions({
+    queryKey: ["text-metrics", wristbandId, column.trim().toLowerCase(), font],
+    queryFn: async (): Promise<TextMetrics | null> => {
+      const m = await commands.textMetrics(wristbandId, column, font)
+      if (m?.widthPerPtMm == null || m.capHeightPerPtMm == null) return null
+      return {
+        widthPerPtMm: m.widthPerPtMm,
+        capHeightPerPtMm: m.capHeightPerPtMm,
+      }
+    },
   })
 
 /** The elements of a standard preset for the wristband's security cut. */

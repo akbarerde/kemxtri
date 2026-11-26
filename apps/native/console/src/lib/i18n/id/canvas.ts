@@ -44,6 +44,8 @@ export const canvas: Messages<typeof en> = {
   "canvas.panelHeight": "Tinggi panel",
   "canvas.font": "Font",
   "canvas.alignment": "Perataan",
+  "canvas.fitsText":
+    "Kotak mengikuti nilai terlebar di kolomnya; tarik sudutnya untuk mengubah ukuran.",
   "canvas.alignLeft": "Rata kiri",
   "canvas.alignCenter": "Rata tengah",
   "canvas.alignRight": "Rata kanan",

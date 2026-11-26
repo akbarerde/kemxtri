@@ -48,6 +48,8 @@ interface ElementInspectorProps {
   onChange: (element: CanvasElement) => void
   onDelete: () => void
   readOnly: boolean
+  /** The box follows the text: width and height are not typed. */
+  fitted?: boolean
 }
 
 /** The selected element's source column, box, rotation, text, color and panel. */
@@ -58,6 +60,7 @@ export function ElementInspector({
   onChange,
   onDelete,
   readOnly,
+  fitted = false,
 }: ElementInspectorProps) {
   const id = `el-${el.id}`
   const t = useT()
@@ -166,7 +169,7 @@ export function ElementInspector({
                 label={t("canvas.width")}
                 unit="mm"
                 value={el.widthMm}
-                disabled={readOnly}
+                disabled={readOnly || fitted}
                 onChange={(widthMm) => set({ widthMm })}
               />
               <NumberField
@@ -174,12 +177,17 @@ export function ElementInspector({
                 label={t("canvas.height")}
                 unit="mm"
                 value={el.heightMm}
-                disabled={readOnly}
+                disabled={readOnly || fitted}
                 onChange={(heightMm) => set({ heightMm })}
               />
             </>
           )}
         </div>
+        {fitted && (
+          <p className="text-sm text-muted-foreground">
+            {t("canvas.fitsText")}
+          </p>
+        )}
         <div className="flex items-end gap-2">
           <NumberField
             id={`${id}-rotation`}

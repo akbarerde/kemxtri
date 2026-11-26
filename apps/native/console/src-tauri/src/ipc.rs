@@ -51,6 +51,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         commands::canvas::element_shapes,
         commands::canvas::record_preview,
         commands::canvas::check_layout,
+        commands::canvas::text_metrics,
         commands::generate::generate_plan,
         commands::generate::generate,
         commands::generate::cancel_generate,

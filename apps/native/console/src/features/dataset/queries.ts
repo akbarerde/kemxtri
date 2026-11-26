@@ -44,6 +44,7 @@ function useOnDataChange() {
     for (const queryKey of [
       ["rows", data.wristbandId],
       ["preview", data.wristbandId],
+      ["text-metrics", data.wristbandId],
       ["wristbands"],
       ["projects"],
       ["dashboard"],

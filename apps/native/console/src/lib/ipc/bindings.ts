@@ -86,6 +86,11 @@ export const commands = {
 	recordPreview: (wristbandId: string, rowNo: number, widthPx: number, options?: InvokeOptions) => __TAURI_INVOKE<RecordPreviewDto>("record_preview", { wristbandId, rowNo, widthPx }, options),
 	/**  Problems the saved layout has with the data, over every row. */
 	checkLayout: (wristbandId: string, options?: InvokeOptions) => __TAURI_INVOKE<PreflightIssueDto[]>("check_layout", { wristbandId }, options),
+	/**
+	 *  The widest value of `column` in `font` and the cap height, at 1 pt, so
+	 *  a text box can fit its text; `None` when there is nothing to measure.
+	 */
+	textMetrics: (wristbandId: string, column: string, font: FontDto, options?: InvokeOptions) => __TAURI_INVOKE<TextMetricsDto | null>("text_metrics", { wristbandId, column, font }, options),
 	/**  What Generate would write for the wristband. */
 	generatePlan: (wristbandId: string, options?: InvokeOptions) => __TAURI_INVOKE<GeneratePlanDto_Serialize>("generate_plan", { wristbandId }, options),
 	/**
@@ -873,6 +878,17 @@ export type TablePreviewDto = {
 	rowCount: number,
 	/**  Whether the first row looks like a header. */
 	hasHeader: boolean,
+};
+
+/**
+ *  What a text box needs to fit its text: the widest value of a column and
+ *  the cap height, both at 1 pt (text grows with its size).
+ */
+export type TextMetricsDto = {
+	/**  The widest value's advance width at 1 pt, in mm. */
+	widthPerPtMm: number | null,
+	/**  The font's cap height at 1 pt, in mm. */
+	capHeightPerPtMm: number | null,
 };
 
 /**  A wristband with the name of its project. */
