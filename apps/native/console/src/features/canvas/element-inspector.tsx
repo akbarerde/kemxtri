@@ -1,60 +1,61 @@
-import { IconAlertTriangle, IconRotate, IconTrash } from "@tabler/icons-react"
+import { IconAlertTriangle, IconRotate } from "@tabler/icons-react"
 import { Button } from "@workspace/ui/components/button"
 import {
   Field,
-  FieldGroup,
   FieldLabel,
   FieldLegend,
   FieldSet,
 } from "@workspace/ui/components/field"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@workspace/ui/components/select"
 import { Switch } from "@workspace/ui/components/switch"
 import { Separator } from "@workspace/ui/components/separator"
 
 import { ColorField } from "./color-field"
 import {
+  LIMITS,
   clampElement,
-  columnFor,
+  defaultPanelFor,
   hasPaddedPanel,
   paddedPanel,
+  panelBaseOffset,
   rotateQuarter,
+  tidy,
 } from "./element"
 import type { CanvasElement } from "./element"
 import { NumberField } from "./number-field"
 import { useT } from "@/lib/i18n"
 
+const clampPanelSize = (value: number, [min, max]: readonly [number, number]) =>
+  tidy(Math.min(max, Math.max(min, value)))
+
 interface ElementInspectorProps {
   element: CanvasElement
-  /** The data's column names. */
-  columns: ReadonlyArray<string>
   /** What is wrong with the current row's value, if anything. */
   problem: string | null
   onChange: (element: CanvasElement) => void
-  onDelete: () => void
   readOnly: boolean
   /** The box follows the text: width and height are not typed. */
   fitted?: boolean
 }
 
-/** The selected element's source column, box, rotation, text, color and panel. */
+/** The selected element's box, rotation, color and panel. */
 export function ElementInspector({
   element: el,
-  columns,
   problem,
   onChange,
-  onDelete,
   readOnly,
   fitted = false,
 }: ElementInspectorProps) {
   const id = `el-${el.id}`
   const t = useT()
+  const qr = el.kind.kind === "qr"
+  const panel = el.panel
+  const panelBase = panel
+    ? panelBaseOffset(el, panel.widthMm, panel.heightMm)
+    : null
+  const panelOffsetX =
+    panel && panelBase ? tidy(panel.offsetXMm - panelBase.x) : 0
+  const panelOffsetY =
+    panel && panelBase ? tidy(panel.offsetYMm - panelBase.y) : 0
   const set = (patch: Partial<CanvasElement>) => {
     const next = clampElement({ ...el, ...patch })
     if (
@@ -69,10 +70,10 @@ export function ElementInspector({
           ...next,
           panel: {
             ...next.panel,
-            offsetXMm: next.panel.offsetXMm * scale,
-            offsetYMm: next.panel.offsetYMm * scale,
-            widthMm: next.panel.widthMm * scale,
-            heightMm: next.panel.heightMm * scale,
+            offsetXMm: tidy(next.panel.offsetXMm * scale),
+            offsetYMm: tidy(next.panel.offsetYMm * scale),
+            widthMm: tidy(next.panel.widthMm * scale),
+            heightMm: tidy(next.panel.heightMm * scale),
           },
         })
       )
@@ -80,88 +81,45 @@ export function ElementInspector({
     }
     if (
       el.panel &&
-      (next.widthMm !== el.widthMm || next.heightMm !== el.heightMm) &&
-      hasPaddedPanel(el)
+      (next.widthMm !== el.widthMm || next.heightMm !== el.heightMm)
     ) {
-      next.panel = paddedPanel(
-        next.widthMm,
-        next.heightMm,
-        next.panel ?? el.panel
-      )
+      if (hasPaddedPanel(el)) {
+        next.panel = paddedPanel(
+          next.widthMm,
+          next.heightMm,
+          next.panel ?? el.panel
+        )
+      } else if (panelBase) {
+        const nextPanel = next.panel ?? el.panel
+        const nextBase = panelBaseOffset(
+          next,
+          nextPanel.widthMm,
+          nextPanel.heightMm
+        )
+        next.panel = {
+          ...nextPanel,
+          offsetXMm: tidy(nextBase.x + panelOffsetX),
+          offsetYMm: tidy(nextBase.y + panelOffsetY),
+        }
+      }
     }
     onChange(next)
   }
-  const bound = columnFor(el, columns)
-  const columnItems = [
-    ...columns.map((c) => ({ value: c, label: c })),
-    ...(bound === null
-      ? [
-          {
-            value: el.column,
-            label: t("canvas.missingSuffix", { column: el.column }),
-          },
-        ]
-      : []),
-  ]
-  const qr = el.kind.kind === "qr"
-  const panel = el.panel
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex flex-col gap-1">
-          <h3 className="font-heading font-medium">
-            {qr ? t("canvas.qrCode") : t("canvas.text")}
-          </h3>
-          {problem && (
-            <p
-              className="flex items-center gap-1.5 text-sm text-destructive"
-              role="status"
-            >
-              <IconAlertTriangle className="size-4 shrink-0" />
-              {problem}
-            </p>
-          )}
-        </div>
-        {!readOnly && (
-          <Button variant="ghost" size="sm" onClick={onDelete}>
-            <IconTrash data-icon="inline-start" />
-            {t("common.delete")}
-          </Button>
-        )}
-      </div>
-
-      <FieldGroup>
-        <Field className="min-w-0">
-          <FieldLabel htmlFor={`${id}-column`}>
-            {t("canvas.sourceColumn")}
-          </FieldLabel>
-          <Select
-            value={bound ?? el.column}
-            onValueChange={(value) => {
-              if (typeof value === "string") set({ column: value })
-            }}
-            items={columnItems}
-            disabled={readOnly}
-          >
-            <SelectTrigger id={`${id}-column`} className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {columnItems.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </Field>
-      </FieldGroup>
+      {problem && (
+        <p
+          className="flex items-center gap-1.5 text-sm text-destructive"
+          role="status"
+        >
+          <IconAlertTriangle className="size-4 shrink-0" />
+          {problem}
+        </p>
+      )}
 
       <FieldSet className="gap-3">
-        <FieldLegend variant="label">{t("canvas.positionSize")}</FieldLegend>
+        <FieldLegend variant="label">{t("canvas.position")}</FieldLegend>
         <div className="grid grid-cols-2 gap-2">
           <NumberField
             id={`${id}-x`}
@@ -179,69 +137,74 @@ export function ElementInspector({
             disabled={readOnly}
             onChange={(yMm) => set({ yMm })}
           />
-          {qr ? (
-            <NumberField
-              id={`${id}-size`}
-              label={t("canvas.size")}
-              unit="mm"
-              value={el.widthMm}
-              disabled={readOnly}
-              onChange={(size) => set({ widthMm: size, heightMm: size })}
-            />
-          ) : (
-            <>
-              <NumberField
-                id={`${id}-w`}
-                label={t("canvas.width")}
-                unit="mm"
-                value={el.widthMm}
-                disabled={readOnly || fitted}
-                onChange={(widthMm) => set({ widthMm })}
-              />
-              <NumberField
-                id={`${id}-h`}
-                label={t("canvas.height")}
-                unit="mm"
-                value={el.heightMm}
-                disabled={readOnly || fitted}
-                onChange={(heightMm) => set({ heightMm })}
-              />
-            </>
-          )}
-        </div>
-        {fitted && (
-          <p className="text-xs text-muted-foreground">
-            {t("canvas.fitsText")}
-          </p>
-        )}
-        <div className="flex items-end gap-2">
-          <NumberField
-            id={`${id}-rotation`}
-            label={t("canvas.rotation")}
-            unit="°"
-            digits={2}
-            value={el.rotationDeg}
-            disabled={readOnly}
-            onChange={(rotationDeg) => set({ rotationDeg })}
-          />
-          <Button
-            variant="outline"
-            size="icon"
-            className="shrink-0"
-            aria-label={t("canvas.rotate90")}
-            title={t("canvas.rotate90")}
-            disabled={readOnly}
-            onClick={() => onChange(rotateQuarter(el))}
-          >
-            <IconRotate aria-hidden />
-          </Button>
         </div>
       </FieldSet>
+
+      {qr ? (
+        <NumberField
+          id={`${id}-size`}
+          label={t("canvas.size")}
+          unit="mm"
+          value={el.widthMm}
+          disabled={readOnly}
+          onChange={(size) => set({ widthMm: size, heightMm: size })}
+        />
+      ) : (
+        <FieldSet className="gap-3">
+          <FieldLegend variant="label">{t("canvas.size")}</FieldLegend>
+          <div className="grid grid-cols-2 gap-2">
+            <NumberField
+              id={`${id}-w`}
+              label={t("canvas.width")}
+              unit="mm"
+              value={el.widthMm}
+              disabled={readOnly || fitted}
+              onChange={(widthMm) => set({ widthMm })}
+            />
+            <NumberField
+              id={`${id}-h`}
+              label={t("canvas.height")}
+              unit="mm"
+              value={el.heightMm}
+              disabled={readOnly || fitted}
+              onChange={(heightMm) => set({ heightMm })}
+            />
+          </div>
+          {fitted && (
+            <p className="text-xs text-muted-foreground">
+              {t("canvas.fitsText")}
+            </p>
+          )}
+        </FieldSet>
+      )}
+
+      <div className="flex items-end gap-2">
+        <NumberField
+          id={`${id}-rotation`}
+          label={t("canvas.rotation")}
+          unit="°"
+          digits={2}
+          value={el.rotationDeg}
+          disabled={readOnly}
+          onChange={(rotationDeg) => set({ rotationDeg })}
+        />
+        <Button
+          variant="outline"
+          size="icon"
+          className="shrink-0"
+          aria-label={t("canvas.rotate90")}
+          title={t("canvas.rotate90")}
+          disabled={readOnly}
+          onClick={() => onChange(rotateQuarter(el))}
+        >
+          <IconRotate aria-hidden />
+        </Button>
+      </div>
 
       <Separator />
       <ColorField
         id={`${id}-color`}
-        label={t(qr ? "canvas.qrColor" : "canvas.textColor")}
+        label={t("canvas.objectColor")}
         color={el.color}
         disabled={readOnly}
         onChange={(color) => set({ color })}
@@ -262,7 +225,7 @@ export function ElementInspector({
                 panel: el.panel
                   ? { ...el.panel, hidden: !checked }
                   : checked
-                    ? paddedPanel(el.widthMm, el.heightMm)
+                    ? defaultPanelFor(el)
                     : null,
               })
             }
@@ -272,7 +235,7 @@ export function ElementInspector({
           <>
             <ColorField
               id={`${id}-background-color`}
-              label={t("canvas.backgroundColor")}
+              label={t("canvas.color")}
               color={panel.color}
               disabled={readOnly}
               onChange={(color) => set({ panel: { ...panel, color } })}
@@ -282,37 +245,78 @@ export function ElementInspector({
                 id={`${id}-panel-x`}
                 label={t("canvas.offsetX")}
                 unit="mm"
-                value={panel.offsetXMm}
+                value={panelOffsetX}
                 disabled={readOnly}
                 onChange={(offsetXMm) =>
-                  set({ panel: { ...panel, offsetXMm } })
+                  set({
+                    panel: {
+                      ...panel,
+                      offsetXMm: tidy((panelBase?.x ?? 0) + offsetXMm),
+                    },
+                  })
                 }
               />
               <NumberField
                 id={`${id}-panel-y`}
                 label={t("canvas.offsetY")}
                 unit="mm"
-                value={panel.offsetYMm}
+                value={panelOffsetY}
                 disabled={readOnly}
                 onChange={(offsetYMm) =>
-                  set({ panel: { ...panel, offsetYMm } })
+                  set({
+                    panel: {
+                      ...panel,
+                      offsetYMm: tidy((panelBase?.y ?? 0) + offsetYMm),
+                    },
+                  })
                 }
               />
               <NumberField
                 id={`${id}-panel-w`}
-                label={t("canvas.panelWidth")}
+                label={t("canvas.width")}
                 unit="mm"
                 value={panel.widthMm}
                 disabled={readOnly}
-                onChange={(widthMm) => set({ panel: { ...panel, widthMm } })}
+                onChange={(widthMm) => {
+                  const nextWidth = clampPanelSize(widthMm, LIMITS.panelWidth)
+                  const nextBase = panelBaseOffset(
+                    el,
+                    nextWidth,
+                    panel.heightMm
+                  )
+                  set({
+                    panel: {
+                      ...panel,
+                      widthMm: nextWidth,
+                      offsetXMm: tidy(nextBase.x + panelOffsetX),
+                    },
+                  })
+                }}
               />
               <NumberField
                 id={`${id}-panel-h`}
-                label={t("canvas.panelHeight")}
+                label={t("canvas.height")}
                 unit="mm"
                 value={panel.heightMm}
                 disabled={readOnly}
-                onChange={(heightMm) => set({ panel: { ...panel, heightMm } })}
+                onChange={(heightMm) => {
+                  const nextHeight = clampPanelSize(
+                    heightMm,
+                    LIMITS.panelHeight
+                  )
+                  const nextBase = panelBaseOffset(
+                    el,
+                    panel.widthMm,
+                    nextHeight
+                  )
+                  set({
+                    panel: {
+                      ...panel,
+                      heightMm: nextHeight,
+                      offsetYMm: tidy(nextBase.y + panelOffsetY),
+                    },
+                  })
+                }}
               />
             </div>
           </>

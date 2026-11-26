@@ -23,4 +23,6 @@ pub(crate) trait RunRepository {
     fn every(&self) -> Result<Vec<RunRecord>, String>;
     /// Runs generated at or after `since_ms`, oldest first.
     fn since(&self, since_ms: i64) -> Result<Vec<RunRecord>, String>;
+    fn delete_by_wristband(&self, wristband_id: &str) -> Result<(), String>;
+    fn delete_by_project(&self, project_id: &str) -> Result<(), String>;
 }

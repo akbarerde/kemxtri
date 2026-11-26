@@ -5,6 +5,7 @@ import {
   IconEye,
   IconGridPattern,
   IconMagnet,
+  IconTrash,
 } from "@tabler/icons-react"
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -23,6 +24,14 @@ import {
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
 import { Kbd } from "@workspace/ui/components/kbd"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui/components/select"
 import { Separator } from "@workspace/ui/components/separator"
 import {
   Tooltip,
@@ -31,6 +40,7 @@ import {
 } from "@workspace/ui/components/tooltip"
 
 import { AddElementMenu } from "./add-element-menu"
+import { columnFor } from "./element"
 import { GRID_STEPS_MM } from "./snap"
 import { TextProperties } from "./text-properties"
 import type { CanvasEditor } from "./use-canvas-editor"
@@ -94,7 +104,7 @@ export function Toolbar({
   const { snap, setSnap, readOnly } = editor
 
   return (
-    <div className="flex flex-wrap items-center gap-x-1 gap-y-2 border-b px-2.5 py-1.5">
+    <div className="flex flex-wrap items-center gap-2 border-b p-2">
       <div className="flex shrink-0 items-center gap-1">
         <ToolButton
           label={t("canvas.undo")}
@@ -121,6 +131,19 @@ export function Toolbar({
           onAdd={editor.add}
           disabled={readOnly}
         />
+        {editor.selected.length === 1 && (
+          <SourceColumn editor={editor} columns={columns} />
+        )}
+        {editor.selected.length > 0 && (
+          <ToolButton
+            label={t("common.delete")}
+            shortcut="Delete"
+            onClick={editor.remove}
+            disabled={readOnly}
+          >
+            <IconTrash aria-hidden />
+          </ToolButton>
+        )}
         <Separator
           orientation="vertical"
           className="mx-1 h-5 data-vertical:self-center"
@@ -255,5 +278,58 @@ export function Toolbar({
         {lockAction}
       </div>
     </div>
+  )
+}
+
+function SourceColumn({
+  editor,
+  columns,
+}: {
+  editor: CanvasEditor
+  columns: ReadonlyArray<ColumnDto>
+}) {
+  const t = useT()
+  const [element] = editor.selected
+  const names = columns.map((column) => column.name)
+  const bound = columnFor(element, names)
+  const items = names.map((name) => ({ value: name, label: name }))
+  if (bound === null) {
+    items.push({
+      value: element.column,
+      label: t("canvas.missingSuffix", { column: element.column }),
+    })
+  }
+  const label = t("canvas.sourceColumn")
+
+  return (
+    <Select
+      value={bound ?? element.column}
+      items={items}
+      disabled={editor.readOnly}
+      onValueChange={(column) => {
+        if (typeof column === "string" && names.includes(column)) {
+          editor.updateOne({ ...element, column })
+        }
+      }}
+    >
+      <SelectTrigger
+        id={`el-${element.id}-column`}
+        size="sm"
+        className="w-28 text-xs @3xl/editor:w-36"
+        aria-label={label}
+        title={label}
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectGroup>
+          {items.map((item) => (
+            <SelectItem key={item.value} value={item.value} className="text-xs">
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </Select>
   )
 }

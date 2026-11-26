@@ -34,7 +34,7 @@ export function RowNavigator({
   return (
     <ButtonGroup
       aria-label={label}
-      className={cn("rounded-lg border", className)}
+      className={cn("rounded-lg inset-ring inset-ring-border", className)}
     >
       <Button
         variant="ghost"

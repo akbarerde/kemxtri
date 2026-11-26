@@ -49,6 +49,12 @@ pub fn overview(
     let now = SystemClock.now_unix_ms();
     let (codes_issued, sheets, days) = {
         let conn = state.lock_db()?;
+        let _ = conn.execute(
+            "DELETE FROM export_runs
+             WHERE NOT EXISTS (SELECT 1 FROM projects_projects p WHERE p.id = export_runs.project_id)
+                OR NOT EXISTS (SELECT 1 FROM projects_wristbands w WHERE w.id = export_runs.wristband_id)",
+            [],
+        );
         let exports = Exports::new(&conn, &SystemClock);
         (
             Datasets::new(&conn, &SystemClock).issued_count()?,

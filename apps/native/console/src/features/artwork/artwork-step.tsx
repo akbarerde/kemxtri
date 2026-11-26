@@ -469,9 +469,9 @@ function SecurityCutField({
   return (
     <ToggleGroup
       aria-label={t("artwork.securityCutPosition")}
+      variant="outline"
       size="sm"
       spacing={0}
-      className="rounded-lg border bg-muted/25"
       disabled={locked || update.isPending}
       value={[wristband.securityCut]}
       onValueChange={(next: Array<unknown>) => choose(next[0])}
@@ -480,12 +480,12 @@ function SecurityCutField({
         <ToggleGroupItem
           key={side}
           value={side}
-          className="relative w-[4.75rem] text-xs text-muted-foreground aria-pressed:bg-primary/10 aria-pressed:text-foreground"
+          className="relative w-[4.75rem] text-xs text-muted-foreground aria-pressed:text-foreground"
         >
           <span
             aria-hidden
             className={cn(
-              "absolute h-3 w-1 rounded-full bg-muted-foreground/45 group-aria-pressed/toggle:bg-primary",
+              "absolute h-3 w-1 rounded-full bg-muted-foreground/45 group-aria-pressed/toggle:bg-foreground",
               side === "left" ? "left-2" : "right-2"
             )}
           />

@@ -7,7 +7,6 @@ import {
 } from "@tanstack/react-query"
 import { Link, useBlocker } from "@tanstack/react-router"
 import {
-  IconArrowLeft,
   IconDeviceFloppy,
   IconLayoutBoard,
   IconLock,
@@ -284,19 +283,6 @@ function CanvasEditor({ wristband, artwork, data, layout }: CanvasEditorProps) {
       </div>
 
       <footer className="sticky bottom-0 z-20 -mx-4 -mb-4 flex min-h-[calc(var(--header-height)+1px)] shrink-0 items-center justify-end gap-2 border-t bg-background px-4 py-2 lg:-mx-6 lg:-mb-6 lg:px-6">
-        <Button
-          variant="outline"
-          nativeButton={false}
-          render={
-            <Link
-              to="/projects/$projectId"
-              params={{ projectId: wristband.projectId }}
-            />
-          }
-        >
-          <IconArrowLeft data-icon="inline-start" />
-          {t("wristband.backToProject")}
-        </Button>
         <Button disabled={readOnly || saving || !dirty} onClick={editor.save}>
           {saving ? (
             <Spinner data-icon="inline-start" />

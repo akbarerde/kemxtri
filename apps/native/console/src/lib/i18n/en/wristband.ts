@@ -52,4 +52,5 @@ export const wristband = {
   "wristband.notFound": "Wristband not found",
   "wristband.notFoundDescription": "It may have been deleted.",
   "wristband.backToProject": "Back to project",
+  "wristband.backToNamedProject": "Back to {name}",
 } as const

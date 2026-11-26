@@ -266,8 +266,7 @@ impl ProjectRepository for SqliteProjectRepository<'_> {
         Ok(self.0.query_row(
             "SELECT
                 (SELECT COUNT(*) FROM projects_projects p
-                 WHERE NOT EXISTS (SELECT 1 FROM projects_wristbands w WHERE w.project_id = p.id)
-                    OR EXISTS (SELECT 1 FROM projects_wristbands w
+                 WHERE EXISTS (SELECT 1 FROM projects_wristbands w
                                WHERE w.project_id = p.id AND w.status <> 'exported')),
                 (SELECT COUNT(*) FROM projects_wristbands WHERE status = 'in_progress')",
             [],

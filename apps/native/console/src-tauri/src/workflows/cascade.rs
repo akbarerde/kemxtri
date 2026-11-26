@@ -5,6 +5,7 @@
 
 use kemxtri_artwork::Artworks;
 use kemxtri_dataset::Datasets;
+use kemxtri_export::Exports;
 use kemxtri_kernel::clock::SystemClock;
 use kemxtri_merge::Layouts;
 use kemxtri_projects::Projects;
@@ -20,6 +21,7 @@ pub fn delete_wristband(state: &AppState, id: &str) -> Result<(), CommandError> 
     Artworks::new(&conn, &SystemClock, &state.assets_dir).remove(id)?;
     Datasets::new(&conn, &SystemClock).remove(id)?;
     Layouts::new(&conn, &SystemClock).remove(id)?;
+    Exports::new(&conn, &SystemClock).remove_wristband(id)?;
     tx.commit()?;
     Ok(())
 }
@@ -39,6 +41,7 @@ pub fn delete_project(state: &AppState, id: &str) -> Result<(), CommandError> {
         datasets.remove(&wristband.id)?;
         layouts.remove(&wristband.id)?;
     }
+    Exports::new(&conn, &SystemClock).remove_project(id)?;
     tx.commit()?;
     Ok(())
 }

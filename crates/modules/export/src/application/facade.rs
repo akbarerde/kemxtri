@@ -155,6 +155,20 @@ impl<'a> Exports<'a> {
         days.sort_by(|a, b| a.date.cmp(&b.date));
         Ok(days)
     }
+
+    /// Removes all recorded runs for `wristband_id`.
+    pub fn remove_wristband(&self, wristband_id: &str) -> Result<(), ExportsError> {
+        self.repo
+            .delete_by_wristband(wristband_id)
+            .map_err(ExportsError::Storage)
+    }
+
+    /// Removes all recorded runs for `project_id`.
+    pub fn remove_project(&self, project_id: &str) -> Result<(), ExportsError> {
+        self.repo
+            .delete_by_project(project_id)
+            .map_err(ExportsError::Storage)
+    }
 }
 
 fn to_dto(r: RunRecord) -> RunDto {

@@ -96,6 +96,7 @@ export function ExportActivityChart({
             aria-label={t("dashboard.chart.timeRange")}
             variant="outline"
             size="sm"
+            spacing={0}
             value={[String(days)]}
             onValueChange={(next: Array<unknown>) => {
               const value = Number(next[0])

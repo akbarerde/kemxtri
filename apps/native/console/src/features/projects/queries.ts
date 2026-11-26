@@ -44,6 +44,8 @@ const AFFECTED_KEYS = [
   ["wristbands"],
   ["categories"],
   ["dashboard"],
+  ["export-history"],
+  ["codes"],
   // A new quantity resizes created data.
   ["data"],
   ["rows"],

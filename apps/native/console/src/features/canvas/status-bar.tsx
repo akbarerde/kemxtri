@@ -54,9 +54,9 @@ export function StatusBar({
         ? t("canvas.clickToRotate")
         : t("canvas.clickToScale")
   return (
-    <div className="flex min-w-0 items-center gap-2 border-t bg-card px-2.5 py-1.5 text-xs text-muted-foreground tabular-nums">
+    <div className="flex min-w-0 items-center gap-2 border-t bg-card p-2 text-xs text-muted-foreground tabular-nums">
       {rowNavigation}
-      <div className="flex min-w-0 flex-1 items-center gap-3 overflow-hidden px-1">
+      <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
         {summary && <span className="truncate text-foreground">{summary}</span>}
         {hint && (
           <span className="hidden truncate @2xl/editor:inline">{hint}</span>

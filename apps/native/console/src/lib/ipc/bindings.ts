@@ -520,12 +520,12 @@ export type ElementDto_Serialize = {
 export type ElementKindDto = ElementKindDto_Serialize | ElementKindDto_Deserialize;
 
 /**  What an element shows. */
-export type ElementKindDto_Deserialize = { kind: "text"; font: FontDto; sizePt: number | null; align: AlignDto } |
+export type ElementKindDto_Deserialize = { kind: "text"; font: FontDto; sizePt: number | null; align: AlignDto } | 
 /**  A square QR code: width = height = its size. */
 { kind: "qr"; caption?: QrCaptionDto | null };
 
 /**  What an element shows. */
-export type ElementKindDto_Serialize = { kind: "text"; font: FontDto; sizePt: number | null; align: AlignDto } |
+export type ElementKindDto_Serialize = { kind: "text"; font: FontDto; sizePt: number | null; align: AlignDto } | 
 /**  A square QR code: width = height = its size. */
 { kind: "qr"; caption: QrCaptionDto | null };
 

@@ -126,7 +126,11 @@ function TextFields({
         <SelectContent>
           <SelectGroup>
             {FONTS.map((font) => (
-              <SelectItem key={font.value} value={font.value}>
+              <SelectItem
+                key={font.value}
+                value={font.value}
+                className="text-xs"
+              >
                 {font.label}
               </SelectItem>
             ))}

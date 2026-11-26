@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "@tanstack/react-router"
-import { IconArrowLeft, IconArrowRight } from "@tabler/icons-react"
+import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react"
 import { cn } from "@workspace/ui/lib/utils"
 
 import {
@@ -109,14 +109,14 @@ export function HistoryNav({ className }: { className?: string }) {
         disabled={!trail.canGoBack}
         onClick={trail.back}
       >
-        <IconArrowLeft />
+        <IconChevronLeft />
       </HeaderButton>
       <HeaderButton
         label={t("header.forward")}
         disabled={!trail.canGoForward}
         onClick={trail.forward}
       >
-        <IconArrowRight />
+        <IconChevronRight />
       </HeaderButton>
     </div>
   )

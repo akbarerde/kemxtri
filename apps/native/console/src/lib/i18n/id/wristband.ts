@@ -53,4 +53,5 @@ export const wristband: Messages<typeof en> = {
   "wristband.notFound": "Gelang tidak ditemukan",
   "wristband.notFoundDescription": "Mungkin sudah dihapus.",
   "wristband.backToProject": "Kembali ke proyek",
+  "wristband.backToNamedProject": "Kembali ke {name}",
 }

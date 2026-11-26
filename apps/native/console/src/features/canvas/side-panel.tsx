@@ -2,7 +2,9 @@ import { useState } from "react"
 import type { ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import {
+  IconAdjustmentsHorizontal,
   IconAlertTriangle,
+  IconArtboard,
   IconBoxMultiple,
   IconChevronDown,
   IconLayoutAlignBottom,
@@ -13,8 +15,8 @@ import {
   IconLayoutAlignTop,
   IconLayoutDistributeHorizontal,
   IconLayoutDistributeVertical,
+  IconMarquee2,
   IconQrcode,
-  IconTrash,
   IconTypography,
 } from "@tabler/icons-react"
 import { Button } from "@workspace/ui/components/button"
@@ -31,10 +33,16 @@ import {
   FieldLegend,
   FieldSet,
 } from "@workspace/ui/components/field"
+import { Separator } from "@workspace/ui/components/separator"
 import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@workspace/ui/components/toggle-group"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@workspace/ui/components/tooltip"
 import { cn } from "@workspace/ui/lib/utils"
 
 import { ColorField } from "./color-field"
@@ -65,7 +73,14 @@ export function SidePanel({ editor, columns, values }: SidePanelProps) {
       className="@container/inspector absolute top-3 right-3 z-10 col-start-1 col-end-2 row-start-2 row-end-3 flex max-h-[calc(100%-1.5rem)] w-[clamp(14rem,34cqi,18rem)] max-w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-xl border bg-card shadow-lg motion-safe:animate-in motion-safe:duration-150 motion-safe:fade-in-0 motion-safe:slide-in-from-right-2"
       aria-label={t("canvas.properties")}
     >
-      <Collapsible className="flex max-h-[45%] shrink-0 flex-col border-b">
+      <h2 className="flex h-9 shrink-0 items-center gap-1.5 border-b px-3 text-sm font-medium">
+        <IconAdjustmentsHorizontal aria-hidden className="size-4 shrink-0" />
+        {t("canvas.properties")}
+      </h2>
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+        <Properties editor={editor} values={values} />
+      </div>
+      <Collapsible className="flex max-h-[45%] shrink-0 flex-col border-t">
         <CollapsibleTrigger
           render={
             <Button
@@ -74,7 +89,7 @@ export function SidePanel({ editor, columns, values }: SidePanelProps) {
             />
           }
         >
-          <IconBoxMultiple aria-hidden data-icon="inline-start" />
+          <IconBoxMultiple aria-hidden />
           {t("canvas.objects")}
           <Badge
             variant="secondary"
@@ -96,17 +111,14 @@ export function SidePanel({ editor, columns, values }: SidePanelProps) {
           <ObjectList editor={editor} columns={columns} />
         </CollapsibleContent>
       </Collapsible>
-      <h2 className="shrink-0 border-b px-3 py-2 font-heading text-sm font-medium">
-        {t("canvas.properties")}
-      </h2>
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
-        <Properties editor={editor} columns={columns} values={values} />
-      </div>
     </aside>
   )
 }
 
-function Properties({ editor, columns, values }: SidePanelProps) {
+function Properties({
+  editor,
+  values,
+}: Pick<SidePanelProps, "editor" | "values">) {
   const { selected, readOnly } = editor
   const only = selected[0]
   return (
@@ -119,9 +131,7 @@ function Properties({ editor, columns, values }: SidePanelProps) {
           key={only.id}
           element={only}
           value={values[editor.elements.indexOf(only)]}
-          columns={columns}
           onChange={editor.updateOne}
-          onDelete={editor.remove}
           readOnly={readOnly}
           fitted={editor.fitsText(only)}
         />
@@ -141,9 +151,7 @@ function SelectedInspector({
   element: CanvasElement
   /** null: the column is missing; undefined: the row is loading. */
   value: string | null | undefined
-  columns: ReadonlyArray<string>
   onChange: (element: CanvasElement) => void
-  onDelete: () => void
   readOnly: boolean
   fitted: boolean
 }) {
@@ -161,72 +169,56 @@ function SelectedInspector({
   return <ElementInspector element={element} problem={problem} {...props} />
 }
 
-/** Several objects: where they are, their color, group or not. */
+/** Several objects: where they are and their color. */
 function MultiProperties({ editor }: { editor: CanvasEditor }) {
   const t = useT()
   const { selected, readOnly } = editor
   const bounds = boundsOfIds(editor.elements, editor.selection)
   const [first] = selected
-  const groups = new Set(selected.map((e) => e.group))
-  const oneGroup = groups.size === 1 && first.group !== null
   const sharedColor = selected.every((e) => sameColor(e.color, first.color))
     ? first.color
     : null
-  const hasQr = selected.some((e) => e.kind.kind === "qr")
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="font-heading font-medium">
-          {oneGroup
-            ? t("canvas.groupOf", { count: selected.length })
-            : t("canvas.objectsCount", { count: selected.length })}
-        </h3>
-        {!readOnly && (
-          <Button variant="ghost" size="sm" onClick={editor.remove}>
-            <IconTrash data-icon="inline-start" />
-            {t("common.delete")}
-          </Button>
-        )}
-      </div>
+    <div className="flex flex-col gap-3">
       {bounds && (
-        <FieldSet>
-          <FieldLegend variant="label">{t("canvas.positionSize")}</FieldLegend>
-          <div className="grid grid-cols-2 gap-3">
-            <NumberField
-              id="selection-x"
-              label="X"
-              unit="mm"
-              value={bounds.x}
-              disabled={readOnly}
-              onChange={(x) => editor.moveSelectionTo(x, null)}
-            />
-            <NumberField
-              id="selection-y"
-              label="Y"
-              unit="mm"
-              value={bounds.y}
-              disabled={readOnly}
-              onChange={(y) => editor.moveSelectionTo(null, y)}
-            />
-          </div>
-          <p className="text-sm text-muted-foreground tabular-nums">
-            {t("canvas.boundsSize", {
-              width: t.number(bounds.width, { maximumFractionDigits: 2 }),
-              height: t.number(bounds.height, { maximumFractionDigits: 2 }),
-            })}
-          </p>
-        </FieldSet>
+        <>
+          <FieldSet className="gap-3">
+            <FieldLegend variant="label">{t("canvas.position")}</FieldLegend>
+            <div className="grid grid-cols-2 gap-2">
+              <NumberField
+                id="selection-x"
+                label="X"
+                unit="mm"
+                value={bounds.x}
+                disabled={readOnly}
+                onChange={(x) => editor.moveSelectionTo(x, null)}
+              />
+              <NumberField
+                id="selection-y"
+                label="Y"
+                unit="mm"
+                value={bounds.y}
+                disabled={readOnly}
+                onChange={(y) => editor.moveSelectionTo(null, y)}
+              />
+            </div>
+          </FieldSet>
+          <FieldSet className="gap-2">
+            <FieldLegend variant="label">{t("canvas.size")}</FieldLegend>
+            <p className="text-sm text-muted-foreground tabular-nums">
+              {t("canvas.boundsSize", {
+                width: t.number(bounds.width, { maximumFractionDigits: 2 }),
+                height: t.number(bounds.height, { maximumFractionDigits: 2 }),
+              })}
+            </p>
+          </FieldSet>
+          <Separator />
+        </>
       )}
       <ColorField
         key={sharedColor ? "shared" : "mixed"}
         id="selection-color"
-        label={t(
-          !hasQr
-            ? "canvas.textColor"
-            : selected.every((e) => e.kind.kind === "qr")
-              ? "canvas.qrColor"
-              : "canvas.color"
-        )}
+        label={t("canvas.objectColor")}
         color={sharedColor ?? first.color}
         disabled={readOnly}
         onChange={editor.setColor}
@@ -256,15 +248,15 @@ function ArrangeSection({ editor }: { editor: CanvasEditor }) {
   ] as const
 
   return (
-    <FieldSet disabled={locked}>
-      <FieldLegend variant="label">{t("canvas.arrange")}</FieldLegend>
+    <FieldSet disabled={locked} aria-label={t("canvas.arrange")}>
       <FieldGroup className="gap-3">
         <Field>
-          <FieldLabel id="align-to">{t("canvas.alignTo")}</FieldLabel>
+          <FieldLabel id="align-to">{t("canvas.alignment")}</FieldLabel>
           <ToggleGroup
             aria-labelledby="align-to"
             variant="outline"
             size="sm"
+            spacing={0}
             value={[to]}
             disabled={locked}
             onValueChange={(next: Array<unknown>) => {
@@ -274,12 +266,28 @@ function ArrangeSection({ editor }: { editor: CanvasEditor }) {
               }
             }}
           >
-            <ToggleGroupItem value="selection" disabled={!several}>
-              {t("canvas.toSelection")}
-            </ToggleGroupItem>
-            <ToggleGroupItem value="wristband">
-              {t("canvas.wristband")}
-            </ToggleGroupItem>
+            {(
+              [
+                ["selection", IconMarquee2, "canvas.toSelection", !several],
+                ["wristband", IconArtboard, "canvas.wristband", false],
+              ] as const
+            ).map(([value, Icon, message, disabled]) => (
+              <Tooltip key={value}>
+                <TooltipTrigger
+                  render={
+                    <ToggleGroupItem
+                      value={value}
+                      disabled={disabled}
+                      className="w-7 px-0"
+                    />
+                  }
+                  aria-label={t(message)}
+                >
+                  <Icon aria-hidden />
+                </TooltipTrigger>
+                <TooltipContent>{t(message)}</TooltipContent>
+              </Tooltip>
+            ))}
           </ToggleGroup>
           <IconRow>
             {align.map(([edge, Icon, label, key]) => (

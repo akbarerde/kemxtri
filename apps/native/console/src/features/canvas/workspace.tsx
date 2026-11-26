@@ -659,7 +659,7 @@ export function Workspace({
             <div
               ref={areaRef}
               data-area
-              className="relative overflow-hidden bg-muted/60 data-sampling-color:cursor-crosshair data-sampling-color:**:cursor-crosshair! dark:bg-muted/30"
+              className="relative overflow-hidden bg-muted/60 data-sampling-color:cursor-(--eyedropper-cursor) data-sampling-color:**:cursor-(--eyedropper-cursor)! dark:bg-muted/30"
             />
           }
         >

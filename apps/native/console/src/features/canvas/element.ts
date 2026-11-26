@@ -83,7 +83,24 @@ const clamp = (v: number, [min, max]: readonly [number, number]) =>
   Math.min(max, Math.max(min, v))
 
 /** Rounds away float noise (1e-4 mm). */
-const tidy = (v: number) => Math.round(v * 10000) / 10000
+export const tidy = (v: number) => Math.round(v * 10000) / 10000
+
+/**
+ * Default centered panel offset for `panelWidth × panelHeight` behind `el`
+ * (including a QR caption below the symbol).
+ */
+export function panelBaseOffset(
+  el: Pick<CanvasElement, "widthMm" | "heightMm" | "kind">,
+  panelWidth: number,
+  panelHeight: number
+): { x: number; y: number } {
+  const qrCaption = el.kind.kind === "qr" && el.kind.caption
+  const contentH = qrCaption ? el.heightMm + el.widthMm / 8 : el.heightMm
+  return {
+    x: tidy((el.widthMm - panelWidth) / 2),
+    y: tidy((contentH - panelHeight) / 2),
+  }
+}
 
 export function paddedPanel(
   widthMm: number,
@@ -98,6 +115,28 @@ export function paddedPanel(
     widthMm: tidy(clamp(widthMm + 2, LIMITS.panelWidth)),
     heightMm: tidy(clamp(heightMm + 2, LIMITS.panelHeight)),
   }
+}
+
+export function defaultPanelFor(
+  el: Pick<CanvasElement, "widthMm" | "heightMm" | "kind">,
+  panel?: Panel
+): Panel {
+  if (el.kind.kind === "qr" && el.kind.caption) {
+    const widthMm = tidy(clamp(el.widthMm + 2, LIMITS.panelWidth))
+    const heightMm = tidy(
+      clamp(el.heightMm + el.widthMm / 8 + 2, LIMITS.panelHeight)
+    )
+    const base = panelBaseOffset(el, widthMm, heightMm)
+    return {
+      hidden: panel?.hidden ?? false,
+      color: panel?.color ?? WHITE,
+      offsetXMm: base.x,
+      offsetYMm: base.y,
+      widthMm,
+      heightMm,
+    }
+  }
+  return paddedPanel(el.widthMm, el.heightMm, panel)
 }
 
 /** Match the automatic padding without changing custom or preset panels. */

@@ -8,6 +8,7 @@ import {
   useNavigate,
 } from "@tanstack/react-router"
 import {
+  IconArrowLeft,
   IconCircleCheck,
   IconCircleCheckFilled,
   IconDotsVertical,
@@ -49,7 +50,11 @@ import {
 } from "@workspace/ui/components/empty"
 
 import { dataQuery } from "@/features/dataset/queries"
-import { useDeleteWristband, wristbandQuery } from "@/features/projects/queries"
+import {
+  projectQuery,
+  useDeleteWristband,
+  wristbandQuery,
+} from "@/features/projects/queries"
 import { STATUS_LABEL_KEYS } from "@/features/projects/status"
 import { WristbandDialog } from "@/features/projects/wristband-dialog"
 import { WristbandNext } from "@/features/projects/wristband-next"
@@ -86,6 +91,7 @@ const STATUS_ICONS = {
 
 function WristbandLayout() {
   const { projectId, wristbandId } = Route.useParams()
+  const { data: project } = useSuspenseQuery(projectQuery(projectId))
   const { data: wristband } = useSuspenseQuery(wristbandQuery(wristbandId))
   const [editing, setEditing] = useState(false)
   const t = useT()
@@ -128,6 +134,17 @@ function WristbandLayout() {
           )}
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-2">
+          <Button
+            variant="outline"
+            nativeButton={false}
+            className="max-w-64"
+            render={<Link to="/projects/$projectId" params={{ projectId }} />}
+          >
+            <IconArrowLeft data-icon="inline-start" />
+            <span className="truncate">
+              {t("wristband.backToNamedProject", { name: project.name })}
+            </span>
+          </Button>
           <WristbandActions
             wristband={wristband}
             onEdit={() => setEditing(true)}

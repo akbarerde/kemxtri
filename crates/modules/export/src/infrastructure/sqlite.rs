@@ -109,4 +109,24 @@ impl RunRepository for SqliteRunRepository<'_> {
         rows.collect::<rusqlite::Result<Vec<_>>>()
             .map_err(|e| e.to_string())
     }
+
+    fn delete_by_wristband(&self, wristband_id: &str) -> Result<(), String> {
+        self.0
+            .execute(
+                "DELETE FROM export_runs WHERE wristband_id = ?1",
+                [wristband_id],
+            )
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
+
+    fn delete_by_project(&self, project_id: &str) -> Result<(), String> {
+        self.0
+            .execute(
+                "DELETE FROM export_runs WHERE project_id = ?1",
+                [project_id],
+            )
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
 }
