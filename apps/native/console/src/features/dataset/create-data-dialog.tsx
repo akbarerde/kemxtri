@@ -41,7 +41,9 @@ import {
   checkNames,
   cleanPrefix,
   digitsOnly,
+  fromColumn,
   newColumn,
+  sameColumns,
   toColumnInput,
 } from "./column-format"
 import type { ColumnDraft, ColumnFormat } from "./column-format"
@@ -57,28 +59,38 @@ const FORMATS: Array<ColumnFormat> = ["uid", "sequential", "static"]
 interface CreateDataDialogProps {
   wristband: WristbandDto
   data: Data
+  /** "edit" starts from the created data's columns and creates it again. */
+  mode: "create" | "edit"
   onClose: () => void
 }
 
-/** Builds the data from UID, Sequential Number and Static columns. */
+/**
+ * Builds the data from UID, Sequential Number and Static columns. It
+ * starts with no columns; Edit starts from the current ones.
+ */
 export function CreateDataDialog({
   wristband,
   data,
+  mode,
   onClose,
 }: CreateDataDialogProps) {
   const prefix = cleanPrefix(wristband.category)
   const t = useT()
   const rowsText = (count: number) => t("data.rows", { count })
-  const [nextKey, setNextKey] = useState(2)
-  const [columns, setColumns] = useState<Array<ColumnDraft>>(() => {
-    const uid = newColumn("uid", 0, prefix, [])
-    return [uid, newColumn("sequential", 1, prefix, [uid.name])]
-  })
+  const editing = mode === "edit"
+  const [columns, setColumns] = useState<Array<ColumnDraft>>(() =>
+    editing
+      ? data.columns.flatMap((c, key) => fromColumn(c, key, prefix) ?? [])
+      : []
+  )
+  const [nextKey, setNextKey] = useState(columns.length)
   const create = useCreateData()
   const rows = wristband.quantity
   const names = checkNames(columns)
   const checks = new Map(columns.map((c) => [c.key, checkColumn(c, rows)]))
+  const unchanged = editing && sameColumns(columns, data.columns)
   const ready =
+    !unchanged &&
     names.error === null &&
     names.byKey.size === 0 &&
     [...checks.values()].every((check) => check.error === null)
@@ -105,7 +117,12 @@ export function CreateDataDialog({
       { wristbandId: wristband.id, columns: columns.map(toColumnInput) },
       {
         onSuccess: (next) => {
-          toast.success(t("data.created", { rows: rowsText(next.rowCount) }))
+          const done = rowsText(next.rowCount)
+          toast.success(
+            editing
+              ? t("data.recreated", { rows: done })
+              : t("data.created", { rows: done })
+          )
           onClose()
         },
       }
@@ -115,9 +132,13 @@ export function CreateDataDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>{t("data.createData")}</DialogTitle>
+          <DialogTitle>
+            {editing ? t("data.editData") : t("data.createData")}
+          </DialogTitle>
           <DialogDescription>
-            {t("data.createDescription", { rows: rowsText(rows) })}
+            {editing
+              ? t("data.editDescription", { rows: rowsText(rows) })
+              : t("data.createDescription", { rows: rowsText(rows) })}
           </DialogDescription>
         </DialogHeader>
 
@@ -125,11 +146,23 @@ export function CreateDataDialog({
           {data.source !== null && (
             <Alert>
               <IconAlertTriangle />
-              <AlertTitle>{t("data.replacesTitle")}</AlertTitle>
+              <AlertTitle>
+                {editing ? t("data.recreatesTitle") : t("data.replacesTitle")}
+              </AlertTitle>
               <AlertDescription>
-                {t("data.replacesDescription")}
+                {editing
+                  ? t("data.recreatesDescription")
+                  : t("data.replacesDescription")}
               </AlertDescription>
             </Alert>
+          )}
+          {columns.length === 0 && (
+            <div className="flex flex-col items-center gap-1 rounded-lg border border-dashed p-6 text-center">
+              <p className="text-sm font-medium">{t("data.noColumnsTitle")}</p>
+              <p className="text-sm text-muted-foreground">
+                {t("data.noColumnsDescription")}
+              </p>
+            </div>
           )}
           <ul className="flex flex-col gap-3">
             {columns.map((column, index) => (
@@ -139,7 +172,6 @@ export function CreateDataDialog({
                 column={column}
                 nameError={names.byKey.get(column.key) ?? null}
                 check={checks.get(column.key) ?? { error: null, example: "" }}
-                canRemove={columns.length > 1}
                 onChange={(patch) => change(column.key, patch)}
                 onRemove={() =>
                   setColumns((current) =>
@@ -167,7 +199,7 @@ export function CreateDataDialog({
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-          {names.error && (
+          {names.error && columns.length > 0 && (
             <p className="text-sm text-destructive" role="alert">
               {translateMessage(names.error, t)}
             </p>
@@ -189,7 +221,9 @@ export function CreateDataDialog({
           </Button>
           <Button disabled={!ready || create.isPending} onClick={submit}>
             {create.isPending && <Spinner data-icon="inline-start" />}
-            {t("data.createRows", { rows: rowsText(rows) })}
+            {editing
+              ? t("data.recreateRows", { rows: rowsText(rows) })
+              : t("data.createRows", { rows: rowsText(rows) })}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -202,7 +236,6 @@ interface ColumnRowProps {
   column: ColumnDraft
   nameError: string | null
   check: { error: string | null; example: string }
-  canRemove: boolean
   onChange: (patch: Partial<ColumnDraft>) => void
   onRemove: () => void
 }
@@ -212,7 +245,6 @@ function ColumnRow({
   column,
   nameError,
   check,
-  canRemove,
   onChange,
   onRemove,
 }: ColumnRowProps) {
@@ -347,7 +379,6 @@ function ColumnRow({
           variant="ghost"
           size="icon"
           className="ml-auto text-muted-foreground"
-          disabled={!canRemove}
           onClick={onRemove}
         >
           <IconTrash />

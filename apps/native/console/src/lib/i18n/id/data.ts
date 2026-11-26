@@ -29,6 +29,17 @@ export const data: Messages<typeof en> = {
   "data.replacesDescription":
     "UID-nya dinonaktifkan dan tidak pernah dipakai lagi.",
   "data.addColumn": "Tambah Kolom",
+  "data.noColumnsTitle": "Belum ada kolom",
+  "data.noColumnsDescription":
+    "Tambah Kolom: UID, nomor urut, atau teks statis.",
+  "data.editData": "Ubah Data",
+  "data.editDescription":
+    "Ubah kolom untuk {rows}. Saat disimpan, semua baris dibuat ulang.",
+  "data.recreatesTitle": "Semua baris dibuat ulang.",
+  "data.recreatesDescription":
+    "UID yang ada sekarang dinonaktifkan dan tidak pernah dipakai lagi.",
+  "data.recreateRows": "Buat ulang {rows}",
+  "data.recreated": "{rows} dibuat ulang",
   "data.notCreated": "Data gagal dibuat",
   "data.createRows": "Buat {rows}",
   "data.created": "{rows} dibuat",

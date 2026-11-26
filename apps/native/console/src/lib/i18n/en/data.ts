@@ -26,6 +26,17 @@ export const data = {
   "data.replacesTitle": "This replaces the current data.",
   "data.replacesDescription": "Its UIDs are retired and never used again.",
   "data.addColumn": "Add Column",
+  "data.noColumnsTitle": "No columns yet",
+  "data.noColumnsDescription":
+    "Add Column: a UID, a sequential number or a static text.",
+  "data.editData": "Edit Data",
+  "data.editDescription":
+    "Change the columns of the {rows}. Saving creates every row again.",
+  "data.recreatesTitle": "Every row is created again.",
+  "data.recreatesDescription":
+    "The current UIDs are retired and never used again.",
+  "data.recreateRows": "Create {rows} again",
+  "data.recreated": "{rows} created again",
   "data.notCreated": "The data was not created",
   "data.createRows": "Create {rows}",
   "data.created": "{rows} created",

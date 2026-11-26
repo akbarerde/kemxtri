@@ -5,6 +5,7 @@ import type { PaginationState } from "@tanstack/react-table"
 import {
   IconChevronDown,
   IconFileExport,
+  IconPencil,
   IconRowInsertBottom,
 } from "@tabler/icons-react"
 import { toast } from "sonner"
@@ -126,6 +127,8 @@ interface DataTableViewProps {
   onReplace?: (how: "import" | "create") => void
   /** Picks a file whose rows go after the last row; imported data only. */
   onAddRows?: () => void
+  /** Opens Edit Data; created data that is not locked only. */
+  onEdit?: () => void
 }
 
 /** The wristband's rows, a page at a time, with CSV export. */
@@ -135,6 +138,7 @@ export function DataTableView({
   data,
   onReplace,
   onAddRows,
+  onEdit,
 }: DataTableViewProps) {
   const total = data.rowCount
   const t = useT()
@@ -198,6 +202,12 @@ export function DataTableView({
         </div>
         <div className="flex items-center gap-2">
           <DataTableColumnsMenu table={table} />
+          {onEdit && (
+            <Button variant="outline" size="sm" onClick={onEdit}>
+              <IconPencil data-icon="inline-start" />
+              {t("common.edit")}
+            </Button>
+          )}
           {onAddRows && (
             <Button variant="outline" size="sm" onClick={onAddRows}>
               <IconRowInsertBottom data-icon="inline-start" />
