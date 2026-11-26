@@ -143,11 +143,14 @@ export function SelectionHandles({
   view,
   mode,
   readOnly,
+  sides,
 }: {
   frame: Frame
   view: View
   mode: "scale" | "rotate"
   readOnly: boolean
+  /** Side handles too (not for a text whose box follows its text). */
+  sides: boolean
 }) {
   const at = (h: Handle) => toScreen(view, framePoint(frame, h.u, h.v))
   const center = toScreen(view, frame.center)
@@ -157,7 +160,7 @@ export function SelectionHandles({
       <Outline points={corners} dashed={false} />
       {!readOnly &&
         mode === "scale" &&
-        [...CORNERS, ...SIDES].map((h) => {
+        [...CORNERS, ...(sides ? SIDES : [])].map((h) => {
           const p = at(h)
           return (
             <g

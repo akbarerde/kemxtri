@@ -804,6 +804,12 @@ export function Workspace({ editor, revision, values }: WorkspaceProps) {
                 <SelectionHandles
                   frame={frame}
                   view={view}
+                  sides={
+                    !(
+                      editor.selected.length === 1 &&
+                      editor.fitsText(editor.selected[0])
+                    )
+                  }
                   mode={editor.mode}
                   readOnly={readOnly}
                 />

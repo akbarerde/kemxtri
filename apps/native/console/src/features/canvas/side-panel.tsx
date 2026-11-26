@@ -123,6 +123,7 @@ function Properties({ editor, columns, values }: SidePanelProps) {
           onChange={editor.updateOne}
           onDelete={editor.remove}
           readOnly={readOnly}
+          fitted={editor.fitsText(only)}
         />
       ) : (
         <MultiProperties editor={editor} />
@@ -145,6 +146,7 @@ function SelectedInspector({
   onChange: (element: CanvasElement) => void
   onDelete: () => void
   readOnly: boolean
+  fitted: boolean
 }) {
   const shape = useQuery({
     ...shapeQuery(element, value ?? ""),

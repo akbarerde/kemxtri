@@ -130,6 +130,26 @@ from the toolbar. They don't fire while typing in a field.
   Shift+click or Ctrl+click to select.
 - A right-click menu on the workspace offers the same edits.
 
+### Text boxes fit their text (follow-up)
+
+The user: "ukuran box Static terlalu besar dan ukurannya tidak menyesuaikan
+valuenya". A text's box now follows its text, like CorelDRAW's artistic
+text: as wide as the widest value of its column (measured over every row
+by the `text_metrics` command, per font, at 1 pt) and as high as the
+capitals. The box moves so the printed text stays where it was (the
+engine aligns the text in its box and centres the capitals), and a panel
+stays put. The fit applies whenever the size, font, column or data change;
+it is part of the edit that caused it, not an undo step. Fitting alone is
+not an unsaved change (nothing printed moves). Width and height are shown
+but not typed; a fitted text has corner handles only (they scale the point
+size). A text whose column is missing keeps its box.
+
+### Add (follow-up)
+
+The user asked for Add to offer Sequential Number, QR Code or Static and
+accepted my proposal: the standard number panel, the standard QR panel
+(with its UID, one group) and a text, each from a column of that format.
+
 ### Unchanged
 
 - Save, Preview, the row navigator, the leave guard, the lock (read-only:

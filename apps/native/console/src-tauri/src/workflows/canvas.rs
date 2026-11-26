@@ -8,10 +8,12 @@ use kemxtri_engine::EngineError;
 use kemxtri_engine::artwork::PlacedArtwork;
 use kemxtri_engine::element::{Element, ElementContent, element_shape};
 use kemxtri_engine::qr::QrSymbol;
-use kemxtri_engine::text::Font;
+use kemxtri_engine::text::{Font, FontFace};
 use kemxtri_engine::wristband::{WristbandScene, render_wristband_pdf};
 use kemxtri_kernel::clock::SystemClock;
-use kemxtri_merge::{CutDto, ElementDto, LayoutDto, Layouts, MIN_QR_MODULE_MM, engine_element};
+use kemxtri_merge::{
+    CutDto, ElementDto, FontDto, LayoutDto, Layouts, MIN_QR_MODULE_MM, engine_element,
+};
 use kemxtri_projects::{Projects, SecurityCutDto};
 use serde::{Deserialize, Serialize};
 
@@ -292,6 +294,27 @@ pub async fn record_preview(
     })?
 }
 
+/// Every row's cells, a page at a time.
+fn all_rows(
+    datasets: &Datasets<'_>,
+    id: &str,
+    row_count: u32,
+) -> Result<Vec<Vec<String>>, CommandError> {
+    let mut rows = Vec::with_capacity(row_count as usize);
+    let mut offset = 0;
+    while offset < row_count {
+        rows.extend(
+            datasets
+                .rows(id, offset, PAGE)?
+                .rows
+                .into_iter()
+                .map(|r| r.cells),
+        );
+        offset += PAGE;
+    }
+    Ok(rows)
+}
+
 /// Checks every row against the saved layout.
 pub async fn check(state: &AppState, id: &str) -> Result<Vec<PreflightIssueDto>, CommandError> {
     let (layout, columns, rows) = {
@@ -299,18 +322,7 @@ pub async fn check(state: &AppState, id: &str) -> Result<Vec<PreflightIssueDto>,
         Projects::new(&conn, &SystemClock).get_wristband(id)?;
         let datasets = Datasets::new(&conn, &SystemClock);
         let data = datasets.data(id)?;
-        let mut rows = Vec::with_capacity(data.row_count as usize);
-        let mut offset = 0;
-        while offset < data.row_count {
-            rows.extend(
-                datasets
-                    .rows(id, offset, PAGE)?
-                    .rows
-                    .into_iter()
-                    .map(|r| r.cells),
-            );
-            offset += PAGE;
-        }
+        let rows = all_rows(&datasets, id, data.row_count)?;
         (
             Layouts::new(&conn, &SystemClock).get(id)?,
             data.columns,
@@ -397,4 +409,65 @@ fn row_problem(dto: &ElementDto, value: &str) -> Option<PreflightKindDto> {
             Err(_) => Some(PreflightKindDto::QrTooDense),
         },
     }
+}
+
+/// What a text box needs to fit its text: the widest value of a column and
+/// the cap height, both at 1 pt (text grows with its size).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TextMetricsDto {
+    /// The widest value's advance width at 1 pt, in mm.
+    pub width_per_pt_mm: f64,
+    /// The font's cap height at 1 pt, in mm.
+    pub cap_height_per_pt_mm: f64,
+}
+
+/// The widest value of `column` over every row in `font`; `None` when the
+/// column is not in the data or no value can be measured.
+pub async fn text_metrics(
+    state: &AppState,
+    id: &str,
+    column: &str,
+    font: FontDto,
+) -> Result<Option<TextMetricsDto>, CommandError> {
+    let (columns, rows) = {
+        let conn = state.lock_db()?;
+        Projects::new(&conn, &SystemClock).get_wristband(id)?;
+        let datasets = Datasets::new(&conn, &SystemClock);
+        let data = datasets.data(id)?;
+        let rows = all_rows(&datasets, id, data.row_count)?;
+        (data.columns, rows)
+    };
+    let column = column.to_owned();
+    tauri::async_runtime::spawn_blocking(move || widest(&columns, &rows, &column, font))
+        .await
+        .map_err(|e| CommandError::Render {
+            message: format!("Measuring failed: {e}."),
+        })
+}
+
+pub(crate) fn widest(
+    columns: &[ColumnDto],
+    rows: &[Vec<String>],
+    column: &str,
+    font: FontDto,
+) -> Option<TextMetricsDto> {
+    let index = column_index(columns, column)?;
+    let font = Font::get(match font {
+        FontDto::GeistMonoBold => FontFace::GeistMonoBold,
+        FontDto::GeistBold => FontFace::GeistBold,
+    });
+    let width = rows
+        .iter()
+        .filter_map(|cells| {
+            let value = cells.get(index).map_or("", String::as_str);
+            font.text_width_mm(value, 1.0).ok()
+        })
+        .fold(None, |widest: Option<f64>, w| {
+            Some(widest.map_or(w, |m| m.max(w)))
+        })?;
+    Some(TextMetricsDto {
+        width_per_pt_mm: width,
+        cap_height_per_pt_mm: font.cap_height_mm(1.0),
+    })
 }

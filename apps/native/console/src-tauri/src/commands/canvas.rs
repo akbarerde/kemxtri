@@ -2,13 +2,13 @@
 //! presets, element outlines for the editor, a row's preview and the
 //! preflight over every row.
 
-use kemxtri_merge::{ElementDto, LayoutDto};
+use kemxtri_merge::{ElementDto, FontDto, LayoutDto};
 use tauri::State;
 
 use crate::error::CommandError;
 use crate::state::AppState;
 use crate::workflows::canvas::{
-    self, ElementShapeDto, PreflightIssueDto, PresetDto, RecordPreviewDto,
+    self, ElementShapeDto, PreflightIssueDto, PresetDto, RecordPreviewDto, TextMetricsDto,
 };
 
 #[tauri::command]
@@ -66,6 +66,19 @@ pub async fn record_preview(
     width_px: u32,
 ) -> Result<RecordPreviewDto, CommandError> {
     canvas::record_preview(&state, &wristband_id, row_no, width_px).await
+}
+
+/// The widest value of `column` in `font` and the cap height, at 1 pt, so
+/// a text box can fit its text; `None` when there is nothing to measure.
+#[tauri::command]
+#[specta::specta]
+pub async fn text_metrics(
+    state: State<'_, AppState>,
+    wristband_id: String,
+    column: String,
+    font: FontDto,
+) -> Result<Option<TextMetricsDto>, CommandError> {
+    canvas::text_metrics(&state, &wristband_id, &column, font).await
 }
 
 /// Problems the saved layout has with the data, over every row.
