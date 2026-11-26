@@ -113,6 +113,7 @@ export const errors = {
   // Canvas
   "error.canvas.maxElements": "A layout can have at most 20 elements.",
   "error.canvas.id": "Element {n}: the id is missing or repeated.",
+  "error.canvas.group": "Element {n}: the group id is invalid.",
   "error.canvas.source": "Element {n}: choose a source column.",
   "error.canvas.qrSize": "Element {n}: QR codes must be 8 to 20 mm.",
   "error.canvas.box":

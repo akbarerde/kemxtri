@@ -12,6 +12,8 @@ export const BAND_WIDTH_MM = 225
 export const BAND_HEIGHT_MM = 20
 /** The security-cut zone at the closure end. */
 export const SECURITY_CUT_MM = 25
+/** The most elements a layout holds. */
+export const MAX_ELEMENTS = 20
 
 export type Font = "geistMonoBold" | "geistBold"
 export type Align = "left" | "center" | "right"
@@ -44,6 +46,8 @@ export interface CanvasElement {
   color: Color
   panel: Panel | null
   kind: ElementKind
+  /** Elements sharing this id move as one (one level of groups). */
+  group: string | null
 }
 
 export const K100: Color = { c: 0, m: 0, y: 0, k: 100 }
@@ -80,6 +84,7 @@ export function newText(column: string, id: string): CanvasElement {
     color: K100,
     panel: null,
     kind: { kind: "text", font: "geistMonoBold", sizePt: 8, align: "center" },
+    group: null,
   }
 }
 
@@ -96,6 +101,7 @@ export function newQr(column: string, id: string): CanvasElement {
     color: K100,
     panel: null,
     kind: { kind: "qr" },
+    group: null,
   }
 }
 
@@ -190,6 +196,7 @@ interface ElementLike {
   kind:
     | { kind: "text"; font: Font; sizePt: number | null; align: Align }
     | { kind: "qr" }
+  group?: string | null
 }
 
 export function fromDto(dto: ElementLike): CanvasElement {
@@ -220,6 +227,7 @@ export function fromDto(dto: ElementLike): CanvasElement {
       dto.kind.kind === "text"
         ? { ...dto.kind, sizePt: n(dto.kind.sizePt) }
         : { kind: "qr" },
+    group: dto.group ?? null,
   }
 }
 
