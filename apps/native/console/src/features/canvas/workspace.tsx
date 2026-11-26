@@ -284,7 +284,7 @@ export function Workspace({
     const handle = target.closest("[data-handle]")?.getAttribute("data-handle")
     if (handle && !readOnly) {
       const [kind = "", u = "0", v = "0"] = handle.split(":")
-      const frame = frameOf(elements, selection, kind === "scale")
+      const frame = frameOf(elements, selection)
       if (!frame) return
       capture()
       editor.beginDrag(elements)
@@ -571,7 +571,7 @@ export function Workspace({
   }
 
   // What the overlay shows.
-  const frame = frameOf(elements, selection, editor.mode === "scale")
+  const frame = frameOf(elements, selection)
   const selectionMembers =
     selection.length > 1 ? elements.filter((e) => selection.includes(e.id)) : []
   const hoverUnit =

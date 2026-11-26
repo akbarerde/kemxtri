@@ -133,8 +133,8 @@ export interface Frame {
   rotationDeg: number
 }
 
-export function elementFrame(el: CanvasElement, usePanel = true): Frame {
-  const panel = usePanel && el.panel && !el.panel.hidden ? el.panel : null
+export function elementFrame(el: CanvasElement): Frame {
+  const panel = el.panel && !el.panel.hidden ? el.panel : null
   const ink = elementInkBox(el)
   const panelBox = panel && {
     x: panel.offsetXMm,
@@ -157,12 +157,11 @@ export function elementFrame(el: CanvasElement, usePanel = true): Frame {
 
 export function frameOf(
   elements: ReadonlyArray<CanvasElement>,
-  ids: ReadonlyArray<string>,
-  usePanel = true
+  ids: ReadonlyArray<string>
 ): Frame | null {
   const chosen = elements.filter((el) => ids.includes(el.id))
   if (chosen.length === 1) {
-    return elementFrame(chosen[0], usePanel)
+    return elementFrame(chosen[0])
   }
   const bounds = unionOf(chosen.map(elementBounds))
   if (!bounds) return null
