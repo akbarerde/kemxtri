@@ -73,6 +73,8 @@ export const errors: Messages<typeof en> = {
     "Pindahkan barang dari “{name}” sebelum menghapus kategori.",
   "error.inventory.invalidStockQuantity": "Masukkan jumlah lebih dari nol.",
   "error.inventory.insufficientStock": "Stok yang tersedia hanya {available}.",
+  "error.inventory.receiptValueMismatch":
+    "Nilai stok telah berubah dan penerimaan tidak dapat dibatalkan dengan nilai awalnya.",
   "error.inventory.stockOverflow": "Transaksi ini melebihi batas stok barang.",
   "error.inventory.duplicateCode": "Kode “{code}” sudah dipakai barang lain.",
   "error.inventory.itemReserved":

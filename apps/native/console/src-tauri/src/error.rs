@@ -281,13 +281,13 @@ impl From<InventoryError> for CommandError {
                 text,
             },
             InventoryError::OpnameNotFound => Self::NotFound { message, text },
-            InventoryError::InsufficientStock { .. } | InventoryError::StockOverflow => {
-                Self::Conflict {
-                    field: field("quantity"),
-                    message,
-                    text,
-                }
-            }
+            InventoryError::InsufficientStock { .. }
+            | InventoryError::ReceiptValueMismatch
+            | InventoryError::StockOverflow => Self::Conflict {
+                field: field("quantity"),
+                message,
+                text,
+            },
             InventoryError::ItemInStock { .. } | InventoryError::ItemReserved { .. } => {
                 Self::Conflict {
                     field: field("stock"),

@@ -81,6 +81,8 @@ export const errors = {
     "Move the items out of “{name}” before deleting the category.",
   "error.inventory.invalidStockQuantity": "Enter a quantity greater than zero.",
   "error.inventory.insufficientStock": "Only {available} in stock.",
+  "error.inventory.receiptValueMismatch":
+    "The stock value has changed and cannot be reversed at the original receipt value.",
   "error.inventory.stockOverflow":
     "This movement exceeds the maximum stock for this item.",
   "error.inventory.duplicateCode":
