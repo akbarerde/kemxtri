@@ -381,7 +381,12 @@ impl<'a> SqliteItems<'a> {
 
     // --- Reservations -----------------------------------------------------
 
-    pub(crate) fn reserve(&self, wristband_id: &str, item: ItemId, qty: Qty) -> rusqlite::Result<()> {
+    pub(crate) fn reserve(
+        &self,
+        wristband_id: &str,
+        item: ItemId,
+        qty: Qty,
+    ) -> rusqlite::Result<()> {
         self.0.execute(
             "INSERT INTO inventory_reservations (wristband_id, item_id, qty_milli)
              VALUES (?1, ?2, ?3) ON CONFLICT(wristband_id) DO UPDATE

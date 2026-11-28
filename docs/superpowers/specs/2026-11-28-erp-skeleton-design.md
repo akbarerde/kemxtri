@@ -36,7 +36,7 @@ top-level path is also listed for the ERP tab in `src/lib/sidebar-tabs.ts`.
 | Inventory  | Items             | `/inventory`                    | Works |
 |            | Categories        | `/inventory?section=categories` | Works |
 |            | Stock history     | `/inventory?section=history`    | Works |
-|            | Stock Opname      | `/stock-opname`                 | Soon  |
+|            | Stock Opname      | `/stock-opname`                 | Works |
 | Finance    | Cash & Bank       | `/cash-bank`                    | Soon  |
 |            | Expenses          | `/expenses`                     | Soon  |
 |            | Chart of Accounts | `/accounts`                     | Soon  |

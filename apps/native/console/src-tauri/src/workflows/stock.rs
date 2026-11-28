@@ -46,7 +46,10 @@ pub(crate) fn sync_reservation(conn: &Connection, wristband_id: &str) -> Result<
 }
 
 /// Ends `wristband_id`'s reservation (it is being deleted or replaced).
-pub(crate) fn release_reservation(conn: &Connection, wristband_id: &str) -> Result<(), CommandError> {
+pub(crate) fn release_reservation(
+    conn: &Connection,
+    wristband_id: &str,
+) -> Result<(), CommandError> {
     Inventory::new(conn, &SystemClock).release_reservation(wristband_id)?;
     Ok(())
 }

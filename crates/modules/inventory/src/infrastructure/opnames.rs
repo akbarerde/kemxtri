@@ -133,11 +133,7 @@ pub(crate) fn save_draft(
 }
 
 /// Records what the system held for a posted line, with the item as it was.
-pub(crate) fn snapshot_line(
-    conn: &Connection,
-    id: OpnameId,
-    item: &Item,
-) -> rusqlite::Result<()> {
+pub(crate) fn snapshot_line(conn: &Connection, id: OpnameId, item: &Item) -> rusqlite::Result<()> {
     conn.execute(
         "UPDATE inventory_opname_lines SET system_milli = ?3, item_code = ?4, item_name = ?5,
             item_category = ?6, uom = ?7

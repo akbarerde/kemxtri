@@ -102,9 +102,7 @@ impl Money {
         if !rupiah.is_finite() || rupiah < 0.0 || rupiah > MAX_RUPIAH {
             return Err(error);
         }
-        scaled_whole(rupiah, 100.0)
-            .map(Self)
-            .ok_or(error)
+        scaled_whole(rupiah, 100.0).map(Self).ok_or(error)
     }
 
     pub(crate) fn rupiah(self) -> f64 {

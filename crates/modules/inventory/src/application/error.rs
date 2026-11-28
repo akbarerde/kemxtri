@@ -101,8 +101,9 @@ impl InventoryError {
                 .with("needed", *needed)
                 .with("onHand", *on_hand),
             Self::OpnamePosted => Message::new("error.inventory.opnamePosted"),
-            Self::OpnameNotFound => Message::new("error.notFound")
-                .with("entity", Message::new("error.label.opname")),
+            Self::OpnameNotFound => {
+                Message::new("error.notFound").with("entity", Message::new("error.label.opname"))
+            }
             Self::StockOverflow => Message::new("error.inventory.stockOverflow"),
             Self::ItemInStock { name } => named("error.inventory.itemInStock", name),
             Self::Storage(detail) => Message::new("error.storage").with("detail", detail.as_str()),

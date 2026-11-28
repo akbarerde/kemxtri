@@ -424,7 +424,8 @@ impl<'a> Inventory<'a> {
         self.repo.atomically(|| {
             match self.sheet_material(material)? {
                 Some(item) if sheets > 0 => {
-                    self.repo.reserve(wristband_id, item.id, Qty::sheets(sheets))?
+                    self.repo
+                        .reserve(wristband_id, item.id, Qty::sheets(sheets))?
                 }
                 _ => self.repo.unreserve(wristband_id)?,
             }

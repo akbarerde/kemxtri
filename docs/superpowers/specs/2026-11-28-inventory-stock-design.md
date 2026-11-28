@@ -1,5 +1,9 @@
 # Material stock — design
 
+> **Superseded** by [2026-11-28-inventory-erp-design.md](2026-11-28-inventory-erp-design.md):
+> materials are now stocked in sheets, wristbands reserve sheets and Generate
+> consumes them. The allocation rules below no longer apply.
+
 ## Intent
 
 Commit e0720fd (2026-11-28) built stock tracking on top of the Inventory
