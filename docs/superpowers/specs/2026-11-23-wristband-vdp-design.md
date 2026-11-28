@@ -177,9 +177,17 @@ artwork, at y 0–20.
 - It is centered along the panel by advance width at **9.9650** mm from the panel
   top, measured over all 120 sample slots. Its cap band is centered across the
   panel on x = **2.5**.
-  - 2026-11-28, user decision: the standard preset stays at 9.9650 (a change to
-    10.0 was reverted). A saved layout is never moved when it loads, so reprints
-    and "New rows only" match what was printed.
+  - 2026-11-28, user decision: the app's **standard number preset no longer
+    copies this sample**. It is Geist Mono Bold **6 pt**, its box fitted to the
+    ink of the sample value and centered on y = 10 and x = 2.5 (right cut) or
+    222.5 (left cut) with a QR, 197.5 or 27.5 without one. It is rotated 90°
+    on a white background 1 mm larger than the ink on every side. Static text
+    uses the same preset, unrotated, at the band's center (x = 112.5). The QR
+    preset still matches the reference.
+  - Loading never moves a saved layout. Opening an unlocked wristband's canvas
+    fits older text boxes to their text, saved like any edit; an exported
+    (locked) wristband's layout is never changed, so reprints and "New rows
+    only" match what was printed.
 - Font **Geist Mono Bold 7 pt**, cap height **1.753**, pitch **1.482**, K100.
 - Text of any length is centered on these points. The samples only show
   15-character QR texts and 11-character numbers.
@@ -225,6 +233,9 @@ The engine bundles exactly these files (`crates/engine/assets/README.md`).
   the rest. Numbers never grow past `digits` (1–9).
 - **Length limits (user decision: reject, never shrink).** Type size is always
   exactly the reference size.
+  - 2026-11-28: superseded by the canvas. Each text element has its own size
+    and box, and Preview and Generate list the rows whose value doesn't fit,
+    per element, instead of a fixed character limit per format.
   - The QR text may be at most **15 characters** (16 mm usable ÷ 1.059 pitch).
   - The sequential number may be at most **11 characters** (it keeps the
     reference's 1.935 mm end margins in the 20 mm panel).

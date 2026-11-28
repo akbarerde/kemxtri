@@ -19,7 +19,7 @@ export const help = {
     "Import an XLSX or CSV file, or Create Data with UID (random codes, never issued twice on this PC), Sequential Number and Static columns, added one by one; Edit changes created data until it is exported.",
   "help.flow.canvas": "Canvas",
   "help.flow.canvasText":
-    "Add a Sequential Number (the number panel), a QR Code (the symbol and UID in one object) or a Static text, each from a data column; the panels start at the reference positions. Place them as in CorelDRAW: zoom, snap, scale and rotate with the handles, group, undo.",
+    "Add a Sequential Number (the number panel), a QR Code (the symbol and UID in one object) or a Static text, each from a data column. The QR Code starts at the reference position; text starts at 6 pt on a white background fitted to it. Place them as in CorelDRAW: zoom, snap, scale and rotate with the handles, group, undo.",
   "help.flow.preview": "Preview",
   "help.flow.previewText":
     "The canvas saves automatically. Use Preview at any time to check all rows. Scroll to zoom and drag to pan.",

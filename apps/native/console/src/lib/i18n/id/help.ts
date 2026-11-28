@@ -21,7 +21,7 @@ export const help: Messages<typeof en> = {
     "Impor file XLSX atau CSV, atau Buat Data dengan kolom UID (kode acak, tidak pernah diterbitkan dua kali di PC ini), Nomor Urut, dan Statis yang ditambahkan satu per satu; Ubah mengganti data yang dibuat selama belum diekspor.",
   "help.flow.canvas": "Kanvas",
   "help.flow.canvasText":
-    "Tambahkan Nomor Urut (panel nomor), Kode QR (simbol dan UID dalam satu objek), atau teks Statis, masing-masing dari satu kolom data; panelnya mulai di posisi acuan. Tempatkan seperti di CorelDRAW: zoom, snap, ubah ukuran dan putar dengan pegangan, grup, urungkan.",
+    "Tambahkan Nomor Urut (panel nomor), Kode QR (simbol dan UID dalam satu objek), atau teks Statis, masing-masing dari satu kolom data. Kode QR mulai di posisi acuan; teks mulai 6 pt di atas latar putih yang pas dengannya. Tempatkan seperti di CorelDRAW: zoom, snap, ubah ukuran dan putar dengan pegangan, grup, urungkan.",
   "help.flow.preview": "Pratinjau",
   "help.flow.previewText":
     "Kanvas disimpan otomatis. Buka Pratinjau kapan saja untuk memeriksa semua baris. Gunakan roda untuk memperbesar dan seret untuk menggeser.",
