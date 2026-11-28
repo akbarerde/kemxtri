@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ChatRouteImport } from './routes/chat'
 import { Route as CodesRouteImport } from './routes/codes'
 import { Route as CustomersRouteImport } from './routes/customers'
 import { Route as DeliveryOrdersRouteImport } from './routes/delivery-orders'
@@ -33,6 +34,11 @@ import { Route as ProjectsProjectIdWristbandsWristbandIdDataRouteImport } from '
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChatRoute = ChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CodesRoute = CodesRouteImport.update({
@@ -139,6 +145,7 @@ const ProjectsProjectIdWristbandsWristbandIdDataRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/projects': typeof ProjectsRouteRouteWithChildren
+  '/chat': typeof ChatRoute
   '/codes': typeof CodesRoute
   '/customers': typeof CustomersRoute
   '/delivery-orders': typeof DeliveryOrdersRoute
@@ -160,6 +167,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/chat': typeof ChatRoute
   '/codes': typeof CodesRoute
   '/customers': typeof CustomersRoute
   '/delivery-orders': typeof DeliveryOrdersRoute
@@ -181,6 +189,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/projects': typeof ProjectsRouteRouteWithChildren
+  '/chat': typeof ChatRoute
   '/codes': typeof CodesRoute
   '/customers': typeof CustomersRoute
   '/delivery-orders': typeof DeliveryOrdersRoute
@@ -205,6 +214,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/projects'
+    | '/chat'
     | '/codes'
     | '/customers'
     | '/delivery-orders'
@@ -226,6 +236,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/chat'
     | '/codes'
     | '/customers'
     | '/delivery-orders'
@@ -246,6 +257,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/projects'
+    | '/chat'
     | '/codes'
     | '/customers'
     | '/delivery-orders'
@@ -269,6 +281,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ProjectsRouteRoute: typeof ProjectsRouteRouteWithChildren
+  ChatRoute: typeof ChatRoute
   CodesRoute: typeof CodesRoute
   CustomersRoute: typeof CustomersRoute
   DeliveryOrdersRoute: typeof DeliveryOrdersRoute
@@ -288,6 +301,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chat': {
+      id: '/chat'
+      path: '/chat'
+      fullPath: '/chat'
+      preLoaderRoute: typeof ChatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/codes': {
@@ -484,6 +504,7 @@ const ProjectsRouteRouteWithChildren = ProjectsRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ProjectsRouteRoute: ProjectsRouteRouteWithChildren,
+  ChatRoute: ChatRoute,
   CodesRoute: CodesRoute,
   CustomersRoute: CustomersRoute,
   DeliveryOrdersRoute: DeliveryOrdersRoute,

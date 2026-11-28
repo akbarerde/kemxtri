@@ -19,6 +19,11 @@ export const shell: Messages<typeof en> = {
   "nav.customer": "Pelanggan",
   "nav.help": "Bantuan",
   "nav.settings": "Pengaturan",
+  "nav.tabs": "Bagian sidebar",
+  "nav.tab.studio": "Studio",
+  "nav.tab.erp": "ERP",
+  "nav.tab.chat": "Chat",
+  "nav.chat": "Chat",
   "nav.openSidebar": "Buka sidebar",
   "page.inventory.description":
     "Kelola stok gudang. Barang berkategori Material menjadi pilihan bahan gelang.",

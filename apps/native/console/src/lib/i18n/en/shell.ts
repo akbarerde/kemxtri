@@ -17,6 +17,11 @@ export const shell = {
   "nav.customer": "Customer",
   "nav.help": "Help",
   "nav.settings": "Settings",
+  "nav.tabs": "Sidebar sections",
+  "nav.tab.studio": "Studio",
+  "nav.tab.erp": "ERP",
+  "nav.tab.chat": "Chat",
+  "nav.chat": "Chat",
   "nav.openSidebar": "Open sidebar",
   "page.inventory.description":
     "Track warehouse stock. The Material category supplies the wristband form.",
