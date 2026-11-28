@@ -31,19 +31,21 @@ Chat does not exist yet: it gets a "Soon" page, like the Documents pages.
 
 ## Design
 
-- **Tab bar** in the sidebar header area, below the logo row: a segmented
-  control of three buttons (icon + label), `aria-current` on the active one.
+- **Tab bar** (revised 2026-11-28 by the user, after an editor-style
+  reference): an icon-only bar in the sidebar footer, under a top border,
+  thin vertical dividers between the icons, the active one on
+  `sidebar-accent`, each named by a tooltip and `aria-current="page"`.
+  Collapsed to icons, the three stack in the footer.
 - **Studio tab:** Dashboard, Projects (Overview, History), Registry. The
   "Studio" group label is dropped (the tab already names it).
 - **ERP tab:** Warehouse (Inventory), Documents (DO, PO, Invoice,
   Quotation), Database (Customer), with their group labels as today.
-- **Chat tab:** one item, Chat → `/chat`, a new `SoonPage` route.
+- **Chat tab:** one item, Chat → `/chat` (icon `IconMessages`, so it differs
+  from the tab's `IconMessageCircle`), a new `SoonPage` route.
 - **Always:** Help and Settings at the bottom.
 - **Route → tab:** `/`, `/projects*`, `/exports*`, `/codes*` → Studio;
   `/inventory`, `/delivery-orders`, `/purchase-orders`, `/invoices`,
   `/quotations`, `/customers` → ERP; `/chat` → Chat.
-- **Collapsed to icons:** the three tabs become three stacked icon buttons
-  (tooltips) at the top, a separator, then the active tab's menu icons.
 - **i18n:** new keys `nav.tab.studio` / `nav.tab.erp` / `nav.tab.chat` and
   `nav.chat` (EN "Chat"; ID "Studio", "ERP", "Chat").
 

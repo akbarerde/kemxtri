@@ -674,14 +674,14 @@ Not installed (add it with the CLI). Its registry style: `w-72 rounded-lg bg-pop
 
 ### 11.16 Sidebar
 
-| Constant             | Value                                 |
-| -------------------- | ------------------------------------- |
-| Width                | `16rem` (256px)                       |
-| Mobile width (sheet) | `18rem` (288px)                       |
-| Icon mode width      | `3rem` (48px)                         |
-| Toggle shortcut      | `Ctrl/⌘ + B`                          |
-| State persistence    | `sidebar_state` cookie, 7 days        |
-| Tabs                 | Studio · ERP · Chat, follow the route |
+| Constant             | Value                                                        |
+| -------------------- | ------------------------------------------------------------ |
+| Width                | `16rem` (256px); the Console sets `18rem` (288px)            |
+| Mobile width (sheet) | `18rem` (288px)                                              |
+| Icon mode width      | `3rem` (48px)                                                |
+| Toggle shortcut      | `Ctrl/⌘ + B`                                                 |
+| State persistence    | `sidebar_state` cookie, 7 days                               |
+| Tabs                 | Studio · ERP · Chat icon bar in the footer, follow the route |
 
 Uses the `sidebar-*` tokens (see [§3.4](#34-sidebar)).
 

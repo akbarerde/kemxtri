@@ -5,7 +5,7 @@ import {
   IconFileDollar,
   IconFileInvoice,
   IconHelp,
-  IconMessageCircle,
+  IconMessages,
   IconSettings,
   IconShoppingCart,
   IconTruckDelivery,
@@ -53,7 +53,7 @@ const navDatabase = [
 ] as const
 
 const navChat = [
-  { titleKey: "nav.chat", to: "/chat", icon: <IconMessageCircle /> },
+  { titleKey: "nav.chat", to: "/chat", icon: <IconMessages /> },
 ] as const
 
 const navSecondary = [
@@ -98,7 +98,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         {!collapsed && <SidebarTrigger className="size-8 cursor-pointer" />}
       </SidebarHeader>
       <SidebarContent>
-        <SidebarTabs active={tab} />
         {tab === "studio" && (
           <>
             <NavMain items={navMain} />
@@ -115,6 +114,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         {tab === "chat" && <NavMain items={navChat} />}
         <NavMain items={navSecondary} className="mt-auto" />
       </SidebarContent>
+      <SidebarTabs active={tab} />
     </Sidebar>
   )
 }
