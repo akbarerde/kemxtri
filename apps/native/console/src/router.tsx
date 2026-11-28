@@ -3,6 +3,7 @@ import type { QueryClient } from "@tanstack/react-query"
 
 import { routeTree } from "./routeTree.gen"
 import { PageSkeleton } from "./components/page-skeleton"
+import { RouteError } from "./components/route-error"
 
 export function createAppRouter(queryClient: QueryClient) {
   return createRouter({
@@ -10,6 +11,7 @@ export function createAppRouter(queryClient: QueryClient) {
     context: { queryClient },
     scrollRestoration: true,
     defaultPendingComponent: PageSkeleton,
+    defaultErrorComponent: RouteError,
     defaultPendingMs: 150,
     defaultPendingMinMs: 180,
     defaultPreload: "intent",

@@ -45,6 +45,8 @@ export const shell: Messages<typeof en> = {
     "Kelola stok gudang. Barang berkategori Material menjadi pilihan bahan gelang.",
   "page.soon.title": "Segera Hadir",
   "page.soon.description": "Halaman ini sedang disiapkan.",
+  "page.error.title": "Halaman ini gagal dimuat",
+  "page.error.retry": "Coba lagi",
   "header.back": "Kembali",
   "header.forward": "Maju",
   "window.minimize": "Minimalkan",

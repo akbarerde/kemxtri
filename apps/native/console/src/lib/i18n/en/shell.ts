@@ -43,6 +43,8 @@ export const shell = {
     "Track warehouse stock. The Material category supplies the wristband form.",
   "page.soon.title": "Soon",
   "page.soon.description": "This page is on its way.",
+  "page.error.title": "This page couldn’t load",
+  "page.error.retry": "Try again",
   "header.back": "Back",
   "header.forward": "Forward",
   "window.minimize": "Minimize",
