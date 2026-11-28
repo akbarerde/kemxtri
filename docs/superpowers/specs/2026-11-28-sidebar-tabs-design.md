@@ -44,8 +44,9 @@ Chat does not exist yet: it gets a "Soon" page, like the Documents pages.
   (by `updatedAtMs`), hidden while empty or collapsed to icons. An open
   project from that list lights its entry instead of Projects. The
   "Studio" group label is dropped (the tab already names it).
-- **ERP tab:** Warehouse (Inventory), Documents (DO, PO, Invoice,
-  Quotation), Database (Customer), with their group labels as today.
+- **ERP tab:** Sales, Purchasing, Inventory, Finance, Reports, each a menu
+  that opens to its pages (superseded by the ERP skeleton, see
+  2026-11-28-erp-skeleton-design.md).
 - **Chat tab:** one item, Chat → `/chat` (icon `IconMessages`, so it differs
   from the tab's `IconMessageCircle`), a new `SoonPage` route.
 - **Always:** Help and Settings as icons on the right of the bar (user

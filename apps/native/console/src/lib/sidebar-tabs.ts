@@ -18,13 +18,26 @@ export const tabHome = {
 /** The pages (and everything under them) each tab owns, besides `/`. */
 const tabPaths: Record<SidebarTab, ReadonlyArray<string>> = {
   studio: ["/projects", "/exports", "/codes"],
+  // Keep in sync with the modules in src/components/nav-erp.tsx.
   erp: [
-    "/inventory",
-    "/delivery-orders",
-    "/purchase-orders",
-    "/invoices",
-    "/quotations",
     "/customers",
+    "/quotations",
+    "/sales-orders",
+    "/delivery-orders",
+    "/invoices",
+    "/payments-received",
+    "/suppliers",
+    "/purchase-orders",
+    "/goods-receipts",
+    "/bills",
+    "/payments-made",
+    "/inventory",
+    "/stock-opname",
+    "/cash-bank",
+    "/expenses",
+    "/accounts",
+    "/journal",
+    "/reports",
   ],
   chat: ["/chat"],
 }

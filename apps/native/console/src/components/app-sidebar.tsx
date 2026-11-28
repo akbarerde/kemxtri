@@ -1,18 +1,10 @@
 import * as React from "react"
 import { Link } from "@tanstack/react-router"
-import {
-  IconDashboard,
-  IconFileDollar,
-  IconFileInvoice,
-  IconMessages,
-  IconShoppingCart,
-  IconTruckDelivery,
-  IconUsers,
-} from "@tabler/icons-react"
+import { IconDashboard, IconMessages } from "@tabler/icons-react"
 
+import { NavErp } from "@/components/nav-erp"
 import { NavMain } from "@/components/nav-main"
 import { NavStudio } from "@/components/nav-studio"
-import { NavWarehouse } from "@/components/nav-warehouse"
 import { SidebarTabs, useSidebarTab } from "@/components/sidebar-tabs"
 import { useT } from "@/lib/i18n"
 import {
@@ -30,25 +22,6 @@ import { cn } from "@workspace/ui/lib/utils"
 
 const navMain = [
   { titleKey: "nav.dashboard", to: "/", icon: <IconDashboard /> },
-] as const
-
-const navDocuments = [
-  {
-    titleKey: "nav.deliveryOrder",
-    to: "/delivery-orders",
-    icon: <IconTruckDelivery />,
-  },
-  {
-    titleKey: "nav.purchaseOrder",
-    to: "/purchase-orders",
-    icon: <IconShoppingCart />,
-  },
-  { titleKey: "nav.invoice", to: "/invoices", icon: <IconFileInvoice /> },
-  { titleKey: "nav.quotation", to: "/quotations", icon: <IconFileDollar /> },
-] as const
-
-const navDatabase = [
-  { titleKey: "nav.customer", to: "/customers", icon: <IconUsers /> },
 ] as const
 
 const navChat = [
@@ -108,13 +81,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               <NavStudio />
             </>
           )}
-          {tab === "erp" && (
-            <>
-              <NavWarehouse />
-              <NavMain label="nav.documents" items={navDocuments} />
-              <NavMain label="nav.database" items={navDatabase} />
-            </>
-          )}
+          {tab === "erp" && <NavErp />}
           {tab === "chat" && <NavMain items={navChat} />}
         </SidebarContent>
       </div>
