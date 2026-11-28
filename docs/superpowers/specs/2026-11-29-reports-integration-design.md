@@ -16,20 +16,29 @@ Posted through `Finance::post_entry` / `reverse_source` from the
 composition root, in the same transaction as the document action, using
 accounts by role:
 
-| Event                                 | Entry                                                                                                              |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Sales invoice Issued                  | Dr Piutang Usaha (total) / Cr Penjualan (subtotal) + Cr PPN Keluaran (tax)                                         |
-| Sales invoice Void                    | reversal                                                                                                           |
-| Payment Received                      | Dr cash/bank chosen on the payment / Cr Piutang Usaha                                                              |
-| Goods Receipt Received                | Dr Persediaan (net value) / Cr Utang Usaha — _or_ accrual via bill; decided with the user when the plan is written |
-| Bill Posted                           | Dr Persediaan or GR clearing + Dr PPN Masukan / Cr Utang Usaha                                                     |
-| Payment Made                          | Dr Utang Usaha / Cr cash/bank                                                                                      |
-| Production (Generate consumes sheets) | Dr Harga Pokok Penjualan / Cr Persediaan at the movement's value                                                   |
-| Opname difference                     | Dr/Cr Persediaan against a stock adjustment expense                                                                |
+| Event                                 | Entry                                                                                          |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Sales invoice Issued                  | Dr Piutang Usaha (total) / Cr Penjualan (subtotal) + Cr PPN Keluaran (tax)                     |
+| Sales invoice Void                    | reversal                                                                                       |
+| Payment Received                      | Dr cash/bank chosen on the payment / Cr Piutang Usaha                                          |
+| Goods Receipt Received                | Dr Persediaan / Cr 2-1110 Utang Pembelian Belum Ditagih (GR/IR), at the stock movements' value |
+| Goods Receipt Void                    | reversal                                                                                       |
+| Bill Posted                           | Dr 2-1110 Utang Pembelian Belum Ditagih (net) + Dr PPN Masukan (tax) / Cr Utang Usaha (total)  |
+| Payment Made                          | Dr Utang Usaha / Cr cash/bank                                                                  |
+| Production (Generate consumes sheets) | Dr Harga Pokok Penjualan / Cr Persediaan at the movement's value                               |
+| Opname difference                     | Dr/Cr Persediaan against a stock adjustment expense                                            |
 
-Payments (received and made) then need a cash/bank account field. Open
-question for the user at that time: accrual of goods receipts (GR/IR
-clearing account) versus posting only at the bill.
+Payments (received and made) then need a cash/bank account field.
+
+**Decided 2026-11-29 (user: follow common practice): goods receipts are
+accrued through a GR/IR clearing account** (2-1110 Utang Pembelian Belum
+Ditagih, role `unbilled_payable`, seeded by Finance step 1), as perpetual-
+inventory ERPs do: stock and its value enter the books when the goods
+arrive, the supplier debt when the bill is posted. The balance of 2-1110
+is what was received but not yet billed. Bill prices follow the PO, so
+the clearing account empties per PO; any sen rounding between the
+movements' value and the bill's net amount is posted to Persediaan on the
+bill (the plan fixes the exact rule).
 
 ## Part B — Reports
 
