@@ -19,6 +19,7 @@ import { help } from "./id/help"
 import { settings } from "./id/settings"
 import { inventory } from "./id/inventory"
 import { opname } from "./id/opname"
+import { partners } from "./id/partners"
 import type { Messages } from "./translator"
 
 export const id: Messages<typeof en> = {
@@ -38,4 +39,5 @@ export const id: Messages<typeof en> = {
   ...settings,
   ...inventory,
   ...opname,
+  ...partners,
 }

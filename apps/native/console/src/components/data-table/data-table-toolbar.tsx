@@ -49,6 +49,7 @@ interface DataTableViewsProps<TValue extends string> {
   views: ReadonlyArray<DataTableView<TValue>>
   value: TValue
   onValueChange: (value: TValue) => void
+  showZeroCounts?: boolean
 }
 
 /**
@@ -59,6 +60,7 @@ export function DataTableViews<TValue extends string>({
   views,
   value,
   onValueChange,
+  showZeroCounts = false,
 }: DataTableViewsProps<TValue>) {
   const id = useId()
   const t = useT()
@@ -100,11 +102,12 @@ export function DataTableViews<TValue extends string>({
           {views.map((view) => (
             <TabsTrigger key={view.value} value={view.value}>
               {view.label}
-              {view.count !== undefined && view.count > 0 && (
-                <Badge variant="secondary" className="w-auto! min-w-5">
-                  {t.count(view.count)}
-                </Badge>
-              )}
+              {view.count !== undefined &&
+                (showZeroCounts || view.count > 0) && (
+                  <Badge variant="secondary" className="w-auto! min-w-5">
+                    {t.count(view.count)}
+                  </Badge>
+                )}
             </TabsTrigger>
           ))}
         </TabsList>
