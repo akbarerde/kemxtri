@@ -28,7 +28,7 @@ const NUMBER_PANEL_WIDTH: f64 = 5.0;
 /// Geist Mono Bold 7 pt, rotated 90° (reads bottom to top), centred along
 /// the panel by advance width and across it by cap height.
 const NUMBER_TEXT_SIZE_PT: f64 = 7.0;
-const NUMBER_TEXT_CENTER_ALONG: f64 = 10.0;
+const NUMBER_TEXT_CENTER_ALONG: f64 = 9.9650;
 /// The number's box before rotation: 17 mm along (11 characters fit), the
 /// panel's 5 mm across.
 const NUMBER_TEXT_BOX: (f64, f64) = (17.0, 5.0);
@@ -109,14 +109,6 @@ pub(crate) fn combine_legacy_qr(elements: Vec<Element>) -> Vec<Element> {
             };
             qr.group = None;
             input.next();
-        } else if matches!(qr.kind, Kind::Text { .. })
-            && (qr.rotation - 90.0).abs() < 1e-4
-            && ((qr.y + qr.height / 2.0) - 9.9650).abs() < 1e-3
-            && let Some(panel) = &mut qr.panel
-            && (panel.offset_x - ((qr.width - panel.width) / 2.0 - 0.035)).abs() < 1e-3
-        {
-            qr.y = 10.0 - qr.height / 2.0;
-            panel.offset_x = (qr.width - panel.width) / 2.0;
         }
         output.push(qr);
     }

@@ -177,6 +177,9 @@ artwork, at y 0–20.
 - It is centered along the panel by advance width at **9.9650** mm from the panel
   top, measured over all 120 sample slots. Its cap band is centered across the
   panel on x = **2.5**.
+  - 2026-11-28, user decision: the standard preset stays at 9.9650 (a change to
+    10.0 was reverted). A saved layout is never moved when it loads, so reprints
+    and "New rows only" match what was printed.
 - Font **Geist Mono Bold 7 pt**, cap height **1.753**, pitch **1.482**, K100.
 - Text of any length is centered on these points. The samples only show
   15-character QR texts and 11-character numbers.
