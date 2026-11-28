@@ -7,6 +7,7 @@ import {
   IconPalette,
   IconSettings,
 } from "@tabler/icons-react"
+import { buttonVariants } from "@workspace/ui/components/button"
 import { useSidebar } from "@workspace/ui/components/sidebar"
 import {
   Tooltip,
@@ -96,12 +97,10 @@ export function SidebarTabs({ active }: { active: SidebarTab }) {
     />
   ))
   const actions = actionLinks.map((link) => (
-    <BarButton
+    <ActionButton
       key={link.to}
       link={link}
       current={actionActive(link)}
-      page={actionActive(link)}
-      attached={false}
       tooltipSide={tooltipSide}
     />
   ))
@@ -174,6 +173,45 @@ function BarButton({
           attached &&
             current &&
             "after:pointer-events-none after:absolute after:top-0 after:-right-2 after:size-2 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.5rem,var(--background)_0.5rem)]"
+        )}
+      >
+        {link.icon}
+      </TooltipTrigger>
+      <TooltipContent side={tooltipSide}>{label}</TooltipContent>
+    </Tooltip>
+  )
+}
+
+/**
+ * Help or Settings: a ghost button, so the open one is lit like a hovered
+ * button, not like the active tab.
+ */
+function ActionButton({
+  link,
+  current,
+  tooltipSide,
+}: {
+  link: BarLink
+  current: boolean
+  tooltipSide: "top" | "right"
+}) {
+  const t = useT()
+  const label = t(link.labelKey)
+
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Link
+            to={link.to}
+            aria-label={label}
+            aria-current={current ? "page" : undefined}
+          />
+        }
+        className={cn(
+          buttonVariants({ variant: "ghost", size: "icon" }),
+          "text-sidebar-foreground/60 [&_svg:not([class*='size-'])]:size-[18px]",
+          current && "bg-muted text-foreground dark:bg-muted/50"
         )}
       >
         {link.icon}
