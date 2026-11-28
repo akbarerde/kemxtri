@@ -71,11 +71,11 @@ Artwork JPGs are decoded in full at import, so a damaged file is refused there. 
 
 **Reprints.** While a wristband is still locked from its last Generate, the Generate dialog offers **Reprint sheets** "PAGE. a" to "PAGE. b", exactly as printed: the latest "All rows" run and the "New rows only" runs after it decide which rows each PAGE holds. A reprint writes only the PDF (`<project>-<wristband> sheets a-b.pdf`), is logged as a run, and leaves the lock and "New rows only" as they are.
 
-The sidebar groups **Projects** and the **Registry** under Studio; Projects opens to Overview (every project, with a filter and Sort by: last updated, newest, oldest, name or most wristbands) and History. Documents holds Delivery Order, Purchase Order, Invoice and Quotation, and Database holds Customer; those five pages say "Soon". **History** lists every Generate run on this PC, newest first (runs of deleted projects stay, marked Deleted). **Registry** shows the active, retired and total UIDs as cards and finds a code by any part of it, with its project, wristband and row; the search box has the focus when the page opens, so a scanner can type straight into it (Esc clears it). **Help** sums up the flow as a seven-step guide, what happens after printing, the sheet layout, canvas keys and where the data lives. **Settings** has General (language, theme), Data & backups and About (version, schema, log file).
+The sidebar groups **Projects** and the **Registry** under Studio; Projects opens to Overview (every project, with a filter and Sort by: last updated, newest, oldest, name or most wristbands) and History. Documents holds Delivery Order, Purchase Order, Invoice and Quotation, and Database holds Customer; those five pages say "Soon". **History** lists every Generate run on this PC, newest first; deleting a wristband or project removes its runs (codes it issued stay retired in the Registry). **Registry** shows the active, retired and total UIDs as cards and finds a code by any part of it, with its project, wristband and row; the search box has the focus when the page opens, so a scanner can type straight into it (Esc clears it). **Help** sums up the flow as a seven-step guide, what happens after printing, the sheet layout, canvas keys and where the data lives. **Settings** has General (language, theme), Data & backups and About (version, schema, log file).
 
 Under Warehouse, **Inventory** lists items by category and shows stock on hand. Add categories in the **Categories** tab, then select a saved category when adding or editing an item. Existing item categories are carried forward. Items in **Material** (initially Art Paper, LMO Paper and Tyvek® Paper) are offered in the wristband form.
 
-Use **Stock in** to record opening quantities and receipts. A new wristband uses one unit of its selected material per wristband. Changes to its quantity, including data import and append, adjust stock by the difference. Reductions return up to the amount previously deducted. Changing the material returns the tracked amount to the old item and charges the full quantity to the new one. Insufficient stock leaves the wristband and stock unchanged. Deleting a wristband leaves its recorded movements in place. **Stock history** shows the date, quantity, resulting balance and note for each movement. An item can be deleted when its stock is zero and it has no active wristband allocations.
+Use **Stock in** to record opening quantities and receipts, and **Stock out** for anything the app doesn't track (reprints, spoilage). A new wristband uses one unit of its selected material per wristband. Changes to its quantity, including data import and append, adjust stock by the difference. Reductions return up to the amount previously deducted. Changing the material returns the tracked amount to the old item and charges the full quantity to the new one. Insufficient stock leaves the wristband and stock unchanged. Deleting a wristband (or its project) returns the wristbands its last Generate didn't print; the printed ones count as used. Wristbands made before stock tracking, and wristbands that came with a project import, start untracked: only a later growth takes stock. **Stock history** shows the date, quantity, resulting balance and note for each movement; deleting keeps the earlier movements. An item can be deleted when its stock is zero and no wristband uses it. The rules are in [docs/superpowers/specs/2026-11-28-inventory-stock-design.md](docs/superpowers/specs/2026-11-28-inventory-stock-design.md).
 
 **Language.** Settings → General switches the whole app between English (the default) and Bahasa Indonesia, including numbers and dates (10.000, 0,1 mm) and the backend's messages. The copy lives in `lib/i18n/{en,id}/` by area; `en` is the source of the keys and TypeScript checks that `id` has every one. Rust keeps writing its messages in English, and `lib/i18n/en/errors.ts` holds each one as a template, so **changing a message in Rust means changing its template** (a message without one shows in English). Printed sheets, file names, data files and the log never depend on the language.
 
@@ -87,6 +87,7 @@ An import keeps the project's IDs, so a reprint after an import is identical:
 - The remains of a deleted project are replaced.
 - Codes shared with another project on this PC raise a warning.
 - The code registry is merged, never replaced: codes this PC issued after the file was made stay registered, retired.
+- Replacing counts as deleting the project's wristbands here: the material they haven't printed goes back to stock. The file's wristbands start untracked (see Inventory above).
 - The rows go in within one transaction.
 
 If the app can't start, it shows the reason and the log path in a dialog. Data saved by a newer KEMXTRI Console is refused rather than changed. Set `KEMXTRI_DATA_DIR` to use another data folder, for example to try something without touching the real data.
@@ -95,16 +96,18 @@ If the app can't start, it shows the reason and the log path in a dialog. Data s
 
 Run from the repository root. Turborepo runs the JavaScript tasks across all workspaces.
 
-| Command            | Description                                             |
-| ------------------ | ------------------------------------------------------- |
-| `pnpm tauri dev`   | Run KEMXTRI Console in development mode                 |
-| `pnpm tauri build` | Build the release app and its NSIS installer            |
-| `pnpm dev`         | Start the dev servers (desktop UI on 3000, web on 3001) |
-| `pnpm build`       | Build all workspaces for production                     |
-| `pnpm typecheck`   | Type-check all workspaces with `tsc --noEmit`           |
-| `pnpm lint`        | Lint all workspaces with ESLint                         |
-| `pnpm format`      | Format `.ts`/`.tsx` files with Prettier                 |
-| `pnpm rust:lint`   | Run Clippy with warnings as errors and check rustfmt    |
+| Command             | Description                                                       |
+| ------------------- | ----------------------------------------------------------------- |
+| `pnpm tauri dev`    | Run KEMXTRI Console in development mode                           |
+| `pnpm tauri build`  | Build the release app and its NSIS installer                      |
+| `pnpm dev`          | Start the dev servers (desktop UI on 3000, web on 3001)           |
+| `pnpm build`        | Build all workspaces for production                               |
+| `pnpm typecheck`    | Type-check all workspaces with `tsc --noEmit`                     |
+| `pnpm lint`         | Lint all workspaces with ESLint                                   |
+| `pnpm format`       | Format `.ts`/`.tsx` files with Prettier                           |
+| `pnpm rust:lint`    | Run Clippy with warnings as errors and check rustfmt              |
+| `pnpm format:check` | Check Prettier formatting of code and config files                |
+| `pnpm check`        | The full gate: typecheck, lint, build, format:check and rust:lint |
 
 To run a script in a single workspace, use a filter, e.g. `pnpm --filter console dev` or `pnpm --filter @workspace/ui typecheck`.
 
@@ -253,8 +256,8 @@ Contributions are limited to authorized team members and collaborators.
 
 1. Create a feature branch from the default branch.
 2. Follow [docs/DESIGN.md](docs/DESIGN.md) for any UI work.
-3. Run `pnpm typecheck`, `pnpm lint`, and `pnpm build` before opening a pull request.
-4. Also run `pnpm rust:lint`.
+3. Run `pnpm check` before every commit and pull request: it runs typecheck, lint, build, format:check and rust:lint, and all of them must pass.
+4. Never edit a migration step once any app could have applied it (including a dev build on real data); add a new step instead.
 5. Don't add test files or test tooling; keep the monorepo clean.
 6. Write commit messages using [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, …).
 
