@@ -15,5 +15,3 @@ apps/native/console/src/lib/ipc/bindings.ts
 apps/native/console/src-tauri/gen/
 # shadcn/ui primitives are kept identical to the registry
 packages/ui/src/components/
-packages/ui/src/lib/highlighter.tsx
-packages/ui/eslint.config.ts

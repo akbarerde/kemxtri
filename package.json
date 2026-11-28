@@ -7,7 +7,7 @@
     "build": "turbo build",
     "dev": "turbo dev",
     "lint": "turbo lint",
-    "format": "turbo format",
+    "format": "prettier --write --ignore-path .prettierignore \"**/*.{ts,tsx,js,json,css}\"",
     "format:check": "prettier --check --ignore-path .prettierignore \"**/*.{ts,tsx,js,json,css}\"",
     "typecheck": "turbo typecheck",
     "tauri": "pnpm --filter console tauri",
@@ -15,10 +15,10 @@
     "check": "turbo run typecheck lint build && pnpm format:check && pnpm rust:lint"
   },
   "devDependencies": {
-    "prettier": "^3.10.1",
-    "prettier-plugin-tailwindcss": "^0.8.1",
-    "turbo": "^2.11.11",
-    "typescript": "^6.0.2"
+    "prettier": "catalog:",
+    "prettier-plugin-tailwindcss": "catalog:",
+    "turbo": "catalog:",
+    "typescript": "catalog:"
   },
   "packageManager": "pnpm@11.25.0",
   "engines": {

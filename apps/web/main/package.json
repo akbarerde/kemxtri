@@ -10,28 +10,27 @@
     "build": "vite build",
     "preview": "vite preview --port 3001",
     "lint": "eslint",
-    "format": "prettier --write --ignore-path ../../../.prettierignore \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@tabler/icons-react": "^3.52.0",
-    "@tailwindcss/vite": "^4",
-    "@tanstack/react-router": "^1.170.46",
-    "@tanstack/react-start": "^1.169.7",
+    "@tabler/icons-react": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@tanstack/react-router": "catalog:",
+    "@tanstack/react-start": "catalog:",
     "@workspace/ui": "workspace:*",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "tailwindcss": "^4"
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tailwindcss": "catalog:"
   },
   "devDependencies": {
-    "@tanstack/eslint-config": "^0.5.0",
-    "@tanstack/router-cli": "^1.168.0",
-    "@types/node": "^22",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "@vitejs/plugin-react": "^6",
-    "eslint": "^10",
-    "typescript": "^6.0.2",
-    "vite": "^8"
+    "@tanstack/eslint-config": "catalog:",
+    "@tanstack/router-cli": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
   }
 }

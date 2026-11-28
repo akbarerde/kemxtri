@@ -104,7 +104,7 @@ Run from the repository root. Turborepo runs the JavaScript tasks across all wor
 | `pnpm build`        | Build all workspaces for production                               |
 | `pnpm typecheck`    | Type-check all workspaces with `tsc --noEmit`                     |
 | `pnpm lint`         | Lint all workspaces with ESLint                                   |
-| `pnpm format`       | Format `.ts`/`.tsx` files with Prettier                           |
+| `pnpm format`       | Format code and config files with Prettier                        |
 | `pnpm rust:lint`    | Run Clippy with warnings as errors and check rustfmt              |
 | `pnpm format:check` | Check Prettier formatting of code and config files                |
 | `pnpm check`        | The full gate: typecheck, lint, build, format:check and rust:lint |
@@ -211,7 +211,7 @@ The repository intentionally contains no test files, test crates, or test runner
 
 ## Design system
 
-The UI is based on the shadcn/ui preset [`b3QwSmxns`](https://ui.shadcn.com/create?preset=b3QwSmxns): **Nova** style (compact), **Zinc** base with a **Lime** theme and charts, **Geist** font (Bricolage Grotesque for headings), **Tabler** icons, 10px base radius. All shadcn/ui components from the `base-nova` registry are installed in `packages/ui`.
+The UI is based on the shadcn/ui preset [`b3QwSmxns`](https://ui.shadcn.com/create?preset=b3QwSmxns): **Nova** style (compact), **Zinc** base with a **Lime** theme and charts, **Geist** font (Bricolage Grotesque for headings), **Tabler** icons, 10px base radius. `packages/ui` holds the shadcn/ui components the apps use; add others with the CLI when a screen needs them.
 
 Read [docs/DESIGN.md](docs/DESIGN.md) before building UI. It covers color tokens, typography, spacing, component specs, dark mode, and accessibility rules.
 
@@ -236,7 +236,7 @@ Target the UI package (`-c packages/ui`) when running the shadcn CLI:
 pnpm dlx shadcn@latest add <component> -c packages/ui
 ```
 
-Add **blocks** (for example `dashboard-01`) from `apps/native/console` instead; see [docs/DESIGN.md §15.1a](docs/DESIGN.md#151a-adding-blocks).
+Add **blocks** (for example `dashboard-01`) from `apps/native/console` instead; see [docs/DESIGN.md §15.1a](docs/DESIGN.md#151a-adding-blocks). The CLI writes dependency versions into `package.json`: move them to the `catalog:` in `pnpm-workspace.yaml` (ESLint's `pnpm/json-enforce-catalog` rejects anything else).
 
 > [!IMPORTANT]
 > Don't use `-c apps/native/console` for primitives. With that target, registry hooks such as `use-mobile` end up in the app, and the shared components import them through an app-only alias, which breaks `@workspace/ui`. See [docs/DESIGN.md §15](docs/DESIGN.md#15-workflow--code-rules) for details.
@@ -259,7 +259,8 @@ Contributions are limited to authorized team members and collaborators.
 3. Run `pnpm check` before every commit and pull request: it runs typecheck, lint, build, format:check and rust:lint, and all of them must pass.
 4. Never edit a migration step once any app could have applied it (including a dev build on real data); add a new step instead.
 5. Don't add test files or test tooling; keep the monorepo clean.
-6. Write commit messages using [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, …).
+6. Every dependency version lives once, in the `catalog:` of `pnpm-workspace.yaml`; `package.json` files say `"catalog:"`. TypeScript options live in the root `tsconfig.json` (all workspaces) and `tsconfig.app.json` (the apps).
+7. Write commit messages using [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, …).
 
 ## Security
 

@@ -527,7 +527,7 @@ Rules:
 
 ## 11. Component Specifications
 
-**Every component in the `base-nova` registry is installed** (63 components, plus the `use-mobile` and `use-highlighted-code` hooks and the `highlighter` lib). The registry's `form` item is empty for Base UI; use `Field` (§11.5) for forms.
+**`packages/ui` holds the `base-nova` components the apps use** (34 components and the `use-mobile` hook); add any other with `pnpm dlx shadcn@latest add <component> -c packages/ui` when a screen needs it, and remove a component (and dependencies only it used) when nothing imports it any more. The registry's `form` item is empty for Base UI; use `Field` (§11.5) for forms.
 
 All components live in `@workspace/ui/components/*` and follow this pattern:
 
@@ -636,7 +636,7 @@ rounded-xl bg-card ring-1 ring-foreground/10 py-4 gap-4 text-sm   (size="sm": 12
 
 ### 11.9 Popover
 
-`w-72 rounded-lg bg-popover p-2.5 gap-2.5 shadow-md ring-1 ring-foreground/10 text-sm`. Header: `flex flex-col gap-0.5`.
+Not installed (add it with the CLI). Its registry style: `w-72 rounded-lg bg-popover p-2.5 gap-2.5 shadow-md ring-1 ring-foreground/10 text-sm`. Header: `flex flex-col gap-0.5`.
 
 ### 11.10 Dropdown Menu
 
@@ -828,12 +828,12 @@ pnpm dlx shadcn@latest apply <preset-code> --only theme -c apps/native/console
 ```
 
 - **Use `--only theme`** when the new preset differs only in colors (compare the two `preset decode` outputs). It rewrites the `:root`/`.dark` tokens in `globals.css` and `baseColor` in the target's `components.json`, and nothing else.
-- A full apply (no `--only`) **re-installs and overwrites all 63 components** and resets `--font-heading` to the body font. Do it only when the style, radius, icons, or menus change, then review the whole diff and undo what the CLI gets wrong in this monorepo (the same clean-up as for blocks, [§15.1a](#151a-adding-blocks)):
+- A full apply (no `--only`) **re-installs and overwrites the components, adding every registry component** and resets `--font-heading` to the body font. Do it only when the style, radius, icons, or menus change, then review the whole diff and undo what the CLI gets wrong in this monorepo (the same clean-up as for blocks, [§15.1a](#151a-adding-blocks)):
   - restore `--font-heading: 'Bricolage Grotesque Variable', sans-serif`;
   - in `sidebar.tsx`, point `useIsMobile` back at `@workspace/ui/hooks/use-mobile`;
   - discard the `"use client"` lines it adds to or drops from components (Vite ignores them);
-  - delete the copies it writes to `apps/native/console/src/hooks/` and `src/lib/` (`utils.ts`, `highlighter.tsx`);
-  - revert the UI dependencies it adds to `apps/native/console/package.json` and `pnpm-lock.yaml` (they belong to `packages/ui`).
+  - delete the copies it writes to `apps/native/console/src/hooks/` and `src/lib/` (`utils.ts`, `highlighter.tsx`), and the components (with their dependencies) that nothing imports;
+  - revert the UI dependencies it adds to `apps/native/console/package.json` and `pnpm-lock.yaml` (they belong to `packages/ui`), and move the versions it writes into `package.json` to the `catalog:` in `pnpm-workspace.yaml`.
 
   The last full apply (`b3QwSmxns`, shadcn 4.23.0) changed nothing else in the components, and added `html { @apply font-sans; }` to the base layer.
 
