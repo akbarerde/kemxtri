@@ -6,6 +6,12 @@ export const wristband: Messages<typeof en> = {
   "wristband.project": "Proyek",
   "wristband.category": "Kategori",
   "wristband.material": "Bahan",
+  "wristband.sheetsHint":
+    "Perlu {needed} lembar {name} (30 gelang per lembar) · tersedia {available}",
+  "wristband.sheetsShort":
+    "Perlu {needed} lembar {name}, hanya tersedia {available}. Generate membutuhkan stoknya.",
+  "wristband.notInSheets":
+    "{name} tidak distok per lembar, jadi Inventaris tidak mengikuti gelang ini.",
   "wristband.quantity": "Jumlah",
   "wristband.qty": "Jml",
   "wristband.securityCut": "Potongan pengaman",

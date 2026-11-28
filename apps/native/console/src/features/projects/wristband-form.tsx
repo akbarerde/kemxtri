@@ -1,4 +1,6 @@
-import { useQuery } from "@tanstack/react-query"
+import { useDeferredValue } from "react"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import { IconAlertTriangle } from "@tabler/icons-react"
 import { useForm } from "@tanstack/react-form"
 import {
   Field,
@@ -19,6 +21,7 @@ import {
   SelectValue,
 } from "@workspace/ui/components/select"
 import { Textarea } from "@workspace/ui/components/textarea"
+import { cn } from "@workspace/ui/lib/utils"
 
 import { parseQuantity } from "./quantity"
 import { categoriesQuery } from "./queries"
@@ -34,6 +37,7 @@ import {
   inventoryCategoriesQuery,
   inventoryQuery,
 } from "@/features/inventory/queries"
+import { commands } from "@/lib/ipc/bindings"
 import type { SecurityCutDto, WristbandInput } from "@/lib/ipc/bindings"
 import {
   commandErrorMessage,
@@ -62,9 +66,10 @@ interface WristbandFormProps {
   serverError?: unknown
   /** Imported data sets the quantity, so it is read-only here. */
   quantityFollowsData?: boolean
+  /** The wristband being edited (its own reservation counts as free). */
+  wristbandId?: string
 }
 
-/** Name, description, category, material and quantity of a wristband. */
 /**
  * The typed quantity with the language's thousands separators, as it is
  * typed: "10000" becomes "10.000" (or "10,000"). Only digits count; seven
@@ -75,6 +80,7 @@ function groupDigits(text: string, t: T): string {
   return digits === "" ? "" : t.count(Number(digits))
 }
 
+/** Name, description, category, material and quantity of a wristband. */
 export function WristbandForm({
   id,
   defaultValues,
@@ -82,6 +88,7 @@ export function WristbandForm({
   onSubmit,
   serverError,
   quantityFollowsData = false,
+  wristbandId,
 }: WristbandFormProps) {
   const t = useT()
   const { data: categories = [] } = useQuery(categoriesQuery)
@@ -290,9 +297,75 @@ export function WristbandForm({
           }}
         </form.Field>
 
+        <form.Subscribe
+          selector={(state) => [state.values.material, state.values.quantity]}
+        >
+          {([material, quantity]) => (
+            <MaterialSheets
+              wristbandId={wristbandId}
+              material={material}
+              quantity={quantity}
+            />
+          )}
+        </form.Subscribe>
+
         {formError && <FieldError>{formError}</FieldError>}
       </FieldGroup>
     </form>
+  )
+}
+
+/**
+ * The sheets the chosen material and quantity will use (30 wristbands to a
+ * sheet) and how many are free, warning when there are too few. Nothing
+ * for no material or an invalid quantity.
+ */
+function MaterialSheets({
+  wristbandId,
+  material,
+  quantity,
+}: {
+  wristbandId?: string
+  material: string
+  quantity: string
+}) {
+  const t = useT()
+  const parsed = parseQuantity(quantity)
+  const count = useDeferredValue(parsed.ok ? parsed.value : 0)
+  const name = material.trim()
+  const stock = useQuery({
+    queryKey: ["inventory", "material-stock", wristbandId ?? null, name, count],
+    queryFn: () =>
+      commands.wristbandMaterialStock(wristbandId ?? null, name, count),
+    enabled: name !== "" && count > 0,
+    placeholderData: keepPreviousData,
+  })
+  if (name === "" || count === 0 || stock.data === undefined) return null
+  if (stock.data === null) {
+    return (
+      <FieldDescription>
+        {t("wristband.notInSheets", { name })}
+      </FieldDescription>
+    )
+  }
+  const needed = stock.data.needed ?? 0
+  const available = stock.data.available ?? 0
+  const short = needed > available
+  return (
+    <p
+      role="status"
+      className={cn(
+        "-mt-3 flex items-center gap-1.5 text-sm",
+        short ? "text-destructive" : "text-muted-foreground"
+      )}
+    >
+      {short && <IconAlertTriangle aria-hidden className="size-4 shrink-0" />}
+      {t(short ? "wristband.sheetsShort" : "wristband.sheetsHint", {
+        needed: t.count(needed),
+        available: t.number(available, { maximumFractionDigits: 3 }),
+        name: stock.data.itemName,
+      })}
+    </p>
   )
 }
 

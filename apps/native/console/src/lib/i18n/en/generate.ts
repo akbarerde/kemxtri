@@ -44,4 +44,5 @@ export const generate = {
   "generate.batchCancelled": "Cancelled.",
   "generate.batchSummary": "{done} of {count} generated",
   "generate.batchToast": "{done} of {count} generated",
+  "generate.openInventory": "Open Inventory",
 } as const

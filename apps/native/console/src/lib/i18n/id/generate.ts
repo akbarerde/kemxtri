@@ -43,4 +43,5 @@ export const generate: Messages<typeof en> = {
   "generate.batchCancelled": "Dibatalkan.",
   "generate.batchSummary": "{done} dari {count} dihasilkan",
   "generate.batchToast": "{done} dari {count} dihasilkan",
+  "generate.openInventory": "Buka Inventaris",
 }

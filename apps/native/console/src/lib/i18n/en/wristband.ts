@@ -4,6 +4,12 @@ export const wristband = {
   "wristband.project": "Project",
   "wristband.category": "Category",
   "wristband.material": "Material",
+  "wristband.sheetsHint":
+    "Needs {needed} sheets of {name} (30 wristbands to a sheet) · {available} available",
+  "wristband.sheetsShort":
+    "Needs {needed} sheets of {name}, only {available} available. Generate needs them in stock.",
+  "wristband.notInSheets":
+    "{name} isn't stocked in sheets, so Inventory doesn't follow this wristband.",
   "wristband.quantity": "Quantity",
   "wristband.qty": "Qty",
   "wristband.securityCut": "Security cut",

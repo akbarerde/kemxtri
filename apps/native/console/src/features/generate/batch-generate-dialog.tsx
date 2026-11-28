@@ -162,6 +162,7 @@ function BatchForm({
       ["wristbands"],
       ["projects"],
       ["dashboard"],
+      ["inventory"],
     ]) {
       void queryClient.invalidateQueries({ queryKey })
     }

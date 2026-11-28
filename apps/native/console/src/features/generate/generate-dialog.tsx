@@ -22,6 +22,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@workspace/ui/components/alert-dialog"
+import { Link } from "@tanstack/react-router"
 import { Button } from "@workspace/ui/components/button"
 import {
   Dialog,
@@ -58,7 +59,11 @@ import type {
   ScopeDto,
   SheetRangeDto,
 } from "@/lib/ipc/bindings"
-import { commandErrorMessage, fieldError } from "@/lib/ipc/errors"
+import {
+  commandErrorMessage,
+  fieldError,
+  isCommandError,
+} from "@/lib/ipc/errors"
 import { pickFolder } from "@/lib/ipc/files"
 import { generateWithProgress } from "@/lib/ipc/generate"
 import { translate, useT } from "@/lib/i18n"
@@ -105,7 +110,7 @@ type Run =
   | { state: "idle" }
   | { state: "running"; progress: GenerateProgressDto | null }
   | { state: "done"; result: GenerateResultDto; folder: string }
-  | { state: "failed"; message: string }
+  | { state: "failed"; message: string; shortStock?: boolean }
   | { state: "exists"; message: string }
 
 interface GenerateDialogProps {
@@ -190,6 +195,8 @@ function GenerateForm({
           ["wristbands"],
           ["projects"],
           ["dashboard"],
+          // Printed sheets left the material's stock.
+          ["inventory"],
         ]) {
           void queryClient.invalidateQueries({ queryKey })
         }
@@ -199,7 +206,11 @@ function GenerateForm({
         setRun(
           exists
             ? { state: "exists", message: exists }
-            : { state: "failed", message: commandErrorMessage(error) }
+            : {
+                state: "failed",
+                message: commandErrorMessage(error),
+                shortStock: isShortStock(error),
+              }
         )
       })
   }
@@ -412,7 +423,18 @@ function GenerateForm({
             <Alert variant="destructive">
               <IconAlertTriangle />
               <AlertTitle>{t("generate.nothing")}</AlertTitle>
-              <AlertDescription>{run.message}</AlertDescription>
+              <AlertDescription>
+                <p>{run.message}</p>
+                {run.shortStock && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    render={<Link to="/inventory" />}
+                  >
+                    {t("generate.openInventory")}
+                  </Button>
+                )}
+              </AlertDescription>
             </Alert>
           )}
         </div>
@@ -475,5 +497,12 @@ function GenerateForm({
         </AlertDialogContent>
       </AlertDialog>
     </>
+  )
+}
+
+/** Whether Generate stopped for want of material sheets. */
+function isShortStock(error: unknown): boolean {
+  return (
+    isCommandError(error) && error.text.key === "error.inventory.shortStock"
   )
 }
