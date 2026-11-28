@@ -20,6 +20,7 @@ export const errors: Messages<typeof en> = {
   "error.label.lockedQuantity": "Jumlah",
 
   "error.storage": "Kesalahan penyimpanan: {detail}",
+  "error.database": "kesalahan database: {detail}",
   "error.fileIo": "Sebuah file tidak bisa dibaca atau ditulis: {detail}",
   "error.fileNotFound": "File tidak ditemukan",
   "error.fileNotFoundDetail": "File tidak ditemukan ({detail})",
@@ -52,7 +53,8 @@ export const errors: Messages<typeof en> = {
     "Nama kategori Material dikhususkan untuk bahan gelang.",
   "error.inventory.categoryInUse":
     "Pindahkan barang dari “{name}” sebelum menghapus kategori.",
-  "error.inventory.unknownMaterial": "Pilih bahan dari Inventaris.",
+  "error.inventory.unknownMaterial":
+    "“{name}” bukan bahan di Inventaris. Pilih bahan dari Inventaris untuk wristband ini.",
   "error.inventory.allocatedMaterial":
     "“{name}” terhubung ke gelang dan tidak bisa dihapus.",
   "error.inventory.invalidStockQuantity":
@@ -118,6 +120,9 @@ export const errors: Messages<typeof en> = {
   "error.data.staticText":
     "Teks statis berisi 1 sampai 40 huruf, angka, dan spasi.",
   "error.data.importedColumns": "Kolom impor berasal dari file.",
+  "error.data.alreadyHasData": "Wristband ini sudah punya data.",
+  "error.data.changed":
+    "Data sudah berubah. Buka lagi Ubah Data lalu coba lagi.",
 
   "error.canvas.maxElements": "Satu tata letak maksimal 20 elemen.",
   "error.canvas.id": "Elemen {n}: id-nya kosong atau ganda.",
@@ -142,6 +147,7 @@ export const errors: Messages<typeof en> = {
   "error.canvas.tooWide": "Lebih lebar dari kotaknya.",
   "error.canvas.previewFailed": "Pratinjau gagal: {reason}.",
   "error.canvas.checkFailed": "Pemeriksaan gagal: {reason}.",
+  "error.canvas.measureFailed": "Pengukuran gagal: {reason}.",
 
   "error.engine.unreadablePdf": "file bukan PDF yang bisa dibaca",
   "error.engine.encrypted": "PDF dilindungi kata sandi",

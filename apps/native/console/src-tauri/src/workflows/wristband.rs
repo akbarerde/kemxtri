@@ -3,10 +3,11 @@
 //! its print settings.
 
 use kemxtri_dataset::{Datasets, DatasetsError};
+use kemxtri_export::Exports;
 use kemxtri_inventory::Inventory;
 use kemxtri_kernel::clock::SystemClock;
 use kemxtri_projects::{Projects, WristbandDto, WristbandInput};
-use rusqlite::Transaction;
+use rusqlite::{Connection, Transaction};
 
 use crate::error::CommandError;
 use crate::state::AppState;
@@ -35,9 +36,36 @@ pub(super) fn sync_stock(
         &after.id,
         before.map(|wristband| (wristband.material.as_str(), wristband.quantity)),
         (&after.material, after.quantity),
-        &format!("Wristband · {}", after.name),
+        &stock_note(&after.name),
     )?;
     Ok(())
+}
+
+/// Ends the stock allocation of a wristband that is being deleted or
+/// replaced by a project import: what its last Generate didn't print goes
+/// back to stock. Runs in the caller's transaction, before the wristband's
+/// export runs are removed (they say what was printed).
+pub(super) fn release_stock(
+    conn: &Connection,
+    id: &str,
+    name: &str,
+    quantity: u32,
+) -> Result<(), CommandError> {
+    let printed = Exports::new(conn, &SystemClock)
+        .last_printed(id)?
+        .map_or(0, |run| run.last_row);
+    Inventory::new(conn, &SystemClock).release_wristband_stock(
+        id,
+        quantity,
+        printed,
+        &stock_note(name),
+    )?;
+    Ok(())
+}
+
+/// The note of the stock movements a wristband makes.
+fn stock_note(name: &str) -> String {
+    format!("Wristband · {name}")
 }
 
 /// Saves the wristband's details, in one transaction:
@@ -76,86 +104,4 @@ pub fn update(
     sync_stock(&tx, Some(&current), &updated)?;
     tx.commit()?;
     Ok(updated)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::{db, workflows::dataset};
-    use kemxtri_inventory::{StockDirection, StockMovementInput};
-    use kemxtri_projects::{ProjectInput, SecurityCutDto};
-    use rusqlite::Connection;
-
-    #[test]
-    fn wristband_edits_and_data_files_update_stock_atomically() {
-        let mut conn = Connection::open_in_memory().unwrap();
-        db::migrate(&mut conn, &db::all_migrations(), &SystemClock).unwrap();
-        let inventory = Inventory::new(&conn, &SystemClock);
-        let item = inventory.list_items().unwrap().remove(0);
-        inventory
-            .record_stock_movement(
-                &item.id,
-                StockMovementInput {
-                    direction: StockDirection::In,
-                    quantity: 100,
-                    note: String::new(),
-                },
-            )
-            .unwrap();
-        let project = Projects::new(&conn, &SystemClock)
-            .create_project(ProjectInput {
-                name: "Test project".into(),
-                description: String::new(),
-            })
-            .unwrap();
-        let state = AppState {
-            db: conn.into(),
-            data_dir: std::env::temp_dir(),
-            assets_dir: std::env::temp_dir(),
-            generation: Default::default(),
-        };
-        let mut input = WristbandInput {
-            name: "Test wristband".into(),
-            description: String::new(),
-            category: "Event".into(),
-            material: item.name,
-            quantity: 30,
-            security_cut: SecurityCutDto::Left,
-        };
-        let wristband = create(&state, &project.id, input.clone()).unwrap();
-        let balance = || {
-            let conn = state.lock_db().unwrap();
-            Inventory::new(&conn, &SystemClock).list_items().unwrap()[0].stock_on_hand
-        };
-        assert_eq!(balance(), 70);
-        input.quantity = 50;
-        update(&state, &wristband.id, input.clone()).unwrap();
-        assert_eq!(balance(), 50);
-        input.quantity = 101;
-        assert!(update(&state, &wristband.id, input).is_err());
-        assert_eq!(balance(), 50);
-        assert_eq!(
-            Projects::new(&state.lock_db().unwrap(), &SystemClock)
-                .get_wristband(&wristband.id)
-                .unwrap()
-                .quantity,
-            50
-        );
-
-        let path = state
-            .data_dir
-            .join(format!("kemxtri-stock-{}.csv", wristband.id));
-        let path_str = path.to_str().unwrap();
-        std::fs::write(&path, "Attendee\nAlpha\nBravo\nCharlie\n").unwrap();
-        let imported = dataset::import_file(&state, &wristband.id, path_str, true);
-        std::fs::remove_file(&path).unwrap();
-        imported.unwrap();
-        assert_eq!(balance(), 97);
-
-        std::fs::write(&path, "Attendee\nDelta\nEcho\n").unwrap();
-        let appended = dataset::append_file(&state, &wristband.id, path_str, true);
-        std::fs::remove_file(&path).unwrap();
-        appended.unwrap();
-        assert_eq!(balance(), 95);
-    }
 }

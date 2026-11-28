@@ -284,8 +284,34 @@ impl<'a> Inventory<'a> {
         Ok(())
     }
 
-    /// Drop the link when a wristband is deleted. Its stock movements remain.
-    pub fn forget_wristband_stock(&self, id: &str) -> Result<(), InventoryError> {
+    /// Ends the allocation of a wristband that is deleted (or replaced by a
+    /// project import), inside the caller's transaction. The wristbands not
+    /// yet printed go back to stock as an "in" movement; the `printed` rows
+    /// (those of its last Generate) count as used. The allocation covers
+    /// the last rows of the wristband's `quantity`: rows before it predate
+    /// stock tracking or came with an import. Earlier movements remain.
+    pub fn release_wristband_stock(
+        &self,
+        id: &str,
+        quantity: u32,
+        printed: u32,
+        note: &str,
+    ) -> Result<(), InventoryError> {
+        let Some((item, allocated)) = self.repo.wristband_allocation(id)? else {
+            return Ok(());
+        };
+        let untracked = quantity.saturating_sub(allocated);
+        let used = printed.saturating_sub(untracked).min(allocated);
+        let unprinted = allocated - used;
+        if unprinted > 0 {
+            change_stock(
+                &self.repo,
+                &item,
+                i64::from(unprinted),
+                note,
+                self.clock.now_unix_ms(),
+            )?;
+        }
         Ok(self.repo.forget_allocation(id)?)
     }
 
@@ -342,9 +368,11 @@ fn item_specifications(raw: &str) -> Result<String, InventoryError> {
 }
 
 fn material_item(repo: &SqliteItems<'_>, name: &str) -> Result<Item, InventoryError> {
-    let name = ItemName::parse(name).map_err(|_| InventoryError::UnknownMaterial)?;
-    repo.find_material(&name)?
-        .ok_or(InventoryError::UnknownMaterial)
+    let unknown = || InventoryError::UnknownMaterial {
+        name: name.trim().to_owned(),
+    };
+    let parsed = ItemName::parse(name).map_err(|_| unknown())?;
+    repo.find_material(&parsed)?.ok_or_else(unknown)
 }
 
 fn change_stock(

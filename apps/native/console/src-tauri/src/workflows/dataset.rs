@@ -36,7 +36,8 @@ pub fn check_columns(
     Ok(Datasets::new(&conn, &SystemClock).check_columns(columns, wristband.quantity)?)
 }
 
-/// Creates a dataset or applies changes to an existing created dataset.
+/// Creates a dataset or applies changes to an existing created dataset,
+/// together with the wristband's status, all or nothing.
 pub fn create(
     state: &AppState,
     id: &str,
@@ -44,6 +45,7 @@ pub fn create(
     edit: Option<&EditColumnsInput>,
 ) -> Result<DataDto, CommandError> {
     let conn = state.lock_db()?;
+    let tx = conn.unchecked_transaction()?;
     let wristband = wristband(&conn, id)?;
     let datasets = Datasets::new(&conn, &SystemClock);
     if let Some(edit) = edit {
@@ -59,7 +61,9 @@ pub fn create(
         datasets.create(id, &wristband.project_id, columns, wristband.quantity)?;
     }
     status::sync(&conn, &state.assets_dir, id)?;
-    Ok(datasets.data(id)?)
+    let data = datasets.data(id)?;
+    tx.commit()?;
+    Ok(data)
 }
 
 /// Replaces the data with the file at `path` and sets the wristband's

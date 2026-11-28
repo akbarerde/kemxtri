@@ -29,6 +29,7 @@ use crate::state::AppState;
 use crate::workflows::backup::{
     MAX_DB_BYTES, Scratch, add_missing_assets, claim_generation, copy_limited, file_error,
 };
+use crate::workflows::wristband::release_stock;
 
 const APP_NAME: &str = "KEMXTRI Console";
 const MANIFEST: &str = "project.json";
@@ -267,10 +268,26 @@ pub fn import(
             cleared.push(id.clone());
         }
     }
+    // Replacing counts as deleting those wristbands here: the material they
+    // haven't printed goes back to stock. The file's wristbands start
+    // without an allocation; stock follows their later changes.
+    let mut released = Vec::with_capacity(cleared.len());
+    for id in &cleared {
+        match projects.get_wristband(id) {
+            Ok(here) => released.push((here.id, here.name, here.quantity)),
+            // Not here: at most an allocation an older import left behind.
+            Err(ProjectsError::NotFound { .. }) => released.push((id.clone(), id.clone(), 0)),
+            Err(error) => return Err(error.into()),
+        }
+    }
 
     attach(&conn, &opened.db, "src")?;
     let imported = (|| -> Result<(), CommandError> {
         let tx = conn.unchecked_transaction().map_err(DbError::from)?;
+        // Before the runs go: they say what was printed.
+        for (id, name, quantity) in &released {
+            release_stock(&conn, id, name, *quantity)?;
+        }
         // Codes issued here stay registered: retired first, then the
         // file's entries (merged) bring back the ones it holds.
         let datasets = Datasets::new(&conn, &SystemClock);

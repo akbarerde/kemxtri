@@ -134,7 +134,7 @@ impl From<InventoryError> for CommandError {
                 field: "category".into(),
                 message,
             },
-            InventoryError::UnknownMaterial => Self::Validation {
+            InventoryError::UnknownMaterial { .. } => Self::Validation {
                 field: "material".into(),
                 message,
             },

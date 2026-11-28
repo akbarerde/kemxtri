@@ -28,6 +28,7 @@ export const errors = {
 
   // Shared
   "error.storage": "Storage error: {detail}",
+  "error.database": "database error: {detail}",
   "error.fileIo": "A file couldn't be read or written: {detail}",
   "error.fileNotFound": "File not found",
   "error.fileNotFoundDetail": "File not found ({detail})",
@@ -62,7 +63,8 @@ export const errors = {
     "The Material category name is reserved for wristband materials.",
   "error.inventory.categoryInUse":
     "Move the items out of “{name}” before deleting the category.",
-  "error.inventory.unknownMaterial": "Choose a material from Inventory.",
+  "error.inventory.unknownMaterial":
+    "“{name}” isn't a material in Inventory. Choose a material from Inventory for this wristband.",
   "error.inventory.allocatedMaterial":
     "“{name}” is linked to a wristband and cannot be deleted.",
   "error.inventory.invalidStockQuantity":
@@ -132,6 +134,8 @@ export const errors = {
   "error.data.staticText":
     "Static text uses 1 to 40 letters, digits and spaces.",
   "error.data.importedColumns": "Imported columns come from a file.",
+  "error.data.alreadyHasData": "This wristband already has data.",
+  "error.data.changed": "The data changed. Reopen Edit Data and try again.",
 
   // Canvas
   "error.canvas.maxElements": "A layout can have at most 20 elements.",
@@ -158,6 +162,7 @@ export const errors = {
   "error.canvas.tooWide": "Wider than the box.",
   "error.canvas.previewFailed": "Preview failed: {reason}.",
   "error.canvas.checkFailed": "Checking failed: {reason}.",
+  "error.canvas.measureFailed": "Measuring failed: {reason}.",
 
   // The print engine (inside the messages above)
   "error.engine.unreadablePdf": "the file is not a readable PDF",

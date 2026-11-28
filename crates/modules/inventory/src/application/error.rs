@@ -29,8 +29,12 @@ pub enum InventoryError {
     ReservedCategory,
     #[error("Move the items out of “{name}” before deleting the category.")]
     CategoryInUse { name: String },
-    #[error("Choose a material from Inventory.")]
-    UnknownMaterial,
+    /// The wristband's material is not an item of the Material category,
+    /// for example after an import from another PC.
+    #[error(
+        "“{name}” isn't a material in Inventory. Choose a material from Inventory for this wristband."
+    )]
+    UnknownMaterial { name: String },
     #[error("“{name}” is linked to a wristband and cannot be deleted.")]
     MaterialAllocated { name: String },
     #[error("Enter a whole number greater than zero.")]

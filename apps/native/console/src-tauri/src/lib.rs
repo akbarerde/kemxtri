@@ -42,6 +42,13 @@ pub fn run() {
         Ok(n) => startup::log(&format!("Removed {n} unused artwork files")),
         Err(error) => startup::log(&format!("Couldn't remove unused artwork files: {error}")),
     }
+    match workflows::cascade::remove_orphan_runs(&conn) {
+        Ok(0) => {}
+        Ok(n) => startup::log(&format!(
+            "Removed the export runs of {n} deleted wristbands"
+        )),
+        Err(error) => startup::log(&format!("Couldn't remove orphaned export runs: {error}")),
+    }
 
     let builder = ipc::specta_builder();
 

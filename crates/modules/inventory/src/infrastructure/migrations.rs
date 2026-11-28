@@ -95,4 +95,17 @@ pub(crate) const MIGRATIONS: &[(u32, &str)] = &[
             REFERENCES inventory_categories(category_key) ON UPDATE CASCADE ON DELETE RESTRICT;
         CREATE INDEX inventory_categories_by_parent ON inventory_categories(parent_key);",
     ),
+    (
+        9,
+        // Step 3 gained the allocations table after a development build had
+        // already applied it without one (applied steps never change), so
+        // databases that ran that build get it here. Elsewhere this is a no-op.
+        "CREATE TABLE IF NOT EXISTS inventory_wristband_allocations (
+            wristband_id TEXT PRIMARY KEY NOT NULL,
+            item_id TEXT NOT NULL REFERENCES inventory_items(id) ON DELETE RESTRICT,
+            quantity INTEGER NOT NULL CHECK (quantity > 0)
+        ) STRICT;
+        CREATE INDEX IF NOT EXISTS inventory_wristband_allocations_by_item
+            ON inventory_wristband_allocations(item_id);",
+    ),
 ];
