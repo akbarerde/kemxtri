@@ -4,9 +4,9 @@ import type { Messages } from "../translator"
 export const shell: Messages<typeof en> = {
   "nav.dashboard": "Dasbor",
   "nav.projects": "Proyek",
-  "nav.overview": "Ringkasan",
   "nav.history": "Riwayat",
   "nav.codes": "Registri",
+  "nav.recentProjects": "Proyek Terbaru",
   "nav.warehouse": "Gudang",
   "nav.inventory": "Inventaris",
   "nav.documents": "Dokumen",

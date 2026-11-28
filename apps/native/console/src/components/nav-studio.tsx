@@ -1,100 +1,111 @@
-import { useEffect, useState } from "react"
+import { useQuery } from "@tanstack/react-query"
 import { Link, useLocation } from "@tanstack/react-router"
-import { IconChevronRight, IconFolder, IconQrcode } from "@tabler/icons-react"
+import {
+  IconFolder,
+  IconFolderOpen,
+  IconHistory,
+  IconQrcode,
+} from "@tabler/icons-react"
 import {
   SidebarGroup,
+  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
   useSidebar,
 } from "@workspace/ui/components/sidebar"
-import { cn } from "@workspace/ui/lib/utils"
 
+import { projectsQuery } from "@/features/projects/queries"
 import { useT } from "@/lib/i18n"
 
-const projectPages = [
-  { titleKey: "nav.overview", to: "/projects" },
-  { titleKey: "nav.history", to: "/exports" },
-] as const
+/** How many projects Recent Projects lists. */
+const RECENT_COUNT = 5
 
 /**
- * The Studio tab's pages: Projects, which opens to its Overview and History
- * pages, and the Registry.
- * Collapsed to icons, Projects links straight to the overview.
+ * The Studio tab's pages (Projects, History, Registry) and, under them,
+ * the projects changed most recently.
  */
 export function NavStudio() {
   const pathname = useLocation({ select: (location) => location.pathname })
   const { state, isMobile } = useSidebar()
   const t = useT()
   const collapsed = !isMobile && state === "collapsed"
+  const projects = useQuery(projectsQuery)
 
-  const inProjects = projectPages.some((page) => pathname.startsWith(page.to))
-  const [open, setOpen] = useState(inProjects)
-  // Arriving on a project page from elsewhere shows where you are.
-  useEffect(() => {
-    if (inProjects) setOpen(true)
-  }, [inProjects])
+  const recent = [...(projects.data ?? [])]
+    .sort((a, b) => (b.updatedAtMs ?? 0) - (a.updatedAtMs ?? 0))
+    .slice(0, RECENT_COUNT)
+  const openRecent = recent.find((project) =>
+    isUnder(pathname, `/projects/${project.id}`)
+  )
+
+  const pages = [
+    {
+      titleKey: "nav.projects",
+      to: "/projects",
+      icon: <IconFolder />,
+      // A project listed under Recent Projects lights its own entry.
+      active: isUnder(pathname, "/projects") && !openRecent,
+    },
+    {
+      titleKey: "nav.history",
+      to: "/exports",
+      icon: <IconHistory />,
+      active: isUnder(pathname, "/exports"),
+    },
+    {
+      titleKey: "nav.codes",
+      to: "/codes",
+      icon: <IconQrcode />,
+      active: isUnder(pathname, "/codes"),
+    },
+  ] as const
 
   return (
-    <SidebarGroup>
-      <SidebarMenu>
-        <SidebarMenuItem>
-          {collapsed ? (
-            <SidebarMenuButton
-              tooltip={t("nav.projects")}
-              isActive={inProjects}
-              render={<Link to="/projects" />}
-            >
-              <IconFolder />
-              <span>{t("nav.projects")}</span>
-            </SidebarMenuButton>
-          ) : (
-            <SidebarMenuButton
-              aria-expanded={open}
-              isActive={inProjects && !open}
-              className="cursor-pointer"
-              onClick={() => setOpen((value) => !value)}
-            >
-              <IconFolder />
-              <span>{t("nav.projects")}</span>
-              <IconChevronRight
-                aria-hidden
-                className={cn(
-                  "ml-auto transition-transform duration-200",
-                  open && "rotate-90"
-                )}
-              />
-            </SidebarMenuButton>
-          )}
-          {open && (
-            <SidebarMenuSub>
-              {projectPages.map((page) => (
-                <SidebarMenuSubItem key={page.to}>
-                  <SidebarMenuSubButton
-                    isActive={pathname.startsWith(page.to)}
-                    render={<Link to={page.to} />}
-                  >
-                    <span>{t(page.titleKey)}</span>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
-              ))}
-            </SidebarMenuSub>
-          )}
-        </SidebarMenuItem>
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            tooltip={t("nav.codes")}
-            isActive={pathname.startsWith("/codes")}
-            render={<Link to="/codes" />}
-          >
-            <IconQrcode />
-            <span>{t("nav.codes")}</span>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      </SidebarMenu>
-    </SidebarGroup>
+    <>
+      <SidebarGroup>
+        <SidebarMenu>
+          {pages.map((page) => (
+            <SidebarMenuItem key={page.to}>
+              <SidebarMenuButton
+                tooltip={t(page.titleKey)}
+                isActive={page.active}
+                render={<Link to={page.to} />}
+              >
+                {page.icon}
+                <span>{t(page.titleKey)}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarGroup>
+      {!collapsed && recent.length > 0 && (
+        <SidebarGroup>
+          <SidebarGroupLabel>{t("nav.recentProjects")}</SidebarGroupLabel>
+          <SidebarMenu>
+            {recent.map((project) => (
+              <SidebarMenuItem key={project.id}>
+                <SidebarMenuButton
+                  isActive={project === openRecent}
+                  render={
+                    <Link
+                      to="/projects/$projectId"
+                      params={{ projectId: project.id }}
+                    />
+                  }
+                >
+                  <IconFolderOpen />
+                  <span>{project.name}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </SidebarGroup>
+      )}
+    </>
   )
 }
+
+/** Whether `pathname` is `root` or a page under it. */
+const isUnder = (pathname: string, root: string) =>
+  pathname === root || pathname.startsWith(`${root}/`)

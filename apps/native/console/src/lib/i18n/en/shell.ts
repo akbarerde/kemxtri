@@ -2,9 +2,9 @@
 export const shell = {
   "nav.dashboard": "Dashboard",
   "nav.projects": "Projects",
-  "nav.overview": "Overview",
   "nav.history": "History",
   "nav.codes": "Registry",
+  "nav.recentProjects": "Recent Projects",
   "nav.warehouse": "Warehouse",
   "nav.inventory": "Inventory",
   "nav.documents": "Documents",
