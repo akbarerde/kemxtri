@@ -10,6 +10,7 @@ members = [
     "crates/modules/inventory",
     "crates/modules/partners",
     "crates/modules/projects",
+    "crates/modules/sales",
     "apps/native/console/src-tauri",
 ]
 
@@ -36,6 +37,7 @@ kemxtri-inventory = { path = "crates/modules/inventory" }
 kemxtri-merge = { path = "crates/modules/merge" }
 kemxtri-partners = { path = "crates/modules/partners" }
 kemxtri-projects = { path = "crates/modules/projects" }
+kemxtri-sales = { path = "crates/modules/sales" }
 
 # External crates
 thiserror = "2"
