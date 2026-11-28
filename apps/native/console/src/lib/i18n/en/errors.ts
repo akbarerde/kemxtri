@@ -232,6 +232,60 @@ export const errors = {
   "error.generate.cantWrite": "Couldn't write {path}: {detail}",
   "error.generate.filesExist": "{first} and {second} already exist.",
 
+  // Sales
+  "error.label.salesDocument": "sales document",
+  "error.label.bankDetails": "Bank details",
+  "error.label.invoiceFooter": "Invoice footer",
+  "error.sales.activeCustomer": "Choose an active customer.",
+  "error.sales.existingProject": "Choose an existing Studio project.",
+  "error.sales.wristbandProject":
+    "Choose a wristband from the selected project.",
+  "error.sales.sourceRequired":
+    "Create this document from its source document.",
+  "error.sales.invalidSource":
+    "This action is unavailable for this type of document.",
+  "error.sales.sourceCustomer":
+    "This document must keep the customer from its source document.",
+  "error.sales.customerInUse":
+    "{name} is linked to {count} sales document(s) and cannot be deleted.",
+  "error.sales.wrongStatus":
+    "{number} has status {status} and cannot be changed by this action.",
+  "error.sales.overQuantity":
+    "The quantity for “{line}” exceeds the remaining quantity.",
+  "error.sales.overPayment":
+    "The amount exceeds the outstanding balance of Rp {outstanding}.",
+  "error.sales.alreadyOrdered": "This quotation already has a sales order.",
+  "error.sales.money":
+    "Enter an amount from Rp 0 to Rp 10 trillion with up to two decimal places.",
+  "error.sales.totalTooLarge": "The total may not exceed Rp 10 trillion.",
+  "error.sales.quantity": "Enter a whole quantity from 1 to 1,000,000.",
+  "error.sales.rate":
+    "Enter a percentage from 0 to 100 with up to two decimal places.",
+  "error.sales.date": "Enter a valid date.",
+  "error.sales.linesRequired":
+    "Add at least one line with a quantity before continuing.",
+  "error.sales.orderHasProgress":
+    "Void the deliveries and invoices before cancelling this order.",
+  "error.sales.noRemainingQuantity":
+    "There is no remaining quantity for this document.",
+  "error.sales.invalidOrderLine": "The line must belong to the source order.",
+  "error.sales.duplicateOrderLine":
+    "An order line can only be included once per document.",
+  "error.sales.invoiceHasPayments":
+    "Void the recorded payments before voiding this invoice.",
+  "error.sales.positivePayment": "Enter a payment amount greater than zero.",
+  "error.sales.status.draft": "Draft",
+  "error.sales.status.sent": "Sent",
+  "error.sales.status.accepted": "Accepted",
+  "error.sales.status.rejected": "Rejected",
+  "error.sales.status.confirmed": "Confirmed",
+  "error.sales.status.closed": "Closed",
+  "error.sales.status.cancelled": "Cancelled",
+  "error.sales.status.delivered": "Delivered",
+  "error.sales.status.issued": "Issued",
+  "error.sales.status.recorded": "Recorded",
+  "error.sales.status.void": "Void",
+
   // Backups
   "error.backup.notABackup": "This file is not a KEMXTRI backup.",
   "error.backup.newer": "This backup is from a newer KEMXTRI Console.",

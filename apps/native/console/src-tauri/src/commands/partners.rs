@@ -70,5 +70,5 @@ pub async fn delete_partners(
     state: State<'_, AppState>,
     ids: Vec<String>,
 ) -> Result<(), CommandError> {
-    with_partners(&state, |partners| partners.delete(&ids))
+    crate::workflows::sales::delete_partners(&state, &ids)
 }

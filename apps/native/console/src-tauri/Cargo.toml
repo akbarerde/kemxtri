@@ -23,6 +23,7 @@ kemxtri-export.workspace = true
 kemxtri-inventory.workspace = true
 kemxtri-partners.workspace = true
 kemxtri-projects.workspace = true
+kemxtri-sales.workspace = true
 rfd.workspace = true
 rusqlite.workspace = true
 serde.workspace = true

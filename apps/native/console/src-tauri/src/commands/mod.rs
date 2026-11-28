@@ -12,6 +12,7 @@ pub mod partners;
 pub mod preview;
 pub mod project_file;
 pub mod projects;
+pub mod sales;
 pub mod system;
 
 use tauri::{AppHandle, Manager};

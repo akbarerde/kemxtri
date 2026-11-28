@@ -10,6 +10,7 @@ pub mod generate;
 pub mod history;
 pub mod preview;
 pub mod project_file;
+pub mod sales;
 pub mod status;
 pub mod stock;
 pub mod wristband;
