@@ -7,3 +7,12 @@ allowBuilds:
   lightningcss: true
   unrs-resolver: true
   msw: false
+
+# Security floors for transitive dependencies (keep `pnpm audit` clean).
+overrides:
+  # Vite's optional tsx peer resolves to tsx 4.21, whose esbuild 0.27 has
+  # GHSA-g7r4-m6w7-qqqr (dev server file read on Windows).
+  tsx: ^4.23.15
+  # typescript-eslint 8.72 asks for minimatch 10 (GHSA-g3hv-75wg-m249);
+  # 8.74 has the fix but flags the registry's shadcn/ui files.
+  "@typescript-eslint/typescript-estree>minimatch": ^11.0.1

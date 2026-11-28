@@ -36,6 +36,10 @@ export const Route = createRootRoute({
         href: "/favicon.ico",
         sizes: "any",
       },
+      {
+        rel: "manifest",
+        href: "/manifest.json",
+      },
     ],
   }),
   notFoundComponent: () => (
