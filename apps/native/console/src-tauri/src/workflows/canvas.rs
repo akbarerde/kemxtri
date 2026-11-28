@@ -6,7 +6,7 @@ use kemxtri_artwork::Artworks;
 use kemxtri_dataset::{ColumnDto, Datasets, DatasetsError};
 use kemxtri_engine::EngineError;
 use kemxtri_engine::artwork::PlacedArtwork;
-use kemxtri_engine::element::{Element, ElementContent, element_shape};
+use kemxtri_engine::element::{Element, ElementContent, TextFit, element_shape};
 use kemxtri_engine::qr::QrSymbol;
 use kemxtri_engine::text::{Font, FontFace};
 use kemxtri_engine::wristband::{WristbandScene, render_wristband_pdf};
@@ -32,14 +32,13 @@ const TEXT_WIDTH_TOLERANCE_MM: f64 = 1e-4;
 const QR_TOO_SMALL: &str = "Doesn't fit a QR code of this size.";
 const TOO_WIDE: &str = "Wider than the box.";
 
-/// A standard preset.
+/// A QR panel, a rotated sequential number or centred static text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum PresetDto {
-    /// White 18 × 20 panel, 16 mm QR, the code text under it.
     QrPanel,
-    /// White 5 × 20 panel, the text rotated 90°.
     NumberPanel,
+    StaticText,
 }
 
 /// An element's outline for the editor.
@@ -49,6 +48,8 @@ pub struct ElementShapeDto {
     /// SVG path data in element-local mm (y down); empty when the value
     /// can't be drawn.
     pub path: String,
+    /// Automatic background [x, y, width, height] around this row's outline.
+    pub content_panel_mm: Option<[f64; 4]>,
     pub text_width_mm: Option<f64>,
     pub qr_module_mm: Option<f64>,
     /// What is wrong with the value, as a sentence.
@@ -136,10 +137,21 @@ pub fn presets(
         SecurityCutDto::Right => CutDto::Right,
     };
     let layouts = Layouts::new(&conn, &SystemClock);
-    Ok(match preset {
-        PresetDto::QrPanel => layouts.qr_panel_preset(cut, column),
-        PresetDto::NumberPanel => vec![layouts.number_panel_preset(cut, with_qr, column)],
-    })
+    if matches!(preset, PresetDto::QrPanel) {
+        return Ok(layouts.qr_panel_preset(cut, column));
+    }
+    let datasets = Datasets::new(&conn, &SystemClock);
+    let row = datasets.row_one(id)?;
+    let index = column_index(&datasets.data(id)?.columns, column);
+    let value = index
+        .and_then(|i| row.as_ref()?.cells.get(i))
+        .map_or("", String::as_str);
+    let text = if matches!(preset, PresetDto::NumberPanel) {
+        layouts.number_panel_preset(cut, with_qr, column, value)
+    } else {
+        layouts.static_text_preset(column, value)
+    };
+    Ok(vec![text])
 }
 
 /// The problem with a value the engine refused, as a sentence.
@@ -164,6 +176,10 @@ fn soft_problem(
             caption: Some(caption),
             ..
         } => caption.width_mm,
+        ElementContent::Text {
+            fit: TextFit::Content { .. },
+            ..
+        } => f64::INFINITY,
         _ => element.width_mm,
     };
     if text_width.is_some_and(|w| w > limit + TEXT_WIDTH_TOLERANCE_MM) {
@@ -186,6 +202,7 @@ pub fn shapes(elements: &[ElementDto], values: &[String]) -> Vec<ElementShapeDto
             match element_shape(&element) {
                 Ok(shape) => ElementShapeDto {
                     path: shape.svg_path(),
+                    content_panel_mm: shape.content_panel_mm,
                     text_width_mm: shape.text_width_mm,
                     qr_module_mm: shape.qr_module_mm,
                     problem: soft_problem(&element, shape.text_width_mm, shape.qr_module_mm)
@@ -193,6 +210,7 @@ pub fn shapes(elements: &[ElementDto], values: &[String]) -> Vec<ElementShapeDto
                 },
                 Err(error) => ElementShapeDto {
                     path: String::new(),
+                    content_panel_mm: None,
                     text_width_mm: None,
                     qr_module_mm: None,
                     problem: Some(problem(&error)),
@@ -403,8 +421,15 @@ fn row_problem(dto: &ElementDto, value: &str) -> Option<PreflightKindDto> {
         return Some(PreflightKindDto::Empty);
     }
     match engine_element(dto, value).content {
-        ElementContent::Text { font, size_pt, .. } => {
-            text_problem(value, font, size_pt, dto.width_mm)
+        ElementContent::Text {
+            font, size_pt, fit, ..
+        } => {
+            let limit = if fit == TextFit::Advance {
+                dto.width_mm
+            } else {
+                f64::INFINITY
+            };
+            text_problem(value, font, size_pt, limit)
         }
         // The version alone: building every symbol would take minutes.
         ElementContent::Qr { caption, .. } => match QrSymbol::modules_for(value) {
@@ -425,8 +450,7 @@ fn text_problem(value: &str, font: FontFace, size_pt: f64, limit: f64) -> Option
     }
 }
 
-/// What a text box needs to fit its text: the widest value of a column and
-/// the cap height, both at 1 pt (text grows with its size).
+/// The space a column needs at 1 pt in the selected font.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct TextMetricsDto {
@@ -434,6 +458,9 @@ pub struct TextMetricsDto {
     pub width_per_pt_mm: f64,
     /// The font's cap height at 1 pt, in mm.
     pub cap_height_per_pt_mm: f64,
+    /// The largest outline width and height over all values, in mm.
+    pub ink_width_per_pt_mm: f64,
+    pub ink_height_per_pt_mm: f64,
 }
 
 /// The widest value of `column` over every row in `font`; `None` when the
@@ -471,17 +498,21 @@ pub(crate) fn widest(
         FontDto::GeistMonoBold => FontFace::GeistMonoBold,
         FontDto::GeistBold => FontFace::GeistBold,
     });
-    let width = rows
+    let [advance, ink_width, ink_height] = rows
         .iter()
         .filter_map(|cells| {
             let value = cells.get(index).map_or("", String::as_str);
-            font.text_width_mm(value, 1.0).ok()
+            let (advance, bounds) = font.text_metrics_mm(value, 1.0).ok()?;
+            let [l, b, r, t] = bounds.unwrap_or_default();
+            Some([advance, r - l, t - b])
         })
-        .fold(None, |widest: Option<f64>, w| {
-            Some(widest.map_or(w, |m| m.max(w)))
+        .reduce(|[a, w, h], [advance, width, height]| {
+            [a.max(advance), w.max(width), h.max(height)]
         })?;
     Some(TextMetricsDto {
-        width_per_pt_mm: width,
+        width_per_pt_mm: advance,
         cap_height_per_pt_mm: font.cap_height_mm(1.0),
+        ink_width_per_pt_mm: ink_width,
+        ink_height_per_pt_mm: ink_height,
     })
 }

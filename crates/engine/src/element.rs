@@ -9,7 +9,7 @@ use crate::error::EngineError;
 use crate::qr::QrSymbol;
 use crate::text::{Font, FontFace};
 
-/// Where text sits across its box width (by advance widths).
+/// Where text sits across its box width.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TextAlign {
     Left,
@@ -17,15 +17,28 @@ pub enum TextAlign {
     Right,
 }
 
+/// How the outline is positioned and sized within the layout's text box.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TextFit {
+    Advance,
+    Content {
+        inset_mm: f64,
+    },
+    Panel,
+    /// Kept for reprinting layouts saved with stretched numbers.
+    LegacyStretch,
+}
+
 /// What an element shows.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ElementContent<'a> {
-    /// Text whose cap height is centred in the box height.
+    /// Text centred vertically in the box.
     Text {
         value: &'a str,
         font: FontFace,
         size_pt: f64,
         align: TextAlign,
+        fit: TextFit,
     },
     /// A QR symbol (level Q) filling the box, with no quiet zone.
     Qr {
@@ -89,7 +102,10 @@ pub enum PathOp {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ElementShape {
     pub fills: Vec<Vec<PathOp>>,
-    /// Text: the advance width of the value.
+    /// Padded bounds of this row's text, as local [x, y, width, height] in mm.
+    /// Explicitly sized backgrounds use the stored panel rectangle.
+    pub content_panel_mm: Option<[f64; 4]>,
+    /// Text: the fitted ink width, or the advance width for unfitted text.
     pub text_width_mm: Option<f64>,
     /// QR: the size of one module.
     pub qr_module_mm: Option<f64>,
@@ -134,6 +150,7 @@ pub fn element_shape(element: &Element<'_>) -> Result<ElementShape, EngineError>
             font,
             size_pt,
             align,
+            fit,
         } => text_shape(
             value,
             QrCaption {
@@ -145,6 +162,7 @@ pub fn element_shape(element: &Element<'_>) -> Result<ElementShape, EngineError>
                 font,
                 align,
             },
+            fit,
         ),
         ElementContent::Qr { value, caption } => {
             if value.is_empty() {
@@ -168,11 +186,12 @@ pub fn element_shape(element: &Element<'_>) -> Result<ElementShape, EngineError>
             }
             let mut shape = ElementShape {
                 fills: vec![rects],
+                content_panel_mm: None,
                 text_width_mm: None,
                 qr_module_mm: Some(module),
             };
             if let Some(caption) = caption {
-                let text = text_shape(value, caption)?;
+                let text = text_shape(value, caption, TextFit::Advance)?;
                 shape.fills.extend(text.fills);
                 shape.text_width_mm = text.text_width_mm;
             }
@@ -181,10 +200,37 @@ pub fn element_shape(element: &Element<'_>) -> Result<ElementShape, EngineError>
     }
 }
 
-fn text_shape(value: &str, box_style: QrCaption) -> Result<ElementShape, EngineError> {
+fn text_shape(
+    value: &str,
+    box_style: QrCaption,
+    fit: TextFit,
+) -> Result<ElementShape, EngineError> {
     let font = Font::get(box_style.font);
     let size = box_style.size_pt;
-    let width = font.text_width_mm(value, size)?;
+    let [left, bottom, right, top] = if fit == TextFit::Advance {
+        [
+            0.0,
+            0.0,
+            font.text_width_mm(value, size)?,
+            font.cap_height_mm(size),
+        ]
+    } else {
+        font.text_metrics_mm(value, size)?.1.unwrap_or_default()
+    };
+    let (w, h) = (right - left, top - bottom);
+    let (sx, sy) = match fit {
+        TextFit::Panel | TextFit::LegacyStretch if w > 0.0 && h > 0.0 => {
+            let (sx, sy) = (box_style.width_mm / w, box_style.height_mm / h);
+            if fit == TextFit::LegacyStretch {
+                (sx, sy)
+            } else {
+                let scale = sx.min(sy).min(1.0);
+                (scale, scale)
+            }
+        }
+        _ => (1.0, 1.0),
+    };
+    let (width, height) = (w * sx, h * sy);
     let free = box_style.width_mm - width;
     let x = box_style.x_mm
         + match box_style.align {
@@ -192,9 +238,14 @@ fn text_shape(value: &str, box_style: QrCaption) -> Result<ElementShape, EngineE
             TextAlign::Center => free / 2.0,
             TextAlign::Right => free,
         };
-    let baseline = box_style.y_mm + (box_style.height_mm + font.cap_height_mm(size)) / 2.0;
+    let y = box_style.y_mm + (box_style.height_mm - height) / 2.0;
+    let content_panel_mm = match fit {
+        TextFit::Content { inset_mm: p } => Some([x - p, y - p, width + 2.0 * p, height + 2.0 * p]),
+        _ => None,
+    };
     Ok(ElementShape {
-        fills: font.outline_fills(value, size, x, baseline)?,
+        fills: font.outline_fills(value, [size * sx, size * sy], x - left * sx, y + top * sy)?,
+        content_panel_mm,
         text_width_mm: Some(width),
         qr_module_mm: None,
     })

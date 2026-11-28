@@ -50,7 +50,7 @@ export const canvas = {
   "canvas.textColor": "Text Color",
   "canvas.qrColor": "QR Code Color",
   "canvas.backgroundColor": "Background Color",
-  "canvas.black": "Black (K100)",
+  "canvas.black": "Black",
   "canvas.darkGray": "Dark gray",
   "canvas.gray": "Gray",
   "canvas.lightGray": "Light gray",

@@ -149,13 +149,14 @@ fn draw_element(canvas: &mut Canvas<'_>, element: &Element<'_>, shape: &ElementS
         -pt(element.height_mm / 2.0),
     ]);
     if let Some(panel) = element.panel {
+        let [x, y, width, height] = shape.content_panel_mm.unwrap_or([
+            panel.offset_x_mm,
+            panel.offset_y_mm,
+            panel.width_mm,
+            panel.height_mm,
+        ]);
         canvas.set_cmyk(panel.cmyk);
-        canvas.content.rect(
-            pt(panel.offset_x_mm),
-            pt(panel.offset_y_mm),
-            pt(panel.width_mm),
-            pt(panel.height_mm),
-        );
+        canvas.content.rect(pt(x), pt(y), pt(width), pt(height));
         canvas.content.fill_nonzero();
     }
     canvas.set_cmyk(element.cmyk);

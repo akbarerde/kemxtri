@@ -1,9 +1,12 @@
 //! Hands a layout element and its row value to the print engine.
 
-use kemxtri_engine::element::{Element, ElementContent, PanelRect, QrCaption, TextAlign};
+use kemxtri_engine::element::{Element, ElementContent, PanelRect, QrCaption, TextAlign, TextFit};
 use kemxtri_engine::text::FontFace;
 
-use crate::application::dto::{AlignDto, ColorDto, ElementDto, ElementKindDto, FontDto};
+use crate::application::dto::{
+    AlignDto, ColorDto, ElementDto, ElementKindDto, FontDto, TextFitDto,
+};
+use crate::domain::PANEL_INSET_MM;
 
 fn cmyk(c: ColorDto) -> [f32; 4] {
     [c.c, c.m, c.y, c.k].map(|v| (v / 100.0) as f32)
@@ -31,11 +34,24 @@ pub fn engine_element<'a>(element: &ElementDto, value: &'a str) -> Element<'a> {
             font,
             size_pt,
             align,
+            fit,
         } => ElementContent::Text {
             value,
             font: font_face(*font),
             size_pt: *size_pt,
             align: text_align(*align),
+            fit: match fit {
+                None => TextFit::Advance,
+                Some(TextFitDto::Content) => TextFit::Content {
+                    inset_mm: PANEL_INSET_MM,
+                },
+                Some(TextFitDto::FillPanel)
+                    if element.panel.as_ref().is_some_and(|p| !p.hidden) =>
+                {
+                    TextFit::LegacyStretch
+                }
+                Some(TextFitDto::Panel | TextFitDto::FillPanel) => TextFit::Panel,
+            },
         },
         ElementKindDto::Qr { caption } => ElementContent::Qr {
             value,

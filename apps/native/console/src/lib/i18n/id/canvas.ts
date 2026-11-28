@@ -52,7 +52,7 @@ export const canvas: Messages<typeof en> = {
   "canvas.textColor": "Warna teks",
   "canvas.qrColor": "Warna kode QR",
   "canvas.backgroundColor": "Warna latar belakang",
-  "canvas.black": "Hitam (K100)",
+  "canvas.black": "Hitam",
   "canvas.darkGray": "Abu-abu gelap",
   "canvas.gray": "Abu-abu",
   "canvas.lightGray": "Abu-abu terang",

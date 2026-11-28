@@ -5,9 +5,15 @@
  *
  * Pure module with relative imports only, so scratch checks can load it.
  */
-import { LIMITS, clampElement, hasPaddedPanel, paddedPanel } from "./element"
+import {
+  LIMITS,
+  PANEL_INSET_MM,
+  clampElement,
+  hasPaddedPanel,
+  paddedPanel,
+} from "./element"
 import type { CanvasElement } from "./element"
-import { fitTextInPanel } from "./fit"
+import { fitText } from "./fit"
 import type { TextMetrics } from "./fit"
 import {
   centerOf,
@@ -329,10 +335,11 @@ const scalePanel = (
   el: CanvasElement,
   next: CanvasElement,
   sx: number,
-  sy: number
+  sy: number,
+  lockRatio = false
 ) => {
   if (!el.panel) return null
-  if (hasPaddedPanel(el)) {
+  if (!lockRatio && hasPaddedPanel(el)) {
     return paddedPanel(next.widthMm, next.heightMm, el.panel)
   }
   return {
@@ -346,12 +353,35 @@ const scalePanel = (
 
 const MIN_FACTOR = 0.01
 
+function panelScaleLimit(el: CanvasElement, metrics?: TextMetrics) {
+  const panel = el.panel
+  if (el.kind.kind !== "text" || !panel || panel.hidden) return MIN_FACTOR
+  const inset = 2 * PANEL_INSET_MM
+  const [minSize] = LIMITS.sizePt
+  const minWidth = !metrics
+    ? LIMITS.width[0]
+    : Math.min(
+        LIMITS.width[1],
+        Math.max(LIMITS.width[0], metrics.inkWidthPerPtMm * minSize)
+      )
+  const minHeight = !metrics
+    ? LIMITS.height[0]
+    : Math.min(
+        LIMITS.height[1],
+        Math.max(LIMITS.height[0], metrics.inkHeightPerPtMm * minSize)
+      )
+  return Math.max(
+    (minWidth + inset) / panel.widthMm,
+    (minHeight + inset) / panel.heightMm
+  )
+}
+
 /**
  * Scales the elements `ids` of `start` by dragging `handle` of `frame` to
  * `pointer`. Corners keep proportions; `fromCenter` holds the centre
- * instead of the opposite handle. One text: corners scale its point size
- * too, sides only its box. A QR stays square. Several: side handles
- * stretch only upright boxes, never a QR or a point size.
+ * instead of the opposite handle. Text fits inside the resized panel.
+ * Unpanelled text scales its point size at the corners. A QR stays square.
+ * With several elements, side handles stretch only upright text boxes.
  */
 export function scaleIds(
   start: Array<CanvasElement>,
@@ -360,7 +390,8 @@ export function scaleIds(
   handle: Handle,
   pointer: Point,
   fromCenter: boolean,
-  metrics?: TextMetrics
+  lockRatio: boolean,
+  metricsFor?: (el: CanvasElement) => TextMetrics | undefined
 ): Array<CanvasElement> {
   const w = frame.width
   const h = frame.height
@@ -381,19 +412,55 @@ export function scaleIds(
   const corner = handle.u !== 0.5 && handle.v !== 0.5
   const chosen = start.filter((e) => ids.includes(e.id))
   const single = chosen.length === 1 ? chosen[0] : undefined
+  const proportional = corner || lockRatio
+  const scale = () =>
+    handle.u === 0.5 ? sy : handle.v === 0.5 ? sx : Math.max(sx, sy)
+  if (lockRatio) {
+    const requested = scale()
+    if (Math.abs(requested - 1) < 1e-8) return start
+    let min = MIN_FACTOR
+    let max = Infinity
+    for (const el of chosen) {
+      min = Math.max(min, panelScaleLimit(el, metricsFor?.(el)))
+      if (el.panel && !el.panel.hidden) {
+        max = Math.min(
+          max,
+          LIMITS.panelWidth[1] / el.panel.widthMm,
+          LIMITS.panelHeight[1] / el.panel.heightMm
+        )
+      }
+      if (el.kind.kind === "qr") {
+        min = Math.max(min, LIMITS.qr[0] / el.widthMm)
+        max = Math.min(max, LIMITS.qr[1] / el.widthMm)
+      } else if (!el.panel || el.panel.hidden) {
+        min = Math.max(
+          min,
+          LIMITS.width[0] / el.widthMm,
+          LIMITS.height[0] / el.heightMm
+        )
+        max = Math.min(
+          max,
+          LIMITS.width[1] / el.widthMm,
+          LIMITS.height[1] / el.heightMm
+        )
+      }
+    }
+    if (min > max) return start
+    sx = sy = Math.min(max, Math.max(min, requested))
+  }
 
   if (single) {
     if (Math.abs(sx - 1) < 1e-8 && Math.abs(sy - 1) < 1e-8) return start
     const qr = single.kind.kind === "qr"
     const padded =
       single.panel && !single.panel.hidden && hasPaddedPanel(single)
-    if (padded) {
+    if (padded && !lockRatio) {
       // The visible frame includes padding that stays fixed during the drag.
       sx = Math.max(1 + ((sx - 1) * w) / single.widthMm, MIN_FACTOR)
       sy = Math.max(1 + ((sy - 1) * h) / single.heightMm, MIN_FACTOR)
     }
-    if (corner || qr) {
-      const s = handle.u === 0.5 ? sy : handle.v === 0.5 ? sx : Math.max(sx, sy)
+    if (proportional || qr) {
+      const s = scale()
       sx = s
       sy = s
     }
@@ -402,7 +469,7 @@ export function scaleIds(
       widthMm: tidy(single.widthMm * sx),
       heightMm: tidy(single.heightMm * sy),
       kind:
-        single.kind.kind === "text" && corner
+        single.kind.kind === "text" && proportional
           ? {
               ...single.kind,
               sizePt: Math.round(single.kind.sizePt * sx * 100) / 100,
@@ -411,41 +478,18 @@ export function scaleIds(
     })
     const fx = next.widthMm / single.widthMm
     const fy = next.heightMm / single.heightMm
-    next = clampElement({ ...next, panel: scalePanel(single, next, fx, fy) })
-    if (metrics && next.panel && !next.panel.hidden) {
-      const [minSize] = LIMITS.sizePt
-      next = fitTextInPanel(
-        {
-          ...next,
-          panel: {
-            ...next.panel,
-            widthMm: Math.max(
-              next.panel.widthMm,
-              Math.min(
-                LIMITS.width[1],
-                Math.max(LIMITS.width[0], metrics.widthPerPtMm * minSize)
-              ) + 2
-            ),
-            heightMm: Math.max(
-              next.panel.heightMm,
-              Math.min(
-                LIMITS.height[1],
-                Math.max(LIMITS.height[0], metrics.capHeightPerPtMm * minSize)
-              ) + 2
-            ),
-          },
-        },
-        metrics
-      )
-      if (padded)
-        next = {
-          ...next,
-          panel: paddedPanel(
-            next.widthMm,
-            next.heightMm,
-            next.panel ?? undefined
-          ),
-        }
+    next = clampElement({
+      ...next,
+      panel:
+        lockRatio && !qr
+          ? scalePanel(single, next, sx, sy, true)
+          : scalePanel(single, next, fx, fy),
+    })
+    const metrics = metricsFor?.(single)
+    if (next.panel && !next.panel.hidden) {
+      next = fitText(next, metrics, {
+        fillPanel: lockRatio || !proportional || !padded,
+      })
     }
     // The anchor stays where it was on the wristband.
     const anchor = framePoint(frame, au, av)
@@ -458,7 +502,7 @@ export function scaleIds(
     return start.map((e) => (e.id === single.id ? done : e))
   }
 
-  if (corner) {
+  if (corner && !lockRatio) {
     const s = Math.max(sx, sy)
     sx = s
     sy = s
@@ -472,7 +516,7 @@ export function scaleIds(
       y: anchor.y + (c.y - anchor.y) * sy,
     }
     let sized = e
-    if (corner) {
+    if (proportional) {
       sized = clampElement({
         ...e,
         widthMm: tidy(e.widthMm * sx),
@@ -483,7 +527,13 @@ export function scaleIds(
             : e.kind,
       })
       const f = sized.widthMm / e.widthMm
-      sized = { ...sized, panel: scalePanel(e, sized, f, f) }
+      sized = {
+        ...sized,
+        panel:
+          lockRatio && e.kind.kind === "text"
+            ? scalePanel(e, sized, sx, sy, true)
+            : scalePanel(e, sized, f, f),
+      }
     } else if (e.kind.kind === "text") {
       const quarter = Math.round(e.rotationDeg / 90)
       if (Math.abs(e.rotationDeg - quarter * 90) < 0.01) {
@@ -507,11 +557,17 @@ export function scaleIds(
       }
     }
     const placed = withCenter(sized, center)
-    return clampElement({
+    const positioned = clampElement({
       ...placed,
       xMm: tidy(placed.xMm),
       yMm: tidy(placed.yMm),
     })
+    const metrics = metricsFor?.(e)
+    return sized !== e && positioned.panel && !positioned.panel.hidden
+      ? fitText(positioned, metrics, {
+          fillPanel: lockRatio || !proportional || !hasPaddedPanel(e),
+        })
+      : positioned
   })
 }
 
@@ -523,12 +579,13 @@ export function snapResize(
   handle: Handle,
   pointer: Point,
   fromCenter: boolean,
+  lockRatio: boolean,
   targets: SnapTargets,
   tolerance: number,
-  metrics?: TextMetrics
+  metricsFor?: (el: CanvasElement) => TextMetrics | undefined
 ): { elements: Array<CanvasElement>; lines: Array<SnapLine> } {
   const resize = (p: Point) =>
-    scaleIds(start, ids, frame, handle, p, fromCenter, metrics)
+    scaleIds(start, ids, frame, handle, p, fromCenter, lockRatio, metricsFor)
   const handleAt = (elements: Array<CanvasElement>) =>
     framePoint(frameOf(elements, ids) ?? frame, handle.u, handle.v)
   let elements = resize(pointer)
@@ -536,7 +593,9 @@ export function snapResize(
   const only =
     ids.length === 1 ? start.find((el) => el.id === ids[0]) : undefined
   const padded =
-    only?.panel && !only.panel.hidden && hasPaddedPanel(only) ? only : undefined
+    !lockRatio && only?.panel && !only.panel.hidden && hasPaddedPanel(only)
+      ? only
+      : undefined
   const direction = turn(
     {
       x: (handle.u - 0.5) * (padded?.widthMm ?? frame.width),

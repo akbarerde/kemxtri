@@ -33,6 +33,10 @@ export const shapeQuery = (el: CanvasElement, value: string) =>
     queryKey: [
       "shape",
       el.kind,
+      el.kind.kind === "text" &&
+        el.kind.fit === "fillPanel" &&
+        !!el.panel &&
+        !el.panel.hidden,
       el.widthMm,
       el.kind.kind === "qr" ? el.widthMm : el.heightMm,
       value,
@@ -44,9 +48,8 @@ export const shapeQuery = (el: CanvasElement, value: string) =>
   })
 
 /**
- * A column's widest value in `font` and the cap height, at 1 pt, so text
- * boxes can fit their text; null when there is nothing to measure. Read
- * again whenever the canvas opens (the data may have changed).
+ * A column's advance and outline measurements at 1 pt in `font`.
+ * Read them again whenever the canvas opens because the data may have changed.
  */
 export const textMetricsQuery = (
   wristbandId: string,
@@ -57,10 +60,19 @@ export const textMetricsQuery = (
     queryKey: ["text-metrics", wristbandId, column.trim().toLowerCase(), font],
     queryFn: async (): Promise<TextMetrics | null> => {
       const m = await commands.textMetrics(wristbandId, column, font)
-      if (m?.widthPerPtMm == null || m.capHeightPerPtMm == null) return null
+      if (
+        m?.widthPerPtMm == null ||
+        m.capHeightPerPtMm == null ||
+        m.inkWidthPerPtMm == null ||
+        m.inkHeightPerPtMm == null
+      ) {
+        return null
+      }
       return {
         widthPerPtMm: m.widthPerPtMm,
         capHeightPerPtMm: m.capHeightPerPtMm,
+        inkWidthPerPtMm: m.inkWidthPerPtMm,
+        inkHeightPerPtMm: m.inkHeightPerPtMm,
       }
     },
   })

@@ -166,6 +166,7 @@ function CanvasEditor({ wristband, artwork, data, layout }: CanvasEditorProps) {
   const editor = useCanvasEditor({
     wristband,
     layout,
+    columns: data.columns,
     readOnly,
   })
   useCanvasShortcuts(editor)

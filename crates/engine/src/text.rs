@@ -1,5 +1,5 @@
-//! The bundled fonts as glyph outlines: text is measured by advance widths
-//! (no kerning) and drawn as filled paths, so a PDF never depends on fonts.
+//! The bundled fonts as glyph outlines. Layout uses no kerning and draws
+//! filled paths, so a PDF never depends on fonts.
 
 use std::sync::OnceLock;
 
@@ -74,12 +74,48 @@ impl Font {
         Ok(units * self.scale_mm(size_pt))
     }
 
+    /// Advance width and optional ink bounds [left, bottom, right, top] in mm.
+    /// Coordinates are relative to the first glyph's origin, y up.
+    pub fn text_metrics_mm(
+        &self,
+        text: &str,
+        size_pt: f64,
+    ) -> Result<(f64, Option<[f64; 4]>), EngineError> {
+        if text.is_empty() {
+            return Err(EngineError::EmptyText);
+        }
+        let metrics = self
+            .font
+            .glyph_metrics(Size::unscaled(), LocationRef::default());
+        let mut advance = 0.0;
+        let mut bounds: Option<[f64; 4]> = None;
+        for ch in text.chars() {
+            let glyph = self.glyph(ch)?;
+            if let Some(b) = metrics.bounds(glyph)
+                && b.x_min < b.x_max
+                && b.y_min < b.y_max
+            {
+                let left = advance + f64::from(b.x_min);
+                let right = advance + f64::from(b.x_max);
+                let bottom = f64::from(b.y_min);
+                let top = f64::from(b.y_max);
+                bounds = Some(match bounds {
+                    Some([l, b, r, t]) => [l.min(left), b.min(bottom), r.max(right), t.max(top)],
+                    None => [left, bottom, right, top],
+                });
+            }
+            advance += f64::from(metrics.advance_width(glyph).unwrap_or(0.0));
+        }
+        let scale = self.scale_mm(size_pt);
+        Ok((advance * scale, bounds.map(|b| b.map(|v| v * scale))))
+    }
+
     /// One filled path per glyph, in mm with y down: the first glyph's
     /// origin at `x_mm`, the baseline at `baseline_mm`.
     pub(crate) fn outline_fills(
         &self,
         text: &str,
-        size_pt: f64,
+        size_pt: [f64; 2],
         x_mm: f64,
         baseline_mm: f64,
     ) -> Result<Vec<Vec<PathOp>>, EngineError> {
@@ -91,12 +127,12 @@ impl Font {
     pub(crate) fn outline_fills_kerned(
         &self,
         text: &str,
-        size_pt: f64,
+        size_pt: [f64; 2],
         x_mm: f64,
         baseline_mm: f64,
         kern: impl Fn(usize) -> f64,
     ) -> Result<Vec<Vec<PathOp>>, EngineError> {
-        let s = self.scale_mm(size_pt);
+        let scale = size_pt.map(|size| self.scale_mm(size));
         let mut shift = 0.0;
         let metrics = self
             .font
@@ -112,8 +148,8 @@ impl Font {
             shift += kern(i);
             let mut pen = MmPen {
                 ops: Vec::new(),
-                origin: (x_mm + shift + pen_units * s, baseline_mm),
-                scale: s,
+                origin: (x_mm + shift + pen_units * scale[0], baseline_mm),
+                scale,
                 last: (0.0, 0.0),
             };
             glyph
@@ -144,7 +180,7 @@ impl Font {
 struct MmPen {
     ops: Vec<PathOp>,
     origin: (f64, f64),
-    scale: f64,
+    scale: [f64; 2],
     /// The last point, in font units.
     last: (f32, f32),
 }
@@ -152,8 +188,8 @@ struct MmPen {
 impl MmPen {
     fn at(&self, x: f32, y: f32) -> (f64, f64) {
         (
-            self.origin.0 + f64::from(x) * self.scale,
-            self.origin.1 - f64::from(y) * self.scale,
+            self.origin.0 + f64::from(x) * self.scale[0],
+            self.origin.1 - f64::from(y) * self.scale[1],
         )
     }
 }

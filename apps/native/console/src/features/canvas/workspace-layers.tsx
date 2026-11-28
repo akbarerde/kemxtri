@@ -52,6 +52,10 @@ export function CanvasItem({
     enabled: typeof value === "string",
   })
   const missing = value === null
+  const contentPanel =
+    el.kind.kind === "text" && el.kind.fit === "content"
+      ? shape.data?.contentPanelMm
+      : null
   const t = useT()
   return (
     <g
@@ -61,10 +65,10 @@ export function CanvasItem({
     >
       {el.panel && !el.panel.hidden && (
         <rect
-          x={el.panel.offsetXMm}
-          y={el.panel.offsetYMm}
-          width={el.panel.widthMm}
-          height={el.panel.heightMm}
+          x={contentPanel?.[0] ?? el.panel.offsetXMm}
+          y={contentPanel?.[1] ?? el.panel.offsetYMm}
+          width={contentPanel?.[2] ?? el.panel.widthMm}
+          height={contentPanel?.[3] ?? el.panel.heightMm}
           fill={cmykToCss(el.panel.color)}
         />
       )}

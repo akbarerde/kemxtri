@@ -539,18 +539,14 @@ export type ElementDto_Serialize = {
 	group: string | null,
 };
 
-/**  What an element shows. */
+/**  What an element shows. QR codes are square. */
 export type ElementKindDto = ElementKindDto_Serialize | ElementKindDto_Deserialize;
 
-/**  What an element shows. */
-export type ElementKindDto_Deserialize = { kind: "text"; font: FontDto; sizePt: number | null; align: AlignDto } | 
-/**  A square QR code: width = height = its size. */
-{ kind: "qr"; caption?: QrCaptionDto | null };
+/**  What an element shows. QR codes are square. */
+export type ElementKindDto_Deserialize = { kind: "text"; font: FontDto; sizePt: number | null; align: AlignDto; fit?: TextFitDto | null } | { kind: "qr"; caption?: QrCaptionDto | null };
 
-/**  What an element shows. */
-export type ElementKindDto_Serialize = { kind: "text"; font: FontDto; sizePt: number | null; align: AlignDto } | 
-/**  A square QR code: width = height = its size. */
-{ kind: "qr"; caption: QrCaptionDto | null };
+/**  What an element shows. QR codes are square. */
+export type ElementKindDto_Serialize = { kind: "text"; font: FontDto; sizePt: number | null; align: AlignDto; fit: TextFitDto | null } | { kind: "qr"; caption: QrCaptionDto | null };
 
 /**  An element's outline for the editor. */
 export type ElementShapeDto = ElementShapeDto_Serialize | ElementShapeDto_Deserialize;
@@ -562,6 +558,8 @@ export type ElementShapeDto_Deserialize = {
 	 *  can't be drawn.
 	 */
 	path: string,
+	/**  Automatic background [x, y, width, height] around this row's outline. */
+	contentPanelMm?: [(number | null), (number | null), (number | null), (number | null)] | null,
 	textWidthMm?: number | null,
 	qrModuleMm?: number | null,
 	/**  What is wrong with the value, as a sentence. */
@@ -575,6 +573,8 @@ export type ElementShapeDto_Serialize = {
 	 *  can't be drawn.
 	 */
 	path: string,
+	/**  Automatic background [x, y, width, height] around this row's outline. */
+	contentPanelMm: [(number | null), (number | null), (number | null), (number | null)] | null,
 	textWidthMm: number | null,
 	qrModuleMm: number | null,
 	/**  What is wrong with the value, as a sentence. */
@@ -804,12 +804,8 @@ export type PreflightIssueDto = {
 /**  What a preflight issue is about. */
 export type PreflightKindDto = "missingColumn" | "empty" | "unsupportedCharacter" | "tooWide" | "qrTooDense";
 
-/**  A standard preset. */
-export type PresetDto = 
-/**  White 18 × 20 panel, 16 mm QR, the code text under it. */
-"qrPanel" | 
-/**  White 5 × 20 panel, the text rotated 90°. */
-"numberPanel";
+/**  A QR panel, a rotated sequential number or centred static text. */
+export type PresetDto = "qrPanel" | "numberPanel" | "staticText";
 
 /**
  *  A rendered preview. The PNG travels as base64 because
@@ -983,15 +979,18 @@ export type TablePreviewDto = {
 	hasHeader: boolean,
 };
 
-/**
- *  What a text box needs to fit its text: the widest value of a column and
- *  the cap height, both at 1 pt (text grows with its size).
- */
+/**  How text and its background are fitted. Older layouts omit this mode. */
+export type TextFitDto = "content" | "panel" | "fillPanel";
+
+/**  The space a column needs at 1 pt in the selected font. */
 export type TextMetricsDto = {
 	/**  The widest value's advance width at 1 pt, in mm. */
 	widthPerPtMm: number | null,
 	/**  The font's cap height at 1 pt, in mm. */
 	capHeightPerPtMm: number | null,
+	/**  The largest outline width and height over all values, in mm. */
+	inkWidthPerPtMm: number | null,
+	inkHeightPerPtMm: number | null,
 };
 
 /**  A wristband with the name of its project. */

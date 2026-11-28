@@ -19,4 +19,5 @@ pub(crate) trait LayoutRepository {
 /// Font measurements the presets need.
 pub(crate) trait TextMetrics {
     fn cap_height_mm(&self, font: Font, size_pt: f64) -> f64;
+    fn ink_size_mm(&self, text: &str, font: Font, size_pt: f64) -> Option<[f64; 2]>;
 }

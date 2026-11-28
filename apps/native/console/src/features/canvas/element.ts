@@ -15,6 +15,7 @@ export const BAND_HEIGHT_MM = 20
 export const SECURITY_CUT_MM = 25
 /** The most elements a layout holds. */
 export const MAX_ELEMENTS = 20
+export const PANEL_INSET_MM = 1
 
 export type Font = "geistMonoBold" | "geistBold"
 export type Align = "left" | "center" | "right"
@@ -46,7 +47,13 @@ type QrCaption = {
 }
 
 export type ElementKind =
-  | { kind: "text"; font: Font; sizePt: number; align: Align }
+  | {
+      kind: "text"
+      font: Font
+      sizePt: number
+      align: Align
+      fit?: "content" | "panel" | "fillPanel" | null
+    }
   | { kind: "qr"; caption?: QrCaption | null }
 
 export interface CanvasElement {
@@ -110,10 +117,10 @@ export function paddedPanel(
   return {
     hidden: panel?.hidden ?? false,
     color: panel?.color ?? WHITE,
-    offsetXMm: -1,
-    offsetYMm: -1,
-    widthMm: tidy(clamp(widthMm + 2, LIMITS.panelWidth)),
-    heightMm: tidy(clamp(heightMm + 2, LIMITS.panelHeight)),
+    offsetXMm: -PANEL_INSET_MM,
+    offsetYMm: -PANEL_INSET_MM,
+    widthMm: tidy(clamp(widthMm + 2 * PANEL_INSET_MM, LIMITS.panelWidth)),
+    heightMm: tidy(clamp(heightMm + 2 * PANEL_INSET_MM, LIMITS.panelHeight)),
   }
 }
 
@@ -122,9 +129,14 @@ export function defaultPanelFor(
   panel?: Panel
 ): Panel {
   if (el.kind.kind === "qr" && el.kind.caption) {
-    const widthMm = tidy(clamp(el.widthMm + 2, LIMITS.panelWidth))
+    const widthMm = tidy(
+      clamp(el.widthMm + 2 * PANEL_INSET_MM, LIMITS.panelWidth)
+    )
     const heightMm = tidy(
-      clamp(el.heightMm + el.widthMm / 8 + 2, LIMITS.panelHeight)
+      clamp(
+        el.heightMm + el.widthMm / 8 + 2 * PANEL_INSET_MM,
+        LIMITS.panelHeight
+      )
     )
     const base = panelBaseOffset(el, widthMm, heightMm)
     return {
@@ -142,7 +154,12 @@ export function defaultPanelFor(
 /** Match the automatic padding without changing custom or preset panels. */
 export function hasPaddedPanel(el: CanvasElement): boolean {
   const panel = el.panel
-  if (!panel) return false
+  if (
+    !panel ||
+    (el.kind.kind === "text" &&
+      (el.kind.fit === "panel" || el.kind.fit === "fillPanel"))
+  )
+    return false
   const expected = paddedPanel(el.widthMm, el.heightMm)
   return (
     panel.offsetXMm === expected.offsetXMm &&
@@ -150,25 +167,6 @@ export function hasPaddedPanel(el: CanvasElement): boolean {
     tidy(panel.widthMm) === expected.widthMm &&
     tidy(panel.heightMm) === expected.heightMm
   )
-}
-
-/** A static text element with a padded white panel. */
-export function newText(column: string, id: string): CanvasElement {
-  const widthMm = 40
-  const heightMm = 6
-  return {
-    id,
-    column,
-    xMm: 92.5,
-    yMm: 7,
-    widthMm,
-    heightMm,
-    rotationDeg: 0,
-    color: K100,
-    panel: paddedPanel(widthMm, heightMm),
-    kind: { kind: "text", font: "geistMonoBold", sizePt: 8, align: "center" },
-    group: null,
-  }
 }
 
 /** Keeps every value within the layout limits; a QR stays square. */
@@ -280,7 +278,9 @@ interface ElementLike {
     heightMm: number | null
   } | null
   kind:
-    | { kind: "text"; font: Font; sizePt: number | null; align: Align }
+    | (Omit<Extract<ElementKind, { kind: "text" }>, "sizePt"> & {
+        sizePt: number | null
+      })
     | { kind: "qr"; caption?: QrCaptionDto | null }
   group?: string | null
 }

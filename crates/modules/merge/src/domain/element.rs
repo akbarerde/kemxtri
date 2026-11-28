@@ -10,6 +10,8 @@ use super::DomainError;
 
 /// The most elements a layout holds.
 pub(crate) const MAX_ELEMENTS: usize = 20;
+pub(crate) const PANEL_INSET_MM: f64 = 1.0;
+pub(crate) const MAX_TEXT_SIZE_PT: f64 = 72.0;
 const MAX_ID_LEN: usize = 64;
 const MAX_COLUMN_LEN: usize = 100;
 
@@ -26,12 +28,20 @@ pub(crate) enum Align {
     Right,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum TextFit {
+    Content,
+    Panel,
+    FillPanel,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Kind {
     Text {
         font: Font,
         size_pt: f64,
         align: Align,
+        fit: Option<TextFit>,
     },
     /// A square: `width` = `height` = the size.
     Qr { caption: Option<QrCaption> },
@@ -147,7 +157,7 @@ pub(crate) fn validate(elements: &[Element]) -> Result<(), DomainError> {
                 if !within(e.width, 1.0, 225.0) || !within(e.height, 1.0, 40.0) {
                     return Err(DomainError::Box { n });
                 }
-                if !within(size_pt, 3.0, 72.0) {
+                if !within(size_pt, 3.0, MAX_TEXT_SIZE_PT) {
                     return Err(DomainError::TextSize { n });
                 }
             }

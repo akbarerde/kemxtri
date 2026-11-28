@@ -72,7 +72,7 @@ type Drag =
       kind: "scale"
       handle: Handle
       offset: Point
-      metrics?: TextMetrics
+      metricsFor: (el: CanvasElement) => TextMetrics | undefined
       frame: Frame
       ids: Array<string>
       start: Array<CanvasElement>
@@ -293,13 +293,11 @@ export function Workspace({
         const corner = { u: Number(u), v: Number(v) }
         const grip = framePoint(frame, corner.u, corner.v)
         const down = world(p)
-        const selected =
-          editor.selected.length === 1 ? editor.selected[0] : undefined
         drag.current = {
           kind: "scale",
           handle: corner,
           offset: { x: grip.x - down.x, y: grip.y - down.y },
-          metrics: selected ? editor.metricsFor(selected) : undefined,
+          metricsFor: editor.metricsFor,
           frame,
           ids: selection,
           start: elements,
@@ -465,7 +463,8 @@ export function Workspace({
                 d.handle,
                 q,
                 event.shiftKey,
-                d.metrics
+                event.ctrlKey,
+                d.metricsFor
               ),
               lines: [],
             }
@@ -476,9 +475,10 @@ export function Workspace({
               d.handle,
               q,
               event.shiftKey,
+              event.ctrlKey,
               d.targets,
               tolerance,
-              d.metrics
+              d.metricsFor
             )
         setLines(result.lines)
         editor.previewDrag(result.elements)
@@ -572,6 +572,11 @@ export function Workspace({
 
   // What the overlay shows.
   const frame = frameOf(elements, selection)
+  const onlySelected = editor.selected.length === 1 ? editor.selected[0] : null
+  const panelSized =
+    onlySelected?.kind.kind === "text" &&
+    onlySelected.panel &&
+    !onlySelected.panel.hidden
   const selectionMembers =
     selection.length > 1 ? elements.filter((e) => selection.includes(e.id)) : []
   const hoverUnit =
@@ -841,10 +846,9 @@ export function Workspace({
                   frame={frame}
                   view={view}
                   sides={
-                    !(
-                      editor.selected.length === 1 &&
-                      editor.fitsText(editor.selected[0])
-                    )
+                    !!panelSized ||
+                    !onlySelected ||
+                    !editor.fitsText(onlySelected)
                   }
                   mode={editor.mode}
                   readOnly={readOnly}

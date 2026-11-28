@@ -13,13 +13,13 @@ import type { AddChoice } from "./add-element-menu"
 import {
   BAND_HEIGHT_MM,
   BAND_WIDTH_MM,
+  LIMITS,
   MAX_ELEMENTS,
   SECURITY_CUT_MM,
   fromDto,
-  newText,
 } from "./element"
 import type { CanvasElement, Color, Font } from "./element"
-import { FIT_PRECISION_MM, fitTexts, metricsKey } from "./fit"
+import { FIT_PRECISION_MM, fitText, fitTexts, metricsKey } from "./fit"
 import type { TextMetrics } from "./fit"
 import { elementBounds, unionOf } from "./geometry"
 import type { Rect } from "./geometry"
@@ -44,7 +44,11 @@ import { presetElements, textMetricsQuery, useSaveLayout } from "./queries"
 import type { Guides, Page, SnapSettings } from "./snap"
 import { PX_PER_MM, fitView, zoomAround } from "./viewport"
 import type { Size, View } from "./viewport"
-import type { LayoutDto_Serialize, WristbandDto } from "@/lib/ipc/bindings"
+import type {
+  ColumnDto,
+  LayoutDto_Serialize,
+  WristbandDto,
+} from "@/lib/ipc/bindings"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { useT } from "@/lib/i18n"
 
@@ -58,8 +62,14 @@ export const PAGE_RECT: Rect = {
 export type Mode = "scale" | "rotate"
 export type AlignTarget = "selection" | "wristband"
 
+// A JSON round trip through Rust can change the last digit of a float.
+const comparableElements = (elements: Array<CanvasElement>) =>
+  JSON.stringify(elements, (_key, value: unknown) =>
+    typeof value === "number" ? Math.round(value * 1e10) / 1e10 : value
+  )
+
 const sameElements = (a: Array<CanvasElement>, b: Array<CanvasElement>) =>
-  a === b || JSON.stringify(a) === JSON.stringify(b)
+  a === b || comparableElements(a) === comparableElements(b)
 
 const newId = () => crypto.randomUUID()
 const tidy = (v: number) => Math.round(v * 10000) / 10000
@@ -73,15 +83,30 @@ let clipboard: Array<CanvasElement> = []
 interface Options {
   wristband: WristbandDto
   layout: LayoutDto_Serialize
+  columns: ReadonlyArray<ColumnDto>
   readOnly: boolean
 }
 
 /** The canvas editor's state and every action on it. */
-export function useCanvasEditor({ wristband, layout, readOnly }: Options) {
+export function useCanvasEditor({
+  wristband,
+  layout,
+  columns,
+  readOnly,
+}: Options) {
   const t = useT()
   const saved = useMemo(() => normalize(layout.elements.map(fromDto)), [layout])
   const history = useHistory(saved, sameElements)
   const elements = history.present
+  const sequentialColumns = useMemo(
+    () =>
+      new Set(
+        columns
+          .filter((c) => c.kind.kind === "sequential")
+          .map((c) => c.name.trim().toLowerCase())
+      ),
+    [columns]
+  )
 
   // Text boxes fit their text: as wide as the column's widest value.
   const textKeys = new Map<string, { column: string; font: Font }>()
@@ -110,10 +135,10 @@ export function useCanvasEditor({ wristband, layout, readOnly }: Options) {
   const { preview: replacePresent } = history
   useEffect(() => {
     if (readOnly) return
-    const fitted = fitTexts(elements, metrics)
+    const fitted = fitTexts(elements, metrics, sequentialColumns)
     // Part of the edit that changed the text, not an undo step of its own.
     if (fitted !== elements) replacePresent(fitted)
-  }, [elements, metrics, readOnly, replacePresent])
+  }, [elements, metrics, readOnly, replacePresent, sequentialColumns])
   /** Whether the element's box follows its text. */
   const metricsFor = (el: CanvasElement) =>
     el.kind.kind === "text"
@@ -121,13 +146,26 @@ export function useCanvasEditor({ wristband, layout, readOnly }: Options) {
       : undefined
   const fitsText = (el: CanvasElement) => metricsFor(el) !== undefined
   const baseline = useMemo(
-    () => (readOnly ? saved : fitTexts(saved, metrics)),
-    [saved, metrics, readOnly]
+    () => (readOnly ? saved : fitTexts(saved, metrics, sequentialColumns)),
+    [saved, metrics, readOnly, sequentialColumns]
   )
-  // A wider fitted box may need to be saved for older layouts to pass export checks.
+  // Persist fitted panels so Generate uses the same geometry as the canvas.
   const dirty =
     !sameElements(elements, baseline) ||
-    saved.some((el, i) => baseline[i].widthMm > el.widthMm + FIT_PRECISION_MM)
+    saved.some((el, i) => {
+      const fitted = baseline[i]
+      return (
+        (fitted.kind.kind === "text" &&
+          fitted.kind.fit &&
+          fitted !== el &&
+          !sameElements([fitted], [el])) ||
+        fitted.widthMm > el.widthMm + FIT_PRECISION_MM
+      )
+    })
+  const latest = useRef({ elements, dirty })
+  useLayoutEffect(() => {
+    latest.current = { elements, dirty }
+  }, [elements, dirty])
 
   // Selection and the handles' mode.
   const [rawSelection, setRawSelection] = useState<Array<string>>([])
@@ -156,20 +194,25 @@ export function useCanvasEditor({ wristband, layout, readOnly }: Options) {
 
   const place = (added: Array<CanvasElement>) => {
     if (readOnly || added.length === 0) return
-    if (elements.length + added.length > MAX_ELEMENTS) {
+    const current = latest.current.elements
+    if (current.length + added.length > MAX_ELEMENTS) {
       toast.error(t("error.canvas.maxElements"))
       return
     }
-    edit([...elements, ...added])
+    const next = [...current, ...added]
+    latest.current = { elements: next, dirty: true }
+    edit(next)
     select(added.map((e) => e.id))
   }
 
-  /** Static: a text; QR Code and Sequential Number: the standard panels. */
   const add = (choice: AddChoice, column: string) => {
-    if (choice === "static") return place([newText(column, newId())])
     const withQr = elements.some((el) => el.kind.kind === "qr")
-    const preset = choice === "qr" ? "qrPanel" : "numberPanel"
-    presetElements(wristband.id, preset, column, withQr)
+    const preset = {
+      qr: "qrPanel",
+      number: "numberPanel",
+      static: "staticText",
+    } as const
+    presetElements(wristband.id, preset[choice], column, withQr)
       .then((dtos) => place(dtos.map(fromDto)))
       .catch((error: unknown) => toast.error(commandErrorMessage(error)))
   }
@@ -235,11 +278,53 @@ export function useCanvasEditor({ wristband, layout, readOnly }: Options) {
     }
   }
   /** The inspector's edit of one element. */
-  const updateOne = (el: CanvasElement) =>
+  const updateOne = (el: CanvasElement) => {
+    const previous = elements.find((e) => e.id === el.id)
+    const m = metricsFor(el)
+    let next = el
+    if (el.kind.kind === "text" && previous?.kind.kind === "text") {
+      const { panel } = el
+      const before = previous.panel
+      const fillPanel = !!(
+        panel &&
+        !panel.hidden &&
+        before &&
+        (panel.widthMm !== before.widthMm || panel.heightMm !== before.heightMm)
+      )
+      if (
+        panel &&
+        (el.kind.sizePt !== previous.kind.sizePt ||
+          el.kind.font !== previous.kind.font)
+      ) {
+        next = { ...el, kind: { ...el.kind, fit: "content" } }
+      } else if (
+        panel &&
+        before &&
+        (fillPanel ||
+          panel.offsetXMm !== before.offsetXMm ||
+          panel.offsetYMm !== before.offsetYMm)
+      ) {
+        next = {
+          ...el,
+          kind: {
+            ...el.kind,
+            fit: "panel",
+            sizePt: fillPanel && !m ? LIMITS.sizePt[1] : el.kind.sizePt,
+          },
+        }
+      }
+      if (m) {
+        next = fitText(next, m, {
+          fillPanel,
+          alignToPanel: el.kind.align !== previous.kind.align,
+        })
+      }
+    }
     edit(
-      elements.map((e) => (e.id === el.id ? el : e)),
+      elements.map((e) => (e.id === el.id ? next : e)),
       `inspect:${el.id}`
     )
+  }
   const setColor = (color: Color) =>
     edit(
       elements.map((e) => (selection.includes(e.id) ? { ...e, color } : e)),
@@ -345,10 +430,6 @@ export function useCanvasEditor({ wristband, layout, readOnly }: Options) {
   const pendingSave = useRef<Promise<boolean> | null>(null)
   const lastAttempt = useRef<Array<CanvasElement> | null>(null)
   const lastSaved = useRef<Array<CanvasElement> | null>(null)
-  const latest = useRef({ elements, dirty })
-  useLayoutEffect(() => {
-    latest.current = { elements, dirty }
-  }, [elements, dirty])
 
   const write = useCallback(
     (snapshot: Array<CanvasElement>) => {

@@ -33,7 +33,7 @@ pub fn page_label_shape(page_no: u32) -> ElementShape {
     let text = format!("PAGE. {page_no}");
     let font = Font::get(FontFace::GeistBold);
     let fills = font
-        .outline_fills_kerned(&text, LABEL_SIZE_PT, 0.0, 0.0, |i| match i {
+        .outline_fills_kerned(&text, [LABEL_SIZE_PT; 2], 0.0, 0.0, |i| match i {
             1 => KERN_PA,
             2 => KERN_AG,
             _ => 0.0,
@@ -41,6 +41,7 @@ pub fn page_label_shape(page_no: u32) -> ElementShape {
         .expect("Geist Bold has every character of the label");
     ElementShape {
         fills,
+        content_panel_mm: None,
         text_width_mm: None,
         qr_module_mm: None,
     }

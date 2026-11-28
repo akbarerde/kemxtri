@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use crate::domain::{Align, Color, Element, Font, Kind, Panel, QrCaption, SecurityCut};
+use crate::domain::{Align, Color, Element, Font, Kind, Panel, QrCaption, SecurityCut, TextFit};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -58,7 +58,7 @@ impl From<Align> for AlignDto {
     }
 }
 
-/// What an element shows.
+/// What an element shows. QR codes are square.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum ElementKindDto {
@@ -67,12 +67,22 @@ pub enum ElementKindDto {
         font: FontDto,
         size_pt: f64,
         align: AlignDto,
+        #[serde(default)]
+        fit: Option<TextFitDto>,
     },
-    /// A square QR code: width = height = its size.
     Qr {
         #[serde(default)]
         caption: Option<QrCaptionDto>,
     },
+}
+
+/// How text and its background are fitted. Older layouts omit this mode.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum TextFitDto {
+    Content,
+    Panel,
+    FillPanel,
 }
 
 /// Caption positions, dimensions and point size per millimetre of QR symbol width.
@@ -211,10 +221,16 @@ impl From<&ElementDto> for Element {
                     font,
                     size_pt,
                     align,
+                    fit,
                 } => Kind::Text {
                     font: (*font).into(),
                     size_pt: *size_pt,
                     align: (*align).into(),
+                    fit: fit.map(|mode| match mode {
+                        TextFitDto::Content => TextFit::Content,
+                        TextFitDto::Panel => TextFit::Panel,
+                        TextFitDto::FillPanel => TextFit::FillPanel,
+                    }),
                 },
                 ElementKindDto::Qr { caption } => Kind::Qr {
                     caption: caption.map(|c| QrCaption {
@@ -257,10 +273,16 @@ impl From<Element> for ElementDto {
                     font,
                     size_pt,
                     align,
+                    fit,
                 } => ElementKindDto::Text {
                     font: font.into(),
                     size_pt,
                     align: align.into(),
+                    fit: fit.map(|mode| match mode {
+                        TextFit::Content => TextFitDto::Content,
+                        TextFit::Panel => TextFitDto::Panel,
+                        TextFit::FillPanel => TextFitDto::FillPanel,
+                    }),
                 },
                 Kind::Qr { caption } => ElementKindDto::Qr {
                     caption: caption.map(|c| QrCaptionDto {

@@ -1,9 +1,7 @@
-//! The standard presets, measured from the reference samples (the earlier
-//! spec's "Add-on placement"): the QR panel (white 18 × 20, a 16 mm QR at
-//! (1, 1), the code under it) and the number panel (white 5 × 20, the text
-//! rotated 90°). Positions are the panel's left edge.
+//! The standard QR, sequential number and static text placements.
 
-use super::{Align, Color, Element, Font, Kind, Panel, QrCaption};
+use super::element::PANEL_INSET_MM;
+use super::{Align, Color, Element, Font, Kind, Panel, QrCaption, TextFit};
 
 /// Which end of the artwork carries the security-cut closure tab.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -15,7 +13,7 @@ pub(crate) enum SecurityCut {
 const BAND_HEIGHT: f64 = 20.0;
 
 const QR_PANEL_WIDTH: f64 = 18.0;
-const QR_SYMBOL_OFFSET: f64 = 1.0;
+const QR_SYMBOL_OFFSET: f64 = PANEL_INSET_MM;
 const QR_SYMBOL_SIZE: f64 = 16.0;
 /// Geist Mono Bold 5 pt, centred by advance width on x, baseline y.
 const QR_TEXT_SIZE_PT: f64 = 5.0;
@@ -24,14 +22,7 @@ const QR_TEXT_BASELINE: f64 = 18.9943;
 /// The code text's box: as wide as the symbol, 2 mm high.
 const QR_TEXT_BOX: (f64, f64) = (16.0, 2.0);
 
-const NUMBER_PANEL_WIDTH: f64 = 5.0;
-/// Geist Mono Bold 7 pt, rotated 90° (reads bottom to top), centred along
-/// the panel by advance width and across it by cap height.
-const NUMBER_TEXT_SIZE_PT: f64 = 7.0;
-const NUMBER_TEXT_CENTER_ALONG: f64 = 9.9650;
-/// The number's box before rotation: 17 mm along (11 characters fit), the
-/// panel's 5 mm across.
-const NUMBER_TEXT_BOX: (f64, f64) = (17.0, 5.0);
+pub(crate) const TEXT_SIZE_PT: f64 = 6.0;
 
 fn qr_panel_x(cut: SecurityCut) -> f64 {
     match cut {
@@ -40,12 +31,12 @@ fn qr_panel_x(cut: SecurityCut) -> f64 {
     }
 }
 
-fn number_panel_x(cut: SecurityCut, with_qr: bool) -> f64 {
+pub(crate) fn number_center_x(cut: SecurityCut, with_qr: bool) -> f64 {
     match (cut, with_qr) {
-        (SecurityCut::Left, true) => 220.0,
-        (SecurityCut::Left, false) => 25.0,
-        (SecurityCut::Right, true) => 0.0,
-        (SecurityCut::Right, false) => 195.0,
+        (SecurityCut::Left, true) => 222.5,
+        (SecurityCut::Left, false) => 27.5,
+        (SecurityCut::Right, true) => 2.5,
+        (SecurityCut::Right, false) => 197.5,
     }
 }
 
@@ -120,6 +111,7 @@ fn legacy_caption(qr: &Element, text: &Element) -> Option<QrCaption> {
         font,
         size_pt,
         align,
+        fit: None,
     } = text.kind
     else {
         return None;
@@ -156,37 +148,38 @@ fn legacy_caption(qr: &Element, text: &Element) -> Option<QrCaption> {
     })
 }
 
-/// The number text with its white panel, bound to `column`. With a QR the
-/// number moves to the far end of the wristband.
-pub(crate) fn number_panel(cut: SecurityCut, with_qr: bool, column: &str, id: String) -> Element {
-    let p = number_panel_x(cut, with_qr);
-    let (w, h) = NUMBER_TEXT_BOX;
-    // The box centre sits on the text centre; turned 90° counter-clockwise,
-    // the box's x runs up the wristband and its y runs right.
-    let (cx, cy) = (p + NUMBER_PANEL_WIDTH / 2.0, NUMBER_TEXT_CENTER_ALONG);
+/// Static and sequential text share the same point size and padded background.
+pub(crate) fn text_panel(
+    column: &str,
+    id: String,
+    ink_mm: [f64; 2],
+    center_x: f64,
+    rotation: f64,
+) -> Element {
+    let w = ink_mm[0].clamp(1.0, 225.0);
+    let h = ink_mm[1].clamp(1.0, 40.0);
     Element {
         id,
         column: column.to_owned(),
-        x: cx - w / 2.0,
-        y: cy - h / 2.0,
+        x: center_x - w / 2.0,
+        y: (BAND_HEIGHT - h) / 2.0,
         width: w,
         height: h,
-        rotation: 90.0,
+        rotation,
         color: Color::K100,
-        // The panel spans the wristband's full height (0 to 20 mm) and
-        // the 5 mm panel width, in the element's frame.
         panel: Some(Panel {
             hidden: false,
             color: Color::default(),
-            offset_x: w / 2.0 - (BAND_HEIGHT - cy),
-            offset_y: h / 2.0 - NUMBER_PANEL_WIDTH / 2.0,
-            width: BAND_HEIGHT,
-            height: NUMBER_PANEL_WIDTH,
+            offset_x: -PANEL_INSET_MM,
+            offset_y: -PANEL_INSET_MM,
+            width: w + 2.0 * PANEL_INSET_MM,
+            height: h + 2.0 * PANEL_INSET_MM,
         }),
         kind: Kind::Text {
             font: Font::GeistMonoBold,
-            size_pt: NUMBER_TEXT_SIZE_PT,
+            size_pt: TEXT_SIZE_PT,
             align: Align::Center,
+            fit: Some(TextFit::Content),
         },
         group: None,
     }

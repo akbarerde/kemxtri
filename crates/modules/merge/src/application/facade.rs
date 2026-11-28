@@ -7,7 +7,9 @@ use rusqlite::Connection;
 use super::dto::{CutDto, ElementDto, LayoutDto};
 use super::error::LayoutsError;
 use super::ports::{LayoutRecord, LayoutRepository, TextMetrics};
-use crate::domain::{Element, Font, combine_legacy_qr, number_panel, qr_panel, validate};
+use crate::domain::{
+    Element, Font, TEXT_SIZE_PT, combine_legacy_qr, number_center_x, qr_panel, text_panel, validate,
+};
 use crate::infrastructure::metrics::EngineMetrics;
 use crate::infrastructure::sqlite::SqliteLayoutRepository;
 
@@ -98,7 +100,26 @@ impl<'a> Layouts<'a> {
 
     /// The standard number panel for `cut`, at the far end when the layout
     /// has a QR, bound to `column`.
-    pub fn number_panel_preset(&self, cut: CutDto, with_qr: bool, column: &str) -> ElementDto {
-        number_panel(cut.into(), with_qr, column, new_id()).into()
+    pub fn number_panel_preset(
+        &self,
+        cut: CutDto,
+        with_qr: bool,
+        column: &str,
+        value: &str,
+    ) -> ElementDto {
+        self.text_preset(column, value, number_center_x(cut.into(), with_qr), 90.0)
+    }
+
+    /// Static text at the centre of the wristband.
+    pub fn static_text_preset(&self, column: &str, value: &str) -> ElementDto {
+        self.text_preset(column, value, 112.5, 0.0)
+    }
+
+    fn text_preset(&self, column: &str, value: &str, center_x: f64, rotation: f64) -> ElementDto {
+        let ink = self
+            .metrics
+            .ink_size_mm(value, Font::GeistMonoBold, TEXT_SIZE_PT)
+            .unwrap_or_default();
+        text_panel(column, new_id(), ink, center_x, rotation).into()
     }
 }
