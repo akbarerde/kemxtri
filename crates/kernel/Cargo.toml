@@ -1,6 +1,6 @@
 [package]
 name = "kemxtri-kernel"
-description = "Pure shared kernel types: units, geometry, color, ids, clock."
+description = "Pure shared kernel types: units, geometry, color, ids, clock, messages."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

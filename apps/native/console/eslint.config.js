@@ -1,17 +1,11 @@
 //  @ts-check
 
-import { tanstackConfig } from "@tanstack/eslint-config"
+import { config } from "@workspace/eslint-config"
 
 export default [
-  ...tanstackConfig,
+  ...config,
   {
     rules: {
-      "import/no-cycle": "off",
-      "import/order": "off",
-      "import/consistent-type-specifier-style": "off",
-      "sort-imports": "off",
-      "@typescript-eslint/array-type": "off",
-      "@typescript-eslint/require-await": "off",
       "no-restricted-imports": [
         "error",
         {
@@ -35,8 +29,6 @@ export default [
   },
   {
     ignores: [
-      "eslint.config.js",
-      ".prettierrc",
       "src/routeTree.gen.ts",
       "src/lib/ipc/bindings.ts",
       // Static files served as-is (plain browser scripts, not part of the TS project).

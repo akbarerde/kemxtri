@@ -77,7 +77,7 @@ Under Warehouse, **Inventory** lists items by category and shows stock on hand. 
 
 Use **Stock in** to record opening quantities and receipts, and **Stock out** for anything the app doesn't track (reprints, spoilage). A new wristband uses one unit of its selected material per wristband. Changes to its quantity, including data import and append, adjust stock by the difference. Reductions return up to the amount previously deducted. Changing the material returns the tracked amount to the old item and charges the full quantity to the new one. Insufficient stock leaves the wristband and stock unchanged. Deleting a wristband (or its project) returns the wristbands its last Generate didn't print; the printed ones count as used. Wristbands made before stock tracking, and wristbands that came with a project import, start untracked: only a later growth takes stock. **Stock history** shows the date, quantity, resulting balance and note for each movement; deleting keeps the earlier movements. An item can be deleted when its stock is zero and no wristband uses it. The rules are in [docs/superpowers/specs/2026-11-28-inventory-stock-design.md](docs/superpowers/specs/2026-11-28-inventory-stock-design.md).
 
-**Language.** Settings → General switches the whole app between English (the default) and Bahasa Indonesia, including numbers and dates (10.000, 0,1 mm) and the backend's messages. The copy lives in `lib/i18n/{en,id}/` by area; `en` is the source of the keys and TypeScript checks that `id` has every one. Rust keeps writing its messages in English, and `lib/i18n/en/errors.ts` holds each one as a template, so **changing a message in Rust means changing its template** (a message without one shows in English). Printed sheets, file names, data files and the log never depend on the language.
+**Language.** Settings → General switches the whole app between English (the default) and Bahasa Indonesia, including numbers and dates (10.000, 0,1 mm) and the backend's messages. The copy lives in `lib/i18n/{en,id}/` by area; `en` is the source of the keys and TypeScript checks that `id` has every one. The backend sends each message as a key into `lib/i18n/{en,id}/errors.ts` with the values of its slots (names and paths as written, numbers in the UI language's format, labels translated in turn), so **a new message in Rust needs its key in both catalogs**; a key the catalog lacks falls back to the backend's log text. Limits in a message (sizes, counts) are values from Rust, never written into the copy. Printed sheets, file names, data files and the log never depend on the language.
 
 One project can move on its own as a `.kemxtri` file. Use **Export…** on the project page, and **Import…** on the Projects page. The file holds `project.json`, a `project.db` with only that project's rows (wristbands, artwork records, data, the code registry, lock, canvases and export runs), and its artwork files. Each module lists its per-project tables in `portable_tables()`.
 
@@ -94,7 +94,7 @@ If the app can't start, it shows the reason and the log path in a dialog. Data s
 
 ## Scripts
 
-Run from the repository root. Turborepo runs the JavaScript tasks across all workspaces.
+Run from the repository root. Turborepo runs the JavaScript tasks across all workspaces; `lint` and `typecheck` depend on an empty `transit` task, so a change in a workspace's dependencies (`packages/ui`, the shared configs) invalidates their cache while they still run in parallel.
 
 | Command             | Description                                                       |
 | ------------------- | ----------------------------------------------------------------- |
@@ -107,13 +107,14 @@ Run from the repository root. Turborepo runs the JavaScript tasks across all wor
 | `pnpm format`       | Format code and config files with Prettier                        |
 | `pnpm rust:lint`    | Run Clippy with warnings as errors and check rustfmt              |
 | `pnpm format:check` | Check Prettier formatting of code and config files                |
+| `pnpm bindings`     | Regenerate the typed IPC bindings from the Rust commands          |
 | `pnpm check`        | The full gate: typecheck, lint, build, format:check and rust:lint |
 
 To run a script in a single workspace, use a filter, e.g. `pnpm --filter console dev` or `pnpm --filter @workspace/ui typecheck`.
 
 ### Typed IPC bindings
 
-`apps/native/console/src/lib/ipc/bindings.ts` is generated from the Rust commands. Never edit it by hand: after changing a command, run `pnpm tauri dev` once (debug builds rewrite the file on startup) and commit the updated file.
+`apps/native/console/src/lib/ipc/bindings.ts` is generated from the Rust commands, their types and the constants they export (`CANVAS_LIMITS`: the canvas ranges, panel inset and element count, used by both the editor and the backend checks). Never edit it by hand: after changing a command, a DTO or an exported constant, run `pnpm bindings` (or `pnpm tauri dev`, whose debug build rewrites the file on startup) and commit the updated file.
 
 ## Project structure
 
@@ -157,7 +158,8 @@ kemxtri/
 │                                 #   canvas, generate, status, cascades, dashboard), SQLite,
 │                                 #   migrations
 ├── crates/
-│   ├── kernel/                   # Pure shared types (units, geometry, color, ids, clock)
+│   ├── kernel/                   # Pure shared types (units, geometry, color, ids, clock,
+│   │                             #   messages for the UI as catalog keys)
 │   ├── engine/                   # Crate kemxtri-engine: print engine (PDF composition, QR,
 │   │   │                         #   glyph-outline text, text and QR elements with
 │   │   │                         #   rotation, color and panels, 455 × 315 mm sheets with
@@ -183,6 +185,9 @@ kemxtri/
 │       └── inventory/            # Crate kemxtri-inventory: warehouse items by category;
 │                                 #   the Material category feeds the wristband form
 ├── packages/
+│   ├── eslint-config/            # @workspace/eslint-config: ESLint for every workspace
+│   ├── typescript-config/        # @workspace/typescript-config: base.json (all workspaces)
+│   │                             #   and vite-app.json (the apps)
 │   └── ui/                       # Shared design system, imported as @workspace/ui
 │       └── src/
 │           ├── brand/            # KemxtriLogo and KemxtriMark (the only source of the brand)
@@ -236,7 +241,7 @@ Target the UI package (`-c packages/ui`) when running the shadcn CLI:
 pnpm dlx shadcn@latest add <component> -c packages/ui
 ```
 
-Add **blocks** (for example `dashboard-01`) from `apps/native/console` instead; see [docs/DESIGN.md §15.1a](docs/DESIGN.md#151a-adding-blocks). The CLI writes dependency versions into `package.json`: move them to the `catalog:` in `pnpm-workspace.yaml` (ESLint's `pnpm/json-enforce-catalog` rejects anything else).
+Add **blocks** (for example `dashboard-01`) from `apps/native/console` instead; see [docs/DESIGN.md §15.1a](docs/DESIGN.md#151a-adding-blocks). The CLI writes dependency versions into `package.json`: move them to the `catalog:` in `pnpm-workspace.yaml` (ESLint's `pnpm/json-enforce-catalog` rejects anything else, and `--fix` moves it for you).
 
 > [!IMPORTANT]
 > Don't use `-c apps/native/console` for primitives. With that target, registry hooks such as `use-mobile` end up in the app, and the shared components import them through an app-only alias, which breaks `@workspace/ui`. See [docs/DESIGN.md §15](docs/DESIGN.md#15-workflow--code-rules) for details.
@@ -244,7 +249,7 @@ Add **blocks** (for example `dashboard-01`) from `apps/native/console` instead; 
 ## Code style
 
 - **Prettier:** no semicolons, double quotes, trailing commas (`es5`), 80-character lines. Tailwind classes are sorted automatically, including inside `cn()` and `cva()`.
-- **ESLint:** `@tanstack/eslint-config`.
+- **ESLint:** `@tanstack/eslint-config` and `eslint-plugin-pnpm`, shared through [packages/eslint-config](packages/eslint-config/index.js); a workspace's `eslint.config.js` only adds its own rules.
 - **TypeScript:** strict mode in every workspace.
 - **UI copy and documentation:** English.
 
@@ -259,7 +264,7 @@ Contributions are limited to authorized team members and collaborators.
 3. Run `pnpm check` before every commit and pull request: it runs typecheck, lint, build, format:check and rust:lint, and all of them must pass.
 4. Never edit a migration step once any app could have applied it (including a dev build on real data); add a new step instead.
 5. Don't add test files or test tooling; keep the monorepo clean.
-6. Every dependency version lives once, in the `catalog:` of `pnpm-workspace.yaml`; `package.json` files say `"catalog:"`. TypeScript options live in the root `tsconfig.json` (all workspaces) and `tsconfig.app.json` (the apps).
+6. Every dependency version lives once, in the `catalog:` of `pnpm-workspace.yaml`; `package.json` files say `"catalog:"`. TypeScript options live in `@workspace/typescript-config`, and each workspace's `tsconfig.json` extends it. Workspace crates and external crates are declared once in the root `Cargo.toml` (`[workspace.dependencies]`); crates say `.workspace = true`.
 7. Write commit messages using [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, …).
 
 ## Security

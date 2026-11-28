@@ -1,5 +1,5 @@
 {
-  "extends": "../../../tsconfig.app.json",
+  "extends": "@workspace/typescript-config/vite-app.json",
   "include": ["**/*.ts", "**/*.tsx", "eslint.config.js", "vite.config.ts"],
   "exclude": ["node_modules", "dist"],
   "compilerOptions": {
