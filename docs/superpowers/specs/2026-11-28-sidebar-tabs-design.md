@@ -39,7 +39,7 @@ Chat does not exist yet: it gets a "Soon" page, like the Documents pages.
   corner, so tab and panel read as
   one. Help and Settings sit on the right of the bar. Collapsed to icons,
   the bar is a column; current entries sit on page-colored tiles.
-- **Studio tab:** Dashboard, Projects, History, Registry (no submenu: user
+- **Studio tab:** Dashboard, Projects, Registry, History (no submenu: user
   decision 2026-11-28), then Recent Projects: the five projects changed last
   (by `updatedAtMs`), hidden while empty or collapsed to icons. An open
   project from that list lights its entry instead of Projects. The

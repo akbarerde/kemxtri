@@ -148,6 +148,38 @@ function BarButton({
 }) {
   const t = useT()
   const label = t(link.labelKey)
+  // The active tab of the expanded bar shows its label next to the icon.
+  const labeled = attached && current
+  const className = cn(
+    "relative flex size-8 items-center justify-center rounded-md text-sidebar-foreground/60 ring-sidebar-ring outline-hidden transition-colors hover:text-sidebar-foreground focus-visible:ring-2 [&_svg]:size-[18px]",
+    current && "bg-background text-sidebar-foreground",
+    attached && "h-9 rounded-t-none rounded-b-lg",
+    // The active tab names itself; the others rely on a tooltip.
+    labeled && "w-auto gap-1.5 px-3 text-sm font-medium",
+    // Above the panel's shadow, so the seam does not show.
+    attached && current && "z-10",
+    // Concave corners where the tab meets the panel's bottom edge.
+    attached &&
+      current &&
+      !first &&
+      "before:pointer-events-none before:absolute before:top-0 before:-left-2 before:size-2 before:bg-[radial-gradient(circle_at_0_100%,transparent_0.5rem,var(--background)_0.5rem)]",
+    attached &&
+      current &&
+      "after:pointer-events-none after:absolute after:top-0 after:-right-2 after:size-2 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.5rem,var(--background)_0.5rem)]"
+  )
+
+  if (labeled) {
+    return (
+      <Link
+        to={link.to}
+        aria-current={page ? "page" : undefined}
+        className={className}
+      >
+        {link.icon}
+        <span>{label}</span>
+      </Link>
+    )
+  }
 
   return (
     <Tooltip>
@@ -159,21 +191,7 @@ function BarButton({
             aria-current={page ? "page" : undefined}
           />
         }
-        className={cn(
-          "relative flex size-8 items-center justify-center rounded-md text-sidebar-foreground/60 ring-sidebar-ring outline-hidden transition-colors hover:text-sidebar-foreground focus-visible:ring-2 [&_svg]:size-[18px]",
-          current && "bg-background text-sidebar-foreground",
-          attached && "h-9 rounded-t-none rounded-b-lg",
-          // Above the panel's shadow, so the seam does not show.
-          attached && current && "z-10",
-          // Concave corners where the tab meets the panel's bottom edge.
-          attached &&
-            current &&
-            !first &&
-            "before:pointer-events-none before:absolute before:top-0 before:-left-2 before:size-2 before:bg-[radial-gradient(circle_at_0_100%,transparent_0.5rem,var(--background)_0.5rem)]",
-          attached &&
-            current &&
-            "after:pointer-events-none after:absolute after:top-0 after:-right-2 after:size-2 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.5rem,var(--background)_0.5rem)]"
-        )}
+        className={className}
       >
         {link.icon}
       </TooltipTrigger>

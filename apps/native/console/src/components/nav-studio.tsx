@@ -22,7 +22,7 @@ import { useT } from "@/lib/i18n"
 const RECENT_COUNT = 5
 
 /**
- * The Studio tab's pages (Projects, History, Registry) and, under them,
+ * The Studio tab's pages (Projects, Registry, History) and, under them,
  * the projects changed most recently.
  */
 export function NavStudio() {
@@ -48,16 +48,16 @@ export function NavStudio() {
       active: isUnder(pathname, "/projects") && !openRecent,
     },
     {
-      titleKey: "nav.history",
-      to: "/exports",
-      icon: <IconHistory />,
-      active: isUnder(pathname, "/exports"),
-    },
-    {
       titleKey: "nav.codes",
       to: "/codes",
       icon: <IconQrcode />,
       active: isUnder(pathname, "/codes"),
+    },
+    {
+      titleKey: "nav.history",
+      to: "/exports",
+      icon: <IconHistory />,
+      active: isUnder(pathname, "/exports"),
     },
   ] as const
 
