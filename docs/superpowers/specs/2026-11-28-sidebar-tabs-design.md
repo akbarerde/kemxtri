@@ -34,7 +34,9 @@ Chat does not exist yet: it gets a "Soon" page, like the Documents pages.
 - **Tab bar** (revised 2026-11-28 by the user): under the sidebar panel
   (page color, rounded) on the app's frame (#18181B in dark), icons only
   with tooltips, no dividers. The active tab takes the page color and hangs
-  from the panel's bottom edge (concave corners), so tab and panel read as
+  from the panel's bottom edge (concave corners); the tabs start flush with
+  the panel's left edge, and the first tab squares the panel's bottom-left
+  corner, so tab and panel read as
   one. Help and Settings sit on the right of the bar. Collapsed to icons,
   the bar is a column; current entries sit on page-colored tiles.
 - **Studio tab:** Dashboard, Projects (Overview, History), Registry. The

@@ -84,9 +84,10 @@ export function SidebarTabs({ active }: { active: SidebarTab }) {
   const tabOwnsPage = tabForPath(pathname) !== undefined
   const tooltipSide = collapsed ? "right" : "top"
 
-  const tabs = sidebarTabs.map((tab) => (
+  const tabs = sidebarTabs.map((tab, index) => (
     <BarButton
       key={tab}
+      first={index === 0}
       link={tabLinks[tab]}
       current={tab === active}
       page={tab === active && tabOwnsPage}
@@ -116,10 +117,11 @@ export function SidebarTabs({ active }: { active: SidebarTab }) {
     )
   }
 
-  // Inset past the panel's rounded corner plus the tab's concave corner,
-  // so an attached tab always meets a straight edge.
+  // The first tab is flush with the panel's left edge (the panel squares
+  // that corner while it is active, see AppSidebar). In the narrow-window
+  // sheet the panel has a margin, so the bar takes the same.
   return (
-    <div className="flex items-start justify-between px-6">
+    <div className={cn("flex items-start justify-between", isMobile && "px-2")}>
       <nav aria-label={t("nav.tabs")} className="flex gap-2">
         {tabs}
       </nav>
@@ -132,12 +134,15 @@ function BarButton({
   link,
   current,
   page,
+  first = false,
   attached,
   tooltipSide,
 }: {
   link: BarLink
   current: boolean
   page: boolean
+  /** The leftmost tab: flush with the panel, no concave corner on its left. */
+  first?: boolean
   /** A tab hanging from the panel above (the expanded bar). */
   attached: boolean
   tooltipSide: "top" | "right"
@@ -164,7 +169,11 @@ function BarButton({
           // Concave corners where the tab meets the panel's bottom edge.
           attached &&
             current &&
-            "before:pointer-events-none before:absolute before:top-0 before:-left-2 before:size-2 before:bg-[radial-gradient(circle_at_0_100%,transparent_0.5rem,var(--background)_0.5rem)] after:pointer-events-none after:absolute after:top-0 after:-right-2 after:size-2 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.5rem,var(--background)_0.5rem)]"
+            !first &&
+            "before:pointer-events-none before:absolute before:top-0 before:-left-2 before:size-2 before:bg-[radial-gradient(circle_at_0_100%,transparent_0.5rem,var(--background)_0.5rem)]",
+          attached &&
+            current &&
+            "after:pointer-events-none after:absolute after:top-0 after:-right-2 after:size-2 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.5rem,var(--background)_0.5rem)]"
         )}
       >
         {link.icon}

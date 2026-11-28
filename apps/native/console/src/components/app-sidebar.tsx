@@ -69,7 +69,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <div
         className={cn(
           "flex min-h-0 flex-1 flex-col rounded-xl bg-background shadow-sm",
-          isMobile && "m-2 mb-0"
+          isMobile && "m-2 mb-0",
+          // The active Studio tab hangs from this corner.
+          tab === "studio" && !collapsed && "rounded-bl-none"
         )}
       >
         {/* Drags the window too (the logo, mark and toggle stay clickable).
