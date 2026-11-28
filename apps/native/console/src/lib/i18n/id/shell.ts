@@ -3,7 +3,6 @@ import type { Messages } from "../translator"
 
 export const shell: Messages<typeof en> = {
   "nav.dashboard": "Dasbor",
-  "nav.studio": "Studio",
   "nav.projects": "Proyek",
   "nav.overview": "Ringkasan",
   "nav.history": "Riwayat",

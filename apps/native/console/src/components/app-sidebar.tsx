@@ -5,6 +5,7 @@ import {
   IconFileDollar,
   IconFileInvoice,
   IconHelp,
+  IconMessageCircle,
   IconSettings,
   IconShoppingCart,
   IconTruckDelivery,
@@ -14,6 +15,7 @@ import {
 import { NavMain } from "@/components/nav-main"
 import { NavStudio } from "@/components/nav-studio"
 import { NavWarehouse } from "@/components/nav-warehouse"
+import { SidebarTabs, useSidebarTab } from "@/components/sidebar-tabs"
 import { useT } from "@/lib/i18n"
 import {
   Sidebar,
@@ -50,6 +52,10 @@ const navDatabase = [
   { titleKey: "nav.customer", to: "/customers", icon: <IconUsers /> },
 ] as const
 
+const navChat = [
+  { titleKey: "nav.chat", to: "/chat", icon: <IconMessageCircle /> },
+] as const
+
 const navSecondary = [
   { titleKey: "nav.help", to: "/help", icon: <IconHelp /> },
   { titleKey: "nav.settings", to: "/settings", icon: <IconSettings /> },
@@ -58,6 +64,7 @@ const navSecondary = [
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { state, isMobile, setOpen } = useSidebar()
   const t = useT()
+  const tab = useSidebarTab()
   // A narrow window shows the sidebar as a full sheet, never as icons.
   const collapsed = !isMobile && state === "collapsed"
 
@@ -91,11 +98,21 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         {!collapsed && <SidebarTrigger className="size-8 cursor-pointer" />}
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={navMain} />
-        <NavStudio />
-        <NavWarehouse />
-        <NavMain label="nav.documents" items={navDocuments} />
-        <NavMain label="nav.database" items={navDatabase} />
+        <SidebarTabs active={tab} />
+        {tab === "studio" && (
+          <>
+            <NavMain items={navMain} />
+            <NavStudio />
+          </>
+        )}
+        {tab === "erp" && (
+          <>
+            <NavWarehouse />
+            <NavMain label="nav.documents" items={navDocuments} />
+            <NavMain label="nav.database" items={navDatabase} />
+          </>
+        )}
+        {tab === "chat" && <NavMain items={navChat} />}
         <NavMain items={navSecondary} className="mt-auto" />
       </SidebarContent>
     </Sidebar>

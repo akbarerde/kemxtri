@@ -3,7 +3,6 @@ import { Link, useLocation } from "@tanstack/react-router"
 import { IconChevronRight, IconFolder, IconQrcode } from "@tabler/icons-react"
 import {
   SidebarGroup,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -22,7 +21,7 @@ const projectPages = [
 ] as const
 
 /**
- * The Studio group: Projects, which opens to its Overview and History
+ * The Studio tab's pages: Projects, which opens to its Overview and History
  * pages, and the Registry.
  * Collapsed to icons, Projects links straight to the overview.
  */
@@ -41,7 +40,6 @@ export function NavStudio() {
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>{t("nav.studio")}</SidebarGroupLabel>
       <SidebarMenu>
         <SidebarMenuItem>
           {collapsed ? (

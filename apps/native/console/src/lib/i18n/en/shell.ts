@@ -1,7 +1,6 @@
 /** The app shell: sidebar, header, window buttons and placeholder pages. */
 export const shell = {
   "nav.dashboard": "Dashboard",
-  "nav.studio": "Studio",
   "nav.projects": "Projects",
   "nav.overview": "Overview",
   "nav.history": "History",

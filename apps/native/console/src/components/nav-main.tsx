@@ -20,6 +20,7 @@ type NavPath =
   | "/invoices"
   | "/quotations"
   | "/customers"
+  | "/chat"
   | "/help"
   | "/settings"
 
