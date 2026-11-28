@@ -5,13 +5,14 @@ import type { T } from "@/lib/i18n"
 export const allowsDecimals = (uom: string) => ["m", "l", "kg"].includes(uom)
 
 /** A quantity in the UI language, up to 3 decimals. */
-export const formatQty = (value: number | null, t: T) =>
+export const formatQty = (value: number | null | undefined, t: T) =>
   t.number(value ?? 0, { maximumFractionDigits: 3 })
 
 /** Rupiah in the UI language: whole amounts plain, others with 2 decimals. */
 export function formatMoney(value: number | null, t: T) {
-  const amount = value ?? 0
-  return `Rp ${Number.isInteger(amount) ? t.count(amount) : t.fixed(amount, 2)}`
+  const amount = Math.abs(value ?? 0)
+  const digits = Number.isInteger(amount) ? t.count(amount) : t.fixed(amount, 2)
+  return `${(value ?? 0) < 0 ? "−" : ""}Rp ${digits}`
 }
 
 export type StockStatus = "out" | "low" | "in"
@@ -55,7 +56,7 @@ export function parseNumber(
 }
 
 /** `value` as the inputs show it: the UI's decimal separator, no grouping. */
-export const inputNumber = (value: number | null, t: T) =>
-  value === null || value === 0
+export const inputNumber = (value: number | null | undefined, t: T) =>
+  value === null || value === undefined || value === 0
     ? ""
     : String(value).replace(".", decimalSeparator(t))

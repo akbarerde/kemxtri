@@ -98,7 +98,7 @@ function buildColumns(t: T) {
       header: t("inventory.value"),
       cell: ({ getValue }) => {
         const value = getValue() ?? 0
-        return `${value < 0 ? "−" : value > 0 ? "+" : ""}${formatMoney(Math.abs(value), t)}`
+        return `${value > 0 ? "+" : ""}${formatMoney(value, t)}`
       },
       meta: { className: "text-right tabular-nums" },
     }),
