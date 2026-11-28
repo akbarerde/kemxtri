@@ -8,6 +8,7 @@ members = [
     "crates/modules/merge",
     "crates/modules/export",
     "crates/modules/inventory",
+    "crates/modules/partners",
     "crates/modules/projects",
     "apps/native/console/src-tauri",
 ]
@@ -33,6 +34,7 @@ kemxtri-dataset = { path = "crates/modules/dataset" }
 kemxtri-export = { path = "crates/modules/export" }
 kemxtri-inventory = { path = "crates/modules/inventory" }
 kemxtri-merge = { path = "crates/modules/merge" }
+kemxtri-partners = { path = "crates/modules/partners" }
 kemxtri-projects = { path = "crates/modules/projects" }
 
 # External crates

@@ -2508,6 +2508,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "kemxtri-partners"
+version = "0.1.0"
+dependencies = [
+ "kemxtri-kernel",
+ "rusqlite",
+ "serde",
+ "specta",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "kemxtri-projects"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,17 @@
+[package]
+name = "kemxtri-partners"
+description = "Partners module: the ERP's customer and supplier master data."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+kemxtri-kernel.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+specta.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true
