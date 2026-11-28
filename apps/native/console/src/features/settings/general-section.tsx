@@ -1,4 +1,4 @@
-import { IconMoon, IconSun } from "@tabler/icons-react"
+import { IconDeviceDesktop, IconMoon, IconSun } from "@tabler/icons-react"
 import {
   Select,
   SelectContent,
@@ -7,23 +7,33 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select"
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@workspace/ui/components/toggle-group"
 
 import { SettingRow, SettingsSection } from "./settings-section"
 import { LANGUAGES, setLanguage, useLanguage, useT } from "@/lib/i18n"
-import type { Language } from "@/lib/i18n"
-import { setTheme, useTheme } from "@/lib/theme"
+import type { Language, MessageKey } from "@/lib/i18n"
+import { setThemePreference, useThemePreference } from "@/lib/theme"
+import type { ThemePreference } from "@/lib/theme"
 
 const isLanguage = (value: unknown): value is Language =>
   LANGUAGES.some((language) => language.code === value)
 
+const themes: ReadonlyArray<{
+  value: ThemePreference
+  labelKey: MessageKey
+  icon: React.ReactNode
+}> = [
+  { value: "light", labelKey: "settings.light", icon: <IconSun /> },
+  { value: "dark", labelKey: "settings.dark", icon: <IconMoon /> },
+  { value: "system", labelKey: "settings.system", icon: <IconDeviceDesktop /> },
+]
+
+const isThemePreference = (value: unknown): value is ThemePreference =>
+  themes.some((theme) => theme.value === value)
+
 /** Language and theme, kept per PC. */
 export function GeneralSection() {
   const language = useLanguage()
-  const theme = useTheme()
+  const themePreference = useThemePreference()
   const t = useT()
 
   return (
@@ -68,24 +78,34 @@ export function GeneralSection() {
         label={t("settings.theme")}
         description={t("settings.themeText")}
       >
-        <ToggleGroup
-          aria-label={t("settings.theme")}
-          variant="outline"
-          size="sm"
-          value={[theme]}
-          onValueChange={(next: Array<unknown>) => {
-            if (next[0] === "light" || next[0] === "dark") setTheme(next[0])
+        <Select
+          value={themePreference}
+          onValueChange={(next) => {
+            if (isThemePreference(next)) setThemePreference(next)
           }}
+          items={themes.map(({ value, labelKey }) => ({
+            label: t(labelKey),
+            value,
+          }))}
         >
-          <ToggleGroupItem value="light">
-            <IconSun />
-            {t("settings.light")}
-          </ToggleGroupItem>
-          <ToggleGroupItem value="dark">
-            <IconMoon />
-            {t("settings.dark")}
-          </ToggleGroupItem>
-        </ToggleGroup>
+          <SelectTrigger
+            size="sm"
+            className="w-48"
+            aria-label={t("settings.theme")}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent align="end" alignItemWithTrigger={false}>
+            <SelectGroup>
+              {themes.map(({ value, labelKey, icon }) => (
+                <SelectItem key={value} value={value}>
+                  {icon}
+                  {t(labelKey)}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
       </SettingRow>
     </SettingsSection>
   )

@@ -7,9 +7,10 @@ export const settings = {
   "settings.language": "Language",
   "settings.languageText": "The language of the whole app.",
   "settings.theme": "Theme",
-  "settings.themeText": "Follows Windows until you pick the other theme.",
+  "settings.themeText": "Light, dark, or System to follow Windows.",
   "settings.light": "Light",
   "settings.dark": "Dark",
+  "settings.system": "System",
   "settings.data.title": "Data & backups",
   "settings.data.description":
     "Projects, wristbands, data, canvases and artwork are kept on this PC.",

@@ -9,9 +9,10 @@ export const settings: Messages<typeof en> = {
   "settings.language": "Bahasa",
   "settings.languageText": "Bahasa seluruh aplikasi.",
   "settings.theme": "Tema",
-  "settings.themeText": "Mengikuti Windows sampai Anda memilih tema lainnya.",
+  "settings.themeText": "Terang, gelap, atau Sistem untuk mengikuti Windows.",
   "settings.light": "Terang",
   "settings.dark": "Gelap",
+  "settings.system": "Sistem",
   "settings.data.title": "Data & cadangan",
   "settings.data.description":
     "Proyek, gelang, data, kanvas, dan desain disimpan di PC ini.",

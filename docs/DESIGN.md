@@ -731,7 +731,7 @@ Use `flex`/`grid` + `gap-*` for spacing between elements. Avoid `margin` on reus
   <html lang="en" class="dark"></html>
   ```
 - Every token already has a dark value. Components don't need `dark:` except for opacity adjustments like those already present in the registry components.
-- KEMXTRI Console follows the system theme by default, live. The Theme choice in Settings → General saves a choice only when it differs from the system's; picking the system's theme again clears it. See [src/lib/theme.ts](../apps/native/console/src/lib/theme.ts).
+- KEMXTRI Console follows the system theme by default, live. Settings → General has a Theme select: Light and Dark are saved and stay put; System (the default) clears the choice and follows Windows again. See [src/lib/theme.ts](../apps/native/console/src/lib/theme.ts).
 - To prevent a _flash_ on load, [public/theme-init.js](../apps/native/console/public/theme-init.js) sets the `dark` class and `color-scheme` before the app renders. It is a file loaded from `<head>`, not an inline script, because the app's CSP (`default-src 'self'`) blocks inline scripts.
 - The window starts hidden and the launch screen shows it after its first paint, so it never flashes blank.
 
