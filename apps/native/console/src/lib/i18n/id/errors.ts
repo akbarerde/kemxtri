@@ -15,6 +15,12 @@ export const errors: Messages<typeof en> = {
   "error.label.note": "Catatan",
   "error.label.uom": "Satuan",
   "error.label.specifications": "Spesifikasi",
+  "error.label.code": "Kode",
+  "error.label.reference": "Referensi",
+  "error.label.minStock": "Stok minimum",
+  "error.label.unitCost": "Harga satuan",
+  "error.label.counted": "Hasil hitung",
+  "error.label.opname": "Stok opname",
   "error.inventory.unsupportedUom": "Pilih satuan yang tersedia.",
   "error.label.lockedData": "Data",
   "error.label.lockedQuantity": "Jumlah",
@@ -56,14 +62,21 @@ export const errors: Messages<typeof en> = {
     "Nama kategori Material dikhususkan untuk bahan gelang.",
   "error.inventory.categoryInUse":
     "Pindahkan barang dari “{name}” sebelum menghapus kategori.",
-  "error.inventory.unknownMaterial":
-    "“{name}” bukan bahan di Inventaris. Pilih bahan dari Inventaris untuk wristband ini.",
-  "error.inventory.allocatedMaterial":
-    "“{name}” terhubung ke gelang dan tidak bisa dihapus.",
   "error.inventory.invalidStockQuantity":
-    "Masukkan bilangan bulat lebih dari nol.",
+    "Masukkan jumlah lebih dari nol.",
   "error.inventory.insufficientStock": "Stok yang tersedia hanya {available}.",
   "error.inventory.stockOverflow": "Transaksi ini melebihi batas stok barang.",
+  "error.inventory.duplicateCode": "Kode “{code}” sudah dipakai barang lain.",
+  "error.inventory.itemReserved":
+    "{count} gelang yang belum dicetak memesan “{name}”, jadi nama, satuan, dan kategori Material-nya tidak bisa diubah dan barang ini tidak bisa dihapus.",
+  "error.inventory.shortStock":
+    "{name}: perlu {needed} lembar, stok {onHand}. Catat stok masuk dulu.",
+  "error.inventory.opnamePosted": "Stok opname ini sudah diposting dan tidak bisa diubah lagi.",
+  "error.inventory.wholeQuantity": "{field}: masukkan bilangan bulat untuk satuan ini.",
+  "error.inventory.decimalQuantity":
+    "{field}: masukkan angka mulai 0 dengan paling banyak 3 desimal.",
+  "error.inventory.invalidMoney":
+    "{field}: masukkan nominal mulai 0 dengan paling banyak 2 desimal.",
   "error.inventory.itemInStock":
     "Catat stok keluar untuk sisa stok “{name}” sebelum menghapus barang.",
   "error.artwork.unsupported": "Pilih file PDF, PNG, atau JPG.",

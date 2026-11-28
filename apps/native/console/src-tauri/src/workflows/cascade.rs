@@ -15,17 +15,16 @@ use rusqlite::Connection;
 
 use crate::error::CommandError;
 use crate::state::AppState;
-use crate::workflows::wristband::release_stock;
+use crate::workflows::stock::release_reservation;
 
 /// Deletes the wristband with its artwork row, data, canvas and export
-/// runs; the material it hasn't printed goes back to stock.
+/// runs; the sheets it reserved are free again.
 pub fn delete_wristband(state: &AppState, id: &str) -> Result<(), CommandError> {
     let conn = state.lock_db()?;
     let tx = conn.unchecked_transaction()?;
     let projects = Projects::new(&conn, &SystemClock);
-    let wristband = projects.get_wristband(id)?;
-    // Before the runs go: they say what was printed.
-    release_stock(&conn, id, &wristband.name, wristband.quantity)?;
+    projects.get_wristband(id)?;
+    release_reservation(&conn, id)?;
     projects.delete_wristband(id)?;
     Artworks::new(&conn, &SystemClock, &state.assets_dir).remove(id)?;
     Datasets::new(&conn, &SystemClock).remove(id)?;
@@ -43,7 +42,7 @@ pub fn delete_project(state: &AppState, id: &str) -> Result<(), CommandError> {
     let projects = Projects::new(&conn, &SystemClock);
     let wristbands = projects.list_wristbands(Some(id))?;
     for wristband in &wristbands {
-        release_stock(&conn, &wristband.id, &wristband.name, wristband.quantity)?;
+        release_reservation(&conn, &wristband.id)?;
     }
     projects.delete_project(id)?;
     let artworks = Artworks::new(&conn, &SystemClock, &state.assets_dir);

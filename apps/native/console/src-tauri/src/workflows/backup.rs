@@ -27,7 +27,7 @@ use crate::db::{DbError, all_migrations, applied_migrations, ensure_not_newer, m
 use crate::error::CommandError;
 use crate::startup;
 use crate::state::AppState;
-use crate::workflows::cascade;
+use crate::workflows::{cascade, stock};
 
 const APP_NAME: &str = "KEMXTRI Console";
 const BACKUP_FOLDER: &str = "backups";
@@ -162,6 +162,7 @@ pub fn restore(state: &AppState, path: &Path) -> Result<(), CommandError> {
         migrate(&mut conn, &all_migrations(), &SystemClock)?;
         // An older backup can hold runs of wristbands deleted back then.
         cascade::remove_orphan_runs(&conn)?;
+        stock::rebuild_reservations(&conn)?;
     }
 
     // Artwork files first: adding files never harms the current data.

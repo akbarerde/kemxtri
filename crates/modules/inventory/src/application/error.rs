@@ -32,18 +32,28 @@ pub enum InventoryError {
     ReservedCategory,
     #[error("Move the items out of “{name}” before deleting the category.")]
     CategoryInUse { name: String },
-    /// The wristband's material is not an item of the Material category,
-    /// for example after an import from another PC.
-    #[error(
-        "“{name}” isn't a material in Inventory. Choose a material from Inventory for this wristband."
-    )]
-    UnknownMaterial { name: String },
-    #[error("“{name}” is linked to a wristband and cannot be deleted.")]
-    MaterialAllocated { name: String },
-    #[error("Enter a whole number greater than zero.")]
+    #[error("The code “{code}” is already used by another item.")]
+    DuplicateCode { code: String },
+    /// Wristbands still to print reserve the item (or items of the
+    /// category): its name, its Material membership and the item itself
+    /// must stay as they are.
+    #[error("{wristbands} wristbands reserve “{name}”.")]
+    ItemReserved { name: String, wristbands: u32 },
+    #[error("Enter a quantity greater than zero.")]
     InvalidStockQuantity,
     #[error("Only {available} in stock.")]
-    InsufficientStock { available: u32 },
+    InsufficientStock { available: f64 },
+    /// Generate needs more sheets than are on hand.
+    #[error("{name}: {needed} sheets needed, {on_hand} in stock.")]
+    ShortStock {
+        name: String,
+        needed: f64,
+        on_hand: f64,
+    },
+    #[error("This opname is posted and can no longer change.")]
+    OpnamePosted,
+    #[error("Opname not found")]
+    OpnameNotFound,
     #[error("This movement exceeds the maximum stock for this item.")]
     StockOverflow,
     #[error("Record a stock-out for the remaining quantity of “{name}” before deleting it.")]
@@ -73,12 +83,26 @@ impl InventoryError {
             }
             Self::ReservedCategory => Message::new("error.inventory.reservedCategory"),
             Self::CategoryInUse { name } => named("error.inventory.categoryInUse", name),
-            Self::UnknownMaterial { name } => named("error.inventory.unknownMaterial", name),
-            Self::MaterialAllocated { name } => named("error.inventory.allocatedMaterial", name),
+            Self::DuplicateCode { code } => {
+                Message::new("error.inventory.duplicateCode").with("code", code.as_str())
+            }
+            Self::ItemReserved { name, wristbands } => {
+                named("error.inventory.itemReserved", name).with("count", *wristbands)
+            }
             Self::InvalidStockQuantity => Message::new("error.inventory.invalidStockQuantity"),
             Self::InsufficientStock { available } => {
                 Message::new("error.inventory.insufficientStock").with("available", *available)
             }
+            Self::ShortStock {
+                name,
+                needed,
+                on_hand,
+            } => named("error.inventory.shortStock", name)
+                .with("needed", *needed)
+                .with("onHand", *on_hand),
+            Self::OpnamePosted => Message::new("error.inventory.opnamePosted"),
+            Self::OpnameNotFound => Message::new("error.notFound")
+                .with("entity", Message::new("error.label.opname")),
             Self::StockOverflow => Message::new("error.inventory.stockOverflow"),
             Self::ItemInStock { name } => named("error.inventory.itemInStock", name),
             Self::Storage(detail) => Message::new("error.storage").with("detail", detail.as_str()),
@@ -99,6 +123,19 @@ impl From<DomainError> for InventoryError {
                     .with("field", label(field))
                     .with("max", max),
             ),
+            DomainError::Quantity { field, whole } => (
+                field,
+                Message::new(if whole {
+                    "error.inventory.wholeQuantity"
+                } else {
+                    "error.inventory.decimalQuantity"
+                })
+                .with("field", label(field)),
+            ),
+            DomainError::Money { field } => (
+                field,
+                Message::new("error.inventory.invalidMoney").with("field", label(field)),
+            ),
         };
         Self::Invalid { field, message }
     }
@@ -118,6 +155,12 @@ fn label(field: &str) -> Message {
         "note" => "error.label.note",
         "uom" => "error.label.uom",
         "specifications" => "error.label.specifications",
+        "code" => "error.label.code",
+        "reference" => "error.label.reference",
+        "quantity" => "error.label.quantity",
+        "minStock" => "error.label.minStock",
+        "unitCost" => "error.label.unitCost",
+        "counted" => "error.label.counted",
         // A field without a label of its own yet.
         _ => "error.label.item",
     })

@@ -20,6 +20,12 @@ export const errors = {
   "error.label.note": "Note",
   "error.label.uom": "UOM",
   "error.label.specifications": "Specifications",
+  "error.label.code": "Code",
+  "error.label.reference": "Reference",
+  "error.label.minStock": "Minimum stock",
+  "error.label.unitCost": "Unit cost",
+  "error.label.counted": "Counted",
+  "error.label.opname": "Stock opname",
   "error.inventory.unsupportedUom": "Choose a supported unit.",
   "error.label.lockedData": "data",
   "error.label.lockedQuantity": "quantity",
@@ -64,15 +70,22 @@ export const errors = {
     "The Material category name is reserved for wristband materials.",
   "error.inventory.categoryInUse":
     "Move the items out of “{name}” before deleting the category.",
-  "error.inventory.unknownMaterial":
-    "“{name}” isn't a material in Inventory. Choose a material from Inventory for this wristband.",
-  "error.inventory.allocatedMaterial":
-    "“{name}” is linked to a wristband and cannot be deleted.",
   "error.inventory.invalidStockQuantity":
-    "Enter a whole number greater than zero.",
+    "Enter a quantity greater than zero.",
   "error.inventory.insufficientStock": "Only {available} in stock.",
   "error.inventory.stockOverflow":
     "This movement exceeds the maximum stock for this item.",
+  "error.inventory.duplicateCode": "The code “{code}” is already used by another item.",
+  "error.inventory.itemReserved":
+    "{count} wristbands still to print reserve “{name}”, so its name, unit and Material category can't change and it can't be deleted.",
+  "error.inventory.shortStock":
+    "{name}: {needed} sheets needed, {onHand} in stock. Record Stock in first.",
+  "error.inventory.opnamePosted": "This stock opname is posted and can no longer change.",
+  "error.inventory.wholeQuantity": "{field}: enter a whole number for this unit.",
+  "error.inventory.decimalQuantity":
+    "{field}: enter a number from 0 with up to 3 decimals.",
+  "error.inventory.invalidMoney":
+    "{field}: enter an amount from 0 with up to 2 decimals.",
   "error.inventory.itemInStock":
     "Record a stock-out for the remaining quantity of “{name}” before deleting it.",
 

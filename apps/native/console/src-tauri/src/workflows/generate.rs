@@ -13,6 +13,7 @@ use kemxtri_engine::pdf::SlotTransform;
 use kemxtri_engine::sheet::SheetWriter;
 use kemxtri_engine::wristband::WristbandScene;
 use kemxtri_export::{Exports, RunDto, RunInput, ScopeDto};
+use kemxtri_inventory::Inventory;
 use kemxtri_kernel::clock::SystemClock;
 use kemxtri_kernel::message::Message;
 use kemxtri_merge::{
@@ -26,7 +27,7 @@ use crate::error::{CommandError, MessageDto};
 use crate::state::AppState;
 use crate::workflows::canvas::{RecordPreviewDto, column_index, drawable, preflight, row_values};
 use crate::workflows::preview::{ArtworkFile, load_artwork, png_image};
-use crate::workflows::status;
+use crate::workflows::{status, stock};
 
 /// Rows read per query.
 const PAGE: u32 = 1000;
@@ -359,6 +360,14 @@ pub async fn generate(
         }
     }
 
+    // Every sheet printed takes one of the material's: with too few on
+    // hand, nothing is built (checked again when the run is recorded).
+    {
+        let conn = state.lock_db()?;
+        Inventory::new(&conn, &SystemClock)
+            .check_sheets(&job.wristband.material, job.pages.len() as u32)?;
+    }
+
     let cancel = flags.cancel.clone();
     let (job, pdf) = tauri::async_runtime::spawn_blocking(move || {
         let pdf = build_pdf(&job, &on_progress, || cancel.load(Ordering::SeqCst))?;
@@ -407,6 +416,20 @@ pub async fn generate(
             Datasets::new(&conn, &SystemClock).lock(id)?;
             status::sync(&conn, &state.assets_dir, id)?;
         }
+        // Reprints use sheets too.
+        let project = Projects::new(&conn, &SystemClock).get_project(&job.wristband.project_id)?;
+        let sheets = if first_sheet == last_sheet {
+            format!("sheet {first_sheet}")
+        } else {
+            format!("sheets {first_sheet}–{last_sheet}")
+        };
+        Inventory::new(&conn, &SystemClock).consume_sheets(
+            &job.wristband.material,
+            job.pages.len() as u32,
+            &format!("{} · {} · {sheets}", project.name, job.wristband.name),
+            id,
+        )?;
+        stock::sync_reservation(&conn, id)?;
         tx.commit()?;
         Ok(())
     })();

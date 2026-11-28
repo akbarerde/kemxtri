@@ -11,4 +11,5 @@ pub mod history;
 pub mod preview;
 pub mod project_file;
 pub mod status;
+pub mod stock;
 pub mod wristband;

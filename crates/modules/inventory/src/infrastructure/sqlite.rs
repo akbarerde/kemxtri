@@ -1,19 +1,27 @@
-//! SQLite storage for items and stock movements.
+//! SQLite storage for items, stock movements and reservations.
 
 use rusqlite::{Connection, ErrorCode, OptionalExtension, Row, params};
 
-use crate::domain::{Item, ItemCategory, ItemId, ItemName, StockMovement};
+use crate::domain::{
+    Item, ItemCategory, ItemCode, ItemId, ItemName, Money, MovementKind, Qty, StockMovement,
+};
 
-// The latest movement is the source of truth for the current stock.
-const COLUMNS: &str = "id, name, category, created_at_ms, updated_at_ms,
-    COALESCE((SELECT balance_after FROM inventory_stock_movements
-              WHERE item_id = inventory_items.id ORDER BY id DESC LIMIT 1), 0), uom, specifications";
+// The newest movement is the source of truth for on hand and value;
+// reservations are summed per item.
+const COLUMNS: &str = "id, name, category, created_at_ms, updated_at_ms, uom, specifications,
+    code, min_stock_milli,
+    COALESCE((SELECT balance_after_milli FROM inventory_stock_movements
+              WHERE item_id = inventory_items.id ORDER BY id DESC LIMIT 1), 0),
+    COALESCE((SELECT value_after_sen FROM inventory_stock_movements
+              WHERE item_id = inventory_items.id ORDER BY id DESC LIMIT 1), 0),
+    COALESCE((SELECT SUM(qty_milli) FROM inventory_reservations
+              WHERE item_id = inventory_items.id), 0)";
 const MATERIAL_CATEGORIES: &str = "SELECT category_key FROM inventory_categories WHERE category_key = 'material' OR parent_key = 'material'";
 
 /// Items over one SQLite connection.
 pub(crate) struct SqliteItems<'a>(&'a Connection);
 
-/// Whether `error` is the name-within-category uniqueness rule.
+/// Whether `error` is a uniqueness rule (an item's name within its category).
 pub(crate) fn is_duplicate(error: &rusqlite::Error) -> bool {
     error.sqlite_error().is_some_and(|e| {
         e.code == ErrorCode::ConstraintViolation
@@ -21,7 +29,56 @@ pub(crate) fn is_duplicate(error: &rusqlite::Error) -> bool {
     })
 }
 
+/// A movement about to be recorded.
+pub(crate) struct NewMovement<'m> {
+    pub(crate) kind: MovementKind,
+    /// Signed.
+    pub(crate) qty: Qty,
+    pub(crate) balance_after: Qty,
+    pub(crate) unit_cost: Money,
+    /// Signed.
+    pub(crate) value: Money,
+    pub(crate) value_after: Money,
+    pub(crate) reference: &'m str,
+    pub(crate) ref_kind: Option<&'m str>,
+    pub(crate) ref_id: Option<&'m str>,
+    pub(crate) note: &'m str,
+    pub(crate) recorded_at_ms: i64,
+}
+
 impl<'a> SqliteItems<'a> {
+    pub(crate) fn new(conn: &'a Connection) -> Self {
+        Self(conn)
+    }
+
+    pub(crate) fn conn(&self) -> &'a Connection {
+        self.0
+    }
+
+    /// Runs `f` all or nothing. A savepoint, like the other modules, so it
+    /// also works inside the caller's transaction (the composition root runs
+    /// multi-module workflows in one).
+    pub(crate) fn atomically<T, E: From<rusqlite::Error>>(
+        &self,
+        f: impl FnOnce() -> Result<T, E>,
+    ) -> Result<T, E> {
+        self.0.execute_batch("SAVEPOINT inventory_op")?;
+        match f() {
+            Ok(out) => {
+                self.0.execute_batch("RELEASE inventory_op")?;
+                Ok(out)
+            }
+            Err(error) => {
+                let _ = self
+                    .0
+                    .execute_batch("ROLLBACK TO inventory_op; RELEASE inventory_op");
+                Err(error)
+            }
+        }
+    }
+
+    // --- Categories -------------------------------------------------------
+
     pub(crate) fn categories(&self) -> rusqlite::Result<Vec<crate::CategoryDto>> {
         let mut stmt = self
             .0
@@ -139,19 +196,6 @@ impl<'a> SqliteItems<'a> {
         )? > 0)
     }
 
-    pub(crate) fn find_material(&self, name: &ItemName) -> rusqlite::Result<Option<Item>> {
-        self.0
-            .query_row(
-                &format!(
-                    "SELECT {COLUMNS} FROM inventory_items
-                WHERE category_key IN ({MATERIAL_CATEGORIES}) AND name_key = ?1"
-                ),
-                [name.key()],
-                read,
-            )
-            .optional()
-    }
-
     pub(crate) fn is_material_category(&self, category: &ItemCategory) -> rusqlite::Result<bool> {
         self.0.query_row(
             &format!("SELECT ?1 IN ({MATERIAL_CATEGORIES})"),
@@ -160,81 +204,18 @@ impl<'a> SqliteItems<'a> {
         )
     }
 
-    pub(crate) fn wristband_allocation(&self, id: &str) -> rusqlite::Result<Option<(Item, u32)>> {
-        let allocation: Option<(String, u32)> = self.0.query_row(
-            "SELECT item_id, quantity FROM inventory_wristband_allocations WHERE wristband_id = ?1",
-            [id],
-            |row| Ok((row.get(0)?, row.get(1)?)),
-        ).optional()?;
-        allocation
-            .map(|(id, quantity)| {
-                let item = self
-                    .find(id.parse().map_err(bad(0))?)?
-                    .ok_or(rusqlite::Error::QueryReturnedNoRows)?;
-                Ok((item, quantity))
-            })
-            .transpose()
-    }
-
-    pub(crate) fn save_allocation(
-        &self,
-        id: &str,
-        item: ItemId,
-        quantity: u32,
-    ) -> rusqlite::Result<()> {
-        if quantity == 0 {
-            return self.forget_allocation(id);
-        }
-        self.0.execute(
-            "INSERT INTO inventory_wristband_allocations (wristband_id, item_id, quantity)
-             VALUES (?1, ?2, ?3) ON CONFLICT(wristband_id) DO UPDATE
-             SET item_id = excluded.item_id, quantity = excluded.quantity",
-            params![id, item.to_string(), quantity],
-        )?;
-        Ok(())
-    }
-
-    pub(crate) fn forget_allocation(&self, id: &str) -> rusqlite::Result<()> {
-        self.0.execute(
-            "DELETE FROM inventory_wristband_allocations WHERE wristband_id = ?1",
-            [id],
-        )?;
-        Ok(())
-    }
-
-    pub(crate) fn has_allocations(&self, item: ItemId) -> rusqlite::Result<bool> {
+    /// How many wristbands reserve items of `category`.
+    pub(crate) fn category_reservations(&self, category: &ItemCategory) -> rusqlite::Result<u32> {
         self.0.query_row(
-            "SELECT EXISTS(SELECT 1 FROM inventory_wristband_allocations WHERE item_id = ?1)",
-            [item.to_string()],
+            "SELECT COUNT(*) FROM inventory_reservations AS reservation
+             JOIN inventory_items AS item ON item.id = reservation.item_id
+             WHERE item.category_key = ?1",
+            [category.key()],
             |row| row.get(0),
         )
     }
 
-    pub(crate) fn new(conn: &'a Connection) -> Self {
-        Self(conn)
-    }
-
-    /// Runs `f` all or nothing. A savepoint, like the other modules, so it
-    /// also works inside the caller's transaction (the composition root runs
-    /// multi-module workflows in one).
-    pub(crate) fn atomically<T, E: From<rusqlite::Error>>(
-        &self,
-        f: impl FnOnce() -> Result<T, E>,
-    ) -> Result<T, E> {
-        self.0.execute_batch("SAVEPOINT inventory_op")?;
-        match f() {
-            Ok(out) => {
-                self.0.execute_batch("RELEASE inventory_op")?;
-                Ok(out)
-            }
-            Err(error) => {
-                let _ = self
-                    .0
-                    .execute_batch("ROLLBACK TO inventory_op; RELEASE inventory_op");
-                Err(error)
-            }
-        }
-    }
+    // --- Items ------------------------------------------------------------
 
     /// Every item, by category then name, ignoring case.
     pub(crate) fn all(&self) -> rusqlite::Result<Vec<Item>> {
@@ -254,11 +235,40 @@ impl<'a> SqliteItems<'a> {
             .optional()
     }
 
+    pub(crate) fn find_material(&self, name: &ItemName) -> rusqlite::Result<Option<Item>> {
+        self.0
+            .query_row(
+                &format!(
+                    "SELECT {COLUMNS} FROM inventory_items
+                WHERE category_key IN ({MATERIAL_CATEGORIES}) AND name_key = ?1"
+                ),
+                [name.key()],
+                read,
+            )
+            .optional()
+    }
+
+    /// Whether another item than `except` has `code`, ignoring case.
+    pub(crate) fn code_taken(&self, code: &ItemCode, except: ItemId) -> rusqlite::Result<bool> {
+        self.0.query_row(
+            "SELECT EXISTS(SELECT 1 FROM inventory_items WHERE code_key = ?1 AND id != ?2)",
+            params![code.key(), except.to_string()],
+            |row| row.get(0),
+        )
+    }
+
+    /// Every item code, as stored.
+    pub(crate) fn codes(&self) -> rusqlite::Result<Vec<String>> {
+        let mut stmt = self.0.prepare("SELECT code FROM inventory_items")?;
+        stmt.query_map([], |row| row.get(0))?.collect()
+    }
+
     pub(crate) fn insert(&self, item: &Item) -> rusqlite::Result<()> {
         self.0.execute(
             "INSERT INTO inventory_items
-                (id, name, name_key, category, category_key, created_at_ms, updated_at_ms, uom, specifications)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                (id, name, name_key, category, category_key, created_at_ms, updated_at_ms, uom,
+                 specifications, code, code_key, min_stock_milli)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
             params![
                 item.id.to_string(),
                 item.name.as_str(),
@@ -268,7 +278,10 @@ impl<'a> SqliteItems<'a> {
                 item.created_at_ms,
                 item.updated_at_ms,
                 item.uom,
-                item.specifications
+                item.specifications,
+                item.code.as_str(),
+                item.code.key(),
+                item.min_stock.0,
             ],
         )?;
         Ok(())
@@ -277,7 +290,8 @@ impl<'a> SqliteItems<'a> {
     pub(crate) fn update(&self, item: &Item) -> rusqlite::Result<()> {
         self.0.execute(
             "UPDATE inventory_items SET name = ?2, name_key = ?3, category = ?4,
-                category_key = ?5, updated_at_ms = ?6, uom = ?7, specifications = ?8
+                category_key = ?5, updated_at_ms = ?6, uom = ?7, specifications = ?8,
+                code = ?9, code_key = ?10, min_stock_milli = ?11
              WHERE id = ?1",
             params![
                 item.id.to_string(),
@@ -287,13 +301,22 @@ impl<'a> SqliteItems<'a> {
                 item.category.key(),
                 item.updated_at_ms,
                 item.uom,
-                item.specifications
+                item.specifications,
+                item.code.as_str(),
+                item.code.key(),
+                item.min_stock.0,
             ],
         )?;
         Ok(())
     }
 
+    /// Deletes the item and its lines in draft opnames.
     pub(crate) fn delete(&self, id: ItemId) -> rusqlite::Result<()> {
+        self.0.execute(
+            "DELETE FROM inventory_opname_lines WHERE item_id = ?1 AND opname_id IN
+                (SELECT id FROM inventory_opnames WHERE status = 'draft')",
+            [id.to_string()],
+        )?;
         self.0.execute(
             "DELETE FROM inventory_items WHERE id = ?1",
             [id.to_string()],
@@ -301,26 +324,31 @@ impl<'a> SqliteItems<'a> {
         Ok(())
     }
 
-    pub(crate) fn insert_movement(
-        &self,
-        item: &Item,
-        delta: i64,
-        balance_after: u32,
-        note: &str,
-        recorded_at_ms: i64,
-    ) -> rusqlite::Result<()> {
+    // --- Movements --------------------------------------------------------
+
+    pub(crate) fn insert_movement(&self, item: &Item, m: &NewMovement<'_>) -> rusqlite::Result<()> {
         self.0.execute(
             "INSERT INTO inventory_stock_movements
-                (item_id, item_name, item_category, delta, balance_after, note, recorded_at_ms)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                (item_id, item_code, item_name, item_category, kind, qty_milli,
+                 balance_after_milli, unit_cost_sen, value_sen, value_after_sen, reference,
+                 ref_kind, ref_id, note, recorded_at_ms)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
             params![
                 item.id.to_string(),
+                item.code.as_str(),
                 item.name.as_str(),
                 item.category.as_str(),
-                delta,
-                balance_after,
-                note,
-                recorded_at_ms,
+                m.kind.as_str(),
+                m.qty.0,
+                m.balance_after.0,
+                m.unit_cost.0,
+                m.value.0,
+                m.value_after.0,
+                m.reference,
+                m.ref_kind,
+                m.ref_id,
+                m.note,
+                m.recorded_at_ms,
             ],
         )?;
         Ok(())
@@ -328,21 +356,74 @@ impl<'a> SqliteItems<'a> {
 
     pub(crate) fn movements(&self) -> rusqlite::Result<Vec<StockMovement>> {
         let mut stmt = self.0.prepare(
-            "SELECT id, item_name, item_category, delta, balance_after, note, recorded_at_ms
+            "SELECT id, item_code, item_name, item_category, kind, qty_milli,
+                balance_after_milli, unit_cost_sen, value_sen, reference, note, recorded_at_ms
              FROM inventory_stock_movements ORDER BY id DESC",
         )?;
         stmt.query_map([], |row| {
             Ok(StockMovement {
                 id: row.get(0)?,
-                item_name: row.get(1)?,
-                item_category: row.get(2)?,
-                delta: row.get(3)?,
-                balance_after: row.get(4)?,
-                note: row.get(5)?,
-                recorded_at_ms: row.get(6)?,
+                item_code: row.get(1)?,
+                item_name: row.get(2)?,
+                item_category: row.get(3)?,
+                kind: MovementKind::parse(&row.get::<_, String>(4)?).ok_or_else(|| bad(4)(()))?,
+                qty: Qty(row.get(5)?),
+                balance_after: Qty(row.get(6)?),
+                unit_cost: Money(row.get(7)?),
+                value: Money(row.get(8)?),
+                reference: row.get(9)?,
+                note: row.get(10)?,
+                recorded_at_ms: row.get(11)?,
             })
         })?
         .collect()
+    }
+
+    // --- Reservations -----------------------------------------------------
+
+    pub(crate) fn reserve(&self, wristband_id: &str, item: ItemId, qty: Qty) -> rusqlite::Result<()> {
+        self.0.execute(
+            "INSERT INTO inventory_reservations (wristband_id, item_id, qty_milli)
+             VALUES (?1, ?2, ?3) ON CONFLICT(wristband_id) DO UPDATE
+             SET item_id = excluded.item_id, qty_milli = excluded.qty_milli",
+            params![wristband_id, item.to_string(), qty.0],
+        )?;
+        Ok(())
+    }
+
+    pub(crate) fn unreserve(&self, wristband_id: &str) -> rusqlite::Result<()> {
+        self.0.execute(
+            "DELETE FROM inventory_reservations WHERE wristband_id = ?1",
+            [wristband_id],
+        )?;
+        Ok(())
+    }
+
+    pub(crate) fn clear_reservations(&self) -> rusqlite::Result<()> {
+        self.0.execute("DELETE FROM inventory_reservations", [])?;
+        Ok(())
+    }
+
+    /// The quantity `wristband_id` reserves of `item` (0 if none).
+    pub(crate) fn reservation(&self, wristband_id: &str, item: ItemId) -> rusqlite::Result<Qty> {
+        self.0
+            .query_row(
+                "SELECT qty_milli FROM inventory_reservations
+                 WHERE wristband_id = ?1 AND item_id = ?2",
+                params![wristband_id, item.to_string()],
+                |row| row.get(0),
+            )
+            .optional()
+            .map(|qty| Qty(qty.unwrap_or(0)))
+    }
+
+    /// How many wristbands reserve `item`.
+    pub(crate) fn reservations_of(&self, item: ItemId) -> rusqlite::Result<u32> {
+        self.0.query_row(
+            "SELECT COUNT(*) FROM inventory_reservations WHERE item_id = ?1",
+            [item.to_string()],
+            |row| row.get(0),
+        )
     }
 }
 
@@ -356,14 +437,18 @@ fn read(row: &Row<'_>) -> rusqlite::Result<Item> {
         category: ItemCategory::parse(&row.get::<_, String>(2)?).map_err(bad(2))?,
         created_at_ms: row.get(3)?,
         updated_at_ms: row.get(4)?,
-        stock_on_hand: row.get(5)?,
-        uom: row.get(6)?,
-        specifications: row.get(7)?,
+        uom: row.get(5)?,
+        specifications: row.get(6)?,
+        code: ItemCode::parse(&row.get::<_, String>(7)?).map_err(bad(7))?,
+        min_stock: Qty(row.get(8)?),
+        on_hand: Qty(row.get(9)?),
+        value: Money(row.get(10)?),
+        reserved: Qty(row.get(11)?),
     })
 }
 
 /// The error for column `index` when its stored value breaks a rule.
-fn bad<E>(index: usize) -> impl Fn(E) -> rusqlite::Error {
+pub(crate) fn bad<E>(index: usize) -> impl Fn(E) -> rusqlite::Error {
     move |_| {
         rusqlite::Error::FromSqlConversionFailure(
             index,

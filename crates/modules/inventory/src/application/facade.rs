@@ -5,19 +5,29 @@ use kemxtri_kernel::message::Message;
 use rusqlite::Connection;
 
 use super::dto::{
-    CategoryDto, ItemDto, ItemInput, StockDirection, StockMovementDto, StockMovementInput,
+    CategoryDto, ItemDto, ItemInput, MaterialStockDto, MovementKindDto, StockDirection,
+    StockMovementDto, StockMovementInput,
 };
 use super::error::InventoryError;
 use crate::domain::{
-    DomainError, Item, ItemCategory, ItemId, ItemName, MATERIAL_CATEGORY, STOCK_NOTE_MAX,
-    StockMovement, bounded_text,
+    DomainError, Item, ItemCategory, ItemCode, ItemId, ItemName, MATERIAL_CATEGORY, MAX_UNITS,
+    Money, MovementKind, Qty, SHEET_UOM, STOCK_NOTE_MAX, STOCK_REFERENCE_MAX, SUPPORTED_UOMS,
+    StockMovement, bounded_text, uom_allows_decimals,
 };
-use crate::infrastructure::sqlite::{SqliteItems, is_duplicate};
+use crate::infrastructure::sqlite::{NewMovement, SqliteItems, is_duplicate};
 
 /// Inventory use cases over one SQLite connection.
 pub struct Inventory<'a> {
-    repo: SqliteItems<'a>,
-    clock: &'a dyn Clock,
+    pub(super) repo: SqliteItems<'a>,
+    pub(super) clock: &'a dyn Clock,
+}
+
+/// Where a movement comes from, besides its kind.
+pub(super) struct Source<'s> {
+    pub(super) reference: &'s str,
+    pub(super) ref_kind: Option<&'s str>,
+    pub(super) ref_id: Option<&'s str>,
+    pub(super) note: &'s str,
 }
 
 impl<'a> Inventory<'a> {
@@ -77,11 +87,25 @@ impl<'a> Inventory<'a> {
                 .map(ItemCategory::parse)
                 .transpose()?
                 .map(|parent| parent.key());
+            let material_key = MATERIAL_CATEGORY.to_lowercase();
+            // Wristbands find their material by its Material membership.
+            if let Some(key) = &parent_key
+                && key != &material_key
+                && repo.is_material_category(&previous)?
+            {
+                let wristbands = repo.category_reservations(&previous)?;
+                if wristbands > 0 {
+                    return Err(InventoryError::ItemReserved {
+                        name: stored,
+                        wristbands,
+                    });
+                }
+            }
             if let Some(key) = &parent_key {
                 if repo.is_root_category(&previous.key())? || !repo.is_root_category(key)? {
                     return Err(InventoryError::InvalidParentCategory);
                 }
-                if key == &MATERIAL_CATEGORY.to_lowercase()
+                if key == &material_key
                     && let Some((name, category)) = repo.material_name_conflict(&previous)?
                 {
                     return Err(InventoryError::Duplicate { name, category });
@@ -129,18 +153,41 @@ impl<'a> Inventory<'a> {
         Ok(ItemCategory::parse(&name)?)
     }
 
+    /// The code the Add dialog proposes: `ITM-` and the number after the
+    /// highest `ITM-` code, four digits at least.
+    pub fn next_item_code(&self) -> Result<String, InventoryError> {
+        let highest = self
+            .repo
+            .codes()?
+            .iter()
+            .filter_map(|code| {
+                code.get(..4)
+                    .filter(|prefix| prefix.eq_ignore_ascii_case("ITM-"))
+                    .and_then(|_| code[4..].parse::<u32>().ok())
+            })
+            .max()
+            .unwrap_or(0);
+        Ok(format!("ITM-{:04}", highest.saturating_add(1)))
+    }
+
     pub fn add_item(&self, input: ItemInput) -> Result<ItemDto, InventoryError> {
         let now = self.clock.now_unix_ms();
+        let uom = validate_uom(&input.uom, None)?;
         let item = Item {
             specifications: item_specifications(&input.specifications)?,
-            uom: validate_uom(&input.uom, None)?,
+            min_stock: Qty::from_units(input.min_stock, uom_allows_decimals(&uom), "minStock")?,
+            uom,
             id: ItemId::new(),
+            code: ItemCode::parse(&input.code)?,
             name: ItemName::parse(&input.name)?,
             category: self.existing_category(&input.category)?,
             created_at_ms: now,
             updated_at_ms: now,
-            stock_on_hand: 0,
+            on_hand: Qty::default(),
+            value: Money::default(),
+            reserved: Qty::default(),
         };
+        self.check_code(&item)?;
         self.check_material_name(&item)?;
         match self.repo.insert(&item) {
             Err(error) if is_duplicate(&error) => Err(self.duplicate(&item)),
@@ -149,19 +196,46 @@ impl<'a> Inventory<'a> {
     }
 
     pub fn update_item(&self, id: &str, input: ItemInput) -> Result<ItemDto, InventoryError> {
+        let code = ItemCode::parse(&input.code)?;
         let name = ItemName::parse(&input.name)?;
         let category = self.existing_category(&input.category)?;
         let mut item = self.repo.find(item_id(id)?)?.ok_or_else(|| not_found(id))?;
+        let uom = validate_uom(&input.uom, Some(&item.uom))?;
+        let wristbands = self.repo.reservations_of(item.id)?;
+        // Wristbands refer to their material by name, as a sheet item of
+        // Material: while any reserve it, those stay.
+        if wristbands > 0
+            && (name.key() != item.name.key()
+                || !self.repo.is_material_category(&category)?
+                || uom != item.uom)
+        {
+            return Err(InventoryError::ItemReserved {
+                name: item.name.as_str().to_owned(),
+                wristbands,
+            });
+        }
+        item.min_stock = Qty::from_units(input.min_stock, uom_allows_decimals(&uom), "minStock")?;
+        item.code = code;
         item.name = name;
         item.category = category;
-        item.uom = validate_uom(&input.uom, Some(&item.uom))?;
+        item.uom = uom;
         item.specifications = item_specifications(&input.specifications)?;
+        self.check_code(&item)?;
         self.check_material_name(&item)?;
         item.updated_at_ms = self.clock.now_unix_ms();
         match self.repo.update(&item) {
             Err(error) if is_duplicate(&error) => Err(self.duplicate(&item)),
             result => Ok(result.map(|()| to_dto(item))?),
         }
+    }
+
+    fn check_code(&self, item: &Item) -> Result<(), InventoryError> {
+        if self.repo.code_taken(&item.code, item.id)? {
+            return Err(InventoryError::DuplicateCode {
+                code: item.code.as_str().to_owned(),
+            });
+        }
+        Ok(())
     }
 
     fn check_material_name(&self, item: &Item) -> Result<(), InventoryError> {
@@ -177,22 +251,25 @@ impl<'a> Inventory<'a> {
         Ok(())
     }
 
-    /// Deletes items with empty stock, keeping their movement history. Ids
-    /// already gone are skipped. If any item has stock, no items are deleted.
+    /// Deletes items with empty stock and no reservations, keeping their
+    /// movement history. Ids already gone are skipped. If any item can't
+    /// go, no items are deleted.
     pub fn delete_items(&self, ids: &[String]) -> Result<(), InventoryError> {
         self.repo.atomically(|| {
             let repo = &self.repo;
             for id in ids {
                 let id = item_id(id)?;
                 if let Some(item) = repo.find(id)? {
-                    if item.stock_on_hand > 0 {
+                    if item.on_hand.0 > 0 {
                         return Err(InventoryError::ItemInStock {
                             name: item.name.as_str().to_owned(),
                         });
                     }
-                    if repo.has_allocations(id)? {
-                        return Err(InventoryError::MaterialAllocated {
+                    let wristbands = repo.reservations_of(id)?;
+                    if wristbands > 0 {
+                        return Err(InventoryError::ItemReserved {
                             name: item.name.as_str().to_owned(),
+                            wristbands,
                         });
                     }
                 }
@@ -202,132 +279,93 @@ impl<'a> Inventory<'a> {
         })
     }
 
-    /// Records a receipt or issue and its resulting balance as one transaction.
+    /// Records a manual Stock in (at its unit cost) or Stock out.
     pub fn record_stock_movement(
         &self,
         id: &str,
         input: StockMovementInput,
     ) -> Result<(), InventoryError> {
         let item_id = item_id(id)?;
-        if input.quantity == 0 {
-            return Err(InventoryError::InvalidStockQuantity);
-        }
-        let note = input.note.trim();
-        if note.chars().count() > STOCK_NOTE_MAX {
-            return Err(DomainError::TooLong {
-                field: "note",
-                max: STOCK_NOTE_MAX,
-            }
-            .into());
-        }
-
+        let note = optional_text(&input.note, "note", STOCK_NOTE_MAX)?;
+        let reference = optional_text(&input.reference, "reference", STOCK_REFERENCE_MAX)?;
         self.repo.atomically(|| {
-            let repo = &self.repo;
-            let item = repo.find(item_id)?.ok_or_else(|| not_found(id))?;
-            let quantity = i64::from(input.quantity);
-            let delta = match input.direction {
-                StockDirection::In => quantity,
-                StockDirection::Out => -quantity,
+            let item = self.repo.find(item_id)?.ok_or_else(|| not_found(id))?;
+            let qty = Qty::from_units(input.quantity, uom_allows_decimals(&item.uom), "quantity")?;
+            if qty.0 == 0 {
+                return Err(InventoryError::InvalidStockQuantity);
+            }
+            let source = Source {
+                reference: &reference,
+                ref_kind: None,
+                ref_id: None,
+                note: &note,
             };
-            change_stock(repo, &item, delta, note, self.clock.now_unix_ms())?;
-            Ok(())
+            match input.direction {
+                StockDirection::In => {
+                    let cost = Money::from_rupiah(input.unit_cost, "unitCost")?;
+                    self.move_stock(&item, MovementKind::In, qty.0, Some(cost), &source)
+                }
+                StockDirection::Out => {
+                    self.move_stock(&item, MovementKind::Out, -qty.0, None, &source)
+                }
+            }
         })
     }
 
-    /// Keeps the wristband's material allocation in step with its material
-    /// and quantity, all or nothing (inside the transaction that saves the
-    /// wristband). Existing quantities with no allocation predate stock
-    /// tracking or came with an import.
-    pub fn sync_wristband_stock(
+    /// Records a movement of `delta` thousandths and its value (moving
+    /// average): receipts at `unit_cost` (else the average cost), issues
+    /// at the average cost, and an item that runs out keeps no value.
+    pub(super) fn move_stock(
         &self,
-        id: &str,
-        before: Option<(&str, u32)>,
-        after: (&str, u32),
-        note: &str,
+        item: &Item,
+        kind: MovementKind,
+        delta: i64,
+        unit_cost: Option<Money>,
+        source: &Source<'_>,
     ) -> Result<(), InventoryError> {
-        self.repo
-            .atomically(|| self.sync_allocation(id, before, after, note))
-    }
-
-    fn sync_allocation(
-        &self,
-        id: &str,
-        before: Option<(&str, u32)>,
-        after: (&str, u32),
-        note: &str,
-    ) -> Result<(), InventoryError> {
-        let (material, quantity) = after;
-        let old_quantity = before.map_or(0, |(_, quantity)| quantity);
-        let same_material =
-            before.is_some_and(|(old, _)| old.to_lowercase() == material.to_lowercase());
-        if same_material && quantity == old_quantity {
-            return Ok(());
+        let on_hand = item.on_hand.0;
+        let balance = on_hand + delta;
+        if balance < 0 {
+            return Err(InventoryError::InsufficientStock {
+                available: item.on_hand.units(),
+            });
         }
-        let repo = &self.repo;
-        let allocation = repo.wristband_allocation(id)?;
-        let allocated = allocation.as_ref().map_or(0, |(_, quantity)| *quantity);
-        let item = if same_material {
-            match &allocation {
-                Some((item, _)) => item.clone(),
-                None if quantity < old_quantity => return Ok(()),
-                None => material_item(repo, material)?,
+        if balance > MAX_UNITS * 1000 {
+            return Err(InventoryError::StockOverflow);
+        }
+        let avg_sen = item.avg_cost_sen();
+        let cost = unit_cost.unwrap_or(Money(avg_sen.round() as i64));
+        let value = item.value.0;
+        let value_delta = if balance == 0 {
+            -value
+        } else if delta > 0 {
+            match unit_cost {
+                Some(cost) => mul_div(delta, cost.0, 1000),
+                // Found stock is valued at what the item costs on average.
+                None if on_hand > 0 => mul_div(delta, value, on_hand),
+                None => 0,
             }
         } else {
-            material_item(repo, material)?
+            -mul_div(-delta, value, on_hand)
         };
-        let same_item = same_material
-            || allocation
-                .as_ref()
-                .is_some_and(|(old, _)| old.id == item.id);
-        let now = self.clock.now_unix_ms();
-        let next = if same_item {
-            let delta = (i64::from(quantity) - i64::from(old_quantity)).max(-i64::from(allocated));
-            if delta != 0 {
-                change_stock(repo, &item, -delta, note, now)?;
-            }
-            (i64::from(allocated) + delta) as u32
-        } else {
-            if let Some((old, allocated)) = &allocation {
-                change_stock(repo, old, i64::from(*allocated), note, now)?;
-            }
-            change_stock(repo, &item, -i64::from(quantity), note, now)?;
-            quantity
-        };
-        repo.save_allocation(id, item.id, next)?;
+        let value_after = (value + value_delta).max(0);
+        self.repo.insert_movement(
+            item,
+            &NewMovement {
+                kind,
+                qty: Qty(delta),
+                balance_after: Qty(balance),
+                unit_cost: cost,
+                value: Money(value_after - value),
+                value_after: Money(value_after),
+                reference: source.reference,
+                ref_kind: source.ref_kind,
+                ref_id: source.ref_id,
+                note: source.note,
+                recorded_at_ms: self.clock.now_unix_ms(),
+            },
+        )?;
         Ok(())
-    }
-
-    /// Ends the allocation of a wristband that is deleted (or replaced by a
-    /// project import), inside the caller's transaction. The wristbands not
-    /// yet printed go back to stock as an "in" movement; the `printed` rows
-    /// (those of its last Generate) count as used. The allocation covers
-    /// the last rows of the wristband's `quantity`: rows before it predate
-    /// stock tracking or came with an import. Earlier movements remain.
-    pub fn release_wristband_stock(
-        &self,
-        id: &str,
-        quantity: u32,
-        printed: u32,
-        note: &str,
-    ) -> Result<(), InventoryError> {
-        self.repo.atomically(|| {
-            let Some((item, allocated)) = self.repo.wristband_allocation(id)? else {
-                return Ok(());
-            };
-            let untracked = quantity.saturating_sub(allocated);
-            let used = printed.saturating_sub(untracked).min(allocated);
-            let unprinted = allocated - used;
-            if unprinted > 0 {
-                change_stock(
-                    &self.repo,
-                    &item,
-                    i64::from(unprinted),
-                    note,
-                    self.clock.now_unix_ms(),
-                )?;
-            }
-            Ok(self.repo.forget_allocation(id)?)
-        })
     }
 
     /// Every stock movement, in reverse recording order.
@@ -338,6 +376,113 @@ impl<'a> Inventory<'a> {
             .into_iter()
             .map(movement_dto)
             .collect())
+    }
+
+    // --- Wristband materials (sheets) -------------------------------------
+
+    /// The Material item named `material` when it is stocked in sheets.
+    fn sheet_material(&self, material: &str) -> Result<Option<Item>, InventoryError> {
+        let Ok(name) = ItemName::parse(material) else {
+            return Ok(None);
+        };
+        Ok(self
+            .repo
+            .find_material(&name)?
+            .filter(|item| item.uom == SHEET_UOM))
+    }
+
+    /// The stock of `material` as a wristband sees it: `available` counts
+    /// every reservation but `excluding_wristband`'s own. `None` unless the
+    /// material is a Material item stocked in sheets.
+    pub fn material_stock(
+        &self,
+        material: &str,
+        excluding_wristband: Option<&str>,
+    ) -> Result<Option<MaterialStockDto>, InventoryError> {
+        let Some(item) = self.sheet_material(material)? else {
+            return Ok(None);
+        };
+        let own = match excluding_wristband {
+            Some(id) => self.repo.reservation(id, item.id)?,
+            None => Qty::default(),
+        };
+        Ok(Some(MaterialStockDto {
+            item_name: item.name.as_str().to_owned(),
+            on_hand: item.on_hand.units(),
+            available: Qty(item.on_hand.0 - item.reserved.0 + own.0).units(),
+        }))
+    }
+
+    /// Sets the sheets `wristband_id` reserves of `material`; none when
+    /// `sheets` is 0 or the material isn't a sheet item of Material.
+    pub fn reserve_sheets(
+        &self,
+        wristband_id: &str,
+        material: &str,
+        sheets: u32,
+    ) -> Result<(), InventoryError> {
+        self.repo.atomically(|| {
+            match self.sheet_material(material)? {
+                Some(item) if sheets > 0 => {
+                    self.repo.reserve(wristband_id, item.id, Qty::sheets(sheets))?
+                }
+                _ => self.repo.unreserve(wristband_id)?,
+            }
+            Ok(())
+        })
+    }
+
+    /// Ends `wristband_id`'s reservation (it is deleted or replaced).
+    pub fn release_reservation(&self, wristband_id: &str) -> Result<(), InventoryError> {
+        Ok(self.repo.unreserve(wristband_id)?)
+    }
+
+    /// Forgets every reservation, before they are rebuilt from the
+    /// wristbands.
+    pub fn clear_reservations(&self) -> Result<(), InventoryError> {
+        Ok(self.repo.clear_reservations()?)
+    }
+
+    /// Fails with [`InventoryError::ShortStock`] when fewer than `sheets`
+    /// of `material` are on hand. Nothing to check for other materials.
+    pub fn check_sheets(&self, material: &str, sheets: u32) -> Result<(), InventoryError> {
+        match self.sheet_material(material)? {
+            Some(item) => short_stock(&item, sheets),
+            None => Ok(()),
+        }
+    }
+
+    /// Takes the `sheets` a Generate run of `wristband_id` printed from
+    /// `material`, as a Production movement. Nothing for other materials.
+    pub fn consume_sheets(
+        &self,
+        material: &str,
+        sheets: u32,
+        reference: &str,
+        wristband_id: &str,
+    ) -> Result<(), InventoryError> {
+        self.repo.atomically(|| {
+            let Some(item) = self.sheet_material(material)? else {
+                return Ok(());
+            };
+            if sheets == 0 {
+                return Ok(());
+            }
+            short_stock(&item, sheets)?;
+            let reference: String = reference.chars().take(STOCK_REFERENCE_MAX).collect();
+            self.move_stock(
+                &item,
+                MovementKind::Production,
+                -Qty::sheets(sheets).0,
+                None,
+                &Source {
+                    reference: &reference,
+                    ref_kind: Some("wristband"),
+                    ref_id: Some(wristband_id),
+                    note: "",
+                },
+            )
+        })
     }
 
     /// The clash with the stored item that has `item`'s name and category,
@@ -358,6 +503,30 @@ impl<'a> Inventory<'a> {
     }
 }
 
+fn short_stock(item: &Item, sheets: u32) -> Result<(), InventoryError> {
+    if item.on_hand < Qty::sheets(sheets) {
+        return Err(InventoryError::ShortStock {
+            name: item.name.as_str().to_owned(),
+            needed: f64::from(sheets),
+            on_hand: item.on_hand.units(),
+        });
+    }
+    Ok(())
+}
+
+/// `a × b / c`, rounded half away from zero, without overflow.
+fn mul_div(a: i64, b: i64, c: i64) -> i64 {
+    let product = i128::from(a) * i128::from(b);
+    let c = i128::from(c);
+    let half = c / 2;
+    let rounded = if product >= 0 {
+        (product + half) / c
+    } else {
+        (product - half) / c
+    };
+    rounded as i64
+}
+
 fn category_details(input: &CategoryDto) -> Result<(ItemCategory, String), InventoryError> {
     let category = ItemCategory::parse(&input.name)?;
     let description = bounded_text(&input.description, "description", 160)?;
@@ -366,7 +535,7 @@ fn category_details(input: &CategoryDto) -> Result<(ItemCategory, String), Inven
 
 fn validate_uom(raw: &str, current: Option<&str>) -> Result<String, InventoryError> {
     let uom = bounded_text(raw, "uom", 16)?;
-    if !matches!(uom.as_str(), "pcs" | "sheet" | "roll" | "pack") && current != Some(uom.as_str()) {
+    if !SUPPORTED_UOMS.contains(&uom.as_str()) && current != Some(uom.as_str()) {
         return Err(InventoryError::Invalid {
             field: "uom",
             message: Message::new("error.inventory.unsupportedUom"),
@@ -376,70 +545,66 @@ fn validate_uom(raw: &str, current: Option<&str>) -> Result<String, InventoryErr
 }
 
 fn item_specifications(raw: &str) -> Result<String, InventoryError> {
-    if raw.trim().is_empty() {
-        return Ok(String::new());
+    optional_text(raw, "specifications", 240)
+}
+
+/// Trimmed text, empty allowed, at most `max` characters.
+pub(super) fn optional_text(
+    raw: &str,
+    field: &'static str,
+    max: usize,
+) -> Result<String, InventoryError> {
+    let value = raw.trim();
+    if value.chars().count() > max {
+        return Err(DomainError::TooLong { field, max }.into());
     }
-    Ok(bounded_text(raw, "specifications", 240)?)
+    Ok(value.to_owned())
 }
 
-fn material_item(repo: &SqliteItems<'_>, name: &str) -> Result<Item, InventoryError> {
-    let unknown = || InventoryError::UnknownMaterial {
-        name: name.trim().to_owned(),
-    };
-    let parsed = ItemName::parse(name).map_err(|_| unknown())?;
-    repo.find_material(&parsed)?.ok_or_else(unknown)
-}
-
-fn change_stock(
-    repo: &SqliteItems<'_>,
-    item: &Item,
-    delta: i64,
-    note: &str,
-    now: i64,
-) -> Result<(), InventoryError> {
-    let balance = i64::from(item.stock_on_hand) + delta;
-    if balance < 0 {
-        return Err(InventoryError::InsufficientStock {
-            available: item.stock_on_hand,
-        });
-    }
-    let balance = u32::try_from(balance).map_err(|_| InventoryError::StockOverflow)?;
-    Ok(repo.insert_movement(item, delta, balance, note, now)?)
-}
-
-fn item_id(id: &str) -> Result<ItemId, InventoryError> {
+pub(super) fn item_id(id: &str) -> Result<ItemId, InventoryError> {
     id.parse().map_err(|_| not_found(id))
 }
 
-fn not_found(id: &str) -> InventoryError {
+pub(super) fn not_found(id: &str) -> InventoryError {
     InventoryError::NotFound { id: id.to_owned() }
 }
 
 fn to_dto(item: Item) -> ItemDto {
     ItemDto {
+        avg_cost: item.avg_cost_sen() / 100.0,
+        stock_value: item.value.rupiah(),
+        available: Qty(item.on_hand.0 - item.reserved.0).units(),
+        on_hand: item.on_hand.units(),
+        reserved: item.reserved.units(),
+        min_stock: item.min_stock.units(),
         specifications: item.specifications,
         uom: item.uom,
         id: item.id.to_string(),
+        code: item.code.as_str().to_owned(),
         name: item.name.as_str().to_owned(),
         category: item.category.as_str().to_owned(),
         created_at_ms: item.created_at_ms as f64,
         updated_at_ms: item.updated_at_ms as f64,
-        stock_on_hand: item.stock_on_hand,
     }
 }
 
 fn movement_dto(movement: StockMovement) -> StockMovementDto {
     StockMovementDto {
         id: movement.id.to_string(),
+        item_code: movement.item_code,
         item_name: movement.item_name,
         item_category: movement.item_category,
-        direction: if movement.delta > 0 {
-            StockDirection::In
-        } else {
-            StockDirection::Out
+        kind: match movement.kind {
+            MovementKind::In => MovementKindDto::In,
+            MovementKind::Out => MovementKindDto::Out,
+            MovementKind::Opname => MovementKindDto::Opname,
+            MovementKind::Production => MovementKindDto::Production,
         },
-        quantity: movement.delta.unsigned_abs() as u32,
-        balance_after: movement.balance_after,
+        quantity: movement.qty.units(),
+        balance_after: movement.balance_after.units(),
+        unit_cost: movement.unit_cost.rupiah(),
+        value: movement.value.rupiah(),
+        reference: movement.reference,
         note: movement.note,
         recorded_at_ms: movement.recorded_at_ms as f64,
     }

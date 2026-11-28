@@ -49,6 +49,20 @@ export const commands = {
 	deleteInventoryItems: (ids: string[], options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_inventory_items", { ids }, options),
 	recordInventoryStockMovement: (id: string, input: StockMovementInput, options?: InvokeOptions) => __TAURI_INVOKE<null>("record_inventory_stock_movement", { id, input }, options),
 	listInventoryStockMovements: (options?: InvokeOptions) => __TAURI_INVOKE<StockMovementDto[]>("list_inventory_stock_movements", undefined, options),
+	/**  The code the Add dialog proposes (`ITM-0001`, …). */
+	nextInventoryItemCode: (options?: InvokeOptions) => __TAURI_INVOKE<string>("next_inventory_item_code", undefined, options),
+	/**
+	 *  The sheets a wristband of `material` and `quantity` will use, and how
+	 *  many are free; `None` when the material isn't stocked in sheets.
+	 */
+	wristbandMaterialStock: (wristbandId: string | null, material: string, quantity: number, options?: InvokeOptions) => __TAURI_INVOKE<WristbandMaterialDto | null>("wristband_material_stock", { wristbandId, material, quantity }, options),
+	listInventoryOpnames: (options?: InvokeOptions) => __TAURI_INVOKE<OpnameSummaryDto_Serialize[]>("list_inventory_opnames", undefined, options),
+	getInventoryOpname: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<OpnameDto_Serialize>("get_inventory_opname", { id }, options),
+	/**  A new draft, numbered in the local year (`utc_offset_minutes` east of UTC). */
+	createInventoryOpname: (note: string, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<OpnameDto_Serialize>("create_inventory_opname", { note, utcOffsetMinutes }, options),
+	saveInventoryOpname: (id: string, input: OpnameInput, options?: InvokeOptions) => __TAURI_INVOKE<null>("save_inventory_opname", { id, input }, options),
+	postInventoryOpname: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("post_inventory_opname", { id }, options),
+	deleteInventoryOpname: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_inventory_opname", { id }, options),
 	dashboardOverview: (utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<DashboardOverview>("dashboard_overview", { utcOffsetMinutes }, options),
 	/**  Every Generate run, newest first, with project and wristband names. */
 	exportHistory: (options?: InvokeOptions) => __TAURI_INVOKE<HistoryRunDto[]>("export_history", undefined, options),
@@ -688,24 +702,35 @@ export type ImportedProjectDto = {
 	sharedCodes: number,
 };
 
-/**  One item in the warehouse. */
+/**  One item in the warehouse, with its stock and value. */
 export type ItemDto = {
 	specifications: string,
 	uom: string,
 	id: string,
+	code: string,
 	name: string,
 	category: string,
+	minStock: number | null,
 	createdAtMs: number | null,
 	updatedAtMs: number | null,
-	stockOnHand: number,
+	onHand: number | null,
+	/**  Sheets wristbands still to print have reserved. */
+	reserved: number | null,
+	/**  On hand − reserved; negative when reservations exceed the stock. */
+	available: number | null,
+	/**  Moving-average cost per unit, in Rupiah. */
+	avgCost: number | null,
+	stockValue: number | null,
 };
 
 /**  Editable fields of an item. */
 export type ItemInput = {
+	code: string,
 	specifications: string,
 	uom: string,
 	name: string,
 	category: string,
+	minStock: number | null,
 };
 
 /**  A wristband's canvas layout. */
@@ -735,11 +760,128 @@ export type MessageDto = {
 	params: { [key in string]: ParamDto },
 };
 
+/**  What a recorded movement was. */
+export type MovementKindDto = "in" | "out" | "opname" | "production";
+
 /**  Rows added since the latest run, and where their sheets start. */
 export type NewRowsDto = {
 	firstRow: number,
 	lastRow: number,
 	firstSheet: number,
+};
+
+/**  A Stock Opname with its lines. */
+export type OpnameDto = OpnameDto_Serialize | OpnameDto_Deserialize;
+
+/**  A Stock Opname with its lines. */
+export type OpnameDto_Deserialize = {
+	id: string,
+	number: string,
+	status: OpnameStatus,
+	note: string,
+	createdAtMs: number | null,
+	postedAtMs?: number | null,
+	lines: OpnameLineDto_Deserialize[],
+};
+
+/**  A Stock Opname with its lines. */
+export type OpnameDto_Serialize = {
+	id: string,
+	number: string,
+	status: OpnameStatus,
+	note: string,
+	createdAtMs: number | null,
+	postedAtMs: number | null,
+	lines: OpnameLineDto_Serialize[],
+};
+
+/**  A draft's note and counted items (items left out are not counted). */
+export type OpnameInput = {
+	note: string,
+	lines: OpnameLineInput[],
+};
+
+/**
+ *  One item of a Stock Opname. A draft lists every item (`counted` is
+ *  `None` when not counted yet) with its live stock; a posted opname lists
+ *  the counted items as they were.
+ */
+export type OpnameLineDto = OpnameLineDto_Serialize | OpnameLineDto_Deserialize;
+
+/**
+ *  One item of a Stock Opname. A draft lists every item (`counted` is
+ *  `None` when not counted yet) with its live stock; a posted opname lists
+ *  the counted items as they were.
+ */
+export type OpnameLineDto_Deserialize = {
+	itemId: string,
+	itemCode: string,
+	itemName: string,
+	itemCategory: string,
+	uom: string,
+	/**  The system quantity: live while a draft, as posted afterwards. */
+	onHand: number | null,
+	counted?: number | null,
+	/**  counted − on hand. */
+	difference?: number | null,
+};
+
+/**
+ *  One item of a Stock Opname. A draft lists every item (`counted` is
+ *  `None` when not counted yet) with its live stock; a posted opname lists
+ *  the counted items as they were.
+ */
+export type OpnameLineDto_Serialize = {
+	itemId: string,
+	itemCode: string,
+	itemName: string,
+	itemCategory: string,
+	uom: string,
+	/**  The system quantity: live while a draft, as posted afterwards. */
+	onHand: number | null,
+	counted: number | null,
+	/**  counted − on hand. */
+	difference: number | null,
+};
+
+/**  A counted item of a draft. */
+export type OpnameLineInput = {
+	itemId: string,
+	counted: number | null,
+};
+
+/**  Whether a Stock Opname can still change. */
+export type OpnameStatus = "draft" | "posted";
+
+/**  A Stock Opname in the list. */
+export type OpnameSummaryDto = OpnameSummaryDto_Serialize | OpnameSummaryDto_Deserialize;
+
+/**  A Stock Opname in the list. */
+export type OpnameSummaryDto_Deserialize = {
+	id: string,
+	/**  `OPN-YYYY-NNNN`. */
+	number: string,
+	status: OpnameStatus,
+	note: string,
+	createdAtMs: number | null,
+	postedAtMs?: number | null,
+	countedItems: number,
+	/**  Value of the differences posted (Rupiah, signed); 0 while a draft. */
+	differenceValue: number | null,
+};
+
+/**  A Stock Opname in the list. */
+export type OpnameSummaryDto_Serialize = {
+	id: string,
+	/**  `OPN-YYYY-NNNN`. */
+	number: string,
+	status: OpnameStatus,
+	note: string,
+	createdAtMs: number | null,
+	postedAtMs: number | null,
+	countedItems: number,
+	/**  Value of the differences posted (Rupiah, signed); 0 while a draft. */
+	differenceValue: number | null,
 };
 
 /**
@@ -932,26 +1074,37 @@ export type SheetRangeDto = {
 	last: number,
 };
 
-/**  Whether the movement adds or removes stock. */
+/**  A manual movement's direction. */
 export type StockDirection = "in" | "out";
 
 /**  A recorded movement, with the item details as they were at the time. */
 export type StockMovementDto = {
 	/**  Stable movement sequence, encoded as a string. */
 	id: string,
+	itemCode: string,
 	itemName: string,
 	itemCategory: string,
-	direction: StockDirection,
-	quantity: number,
-	balanceAfter: number,
+	kind: MovementKindDto,
+	/**  Signed: negative for stock that left. */
+	quantity: number | null,
+	balanceAfter: number | null,
+	unitCost: number | null,
+	/**  Signed, like `quantity`. */
+	value: number | null,
+	reference: string,
 	note: string,
 	recordedAtMs: number | null,
 };
 
-/**  A movement of whole units, with an optional note (empty if omitted). */
+/**
+ *  A manual Stock in or Stock out. `unit_cost` (Rupiah) is used for Stock
+ *  in only; `reference` and `note` may be empty.
+ */
 export type StockMovementInput = {
 	direction: StockDirection,
-	quantity: number,
+	quantity: number | null,
+	unitCost: number | null,
+	reference: string,
 	note: string,
 };
 
@@ -1013,6 +1166,15 @@ export type WristbandInput = {
 	material: string,
 	quantity: number,
 	securityCut: SecurityCutDto,
+};
+
+/**  What the wristband form shows under Material and Quantity. */
+export type WristbandMaterialDto = {
+	itemName: string,
+	/**  Sheets the next prints will use. */
+	needed: number | null,
+	/**  Sheets on hand that no other wristband reserves. */
+	available: number | null,
 };
 
 /**  Where a wristband is in the production flow. */

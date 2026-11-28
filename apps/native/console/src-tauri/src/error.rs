@@ -264,11 +264,22 @@ impl From<InventoryError> for CommandError {
                 message,
                 text,
             },
-            InventoryError::UnknownMaterial { .. } => Self::Validation {
+            InventoryError::DuplicateCode { .. } => Self::Conflict {
+                field: field("code"),
+                message,
+                text,
+            },
+            InventoryError::ShortStock { .. } => Self::Conflict {
                 field: field("material"),
                 message,
                 text,
             },
+            InventoryError::OpnamePosted => Self::Conflict {
+                field: field("opname"),
+                message,
+                text,
+            },
+            InventoryError::OpnameNotFound => Self::NotFound { message, text },
             InventoryError::InsufficientStock { .. } | InventoryError::StockOverflow => {
                 Self::Conflict {
                     field: field("quantity"),
@@ -276,7 +287,7 @@ impl From<InventoryError> for CommandError {
                     text,
                 }
             }
-            InventoryError::ItemInStock { .. } | InventoryError::MaterialAllocated { .. } => {
+            InventoryError::ItemInStock { .. } | InventoryError::ItemReserved { .. } => {
                 Self::Conflict {
                     field: field("stock"),
                     message,

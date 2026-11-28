@@ -1,5 +1,6 @@
-//! Inventory module: the items kept in the warehouse, each with a name and a
-//! category and a history of stock movements. Items of the
+//! Inventory module: the items kept in the warehouse, each with a code, a
+//! name and a category, a history of costed stock movements, the sheets
+//! wristbands reserve, and Stock Opname documents. Items of the
 //! [`MATERIAL_CATEGORY`] are the materials a wristband can be made of.
 //!
 //! `domain` is pure; [`Inventory`] (the application facade), its DTOs and
@@ -12,7 +13,9 @@ mod domain;
 mod infrastructure;
 
 pub use application::dto::{
-    CategoryDto, ItemDto, ItemInput, StockDirection, StockMovementDto, StockMovementInput,
+    CategoryDto, ItemDto, ItemInput, MaterialStockDto, MovementKindDto, OpnameDto, OpnameInput,
+    OpnameLineDto, OpnameLineInput, OpnameStatus, OpnameSummaryDto, StockDirection,
+    StockMovementDto, StockMovementInput,
 };
 pub use application::{error::InventoryError, facade::Inventory};
 pub use domain::MATERIAL_CATEGORY;

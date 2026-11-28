@@ -14,7 +14,7 @@ use rusqlite::Connection;
 
 use crate::error::CommandError;
 use crate::state::AppState;
-use crate::workflows::{status, wristband as wristband_workflow};
+use crate::workflows::{status, stock};
 
 fn wristband(conn: &Connection, id: &str) -> Result<WristbandDto, CommandError> {
     Ok(Projects::new(conn, &SystemClock).get_wristband(id)?)
@@ -101,7 +101,7 @@ pub fn import_file(
                 security_cut: current.security_cut,
             },
         )?;
-        wristband_workflow::sync_stock(&tx, Some(&current), &updated)?;
+        stock::sync_reservation(&tx, &updated.id)?;
     }
     status::sync(&conn, &state.assets_dir, id)?;
     let data = datasets.data(id)?;
@@ -158,7 +158,7 @@ pub fn append_file(
             security_cut: current.security_cut,
         },
     )?;
-    wristband_workflow::sync_stock(&tx, Some(&current), &updated)?;
+    stock::sync_reservation(&tx, &updated.id)?;
     status::sync(&conn, &state.assets_dir, id)?;
     tx.commit()?;
     Ok(data)
@@ -191,6 +191,8 @@ pub fn set_locked(state: &AppState, id: &str, locked: bool) -> Result<DataDto, C
     } else {
         datasets.unlock(id)?;
     }
+    // Unlocked, the next Generate prints every row again.
+    stock::sync_reservation(&tx, id)?;
     status::sync(&conn, &state.assets_dir, id)?;
     let data = datasets.data(id)?;
     tx.commit()?;

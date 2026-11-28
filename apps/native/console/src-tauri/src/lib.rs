@@ -49,6 +49,11 @@ pub fn run() {
         )),
         Err(error) => startup::log(&format!("Couldn't remove orphaned export runs: {error}")),
     }
+    // Reservations follow the wristbands; rebuilding them keeps the two in
+    // step after an update or anything a restore brought back.
+    if let Err(error) = workflows::stock::rebuild_reservations(&conn) {
+        startup::log(&format!("Couldn't rebuild material reservations: {error}"));
+    }
 
     let builder = ipc::specta_builder();
 
