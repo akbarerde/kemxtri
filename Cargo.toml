@@ -5,6 +5,7 @@ members = [
     "crates/engine",
     "crates/modules/artwork",
     "crates/modules/dataset",
+    "crates/modules/finance",
     "crates/modules/merge",
     "crates/modules/export",
     "crates/modules/inventory",

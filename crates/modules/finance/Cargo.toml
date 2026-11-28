@@ -1,0 +1,18 @@
+[package]
+name = "kemxtri-finance"
+description = "Double-entry journal, chart of accounts, cash and bank, and expenses."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+kemxtri-kernel.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+specta.workspace = true
+thiserror.workspace = true
+time.workspace = true
+
+[lints]
+workspace = true

@@ -59,6 +59,7 @@ data and are shown as stored in both UI languages):
 | 1-2100 | Aset Tetap                    | asset                         |                          |
 | 1-2200 | Akumulasi Penyusutan          | asset (contra, normal credit) |                          |
 | 2-1100 | Utang Usaha                   | liability                     | role `payable`           |
+| 2-1110 | Utang Pembelian Belum Ditagih | liability                     | role `unbilled_payable`  |
 | 2-1200 | PPN Keluaran                  | liability                     | role `vat_out`           |
 | 2-1300 | Utang Lain-lain               | liability                     |                          |
 | 3-1000 | Modal Pemilik                 | equity                        | role `owner_equity`      |

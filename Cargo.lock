@@ -2477,6 +2477,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "kemxtri-finance"
+version = "0.1.0"
+dependencies = [
+ "kemxtri-kernel",
+ "rusqlite",
+ "serde",
+ "specta",
+ "thiserror 2.0.21",
+ "time",
+]
+
+[[package]]
 name = "kemxtri-inventory"
 version = "0.1.0"
 dependencies = [
