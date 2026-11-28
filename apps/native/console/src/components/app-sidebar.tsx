@@ -62,7 +62,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const collapsed = !isMobile && state === "collapsed"
 
   return (
-    <Sidebar collapsible="icon" {...props}>
+    // A panel like the page (rounded, page color) on the app's frame, the
+    // sidebar color; the narrow-window sheet gets the page color in app.css.
+    <Sidebar
+      collapsible="icon"
+      className="*:data-[slot=sidebar-inner]:rounded-xl *:data-[slot=sidebar-inner]:bg-background! *:data-[slot=sidebar-inner]:shadow-sm"
+      {...props}
+    >
       {/* Drags the window too (the logo, mark and toggle stay clickable).
           Expanded: the logo links to the dashboard and the toggle collapses
           the sidebar to icons. Collapsed: the mark opens it again. */}

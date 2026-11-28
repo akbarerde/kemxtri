@@ -166,7 +166,7 @@ Dark mode notes:
 | `sidebar-foreground`         | `#09090b` zinc-950     | `#fafafa` zinc-50      |
 | `sidebar-primary`            | **`#5ea500` lime-600** | **`#7ccf00` lime-500** |
 | `sidebar-primary-foreground` | `#f7fee7` lime-50      | `#192e03` lime-950     |
-| `sidebar-accent`             | `#f4f4f5` zinc-100     | `#27272a` zinc-800     |
+| `sidebar-accent`             | `#f4f4f5` zinc-100     | `#18181b` zinc-900     |
 | `sidebar-accent-foreground`  | `#18181b` zinc-900     | `#fafafa` zinc-50      |
 | `sidebar-border`             | `#e4e4e7` zinc-200     | white at 10%           |
 | `sidebar-ring`               | `#9f9fa9` zinc-400     | `#71717b` zinc-500     |
@@ -684,6 +684,8 @@ Not installed (add it with the CLI). Its registry style: `w-72 rounded-lg bg-pop
 | Tabs                 | Footer icon bar: Studio · ERP · Chat (follow the route), Help · Settings on the right |
 
 Uses the `sidebar-*` tokens (see [§3.4](#34-sidebar)).
+
+In the Console the sidebar is a panel like the page: `background` with `rounded-xl` and `shadow-sm` (the narrow-window sheet too), on the app's frame, which keeps the `sidebar` color. `sidebar-accent` (active and hover) is therefore one step above `background`: zinc-100 in light, zinc-900 (the frame's `#18181b`) in dark.
 
 ### 11.17 Toast (Sonner)
 
