@@ -3,7 +3,7 @@
 //! (artwork) and the engine.
 
 use kemxtri_artwork::Artworks;
-use kemxtri_dataset::{ColumnDto, Datasets, DatasetsError};
+use kemxtri_dataset::{ColumnDto, Datasets, DatasetsError, Locked};
 use kemxtri_engine::EngineError;
 use kemxtri_engine::artwork::PlacedArtwork;
 use kemxtri_engine::element::{Element, ElementContent, TextFit, element_shape};
@@ -11,13 +11,14 @@ use kemxtri_engine::qr::QrSymbol;
 use kemxtri_engine::text::{Font, FontFace};
 use kemxtri_engine::wristband::{WristbandScene, render_wristband_pdf};
 use kemxtri_kernel::clock::SystemClock;
+use kemxtri_kernel::message::Message;
 use kemxtri_merge::{
     CutDto, ElementDto, FontDto, LayoutDto, Layouts, MIN_QR_MODULE_MM, engine_element,
 };
 use kemxtri_projects::{Projects, SecurityCutDto};
 use serde::{Deserialize, Serialize};
 
-use crate::error::CommandError;
+use crate::error::{CommandError, MessageDto};
 use crate::state::AppState;
 use crate::workflows::preview::{PreviewImage, clamp_width, load_artwork, png_image};
 use crate::workflows::status;
@@ -28,9 +29,6 @@ const PAGE: u32 = 1000;
 const LISTED_ROWS: usize = 5;
 /// One step of the canvas editor's fitted box width (0.0001 mm).
 const TEXT_WIDTH_TOLERANCE_MM: f64 = 1e-4;
-
-const QR_TOO_SMALL: &str = "Doesn't fit a QR code of this size.";
-const TOO_WIDE: &str = "Wider than the box.";
 
 /// A QR panel, a rotated sequential number or centred static text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
@@ -53,7 +51,7 @@ pub struct ElementShapeDto {
     pub text_width_mm: Option<f64>,
     pub qr_module_mm: Option<f64>,
     /// What is wrong with the value, as a sentence.
-    pub problem: Option<String>,
+    pub problem: Option<MessageDto>,
 }
 
 /// A row or sheet rendered with its canvas elements.
@@ -62,7 +60,7 @@ pub struct ElementShapeDto {
 pub struct RecordPreviewDto {
     pub image: PreviewImage,
     /// "Element {n}: {problem}"; elements that can't be drawn are left out.
-    pub problems: Vec<String>,
+    pub problems: Vec<MessageDto>,
 }
 
 /// What a preflight issue is about.
@@ -113,7 +111,10 @@ pub fn save(
     let conn = state.lock_db()?;
     Projects::new(&conn, &SystemClock).get_wristband(id)?;
     if Datasets::new(&conn, &SystemClock).is_locked(id)? {
-        return Err(DatasetsError::Locked { what: "canvas" }.into());
+        return Err(DatasetsError::Locked {
+            what: Locked::Canvas,
+        }
+        .into());
     }
     let tx = conn.unchecked_transaction()?;
     let layout = Layouts::new(&conn, &SystemClock).save(id, elements)?;
@@ -154,13 +155,15 @@ pub fn presets(
     Ok(vec![text])
 }
 
-/// The problem with a value the engine refused, as a sentence.
-fn problem(error: &EngineError) -> String {
+/// The problem with a value the engine refused.
+fn problem(error: &EngineError) -> Message {
     match error {
-        EngineError::EmptyText => "Empty value.".to_owned(),
-        EngineError::UnsupportedCharacter(c) => format!("“{c}” can't be printed in this font."),
-        EngineError::QrTooDense { .. } => QR_TOO_SMALL.to_owned(),
-        other => format!("{other}."),
+        EngineError::EmptyText => Message::new("error.canvas.emptyValue"),
+        EngineError::UnsupportedCharacter(c) => {
+            Message::new("error.canvas.fontCharacter").with("char", *c)
+        }
+        EngineError::QrTooDense { .. } => Message::new("error.canvas.qrTooSmall"),
+        other => other.message(),
     }
 }
 
@@ -170,7 +173,7 @@ fn soft_problem(
     element: &Element<'_>,
     text_width: Option<f64>,
     module: Option<f64>,
-) -> Option<&'static str> {
+) -> Option<Message> {
     let limit = match element.content {
         ElementContent::Qr {
             caption: Some(caption),
@@ -183,10 +186,10 @@ fn soft_problem(
         _ => element.width_mm,
     };
     if text_width.is_some_and(|w| w > limit + TEXT_WIDTH_TOLERANCE_MM) {
-        return Some(TOO_WIDE);
+        return Some(Message::new("error.canvas.tooWide"));
     }
     if module.is_some_and(|m| m < MIN_QR_MODULE_MM) {
-        return Some(QR_TOO_SMALL);
+        return Some(Message::new("error.canvas.qrTooSmall"));
     }
     None
 }
@@ -206,14 +209,14 @@ pub fn shapes(elements: &[ElementDto], values: &[String]) -> Vec<ElementShapeDto
                     text_width_mm: shape.text_width_mm,
                     qr_module_mm: shape.qr_module_mm,
                     problem: soft_problem(&element, shape.text_width_mm, shape.qr_module_mm)
-                        .map(str::to_owned),
+                        .map(MessageDto::from),
                 },
                 Err(error) => ElementShapeDto {
                     path: String::new(),
                     content_panel_mm: None,
                     text_width_mm: None,
                     qr_module_mm: None,
-                    problem: Some(problem(&error)),
+                    problem: Some(problem(&error).into()),
                 },
             }
         })
@@ -246,27 +249,38 @@ pub(crate) fn row_values(
 pub(crate) fn drawable<'a>(
     elements: &[ElementDto],
     values: &'a [Option<String>],
-) -> (Vec<Element<'a>>, Vec<String>) {
+) -> (Vec<Element<'a>>, Vec<Message>) {
     let mut drawn = Vec::new();
     let mut problems = Vec::new();
     for (i, (dto, value)) in elements.iter().zip(values).enumerate() {
         let n = i + 1;
         let Some(value) = value else {
-            problems.push(format!("Element {n}: “{}” is not in the data.", dto.column));
+            problems.push(
+                Message::new("error.canvas.columnMissing")
+                    .with("n", n)
+                    .with("column", dto.column.as_str()),
+            );
             continue;
         };
         let element = engine_element(dto, value);
         match element_shape(&element) {
             Ok(shape) => {
                 if let Some(p) = soft_problem(&element, shape.text_width_mm, shape.qr_module_mm) {
-                    problems.push(format!("Element {n}: {p}"));
+                    problems.push(element_problem(n, p));
                 }
                 drawn.push(element);
             }
-            Err(error) => problems.push(format!("Element {n}: {}", problem(&error))),
+            Err(error) => problems.push(element_problem(n, problem(&error))),
         }
     }
     (drawn, problems)
+}
+
+/// "Element {n}: {problem}".
+fn element_problem(n: usize, problem: Message) -> Message {
+    Message::new("error.canvas.element")
+        .with("n", n)
+        .with("problem", problem)
 }
 
 /// Renders row `row_no` with the supplied layout. Elements whose value can't
@@ -285,9 +299,9 @@ pub async fn record_preview(
         let datasets = Datasets::new(&conn, &SystemClock);
         let data = datasets.data(id)?;
         if row_no == 0 || row_no > data.row_count {
-            return Err(CommandError::NotFound {
-                message: format!("Row {row_no} is not in the data."),
-            });
+            return Err(CommandError::not_found(
+                Message::new("error.canvas.rowMissing").with("row", row_no),
+            ));
         }
         let cells = datasets
             .rows(id, row_no - 1, 1)?
@@ -314,12 +328,13 @@ pub async fn record_preview(
             elements: &drawn,
         };
         let image = png_image(&render_wristband_pdf(&scene, false)?, width)?;
-        Ok(RecordPreviewDto { image, problems })
+        Ok(RecordPreviewDto {
+            image,
+            problems: problems.into_iter().map(MessageDto::from).collect(),
+        })
     })
     .await
-    .map_err(|e| CommandError::Render {
-        message: format!("Preview failed: {e}."),
-    })?
+    .map_err(|e| CommandError::failed("error.canvas.previewFailed", e))?
 }
 
 /// Every row's cells, a page at a time.
@@ -359,9 +374,7 @@ pub async fn check(
     };
     tauri::async_runtime::spawn_blocking(move || preflight(&elements, &columns, &rows))
         .await
-        .map_err(|e| CommandError::Render {
-            message: format!("Checking failed: {e}."),
-        })
+        .map_err(|e| CommandError::failed("error.canvas.checkFailed", e))
 }
 
 /// One element's problems over `rows`, by kind.
@@ -482,9 +495,7 @@ pub async fn text_metrics(
     let column = column.to_owned();
     tauri::async_runtime::spawn_blocking(move || widest(&columns, &rows, &column, font))
         .await
-        .map_err(|e| CommandError::Render {
-            message: format!("Measuring failed: {e}."),
-        })
+        .map_err(|e| CommandError::failed("error.canvas.measureFailed", e))
 }
 
 pub(crate) fn widest(

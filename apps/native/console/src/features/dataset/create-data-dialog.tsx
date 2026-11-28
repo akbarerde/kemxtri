@@ -46,13 +46,17 @@ import {
   sameColumns,
   toColumnInput,
 } from "./column-format"
-import type { ColumnDraft, ColumnFormat } from "./column-format"
+import type {
+  ColumnCheck,
+  ColumnDraft,
+  ColumnFormat,
+  ColumnProblem,
+} from "./column-format"
 import { useCreateData } from "./queries"
 import type { Data } from "./queries"
 import type { WristbandDto } from "@/lib/ipc/bindings"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { useT } from "@/lib/i18n"
-import { translateMessage } from "@/lib/i18n/error-match"
 
 const FORMATS: Array<ColumnFormat> = ["uid", "sequential", "static"]
 
@@ -187,7 +191,7 @@ export function CreateDataDialog({
           </div>
           {names.error && columns.length > 0 && (
             <p className="text-sm text-destructive" role="alert">
-              {translateMessage(names.error, t)}
+              {t(names.error.key, names.error.params)}
             </p>
           )}
           {create.isError && (
@@ -222,8 +226,8 @@ export function CreateDataDialog({
 interface ColumnRowProps {
   index: number
   column: ColumnDraft
-  nameError: string | null
-  check: { error: string | null; example: string }
+  nameError: ColumnProblem | null
+  check: ColumnCheck
   onChange: (patch: Partial<ColumnDraft>) => void
   onRemove: () => void
 }
@@ -239,7 +243,7 @@ function ColumnRow({
   const id = `column-${column.key}`
   const t = useT()
   const rawError = nameError ?? check.error
-  const error = rawError && translateMessage(rawError, t)
+  const error = rawError && t(rawError.key, rawError.params)
 
   return (
     <li

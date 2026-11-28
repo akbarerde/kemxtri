@@ -1,5 +1,6 @@
 //! Reading a CSV or spreadsheet file as a data table.
 
+use kemxtri_kernel::message::Message;
 use std::path::Path;
 
 use super::dto::TablePreviewDto;
@@ -44,7 +45,10 @@ pub fn table_data(
         vec![String::new(); rows[0].len()]
     };
     if rows.is_empty() {
-        return Err(DatasetsError::invalid("file", "This file is empty."));
+        return Err(DatasetsError::invalid(
+            "file",
+            Message::new("error.data.empty"),
+        ));
     }
     Ok((header, rows))
 }
@@ -57,10 +61,10 @@ fn load(path: &Path) -> Result<Vec<Vec<String>>, DatasetsError> {
             DatasetsError::invalid(
                 "file",
                 match error {
-                    ReadError::Extension => "Choose an XLSX, XLS, ODS, CSV or TXT file.",
-                    ReadError::TooLarge => "This file is larger than 20 MB.",
-                    ReadError::NotUtf8 => "Save the CSV as UTF-8 and try again.",
-                    ReadError::Unreadable => "This file can't be read.",
+                    ReadError::Extension => Message::new("error.data.extension"),
+                    ReadError::TooLarge => Message::new("error.data.fileTooLarge"),
+                    ReadError::NotUtf8 => Message::new("error.data.notUtf8"),
+                    ReadError::Unreadable => Message::new("error.data.unreadable"),
                 },
             )
         })?
@@ -75,19 +79,22 @@ fn load(path: &Path) -> Result<Vec<Vec<String>>, DatasetsError> {
         })
         .collect();
     if rows.is_empty() || kept.is_empty() {
-        return Err(DatasetsError::invalid("file", "This file is empty."));
+        return Err(DatasetsError::invalid(
+            "file",
+            Message::new("error.data.empty"),
+        ));
     }
     // One extra row may be the header.
     if rows.len() > MAX_ROWS + 1 {
         return Err(DatasetsError::invalid(
             "file",
-            "A file can have at most 100,000 rows.",
+            Message::new("error.data.fileRows"),
         ));
     }
     if kept.len() > MAX_IMPORTED_COLUMNS {
         return Err(DatasetsError::invalid(
             "file",
-            "A file can have at most 50 columns.",
+            Message::new("error.data.fileColumns"),
         ));
     }
     Ok(rows

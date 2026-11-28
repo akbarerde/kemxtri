@@ -1,6 +1,7 @@
 //! The public use cases of the export module.
 
 use kemxtri_kernel::clock::Clock;
+use kemxtri_kernel::message::Message;
 use kemxtri_kernel::uuid::Uuid;
 use rusqlite::Connection;
 
@@ -36,7 +37,7 @@ impl<'a> Exports<'a> {
         if !range.check() {
             return Err(ExportsError::Invalid {
                 field: "range",
-                message: "A run needs at least one row and one sheet.".to_owned(),
+                message: Message::new("error.generate.range"),
             });
         }
         let record = RunRecord {

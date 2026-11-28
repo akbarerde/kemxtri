@@ -1,11 +1,13 @@
 /**
  * Helpers for errors thrown by the generated IPC commands.
  *
- * Commands reject with a `CommandError` (`{ kind, message, field? }`);
- * Tauri itself may reject with a plain string or an `Error`.
+ * Commands reject with a `CommandError` (`{ kind, message, text, field? }`):
+ * `text` is what the UI shows, in its language; `message` is the backend's
+ * English for logs. Tauri itself may reject with a plain string or an
+ * `Error`.
  */
 import { translate } from "@/lib/i18n"
-import { translateMessage } from "@/lib/i18n/error-match"
+import { describe, isMessageKey } from "@/lib/i18n/describe"
 
 import type { CommandError } from "./bindings"
 
@@ -23,17 +25,23 @@ export function isCommandError(e: unknown): e is CommandError {
     e !== null &&
     "kind" in e &&
     "message" in e &&
+    "text" in e &&
     typeof e.kind === "string" &&
     KINDS.has(e.kind) &&
     typeof e.message === "string"
   )
 }
 
+/** The error's text in the UI language (its English when the UI lacks it). */
+function shown(e: CommandError): string {
+  return isMessageKey(e.text.key) ? describe(e.text) : e.message
+}
+
 /** A message that can be shown to the operator, in the UI language. */
 export function commandErrorMessage(e: unknown): string {
-  if (isCommandError(e)) return translateMessage(e.message)
-  if (e instanceof Error && e.message) return translateMessage(e.message)
-  if (typeof e === "string" && e) return translateMessage(e)
+  if (isCommandError(e)) return shown(e)
+  if (e instanceof Error && e.message) return e.message
+  if (typeof e === "string" && e) return e
   return translate("common.somethingWrong")
 }
 
@@ -44,7 +52,7 @@ export function fieldError(e: unknown, field: string): string | undefined {
     (e.kind === "Validation" || e.kind === "Conflict") &&
     e.field === field
   ) {
-    return translateMessage(e.message)
+    return shown(e)
   }
   return undefined
 }

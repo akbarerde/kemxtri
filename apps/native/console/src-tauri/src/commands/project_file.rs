@@ -2,10 +2,10 @@
 
 use std::path::Path;
 
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
+use super::blocking;
 use crate::error::CommandError;
-use crate::state::AppState;
 use crate::workflows::project_file::{
     self, ImportedProjectDto, ProjectFileDto, ProjectFileSummaryDto,
 };
@@ -50,14 +50,4 @@ pub async fn import_project(
         project_file::import(state, Path::new(&path), replace)
     })
     .await
-}
-
-/// Runs file-heavy work off the async runtime.
-async fn blocking<T: Send + 'static>(
-    app: AppHandle,
-    work: impl FnOnce(&AppState) -> Result<T, CommandError> + Send + 'static,
-) -> Result<T, CommandError> {
-    tauri::async_runtime::spawn_blocking(move || work(&app.state::<AppState>()))
-        .await
-        .map_err(|error| CommandError::database(error.to_string()))?
 }

@@ -14,6 +14,7 @@ use kemxtri_engine::sheet::SheetWriter;
 use kemxtri_engine::wristband::WristbandScene;
 use kemxtri_export::{Exports, RunDto, RunInput, ScopeDto};
 use kemxtri_kernel::clock::SystemClock;
+use kemxtri_kernel::message::Message;
 use kemxtri_merge::{
     CutDto, ElementDto, Layouts, SLOTS_PER_SHEET, engine_element, sheet_count, slot,
 };
@@ -21,7 +22,7 @@ use kemxtri_projects::{Projects, SecurityCutDto, WristbandDto};
 use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
 
-use crate::error::CommandError;
+use crate::error::{CommandError, MessageDto};
 use crate::state::AppState;
 use crate::workflows::canvas::{RecordPreviewDto, column_index, drawable, preflight, row_values};
 use crate::workflows::preview::{ArtworkFile, load_artwork, png_image};
@@ -29,11 +30,6 @@ use crate::workflows::status;
 
 /// Rows read per query.
 const PAGE: u32 = 1000;
-
-const NOT_READY: &str = "Add artwork, data and at least one canvas element first.";
-const HAS_PROBLEMS: &str = "Fix the problems in the Preview first.";
-const CANCELLED: &str = "Generation cancelled.";
-const NOT_PRINTED: &str = "Reprints need the wristband locked from its last Generate.";
 
 /// Rows added since the latest run, and where their sheets start.
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
@@ -253,19 +249,19 @@ pub async fn generate(
         .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
         .is_err()
     {
-        return Err(CommandError::Conflict {
-            field: "generation".into(),
-            message: "A generation is already running.".into(),
-        });
+        return Err(CommandError::conflict(
+            "generation",
+            Message::new("error.generate.running"),
+        ));
     }
     let _running = Running(state);
     flags.cancel.store(false, Ordering::SeqCst);
 
     let folder = Path::new(folder);
     if !folder.is_dir() {
-        return Err(CommandError::NotFound {
-            message: "Folder not found".into(),
-        });
+        return Err(CommandError::not_found(Message::new(
+            "error.folderNotFound",
+        )));
     }
     let job = {
         let conn = state.lock_db()?;
@@ -278,10 +274,10 @@ pub async fn generate(
         let elements = Layouts::new(&conn, &SystemClock).get(id)?.elements;
         if artwork.is_none() || data.source.is_none() || data.row_count == 0 || elements.is_empty()
         {
-            return Err(CommandError::Validation {
-                field: "wristband".into(),
-                message: NOT_READY.into(),
-            });
+            return Err(CommandError::validation(
+                "wristband",
+                Message::new("error.generate.notReady"),
+            ));
         }
         let (first_row, last_row, pages, name) = match scope {
             ScopeDto::All => (
@@ -291,9 +287,8 @@ pub async fn generate(
                 plan.file_base.clone(),
             ),
             ScopeDto::NewRows => {
-                let new = plan.new_rows.ok_or_else(|| CommandError::Validation {
-                    field: "scope".into(),
-                    message: "There are no new rows to generate.".into(),
+                let new = plan.new_rows.ok_or_else(|| {
+                    CommandError::validation("scope", Message::new("error.generate.noNewRows"))
                 })?;
                 (
                     new.first_row,
@@ -342,10 +337,10 @@ pub async fn generate(
     };
 
     if !preflight(&job.elements, &job.columns, &job.rows).is_empty() {
-        return Err(CommandError::Validation {
-            field: "rows".into(),
-            message: HAS_PROBLEMS.into(),
-        });
+        return Err(CommandError::validation(
+            "rows",
+            Message::new("error.generate.hasProblems"),
+        ));
     }
     if !overwrite {
         let existing: Vec<String> = std::iter::once(&job.pdf_path)
@@ -353,16 +348,14 @@ pub async fn generate(
             .filter(|p| p.exists())
             .filter_map(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
             .collect();
-        if !existing.is_empty() {
-            let verb = if existing.len() == 1 {
-                "exists"
-            } else {
-                "exist"
+        if let [first, rest @ ..] = existing.as_slice() {
+            let text = match rest.first() {
+                None => Message::new("error.generate.fileExists").with("file", first.as_str()),
+                Some(second) => Message::new("error.generate.filesExist")
+                    .with("first", first.as_str())
+                    .with("second", second.as_str()),
             };
-            return Err(CommandError::Conflict {
-                field: "files".into(),
-                message: format!("{} already {verb}.", existing.join(" and ")),
-            });
+            return Err(CommandError::conflict("files", text));
         }
     }
 
@@ -372,9 +365,7 @@ pub async fn generate(
         Ok::<_, CommandError>((job, pdf))
     })
     .await
-    .map_err(|e| CommandError::Render {
-        message: format!("Generation failed: {e}."),
-    })??;
+    .map_err(|e| CommandError::failed("error.generate.failed", e))??;
     // The files appear only once the run and the lock are recorded: printed
     // codes are never left unlocked. Should moving them fail after that,
     // the run stays and generating again writes the same output.
@@ -451,15 +442,14 @@ fn reprint_pages(
     plan: &GeneratePlanDto,
     sheets: Option<SheetRangeDto>,
 ) -> Result<(u32, u32, Vec<Page>), CommandError> {
-    let printed = plan
-        .reprint_sheets
-        .ok_or_else(|| CommandError::Validation {
-            field: "scope".into(),
-            message: NOT_PRINTED.into(),
-        })?;
-    let out_of_range = || CommandError::Validation {
-        field: "sheets".into(),
-        message: format!("Choose sheets from 1 to {printed}."),
+    let printed = plan.reprint_sheets.ok_or_else(|| {
+        CommandError::validation("scope", Message::new("error.generate.notPrinted"))
+    })?;
+    let out_of_range = || {
+        CommandError::validation(
+            "sheets",
+            Message::new("error.generate.sheetRange").with("printed", printed),
+        )
     };
     let range = sheets
         .filter(|r| 1 <= r.first && r.first <= r.last && r.last <= printed)
@@ -496,8 +486,13 @@ pub fn cancel(state: &AppState) {
 }
 
 fn write_failed(path: &Path, error: &std::io::Error) -> CommandError {
+    let path = path.display().to_string();
     CommandError::Database {
-        message: format!("Couldn't write {}: {error}", path.display()),
+        message: format!("Couldn't write {path}: {error}"),
+        text: Message::new("error.generate.cantWrite")
+            .with("path", path)
+            .with("detail", error.to_string())
+            .into(),
     }
 }
 
@@ -543,14 +538,16 @@ fn build_pdf(
         let chunk = job
             .rows
             .get(page.start..page.start + page.count)
-            .ok_or_else(|| CommandError::Render {
-                message: format!("Generation failed: sheet {} has no rows.", page.no),
+            .ok_or_else(|| {
+                CommandError::render(
+                    Message::new("error.generate.emptySheet").with("sheet", page.no),
+                )
             })?;
         if cancelled() {
-            return Err(CommandError::Validation {
-                field: "generation".into(),
-                message: CANCELLED.into(),
-            });
+            return Err(CommandError::validation(
+                "generation",
+                Message::new("error.generate.cancelled"),
+            ));
         }
         let elements: Vec<Vec<_>> = chunk
             .iter()
@@ -608,9 +605,9 @@ pub async fn sheet_preview(
         let datasets = Datasets::new(&conn, &SystemClock);
         let data = datasets.data(id)?;
         if sheet_no == 0 || sheet_no > sheet_count(data.row_count) {
-            return Err(CommandError::NotFound {
-                message: format!("Sheet {sheet_no} is not in the output."),
-            });
+            return Err(CommandError::not_found(
+                Message::new("error.generate.sheetMissing").with("sheet", sheet_no),
+            ));
         }
         let first = (sheet_no - 1) * SLOTS_PER_SHEET + 1;
         let last = (sheet_no * SLOTS_PER_SHEET).min(data.row_count);
@@ -639,11 +636,13 @@ pub async fn sheet_preview(
             .map(|(p, row)| {
                 let (els, row_problems) = drawable(&elements, row);
                 let row_no = (sheet_no - 1) * SLOTS_PER_SHEET + p as u32 + 1;
-                problems.extend(
-                    row_problems
-                        .into_iter()
-                        .map(|m| format!("Row {row_no}: {m}")),
-                );
+                problems.extend(row_problems.into_iter().map(|problem| {
+                    MessageDto::from(
+                        Message::new("error.canvas.row")
+                            .with("row", row_no)
+                            .with("problem", problem),
+                    )
+                }));
                 els
             })
             .collect();
@@ -671,7 +670,5 @@ pub async fn sheet_preview(
         Ok(RecordPreviewDto { image, problems })
     })
     .await
-    .map_err(|e| CommandError::Render {
-        message: format!("Preview failed: {e}."),
-    })?
+    .map_err(|e| CommandError::failed("error.canvas.previewFailed", e))?
 }

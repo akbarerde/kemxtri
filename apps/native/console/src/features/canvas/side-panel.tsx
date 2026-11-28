@@ -55,7 +55,7 @@ import { shapeQuery } from "./queries"
 import { ToolButton } from "./toolbar"
 import type { AlignTarget, CanvasEditor } from "./use-canvas-editor"
 import { useT } from "@/lib/i18n"
-import { translateMessage } from "@/lib/i18n/error-match"
+import { describe } from "@/lib/i18n/describe"
 
 interface SidePanelProps {
   editor: CanvasEditor
@@ -164,7 +164,7 @@ function SelectedInspector({
     value === null
       ? t("canvas.notInData", { column: element.column })
       : shape.data?.problem
-        ? translateMessage(shape.data.problem, t)
+        ? describe(shape.data.problem, t)
         : null
   return <ElementInspector element={element} problem={problem} {...props} />
 }

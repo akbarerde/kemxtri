@@ -1,6 +1,7 @@
 //! The public use cases of the dataset module.
 
 use kemxtri_kernel::clock::Clock;
+use kemxtri_kernel::message::Message;
 use rusqlite::Connection;
 
 use std::collections::HashSet;
@@ -10,7 +11,7 @@ use super::dto::{
     ColumnInput, ColumnKindDto, DataDto, DataSourceDto, EditColumnsInput, IssuedCodeDto, RowDto,
     RowsPageDto,
 };
-use super::error::DatasetsError;
+use super::error::{DatasetsError, Locked};
 use super::files;
 use super::ports::{DatasetRepository, Source, SourceRow};
 use crate::domain::column::{column_name, imported_names};
@@ -83,7 +84,7 @@ impl<'a> Datasets<'a> {
         columns: &[ColumnInput],
         rows: u32,
     ) -> Result<()> {
-        self.ensure_unlocked(wristband_id, "data")?;
+        self.ensure_unlocked(wristband_id, Locked::Data)?;
         let columns = created_columns(columns, rows)?;
         let now = self.clock.now_unix_ms();
         let source = SourceRow {
@@ -107,14 +108,9 @@ impl<'a> Datasets<'a> {
         columns: &[ColumnInput],
         edit: &EditColumnsInput,
     ) -> Result<()> {
-        let stale = || {
-            DatasetsError::invalid(
-                "columns",
-                "The data changed. Reopen Edit Data and try again.",
-            )
-        };
+        let stale = || DatasetsError::invalid("columns", Message::new("error.data.changed"));
         self.repo.atomically(|| {
-            self.ensure_unlocked(wristband_id, "data")?;
+            self.ensure_unlocked(wristband_id, Locked::Data)?;
             let source = self
                 .repo
                 .source(wristband_id)?
@@ -224,20 +220,23 @@ impl<'a> Datasets<'a> {
         header: &[String],
         rows: Vec<Vec<String>>,
     ) -> Result<()> {
-        self.ensure_unlocked(wristband_id, "data")?;
+        self.ensure_unlocked(wristband_id, Locked::Data)?;
         if header.is_empty() || rows.is_empty() {
-            return Err(DatasetsError::invalid("file", "This file is empty."));
+            return Err(DatasetsError::invalid(
+                "file",
+                Message::new("error.data.empty"),
+            ));
         }
         if rows.len() > MAX_ROWS {
             return Err(DatasetsError::invalid(
                 "file",
-                "A file can have at most 100,000 rows.",
+                Message::new("error.data.fileRows"),
             ));
         }
         if header.len() > MAX_IMPORTED_COLUMNS {
             return Err(DatasetsError::invalid(
                 "file",
-                "A file can have at most 50 columns.",
+                Message::new("error.data.fileColumns"),
             ));
         }
         let width = header.len();
@@ -278,7 +277,7 @@ impl<'a> Datasets<'a> {
         if rows == 0 || rows as usize > MAX_ROWS {
             return Err(DatasetsError::invalid(
                 "quantity",
-                "A wristband can have 1 to 100,000 rows.",
+                Message::new("error.data.quantity"),
             ));
         }
         let Some(source) = self.repo.source(wristband_id)? else {
@@ -290,13 +289,13 @@ impl<'a> Datasets<'a> {
         if source.kind == Source::Imported {
             return Err(DatasetsError::invalid(
                 "quantity",
-                "The quantity follows the imported data. Import a new file to change it.",
+                Message::new("error.data.quantityImported"),
             ));
         }
         // While locked, extra wristbands can still be added (new rows
         // continue the data); existing rows stay as printed.
         if rows < source.row_count {
-            self.ensure_unlocked(wristband_id, "quantity")?;
+            self.ensure_unlocked(wristband_id, Locked::Quantity)?;
         }
         let columns = self.repo.columns(wristband_id)?;
         for column in &columns {
@@ -386,14 +385,14 @@ impl<'a> Datasets<'a> {
             .source(wristband_id)?
             .filter(|s| s.kind == Source::Imported)
             .ok_or_else(|| {
-                DatasetsError::invalid(
-                    "file",
-                    "Rows can be added only to imported data. Raise the quantity to add created rows.",
-                )
+                DatasetsError::invalid("file", Message::new("error.data.addToCreated"))
             })?;
         let columns = self.repo.columns(wristband_id)?;
         if rows.is_empty() {
-            return Err(DatasetsError::invalid("file", "This file is empty."));
+            return Err(DatasetsError::invalid(
+                "file",
+                Message::new("error.data.empty"),
+            ));
         }
         let width = header
             .map(<[String]>::len)
@@ -402,10 +401,9 @@ impl<'a> Datasets<'a> {
         if width != columns.len() {
             return Err(DatasetsError::invalid(
                 "file",
-                format!(
-                    "This file has {width} columns; the data has {}.",
-                    columns.len()
-                ),
+                Message::new("error.data.width")
+                    .with("width", width)
+                    .with("expected", columns.len()),
             ));
         }
         if let Some(header) = header {
@@ -418,17 +416,14 @@ impl<'a> Datasets<'a> {
                 let names: Vec<&str> = columns.iter().map(|c| c.name.as_str()).collect();
                 return Err(DatasetsError::invalid(
                     "file",
-                    format!(
-                        "The file's columns don't match the data ({}).",
-                        names.join(", ")
-                    ),
+                    Message::new("error.data.header").with("columns", names.join(", ")),
                 ));
             }
         }
         if source.row_count as usize + rows.len() > MAX_ROWS {
             return Err(DatasetsError::invalid(
                 "file",
-                "The data can have at most 100,000 rows.",
+                Message::new("error.data.maxRows"),
             ));
         }
         Ok((source, columns))
@@ -530,7 +525,9 @@ impl<'a> Datasets<'a> {
         if first_row < 1 || last_row < first_row || last_row > total {
             return Err(DatasetsError::invalid(
                 "rows",
-                format!("Rows {first_row} to {last_row} are not in the data."),
+                Message::new("error.data.rowsMissing")
+                    .with("first", first_row)
+                    .with("last", last_row),
             ));
         }
         Ok(())
@@ -597,7 +594,7 @@ impl<'a> Datasets<'a> {
     }
 
     /// Fails with [`DatasetsError::Locked`] naming `what` when locked.
-    pub fn ensure_unlocked(&self, wristband_id: &str, what: &'static str) -> Result<()> {
+    pub fn ensure_unlocked(&self, wristband_id: &str, what: Locked) -> Result<()> {
         if self.is_locked(wristband_id)? {
             return Err(DatasetsError::Locked { what });
         }

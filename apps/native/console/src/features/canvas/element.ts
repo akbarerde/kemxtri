@@ -158,11 +158,7 @@ export function defaultPanelFor(
 /** Match the automatic padding without changing custom or preset panels. */
 export function hasPaddedPanel(el: CanvasElement): boolean {
   const panel = el.panel
-  if (
-    !panel ||
-    (el.kind.kind === "text" &&
-      el.kind.fit === "panel")
-  )
+  if (!panel || (el.kind.kind === "text" && el.kind.fit === "panel"))
     return false
   const expected = paddedPanel(el.widthMm, el.heightMm)
   return (

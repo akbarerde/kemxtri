@@ -56,9 +56,7 @@ pub async fn wristband_preview(
         png_image(&render_wristband_pdf(&scene, false)?, width)
     })
     .await
-    .map_err(|e| CommandError::Render {
-        message: format!("Preview failed: {e}."),
-    })?
+    .map_err(|e| CommandError::failed("error.canvas.previewFailed", e))?
 }
 
 pub(crate) fn clamp_width(width_px: u32) -> u32 {

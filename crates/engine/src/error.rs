@@ -1,4 +1,7 @@
-//! Engine failures.
+//! Engine failures. [`EngineError::message`] is what the UI shows; the
+//! English text is for logs.
+
+use kemxtri_kernel::message::Message;
 
 /// Why the engine could not inspect, compose or rasterize.
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
@@ -31,4 +34,32 @@ pub enum EngineError {
     Write(String),
     #[error("rendering failed: {0}")]
     Raster(String),
+}
+
+impl EngineError {
+    /// What the UI shows, in its language (inside a command's message).
+    pub fn message(&self) -> Message {
+        match self {
+            Self::UnreadablePdf => Message::new("error.engine.unreadablePdf"),
+            Self::EncryptedPdf => Message::new("error.engine.encrypted"),
+            Self::NoPages => Message::new("error.engine.noPages"),
+            Self::EmptyText => Message::new("error.engine.emptyText"),
+            Self::UnsupportedCharacter(c) => {
+                Message::new("error.engine.character").with("char", *c)
+            }
+            Self::QrTooDense { .. } => Message::new("error.engine.qrTooLong"),
+            Self::UnsupportedArtwork => Message::new("error.engine.unsupported"),
+            Self::UnreadableImage(detail) => {
+                Message::new("error.engine.image").with("detail", detail.as_str())
+            }
+            Self::RotatedImage => Message::new("error.engine.rotatedImage"),
+            Self::ImageTooLarge => Message::new("error.engine.imageTooLarge"),
+            Self::Write(detail) => {
+                Message::new("error.engine.pdfWrite").with("detail", detail.as_str())
+            }
+            Self::Raster(detail) => {
+                Message::new("error.engine.render").with("detail", detail.as_str())
+            }
+        }
+    }
 }

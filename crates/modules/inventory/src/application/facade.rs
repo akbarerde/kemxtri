@@ -1,6 +1,7 @@
 //! The public use cases of the inventory module.
 
 use kemxtri_kernel::clock::Clock;
+use kemxtri_kernel::message::Message;
 use rusqlite::Connection;
 
 use super::dto::{
@@ -368,7 +369,7 @@ fn validate_uom(raw: &str, current: Option<&str>) -> Result<String, InventoryErr
     if !matches!(uom.as_str(), "pcs" | "sheet" | "roll" | "pack") && current != Some(uom.as_str()) {
         return Err(InventoryError::Invalid {
             field: "uom",
-            message: "Choose a supported unit.".into(),
+            message: Message::new("error.inventory.unsupportedUom"),
         });
     }
     Ok(uom)

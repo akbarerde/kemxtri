@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use kemxtri_kernel::clock::Clock;
+use kemxtri_kernel::message::Message;
 use rusqlite::Connection;
 
 use super::dto::{ArtworkDto, ArtworkFileDto, ArtworkFitDto, ArtworkKindDto};
@@ -105,11 +106,11 @@ impl<'a> Artworks<'a> {
             .repo
             .get(wristband_id)
             .map_err(ArtworksError::Storage)?
-            .ok_or_else(|| ArtworksError::invalid("This wristband has no artwork."))?;
+            .ok_or_else(|| ArtworksError::invalid("error.artwork.missing"))?;
         if record.fit == Placement::Exact {
             return Err(ArtworksError::Invalid {
                 field: "fit",
-                message: "This artwork is already 225 × 20 mm.".to_owned(),
+                message: Message::new("error.artwork.exact"),
             });
         }
         record.fit = ArtworkRules::fit(false, Some(fit_domain(fit)))?;

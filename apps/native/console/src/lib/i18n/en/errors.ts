@@ -1,11 +1,9 @@
 /**
- * The backend's error messages, exactly as Rust writes them, with `{slot}`s
- * where Rust fills in a value. `translateMessage` matches a message against
- * these to show it in the UI language. Changing a message in Rust means
- * changing its template here (an unmatched message is shown in English).
- *
- * Slots named problem, reason, field, entity or what hold another message
- * (or a label below) and are translated too; number slots are reformatted.
+ * The backend's messages. Rust sends a key from this catalog and the values
+ * of its `{slot}`s (`MessageDto`, shown by `describe`); a slot may hold
+ * another message or a label below, translated in turn. A new message in
+ * Rust needs its key here (and in `id/errors.ts`, which TypeScript checks);
+ * Rust's own English text is only for logs.
  */
 export const errors = {
   // Labels Rust puts into the messages below.
@@ -25,6 +23,9 @@ export const errors = {
   "error.inventory.unsupportedUom": "Choose a supported unit.",
   "error.label.lockedData": "data",
   "error.label.lockedQuantity": "quantity",
+  "error.label.lockedSecurityCut": "security cut",
+  "error.label.lockedArtwork": "artwork",
+  "error.label.lockedCanvas": "canvas",
 
   // Shared
   "error.storage": "Storage error: {detail}",
@@ -138,20 +139,20 @@ export const errors = {
   "error.data.changed": "The data changed. Reopen Edit Data and try again.",
 
   // Canvas
-  "error.canvas.maxElements": "A layout can have at most 20 elements.",
+  "error.canvas.maxElements": "A layout can have at most {max} elements.",
   "error.canvas.id": "Element {n}: the id is missing or repeated.",
   "error.canvas.group": "Element {n}: the group id is invalid.",
   "error.canvas.source": "Element {n}: choose a source column.",
-  "error.canvas.qrSize": "Element {n}: QR codes must be 8 to 20 mm.",
+  "error.canvas.qrSize": "Element {n}: QR codes must be {min} to {max} mm.",
   "error.canvas.box":
-    "Element {n}: the box must be 1 to 225 mm wide and 1 to 40 mm high.",
-  "error.canvas.textSize": "Element {n}: text size must be 3 to 72 pt.",
+    "Element {n}: the box must be {minWidth} to {maxWidth} mm wide and {minHeight} to {maxHeight} mm high.",
+  "error.canvas.textSize": "Element {n}: text size must be {min} to {max} pt.",
   "error.canvas.rotation": "Element {n}: rotation must be 0 to 359°.",
   "error.canvas.colors": "Element {n}: colors are 0 to 100%.",
   "error.canvas.position":
     "Element {n}: the position is too far off the wristband.",
   "error.canvas.panel":
-    "Element {n}: the panel must be 0.1 to 227 mm wide and 0.1 to 42 mm high.",
+    "Element {n}: the panel must be {minWidth} to {maxWidth} mm wide and {minHeight} to {maxHeight} mm high.",
   "error.canvas.columnMissing": "Element {n}: “{column}” is not in the data.",
   "error.canvas.element": "Element {n}: {problem}",
   "error.canvas.rowMissing": "Row {row} is not in the data.",
@@ -194,7 +195,7 @@ export const errors = {
   "error.generate.range": "A run needs at least one row and one sheet.",
   "error.generate.fileExists": "{file} already exists.",
   "error.generate.cantWrite": "Couldn't write {path}: {detail}",
-  "error.generate.filesExist": "{pdf}.pdf and {data} already exist.",
+  "error.generate.filesExist": "{first} and {second} already exist.",
 
   // Backups
   "error.backup.notABackup": "This file is not a KEMXTRI backup.",

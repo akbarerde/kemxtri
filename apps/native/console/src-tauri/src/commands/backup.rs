@@ -2,8 +2,9 @@
 
 use std::path::Path;
 
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, State};
 
+use super::blocking;
 use crate::error::CommandError;
 use crate::state::AppState;
 use crate::workflows::backup::{self, BackupFileDto, BackupInfoDto, BackupSummaryDto};
@@ -41,14 +42,4 @@ pub async fn inspect_backup(
 #[specta::specta]
 pub async fn restore_backup(app: AppHandle, path: String) -> Result<(), CommandError> {
     blocking(app, move |state| backup::restore(state, Path::new(&path))).await
-}
-
-/// Runs file-heavy work off the async runtime.
-async fn blocking<T: Send + 'static>(
-    app: AppHandle,
-    work: impl FnOnce(&AppState) -> Result<T, CommandError> + Send + 'static,
-) -> Result<T, CommandError> {
-    tauri::async_runtime::spawn_blocking(move || work(&app.state::<AppState>()))
-        .await
-        .map_err(|error| CommandError::database(error.to_string()))?
 }

@@ -18,6 +18,9 @@ export const errors: Messages<typeof en> = {
   "error.inventory.unsupportedUom": "Pilih satuan yang tersedia.",
   "error.label.lockedData": "Data",
   "error.label.lockedQuantity": "Jumlah",
+  "error.label.lockedSecurityCut": "Potongan pengaman",
+  "error.label.lockedArtwork": "Artwork",
+  "error.label.lockedCanvas": "Kanvas",
 
   "error.storage": "Kesalahan penyimpanan: {detail}",
   "error.database": "kesalahan database: {detail}",
@@ -124,19 +127,20 @@ export const errors: Messages<typeof en> = {
   "error.data.changed":
     "Data sudah berubah. Buka lagi Ubah Data lalu coba lagi.",
 
-  "error.canvas.maxElements": "Satu tata letak maksimal 20 elemen.",
+  "error.canvas.maxElements": "Satu tata letak maksimal {max} elemen.",
   "error.canvas.id": "Elemen {n}: id-nya kosong atau ganda.",
   "error.canvas.group": "Elemen {n}: id grupnya tidak valid.",
   "error.canvas.source": "Elemen {n}: pilih kolom sumber.",
-  "error.canvas.qrSize": "Elemen {n}: kode QR harus 8 sampai 20 mm.",
+  "error.canvas.qrSize": "Elemen {n}: kode QR harus {min} sampai {max} mm.",
   "error.canvas.box":
-    "Elemen {n}: kotak harus selebar 1 sampai 225 mm dan setinggi 1 sampai 40 mm.",
-  "error.canvas.textSize": "Elemen {n}: ukuran teks harus 3 sampai 72 pt.",
+    "Elemen {n}: kotak harus selebar {minWidth} sampai {maxWidth} mm dan setinggi {minHeight} sampai {maxHeight} mm.",
+  "error.canvas.textSize":
+    "Elemen {n}: ukuran teks harus {min} sampai {max} pt.",
   "error.canvas.rotation": "Elemen {n}: rotasi harus 0 sampai 359°.",
   "error.canvas.colors": "Elemen {n}: nilai warna 0 sampai 100%.",
   "error.canvas.position": "Elemen {n}: posisinya terlalu jauh di luar gelang.",
   "error.canvas.panel":
-    "Elemen {n}: panel harus selebar 0,1 sampai 227 mm dan setinggi 0,1 sampai 42 mm.",
+    "Elemen {n}: panel harus selebar {minWidth} sampai {maxWidth} mm dan setinggi {minHeight} sampai {maxHeight} mm.",
   "error.canvas.columnMissing": "Elemen {n}: “{column}” tidak ada di data.",
   "error.canvas.element": "Elemen {n}: {problem}",
   "error.canvas.rowMissing": "Baris {row} tidak ada di data.",
@@ -181,7 +185,7 @@ export const errors: Messages<typeof en> = {
 
   "error.generate.fileExists": "{file} sudah ada.",
   "error.generate.cantWrite": "{path} tidak bisa ditulis: {detail}",
-  "error.generate.filesExist": "{pdf}.pdf dan {data} sudah ada.",
+  "error.generate.filesExist": "{first} dan {second} sudah ada.",
   "error.backup.notABackup": "File ini bukan cadangan KEMXTRI.",
   "error.backup.cantOpen": "File tidak bisa dibuka: {detail}",
   "error.backup.newer":

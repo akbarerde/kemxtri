@@ -8,6 +8,7 @@ pub mod color;
 pub mod error;
 pub mod geometry;
 pub mod ids;
+pub mod message;
 pub mod portable;
 pub mod units;
 

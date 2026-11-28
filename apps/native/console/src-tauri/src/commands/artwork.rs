@@ -1,10 +1,11 @@
 //! Wristband artwork. Every command is `async`, so file and PDF work never
 //! blocks the window.
 
+use kemxtri_kernel::message::Message;
 use std::path::Path;
 
 use kemxtri_artwork::{ArtworkDto, ArtworkFileDto, ArtworkFitDto, Artworks, ArtworksError};
-use kemxtri_dataset::{Datasets, DatasetsError};
+use kemxtri_dataset::{Datasets, DatasetsError, Locked};
 use kemxtri_kernel::clock::SystemClock;
 use kemxtri_projects::Projects;
 use tauri::State;
@@ -27,16 +28,16 @@ pub fn with_artworks<T>(
 /// Returns its base name and bytes.
 fn read_file(path: &str) -> Result<(String, Vec<u8>), CommandError> {
     let path = Path::new(path);
-    let not_found = || CommandError::NotFound {
-        message: "File not found".into(),
-    };
+    let not_found = || CommandError::not_found(Message::new("error.fileNotFound"));
     let metadata = std::fs::metadata(path).map_err(|_| not_found())?;
     if !metadata.is_file() {
         return Err(not_found());
     }
     Artworks::check_size(metadata.len())?;
-    let bytes = std::fs::read(path).map_err(|e| CommandError::NotFound {
-        message: format!("File not found ({e})"),
+    let bytes = std::fs::read(path).map_err(|e| {
+        CommandError::not_found(
+            Message::new("error.fileNotFoundDetail").with("detail", e.to_string()),
+        )
     })?;
     let file_name = path
         .file_name()
@@ -120,7 +121,10 @@ pub async fn remove_artwork(
 /// An exported (locked) wristband keeps its artwork.
 fn ensure_unlocked(conn: &rusqlite::Connection, wristband_id: &str) -> Result<(), CommandError> {
     if Datasets::new(conn, &SystemClock).is_locked(wristband_id)? {
-        return Err(DatasetsError::Locked { what: "artwork" }.into());
+        return Err(DatasetsError::Locked {
+            what: Locked::Artwork,
+        }
+        .into());
     }
     Ok(())
 }

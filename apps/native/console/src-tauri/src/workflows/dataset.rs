@@ -8,6 +8,7 @@ use kemxtri_dataset::{
     AppendCheckDto, ColumnInput, DataDto, Datasets, EditColumnsInput, RowsPageDto, table_data,
 };
 use kemxtri_kernel::clock::SystemClock;
+use kemxtri_kernel::message::Message;
 use kemxtri_projects::{Projects, WristbandDto, WristbandInput};
 use rusqlite::Connection;
 
@@ -54,7 +55,7 @@ pub fn create(
         if datasets.source(id)?.is_some() {
             return Err(kemxtri_dataset::DatasetsError::Invalid {
                 field: "columns",
-                message: "This wristband already has data.".into(),
+                message: Message::new("error.data.alreadyHasData"),
             }
             .into());
         }

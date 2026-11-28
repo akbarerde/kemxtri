@@ -406,20 +406,22 @@ export type ColumnKindDto =
 { kind: "imported" };
 
 /**
- *  A command failure, serialized as `{ kind, message }` plus `field` for
- *  input errors. `message` is readable as-is in the UI.
+ *  A command failure, serialized as `{ kind, message, text }` plus `field`
+ *  for input errors. The UI shows `text` (a key into its message catalog,
+ *  `lib/i18n/en/errors.ts`, with its values) in its language; `message` is
+ *  English (or the key) for logs and the fallback.
  */
 export type CommandError = 
 /**  Storage failed. */
-{ kind: "Database"; message: string } | 
+{ kind: "Database"; message: string; text: MessageDto } | 
 /**  An input field breaks a rule. */
-{ kind: "Validation"; field: string; message: string } | 
+{ kind: "Validation"; field: string; message: string; text: MessageDto } | 
 /**  The requested record does not exist (for example "Project not found"). */
-{ kind: "NotFound"; message: string } | 
+{ kind: "NotFound"; message: string; text: MessageDto } | 
 /**  The input collides with an existing record. */
-{ kind: "Conflict"; field: string; message: string } | 
+{ kind: "Conflict"; field: string; message: string; text: MessageDto } | 
 /**  The print engine could not compose or render (for example a preview). */
-{ kind: "Render"; message: string };
+{ kind: "Render"; message: string; text: MessageDto };
 
 /**  Export totals for one calendar day. */
 export type DailyExports = {
@@ -566,7 +568,7 @@ export type ElementShapeDto_Deserialize = {
 	textWidthMm?: number | null,
 	qrModuleMm?: number | null,
 	/**  What is wrong with the value, as a sentence. */
-	problem?: string | null,
+	problem?: MessageDto | null,
 };
 
 /**  An element's outline for the editor. */
@@ -581,7 +583,7 @@ export type ElementShapeDto_Serialize = {
 	textWidthMm: number | null,
 	qrModuleMm: number | null,
 	/**  What is wrong with the value, as a sentence. */
-	problem: string | null,
+	problem: MessageDto | null,
 };
 
 export type FontDto = "geistMonoBold" | "geistBold";
@@ -727,6 +729,12 @@ export type LayoutDto_Serialize = {
 	savedAtMs: number | null,
 };
 
+/**  A [`Message`] for the UI: a catalog key and the values of its slots. */
+export type MessageDto = {
+	key: string,
+	params: { [key in string]: ParamDto },
+};
+
 /**  Rows added since the latest run, and where their sheets start. */
 export type NewRowsDto = {
 	firstRow: number,
@@ -769,6 +777,12 @@ export type PanelDto_Serialize = {
 	widthMm: number | null,
 	heightMm: number | null,
 };
+
+/**
+ *  One slot's value: shown as is, a number for the UI's locale, or another
+ *  message translated in turn.
+ */
+export type ParamDto = ({ text: string }) & { message?: never; number?: never } | ({ number: number | null }) & { message?: never; text?: never } | ({ message: MessageDto }) & { number?: never; text?: never };
 
 /**  Rows of one element with one kind of problem. */
 export type PreflightIssueDto = {
@@ -868,7 +882,7 @@ export type QrCaptionDto = {
 export type RecordPreviewDto = {
 	image: PreviewImage,
 	/**  "Element {n}: {problem}"; elements that can't be drawn are left out. */
-	problems: string[],
+	problems: MessageDto[],
 };
 
 /**  One row: its number (from 1) and a cell per column. */

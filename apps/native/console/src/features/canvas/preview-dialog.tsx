@@ -22,7 +22,7 @@ import { OutputViewer } from "./output-viewer"
 import { RowNavigator } from "./row-navigator"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { useT } from "@/lib/i18n"
-import { translateMessage } from "@/lib/i18n/error-match"
+import { describe } from "@/lib/i18n/describe"
 
 const ROWS_PER_SHEET = 30
 /** The print sheet (mm). */
@@ -208,14 +208,14 @@ function RowView({
         }
       />
       {!preview.isPlaceholderData &&
-        preview.data?.problems.map((problem) => (
+        preview.data?.problems.map((problem, i) => (
           <p
-            key={problem}
+            key={i}
             className="flex items-center gap-1.5 text-sm text-destructive"
             data-slot="row-problem"
           >
             <IconAlertTriangle className="size-4 shrink-0" />
-            {translateMessage(problem, t)}
+            {describe(problem, t)}
           </p>
         ))}
     </div>

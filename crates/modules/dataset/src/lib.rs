@@ -11,7 +11,7 @@ pub use application::dto::{
     ColumnInput, ColumnKindDto, DataDto, DataSourceDto, EditColumnsInput, IssuedCodeDto, RowDto,
     RowsPageDto, TablePreviewDto,
 };
-pub use application::error::DatasetsError;
+pub use application::error::{DatasetsError, Locked};
 pub use application::facade::Datasets;
 pub use application::table::{read_table, table_data};
 

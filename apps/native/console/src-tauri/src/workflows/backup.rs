@@ -15,6 +15,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use kemxtri_artwork::{ArtworkKindDto, Artworks};
 use kemxtri_kernel::clock::{Clock, SystemClock};
+use kemxtri_kernel::message::Message;
 use kemxtri_projects::Projects;
 use rusqlite::{Connection, MAIN_DB};
 use serde::{Deserialize, Serialize};
@@ -37,9 +38,6 @@ const DB_ENTRY: &str = "kemxtri.db";
 const ASSETS_PREFIX: &str = "assets/";
 const AUTOMATIC_PREFIX: &str = "KEMXTRI backup ";
 const TEMP_PREFIX: &str = "tmp-backup-";
-
-const NOT_A_BACKUP: &str = "This file is not a KEMXTRI backup.";
-const NEWER_BACKUP: &str = "This backup is from a newer KEMXTRI Console.";
 
 /// The most an extracted database may take: more is not a real file.
 pub(crate) const MAX_DB_BYTES: u64 = 4 << 30;
@@ -154,7 +152,7 @@ pub fn inspect(state: &AppState, path: &Path) -> Result<BackupSummaryDto, Comman
 pub fn restore(state: &AppState, path: &Path) -> Result<(), CommandError> {
     // Holding the generation slot keeps Generate from starting meanwhile: a
     // run would record its export into the data being replaced.
-    let _slot = claim_generation(state, "Wait for Generate to finish, then restore.")?;
+    let _slot = claim_generation(state, Message::new("error.backup.whileGenerating"))?;
     let mut opened = open_backup(state, path)?;
     let _busy = busy();
 
@@ -233,16 +231,13 @@ pub fn daily(state: &AppState) {
 /// (a run would record its export into data that is going away).
 pub(crate) fn claim_generation<'a>(
     state: &'a AppState,
-    busy_message: &str,
+    busy: Message,
 ) -> Result<GenerationSlot<'a>, CommandError> {
     state
         .generation
         .running
         .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
-        .map_err(|_| CommandError::Conflict {
-            field: "file".into(),
-            message: busy_message.into(),
-        })?;
+        .map_err(|_| CommandError::conflict("file", busy))?;
     Ok(GenerationSlot(state))
 }
 
@@ -372,9 +367,11 @@ struct Opened {
 }
 
 fn open_backup(state: &AppState, path: &Path) -> Result<Opened, CommandError> {
-    let file = File::open(path).map_err(|error| CommandError::Validation {
-        field: "file".into(),
-        message: format!("Couldn't open the file: {error}"),
+    let file = File::open(path).map_err(|error| {
+        CommandError::validation(
+            "file",
+            Message::new("error.backup.cantOpen").with("detail", error.to_string()),
+        )
     })?;
     let mut archive = ZipArchive::new(file).map_err(|_| not_a_backup())?;
     let manifest: Manifest = {
@@ -677,19 +674,13 @@ impl Drop for Scratch {
 }
 
 fn not_a_backup() -> CommandError {
-    CommandError::Validation {
-        field: "file".into(),
-        message: NOT_A_BACKUP.into(),
-    }
+    CommandError::validation("file", Message::new("error.backup.notABackup"))
 }
 
 fn newer_backup() -> CommandError {
-    CommandError::Validation {
-        field: "file".into(),
-        message: NEWER_BACKUP.into(),
-    }
+    CommandError::validation("file", Message::new("error.backup.newer"))
 }
 
 pub(crate) fn file_error(error: impl std::fmt::Display) -> CommandError {
-    CommandError::database(format!("A file couldn't be read or written: {error}"))
+    CommandError::file_io(error)
 }

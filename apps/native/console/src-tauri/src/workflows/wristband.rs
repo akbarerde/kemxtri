@@ -2,7 +2,7 @@
 //! quantity, imported data sets it, and a locked (exported) wristband keeps
 //! its print settings.
 
-use kemxtri_dataset::{Datasets, DatasetsError};
+use kemxtri_dataset::{Datasets, DatasetsError, Locked};
 use kemxtri_export::Exports;
 use kemxtri_inventory::Inventory;
 use kemxtri_kernel::clock::SystemClock;
@@ -86,7 +86,7 @@ pub fn update(
     let current = projects.get_wristband(id)?;
     if datasets.is_locked(id)? && input.security_cut != current.security_cut {
         return Err(DatasetsError::Locked {
-            what: "security cut",
+            what: Locked::SecurityCut,
         }
         .into());
     }
@@ -96,7 +96,10 @@ pub fn update(
     if current.material.to_lowercase() != updated.material.to_lowercase()
         && datasets.is_export_locked(id)?
     {
-        return Err(DatasetsError::Locked { what: "material" }.into());
+        return Err(DatasetsError::Locked {
+            what: Locked::Material,
+        }
+        .into());
     }
     if updated.quantity != current.quantity {
         datasets.resize(id, &current.project_id, updated.quantity)?;

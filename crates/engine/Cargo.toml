@@ -10,6 +10,7 @@ publish.workspace = true
 hayro.workspace = true
 hayro-syntax.workspace = true
 hayro-write.workspace = true
+kemxtri-kernel = { path = "../kernel" }
 miniz_oxide.workspace = true
 pdf-writer.workspace = true
 png.workspace = true

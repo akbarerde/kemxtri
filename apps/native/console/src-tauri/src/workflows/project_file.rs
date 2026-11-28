@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use kemxtri_artwork::{ArtworkKindDto, Artworks};
 use kemxtri_dataset::Datasets;
 use kemxtri_kernel::clock::{Clock, SystemClock};
+use kemxtri_kernel::message::Message;
 use kemxtri_kernel::portable::{OnImport, Owner, PortableTable};
 use kemxtri_projects::{Projects, ProjectsError};
 use rusqlite::Connection;
@@ -35,9 +36,6 @@ const APP_NAME: &str = "KEMXTRI Console";
 const MANIFEST: &str = "project.json";
 const DB_ENTRY: &str = "project.db";
 const ASSETS_PREFIX: &str = "assets/";
-
-const NOT_A_PROJECT: &str = "This file is not a KEMXTRI project.";
-const NEWER_PROJECT: &str = "This project is from a newer KEMXTRI Console.";
 
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -218,7 +216,7 @@ pub fn import(
     path: &Path,
     replace: bool,
 ) -> Result<ImportedProjectDto, CommandError> {
-    let _slot = claim_generation(state, "Wait for Generate to finish, then import.")?;
+    let _slot = claim_generation(state, Message::new("error.importWhileGenerating"))?;
     let mut opened = open_file(state, path)?;
     let project_id = opened.manifest.project.id.clone();
     let name = opened.manifest.project.name.clone();
@@ -240,20 +238,20 @@ pub fn import(
         Err(error) => return Err(error.into()),
     };
     if existing.is_some() && !replace {
-        return Err(CommandError::Conflict {
-            field: "file".into(),
-            message: format!("{name} is already on this PC."),
-        });
+        return Err(CommandError::conflict(
+            "file",
+            Message::new("error.projectOnPc").with("name", name.as_str()),
+        ));
     }
     // A wristband of the file living in another project here means the
     // file was not made from this project: importing would take it over.
     for id in &opened.wristbands {
         match projects.get_wristband(id) {
             Ok(here) if here.project_id != project_id => {
-                return Err(CommandError::Conflict {
-                    field: "file".into(),
-                    message: "This file's wristbands belong to another project on this PC.".into(),
-                });
+                return Err(CommandError::conflict(
+                    "file",
+                    Message::new("error.wristbandsElsewhere"),
+                ));
             }
             Ok(_) | Err(ProjectsError::NotFound { .. }) => {}
             Err(error) => return Err(error.into()),
@@ -352,9 +350,11 @@ struct Opened {
 }
 
 fn open_file(state: &AppState, path: &Path) -> Result<Opened, CommandError> {
-    let file = File::open(path).map_err(|error| CommandError::Validation {
-        field: "file".into(),
-        message: format!("Couldn't open the file: {error}"),
+    let file = File::open(path).map_err(|error| {
+        CommandError::validation(
+            "file",
+            Message::new("error.backup.cantOpen").with("detail", error.to_string()),
+        )
     })?;
     let mut archive = ZipArchive::new(file).map_err(|_| not_a_project())?;
     let manifest: Manifest = {
@@ -570,15 +570,9 @@ fn zip_project(
 }
 
 fn not_a_project() -> CommandError {
-    CommandError::Validation {
-        field: "file".into(),
-        message: NOT_A_PROJECT.into(),
-    }
+    CommandError::validation("file", Message::new("error.notAProject"))
 }
 
 fn newer_project() -> CommandError {
-    CommandError::Validation {
-        field: "file".into(),
-        message: NEWER_PROJECT.into(),
-    }
+    CommandError::validation("file", Message::new("error.newerProject"))
 }

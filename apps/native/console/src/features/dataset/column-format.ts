@@ -6,7 +6,7 @@
  * Pure module with relative imports only, so scratch checks can load it.
  */
 import type { ColumnDto, ColumnInput } from "../../lib/ipc/bindings"
-import type { MessageKey } from "../../lib/i18n"
+import type { MessageKey, Params } from "../../lib/i18n"
 
 export type ColumnFormat = "uid" | "sequential" | "static"
 
@@ -45,18 +45,24 @@ const NAME_MAX = 40
 const PREFIX_MAX = 4
 const STATIC_MAX = 40
 
-export const MESSAGES = {
-  noColumns: "Add at least one column.",
-  emptyName: "Give each column a name.",
-  longName: "Column names can be at most 40 characters.",
-  duplicateName: "Column names must be unique.",
-  tooMany: "At most 20 columns.",
-  prefix: "A prefix has at most 4 letters or digits.",
-  hexLength: "Use 4 to 10 hexadecimal characters.",
-  digits: "Use 1 to 6 digits.",
-  start: "The first number must be 0 to 999,999.",
-  staticText: "Static text uses 1 to 40 letters, digits and spaces.",
-} as const
+/** A broken rule: the backend's message for it (`error.data.*`). */
+export interface ColumnProblem {
+  key: MessageKey
+  params?: Params
+}
+
+const MESSAGES = {
+  noColumns: { key: "error.data.noColumns" },
+  emptyName: { key: "error.data.columnName" },
+  longName: { key: "error.data.columnNameLong" },
+  duplicateName: { key: "error.data.columnNamesUnique" },
+  tooMany: { key: "error.data.tooManyColumns" },
+  prefix: { key: "error.data.prefix" },
+  hexLength: { key: "error.data.hexLength" },
+  digits: { key: "error.data.digits" },
+  start: { key: "error.data.firstNumber" },
+  staticText: { key: "error.data.staticText" },
+} as const satisfies Record<string, ColumnProblem>
 
 /** Upper case, letters and digits only, at most 4: what a prefix may be. */
 export function cleanPrefix(text: string): string {
@@ -117,7 +123,7 @@ export function fromColumn(column: ColumnDto, key: number): ColumnDraft | null {
 
 export interface ColumnCheck {
   /** The rule this column breaks, if any (names are checked as a set). */
-  error: string | null
+  error: ColumnProblem | null
   /** Row 1 (and the last row for numbers), for example `VVIP-000001`. */
   example: string
 }
@@ -137,7 +143,7 @@ export function checkColumn(draft: ColumnDraft, rows: number): ColumnCheck {
       }
       if (16 ** length < 10 * rows) {
         return {
-          error: `This format can't make ${rows} unique codes. Use more hexadecimal characters.`,
+          error: { key: "error.data.uniqueCodes", params: { rows } },
           example,
         }
       }
@@ -161,7 +167,7 @@ export function checkColumn(draft: ColumnDraft, rows: number): ColumnCheck {
       const needed = String(last).length
       if (needed > digits) {
         return {
-          error: `Numbers up to ${last} need ${needed} digits.`,
+          error: { key: "error.data.needDigits", params: { last, needed } },
           example,
         }
       }
@@ -181,10 +187,10 @@ export function checkColumn(draft: ColumnDraft, rows: number): ColumnCheck {
 
 /** Name rules over the whole set: `error` per column key, plus a set-wide one. */
 export function checkNames(drafts: ReadonlyArray<ColumnDraft>): {
-  byKey: Map<number, string>
-  error: string | null
+  byKey: Map<number, ColumnProblem>
+  error: ColumnProblem | null
 } {
-  const byKey = new Map<number, string>()
+  const byKey = new Map<number, ColumnProblem>()
   if (drafts.length === 0) return { byKey, error: MESSAGES.noColumns }
   if (drafts.length > MAX_COLUMNS) return { byKey, error: MESSAGES.tooMany }
   const seen = new Map<string, number>()

@@ -2,6 +2,7 @@
 //! export and the lock. Every command is `async`, so file and database
 //! work never blocks the window.
 
+use kemxtri_kernel::message::Message;
 use std::path::Path;
 
 use kemxtri_dataset::{
@@ -112,9 +113,11 @@ pub async fn export_data_csv(
     path: String,
 ) -> Result<(), CommandError> {
     let csv = dataset::csv(&state, &wristband_id)?;
-    std::fs::write(&path, csv).map_err(|e| CommandError::Validation {
-        field: "file".into(),
-        message: format!("The file can't be saved ({e})."),
+    std::fs::write(&path, csv).map_err(|e| {
+        CommandError::validation(
+            "file",
+            Message::new("error.fileNotSaved").with("detail", e.to_string()),
+        )
     })
 }
 
