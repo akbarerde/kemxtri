@@ -268,7 +268,8 @@ export async function sampleCanvasColor(
   })
   if (!sample || signal.aborted) return null
 
-  const readyRaster = raster ?? (await rasterPromise)
+  // Resolves at once when the band was already rasterized.
+  const readyRaster = await rasterPromise
   if (readyRaster) {
     return sampleFromRaster(readyRaster, sample.x, sample.y).color
   }
