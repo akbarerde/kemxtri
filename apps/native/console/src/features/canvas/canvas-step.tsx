@@ -6,11 +6,7 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query"
 import { Link, useBlocker } from "@tanstack/react-router"
-import {
-  IconDeviceFloppy,
-  IconLayoutBoard,
-  IconLock,
-} from "@tabler/icons-react"
+import { IconLayoutBoard, IconLockOpen, IconPrinter } from "@tabler/icons-react"
 import { toast } from "sonner"
 import {
   AlertDialog,
@@ -45,6 +41,8 @@ import { Workspace } from "./workspace"
 import { artworkQuery } from "@/features/artwork/queries"
 import type { Artwork } from "@/features/artwork/queries"
 import { UnlockDataButton } from "@/features/dataset/lock-banner"
+import { canGenerate } from "@/features/generate/batch-generate-dialog"
+import { GenerateDialog } from "@/features/generate/generate-dialog"
 import {
   dataQuery,
   rowsPageQuery,
@@ -160,6 +158,8 @@ function CanvasEditor({ wristband, artwork, data, layout }: CanvasEditorProps) {
   const [selectedRow, setRowNo] = useState(1)
   const rowNo = Math.min(selectedRow, data.rowCount)
   const [previewing, setPreviewing] = useState(false)
+  const [generating, setGenerating] = useState(false)
+  const [preparingGenerate, setPreparingGenerate] = useState(false)
   const [preparingLock, setPreparingLock] = useState(false)
   const lock = useLockData()
   const readOnly = data.locked || lock.isPending
@@ -186,6 +186,19 @@ function CanvasEditor({ wristband, artwork, data, layout }: CanvasEditorProps) {
       toast.error(commandErrorMessage(error))
     } finally {
       setPreparingLock(false)
+    }
+  }
+
+  // Generate prints the saved layout, so pending edits are saved first.
+  const openGenerate = async () => {
+    if (preparingGenerate) return
+    setPreparingGenerate(true)
+    try {
+      if (await saveForExit()) setGenerating(true)
+    } catch (error) {
+      toast.error(commandErrorMessage(error))
+    } finally {
+      setPreparingGenerate(false)
     }
   }
 
@@ -253,13 +266,14 @@ function CanvasEditor({ wristband, artwork, data, layout }: CanvasEditorProps) {
             data.locked ? (
               <UnlockDataButton wristband={wristband} iconOnly />
             ) : (
+              // The icon shows the state (open: editable), the label the action.
               <ToolButton
                 variant="outline"
                 label={t("data.lock")}
                 disabled={preparingLock}
                 onClick={() => void lockCanvas()}
               >
-                <IconLock aria-hidden />
+                <IconLockOpen aria-hidden />
               </ToolButton>
             )
           }
@@ -284,15 +298,38 @@ function CanvasEditor({ wristband, artwork, data, layout }: CanvasEditorProps) {
       </div>
 
       <footer className="sticky bottom-0 z-20 -mx-4 -mb-4 flex min-h-[calc(var(--header-height)+1px)] shrink-0 items-center justify-end gap-2 border-t bg-background px-4 py-2 lg:-mx-6 lg:-mb-6 lg:px-6">
-        <Button disabled={readOnly || saving || !dirty} onClick={editor.save}>
-          {saving ? (
+        {/* The canvas saves itself; Ctrl+S saves at once. */}
+        {saving && (
+          <p
+            role="status"
+            className="mr-auto flex items-center gap-2 text-sm text-muted-foreground"
+          >
+            <Spinner />
+            {t("canvas.saving")}
+          </p>
+        )}
+        <Button
+          disabled={
+            !canGenerate(wristband) ||
+            editor.elements.length === 0 ||
+            preparingGenerate
+          }
+          onClick={() => void openGenerate()}
+        >
+          {preparingGenerate ? (
             <Spinner data-icon="inline-start" />
           ) : (
-            <IconDeviceFloppy data-icon="inline-start" />
+            <IconPrinter data-icon="inline-start" />
           )}
-          {t(saving ? "canvas.saving" : "common.save")}
+          {t("canvas.generateEllipsis")}
         </Button>
       </footer>
+
+      <GenerateDialog
+        wristbandId={wristband.id}
+        open={generating}
+        onOpenChange={setGenerating}
+      />
 
       <PreviewDialog
         wristbandId={wristband.id}

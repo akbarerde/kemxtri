@@ -25,7 +25,7 @@ export const help = {
     "The canvas saves automatically. Use Preview at any time to check all rows. Scroll to zoom and drag to pan.",
   "help.flow.generate": "Generate",
   "help.flow.generateText":
-    "Choose Generate… from the wristband’s row menu on its project page. Select several wristbands to generate them in turn. KEMXTRI writes the print-ready PDF and data file (XLSX or CSV) in the folder you choose, then locks the wristband so a reprint is identical.",
+    "Choose Generate… at the bottom of the Canvas tab (pending edits are saved first) or from the wristband’s row menu on its project page. Select several wristbands to generate them in turn. KEMXTRI writes the print-ready PDF and data file (XLSX or CSV) in the folder you choose, then locks the wristband so a reprint is identical.",
   "help.flow.openProjects": "Open Projects",
   "help.after.title": "After printing",
   "help.after.description":

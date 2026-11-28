@@ -69,7 +69,12 @@ export function UnlockDataButton({
       aria-label={label}
       disabled={unlock.isPending}
     >
-      <IconLockOpen aria-hidden data-icon="inline-start" />
+      {/* Icon only, it shows the state like the Lock button; with a label, the action. */}
+      {iconOnly ? (
+        <IconLock aria-hidden />
+      ) : (
+        <IconLockOpen aria-hidden data-icon="inline-start" />
+      )}
       {!iconOnly && label}
     </AlertDialogTrigger>
   )

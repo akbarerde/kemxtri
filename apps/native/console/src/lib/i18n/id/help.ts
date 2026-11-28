@@ -27,7 +27,7 @@ export const help: Messages<typeof en> = {
     "Kanvas disimpan otomatis. Buka Pratinjau kapan saja untuk memeriksa semua baris. Gunakan roda untuk memperbesar dan seret untuk menggeser.",
   "help.flow.generate": "Hasilkan",
   "help.flow.generateText":
-    "Pilih Hasilkan… dari menu baris gelang di halaman proyek. Centang beberapa gelang untuk menghasilkannya bergantian. KEMXTRI menulis PDF siap cetak dan file data (XLSX atau CSV) di folder pilihan Anda, lalu mengunci gelang agar cetak ulang tetap identik.",
+    "Pilih Hasilkan… di bagian bawah tab Kanvas (perubahan yang belum tersimpan disimpan dulu) atau dari menu baris gelang di halaman proyek. Centang beberapa gelang untuk menghasilkannya bergantian. KEMXTRI menulis PDF siap cetak dan file data (XLSX atau CSV) di folder pilihan Anda, lalu mengunci gelang agar cetak ulang tetap identik.",
   "help.flow.openProjects": "Buka Proyek",
   "help.after.title": "Setelah dicetak",
   "help.after.description":
