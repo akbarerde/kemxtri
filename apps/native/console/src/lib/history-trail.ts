@@ -2,7 +2,7 @@
  * The Back/Forward trail of the header: the pages visited in this window,
  * each at most once, so Back and Forward never cycle between the same
  * pages. Visiting a page that is already in the trail moves it to the end.
- * The top-level pages (Dashboard, Projects, Inventory and Chat) are end points: the trail
+ * The top-level pages (Dashboard and Projects) are end points: the trail
  * starts over there, so Back never leads away from them.
  *
  * Pure module with no imports, so scratch checks can load it directly.
@@ -14,8 +14,8 @@ export interface Trail {
   cursor: number
 }
 
-/** The top-level pages (and the sidebar tab homes), where the trail starts over. */
-const ROOT_PATHS = new Set(["/", "/projects", "/inventory", "/chat"])
+/** The sidebar's pages, where the trail starts over. */
+const ROOT_PATHS = new Set(["/", "/projects"])
 
 /** Whether `href` is a top-level page (search and hash ignored). */
 export function isRoot(href: string): boolean {

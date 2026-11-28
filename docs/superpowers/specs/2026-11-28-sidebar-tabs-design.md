@@ -52,7 +52,9 @@ Chat does not exist yet: it gets a "Soon" page, like the Documents pages.
 - On `/help` and `/settings`, which belong to no tab, the sidebar keeps the
   tab you came from (in-memory, defaults to Studio).
 - Clicking the already active tab still opens its home page.
-- The header's Back/Forward trail treats the tab homes (`/`, `/inventory`,
-  `/chat`) like top-level pages, so the trail starts over there.
+- The header's Back/Forward trail is unchanged (only `/` and `/projects`
+  start it over). Making `/inventory` a root was tried and dropped: the
+  trail ignores the query, so Back died after "Open inventory" in the
+  wristband form and between Inventory sections.
 - Tab icons: Tabler `IconPalette` (Studio), `IconBuildingWarehouse` (ERP),
   `IconMessageCircle` (Chat).
