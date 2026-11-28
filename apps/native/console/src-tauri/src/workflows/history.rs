@@ -1,5 +1,6 @@
 //! Export History and the Code Registry: runs and issued codes, with the
-//! names of their projects and wristbands (`None` once deleted).
+//! names of their projects and wristbands. Runs go with their wristband;
+//! codes stay (retired) after it, so a code's names are `None` once deleted.
 
 use std::collections::HashMap;
 
@@ -23,10 +24,8 @@ pub struct HistoryRunDto {
     pub id: String,
     pub wristband_id: String,
     pub project_id: String,
-    /// `None` when the wristband was deleted.
-    pub wristband_name: Option<String>,
-    /// `None` when the project was deleted.
-    pub project_name: Option<String>,
+    pub wristband_name: String,
+    pub project_name: String,
     pub scope: ScopeDto,
     pub first_row: u32,
     pub last_row: u32,
@@ -83,25 +82,28 @@ fn names(conn: &Connection) -> Result<Names, CommandError> {
     })
 }
 
-/// Every run, newest first.
+/// Every run, newest first. Deleting a wristband removes its runs, and
+/// startup sweeps the ones older data left, so each run has its names.
 pub fn export_history(state: &AppState) -> Result<Vec<HistoryRunDto>, CommandError> {
     let conn = state.lock_db()?;
     let names = names(&conn)?;
     Ok(Exports::new(&conn, &SystemClock)
         .all_runs()?
         .into_iter()
-        .map(|run| HistoryRunDto {
-            wristband_name: names.wristbands.get(&run.wristband_id).cloned(),
-            project_name: names.projects.get(&run.project_id).cloned(),
-            id: run.id,
-            wristband_id: run.wristband_id,
-            project_id: run.project_id,
-            scope: run.scope,
-            first_row: run.first_row,
-            last_row: run.last_row,
-            first_sheet: run.first_sheet,
-            last_sheet: run.last_sheet,
-            generated_at_ms: run.generated_at_ms,
+        .filter_map(|run| {
+            Some(HistoryRunDto {
+                wristband_name: names.wristbands.get(&run.wristband_id)?.clone(),
+                project_name: names.projects.get(&run.project_id)?.clone(),
+                id: run.id,
+                wristband_id: run.wristband_id,
+                project_id: run.project_id,
+                scope: run.scope,
+                first_row: run.first_row,
+                last_row: run.last_row,
+                first_sheet: run.first_sheet,
+                last_sheet: run.last_sheet,
+                generated_at_ms: run.generated_at_ms,
+            })
         })
         .collect())
 }

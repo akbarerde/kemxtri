@@ -29,7 +29,7 @@ import {
 import { dataTableFeatures } from "@/components/data-table/features"
 import type { DataTableFeatures } from "@/components/data-table/features"
 import type { HistoryRunDto, ScopeDto } from "@/lib/ipc/bindings"
-import { translate, useT } from "@/lib/i18n"
+import { useT } from "@/lib/i18n"
 import type { MessageKey, T } from "@/lib/i18n"
 
 const columnHelper = createColumnHelper<DataTableFeatures, HistoryRunDto>()
@@ -53,16 +53,6 @@ const VIEWS: ReadonlyArray<View> = ["every", "all", "newRows", "reprint"]
 const range = (first: number, last: number, t: T) =>
   first === last ? t.count(first) : `${t.count(first)}–${t.count(last)}`
 
-/** A name, or "Deleted" (muted) when its project or wristband is gone. */
-function NameOrDeleted({ name }: { name: string | null | undefined }) {
-  const t = useT()
-  return name ? (
-    <span>{name}</span>
-  ) : (
-    <span className="text-muted-foreground italic">{t("history.deleted")}</span>
-  )
-}
-
 const buildColumns = (t: T) =>
   columnHelper.columns([
     selectColumn<HistoryRunDto>(),
@@ -74,36 +64,30 @@ const buildColumns = (t: T) =>
     }),
     columnHelper.accessor("projectName", {
       header: t("projects.project"),
-      cell: ({ row }) =>
-        row.original.projectName ? (
-          <Link
-            to="/projects/$projectId"
-            params={{ projectId: row.original.projectId }}
-            className="underline-offset-4 hover:underline"
-          >
-            {row.original.projectName}
-          </Link>
-        ) : (
-          <NameOrDeleted name={null} />
-        ),
+      cell: ({ row }) => (
+        <Link
+          to="/projects/$projectId"
+          params={{ projectId: row.original.projectId }}
+          className="underline-offset-4 hover:underline"
+        >
+          {row.original.projectName}
+        </Link>
+      ),
     }),
     columnHelper.accessor("wristbandName", {
       header: t("wristband.wristband"),
-      cell: ({ row }) =>
-        row.original.wristbandName && row.original.projectName ? (
-          <Link
-            to="/projects/$projectId/wristbands/$wristbandId"
-            params={{
-              projectId: row.original.projectId,
-              wristbandId: row.original.wristbandId,
-            }}
-            className="font-medium underline-offset-4 hover:underline"
-          >
-            {row.original.wristbandName}
-          </Link>
-        ) : (
-          <NameOrDeleted name={row.original.wristbandName} />
-        ),
+      cell: ({ row }) => (
+        <Link
+          to="/projects/$projectId/wristbands/$wristbandId"
+          params={{
+            projectId: row.original.projectId,
+            wristbandId: row.original.wristbandId,
+          }}
+          className="font-medium underline-offset-4 hover:underline"
+        >
+          {row.original.wristbandName}
+        </Link>
+      ),
       enableHiding: false,
     }),
     columnHelper.accessor("scope", {
@@ -146,22 +130,10 @@ const buildColumns = (t: T) =>
     }),
   ])
 
-/** The ⋮ menu of a run: open its wristband or its data, while they exist. */
+/** The ⋮ menu of a run: open its wristband or its data. */
 function RunActions({ run }: { run: HistoryRunDto }) {
   const t = useT()
-  const label = run.wristbandName
-    ? t("common.actionsFor", { name: run.wristbandName })
-    : t("history.actionsForDeleted")
-  if (!run.projectName || !run.wristbandName) {
-    return (
-      <RowActions label={label}>
-        <DropdownMenuItem disabled>
-          {t("history.openWristband")}
-        </DropdownMenuItem>
-        <DropdownMenuItem disabled>{t("history.openData")}</DropdownMenuItem>
-      </RowActions>
-    )
-  }
+  const label = t("common.actionsFor", { name: run.wristbandName })
   const params = { projectId: run.projectId, wristbandId: run.wristbandId }
   return (
     <RowActions label={label}>
@@ -189,13 +161,8 @@ function RunActions({ run }: { run: HistoryRunDto }) {
   )
 }
 
-const matches = (run: HistoryRunDto, query: string) => {
-  // A deleted name matches "deleted" in English and in the UI language.
-  const deleted = `deleted ${translate("history.deleted")}`
-  return `${run.projectName ?? deleted}\n${run.wristbandName ?? deleted}`
-    .toLowerCase()
-    .includes(query)
-}
+const matches = (run: HistoryRunDto, query: string) =>
+  `${run.projectName}\n${run.wristbandName}`.toLowerCase().includes(query)
 
 /**
  * Every Generate run, newest first: print-scope views, a name filter,

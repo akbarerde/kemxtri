@@ -153,10 +153,9 @@ export function fitTexts(
     let text = el
     if (
       el.kind.kind === "text" &&
-      (el.kind.fit === "fillPanel" ||
-        (!el.kind.fit &&
-          el.panel &&
-          sequentialColumns.has(el.column.trim().toLowerCase())))
+      !el.kind.fit &&
+      el.panel &&
+      sequentialColumns.has(el.column.trim().toLowerCase())
     ) {
       text = { ...el, kind: { ...el.kind, fit: "content" } }
     }

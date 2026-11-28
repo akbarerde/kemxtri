@@ -6,7 +6,8 @@ mod imposition;
 mod presets;
 
 pub(crate) use element::{
-    Align, Color, Element, Font, Kind, PANEL_INSET_MM, Panel, QrCaption, TextFit, validate,
+    Align, Color, Element, Font, Kind, LIMITS, MAX_ELEMENTS, PANEL_INSET_MM, Panel, QrCaption,
+    TextFit, validate,
 };
 pub(crate) use error::DomainError;
 pub(crate) use imposition::{SLOTS_PER_SHEET, Slot, sheet_count, slot};

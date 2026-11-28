@@ -4,8 +4,10 @@
  * unrotated box's top-left and rotation is counter-clockwise degrees about
  * the box centre (as the engine draws it).
  *
- * Pure module with type imports only, so scratch checks can load it.
+ * Pure module: besides types it imports only the generated limits, so
+ * scratch checks can load it.
  */
+import { CANVAS_LIMITS } from "../../lib/ipc/bindings"
 import type { T } from "../../lib/i18n"
 import type { QrCaptionDto } from "../../lib/ipc/bindings"
 
@@ -14,8 +16,9 @@ export const BAND_HEIGHT_MM = 20
 /** The security-cut zone at the closure end. */
 export const SECURITY_CUT_MM = 25
 /** The most elements a layout holds. */
-export const MAX_ELEMENTS = 20
-export const PANEL_INSET_MM = 1
+export const MAX_ELEMENTS = CANVAS_LIMITS.maxElements
+/** The padding of a text's automatic background. */
+export const PANEL_INSET_MM = CANVAS_LIMITS.panelInsetMm
 
 export type Font = "geistMonoBold" | "geistBold"
 export type Align = "left" | "center" | "right"
@@ -52,7 +55,7 @@ export type ElementKind =
       font: Font
       sizePt: number
       align: Align
-      fit?: "content" | "panel" | "fillPanel" | null
+      fit?: "content" | "panel" | null
     }
   | { kind: "qr"; caption?: QrCaption | null }
 
@@ -74,16 +77,17 @@ export interface CanvasElement {
 export const K100: Color = { c: 0, m: 0, y: 0, k: 100 }
 export const WHITE: Color = { c: 0, m: 0, y: 0, k: 0 }
 
+/** What saving accepts ([min, max], mm or pt), from the backend's rules. */
 export const LIMITS = {
-  x: [-225, 450],
-  y: [-20, 40],
-  width: [1, 225],
-  height: [1, 40],
-  qr: [8, 20],
-  sizePt: [3, 72],
-  panelWidth: [0.1, 227],
-  panelHeight: [0.1, 42],
-  panelOffset: [-225, 225],
+  x: CANVAS_LIMITS.x,
+  y: CANVAS_LIMITS.y,
+  width: CANVAS_LIMITS.width,
+  height: CANVAS_LIMITS.height,
+  qr: CANVAS_LIMITS.qr,
+  sizePt: CANVAS_LIMITS.sizePt,
+  panelWidth: CANVAS_LIMITS.panelWidth,
+  panelHeight: CANVAS_LIMITS.panelHeight,
+  panelOffset: CANVAS_LIMITS.panelOffset,
 } as const
 
 const clamp = (v: number, [min, max]: readonly [number, number]) =>
@@ -157,7 +161,7 @@ export function hasPaddedPanel(el: CanvasElement): boolean {
   if (
     !panel ||
     (el.kind.kind === "text" &&
-      (el.kind.fit === "panel" || el.kind.fit === "fillPanel"))
+      el.kind.fit === "panel")
   )
     return false
   const expected = paddedPanel(el.widthMm, el.heightMm)

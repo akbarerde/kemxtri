@@ -54,6 +54,42 @@ pub const MODULE: &str = "merge";
 /// A QR module smaller than this (mm) is a preflight problem.
 pub const MIN_QR_MODULE_MM: f64 = domain::MIN_QR_MODULE_MM;
 
+/// The layout limits [`Layouts`] checks, for the canvas editor (exported to
+/// TypeScript as `CANVAS_LIMITS`): ranges are `[min, max]` in mm or pt.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CanvasLimitsDto {
+    pub x: [f64; 2],
+    pub y: [f64; 2],
+    pub width: [f64; 2],
+    pub height: [f64; 2],
+    pub qr: [f64; 2],
+    pub size_pt: [f64; 2],
+    pub panel_width: [f64; 2],
+    pub panel_height: [f64; 2],
+    pub panel_offset: [f64; 2],
+    pub panel_inset_mm: f64,
+    pub max_elements: u32,
+}
+
+pub fn canvas_limits() -> CanvasLimitsDto {
+    let l = &domain::LIMITS;
+    let r = |(min, max): (f64, f64)| [min, max];
+    CanvasLimitsDto {
+        x: r(l.x),
+        y: r(l.y),
+        width: r(l.width),
+        height: r(l.height),
+        qr: r(l.qr),
+        size_pt: r(l.size_pt),
+        panel_width: r(l.panel_width),
+        panel_height: r(l.panel_height),
+        panel_offset: r(l.panel_offset),
+        panel_inset_mm: domain::PANEL_INSET_MM,
+        max_elements: domain::MAX_ELEMENTS as u32,
+    }
+}
+
 /// This module's ordered `(version, sql)` schema steps.
 pub fn migrations() -> &'static [(u32, &'static str)] {
     infrastructure::migrations::MIGRATIONS

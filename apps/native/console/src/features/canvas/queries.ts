@@ -33,10 +33,6 @@ export const shapeQuery = (el: CanvasElement, value: string) =>
     queryKey: [
       "shape",
       el.kind,
-      el.kind.kind === "text" &&
-        el.kind.fit === "fillPanel" &&
-        !!el.panel &&
-        !el.panel.hidden,
       el.widthMm,
       el.kind.kind === "qr" ? el.widthMm : el.heightMm,
       value,

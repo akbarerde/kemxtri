@@ -10,8 +10,41 @@ use super::DomainError;
 
 /// The most elements a layout holds.
 pub(crate) const MAX_ELEMENTS: usize = 20;
+/// The padding of a text's automatic background.
 pub(crate) const PANEL_INSET_MM: f64 = 1.0;
-pub(crate) const MAX_TEXT_SIZE_PT: f64 = 72.0;
+
+/// A closed range, `(min, max)`.
+pub(crate) type Range = (f64, f64);
+
+/// What a layout element may be (mm, pt). The canvas editor gets the same
+/// values (`CANVAS_LIMITS` in the TypeScript bindings), so the two agree.
+pub(crate) struct Limits {
+    /// The box's top-left.
+    pub(crate) x: Range,
+    pub(crate) y: Range,
+    /// A text box.
+    pub(crate) width: Range,
+    pub(crate) height: Range,
+    /// A QR code's size.
+    pub(crate) qr: Range,
+    pub(crate) size_pt: Range,
+    /// A background: 1 mm of padding on both sides of the largest text box.
+    pub(crate) panel_width: Range,
+    pub(crate) panel_height: Range,
+    pub(crate) panel_offset: Range,
+}
+
+pub(crate) const LIMITS: Limits = Limits {
+    x: (-225.0, 450.0),
+    y: (-20.0, 40.0),
+    width: (1.0, 225.0),
+    height: (1.0, 40.0),
+    qr: (8.0, 20.0),
+    size_pt: (3.0, 72.0),
+    panel_width: (0.1, 227.0),
+    panel_height: (0.1, 42.0),
+    panel_offset: (-225.0, 225.0),
+};
 const MAX_ID_LEN: usize = 64;
 const MAX_COLUMN_LEN: usize = 100;
 
@@ -32,7 +65,6 @@ pub(crate) enum Align {
 pub(crate) enum TextFit {
     Content,
     Panel,
-    FillPanel,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -115,6 +147,10 @@ fn within(v: f64, min: f64, max: f64) -> bool {
     (min..=max).contains(&v)
 }
 
+fn inside(v: f64, (min, max): Range) -> bool {
+    within(v, min, max)
+}
+
 /// Checks every element against the layout limits.
 pub(crate) fn validate(elements: &[Element]) -> Result<(), DomainError> {
     if elements.len() > MAX_ELEMENTS {
@@ -137,7 +173,7 @@ pub(crate) fn validate(elements: &[Element]) -> Result<(), DomainError> {
         }
         match e.kind {
             Kind::Qr { caption } => {
-                if !within(e.width, 8.0, 20.0) || e.height != e.width {
+                if !inside(e.width, LIMITS.qr) || e.height != e.width {
                     return Err(DomainError::QrSize { n });
                 }
                 if let Some(c) = caption {
@@ -154,10 +190,10 @@ pub(crate) fn validate(elements: &[Element]) -> Result<(), DomainError> {
                 }
             }
             Kind::Text { size_pt, .. } => {
-                if !within(e.width, 1.0, 225.0) || !within(e.height, 1.0, 40.0) {
+                if !inside(e.width, LIMITS.width) || !inside(e.height, LIMITS.height) {
                     return Err(DomainError::Box { n });
                 }
-                if !within(size_pt, 3.0, MAX_TEXT_SIZE_PT) {
+                if !inside(size_pt, LIMITS.size_pt) {
                     return Err(DomainError::TextSize { n });
                 }
             }
@@ -168,15 +204,14 @@ pub(crate) fn validate(elements: &[Element]) -> Result<(), DomainError> {
         if !e.color.is_valid() || e.panel.is_some_and(|p| !p.color.is_valid()) {
             return Err(DomainError::Color { n });
         }
-        if !within(e.x, -225.0, 450.0) || !within(e.y, -20.0, 40.0) {
+        if !inside(e.x, LIMITS.x) || !inside(e.y, LIMITS.y) {
             return Err(DomainError::Position { n });
         }
         if let Some(p) = e.panel {
-            // Allow 1 mm of padding on both sides of the largest text box.
-            let fits = within(p.width, 0.1, 227.0)
-                && within(p.height, 0.1, 42.0)
-                && within(p.offset_x, -225.0, 225.0)
-                && within(p.offset_y, -225.0, 225.0);
+            let fits = inside(p.width, LIMITS.panel_width)
+                && inside(p.height, LIMITS.panel_height)
+                && inside(p.offset_x, LIMITS.panel_offset)
+                && inside(p.offset_y, LIMITS.panel_offset);
             if !fits {
                 return Err(DomainError::Panel { n });
             }

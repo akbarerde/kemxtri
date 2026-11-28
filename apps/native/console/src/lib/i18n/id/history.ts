@@ -16,7 +16,6 @@ export const history: Messages<typeof en> = {
   "history.rows": "Baris",
   "history.sheets": "Lembar",
   "history.sheetCount": "Jumlah lembar",
-  "history.actionsForDeleted": "Tindakan untuk gelang yang dihapus",
   "history.openWristband": "Buka gelang",
   "history.openData": "Buka data",
   "history.filter": "Filter menurut proyek atau gelang",

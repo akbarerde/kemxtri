@@ -45,12 +45,7 @@ pub fn engine_element<'a>(element: &ElementDto, value: &'a str) -> Element<'a> {
                 Some(TextFitDto::Content) => TextFit::Content {
                     inset_mm: PANEL_INSET_MM,
                 },
-                Some(TextFitDto::FillPanel)
-                    if element.panel.as_ref().is_some_and(|p| !p.hidden) =>
-                {
-                    TextFit::LegacyStretch
-                }
-                Some(TextFitDto::Panel | TextFitDto::FillPanel) => TextFit::Panel,
+                Some(TextFitDto::Panel) => TextFit::Panel,
             },
         },
         ElementKindDto::Qr { caption } => ElementContent::Qr {

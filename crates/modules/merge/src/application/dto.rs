@@ -82,7 +82,6 @@ pub enum ElementKindDto {
 pub enum TextFitDto {
     Content,
     Panel,
-    FillPanel,
 }
 
 /// Caption positions, dimensions and point size per millimetre of QR symbol width.
@@ -229,7 +228,6 @@ impl From<&ElementDto> for Element {
                     fit: fit.map(|mode| match mode {
                         TextFitDto::Content => TextFit::Content,
                         TextFitDto::Panel => TextFit::Panel,
-                        TextFitDto::FillPanel => TextFit::FillPanel,
                     }),
                 },
                 ElementKindDto::Qr { caption } => Kind::Qr {
@@ -281,7 +279,6 @@ impl From<Element> for ElementDto {
                     fit: fit.map(|mode| match mode {
                         TextFit::Content => TextFitDto::Content,
                         TextFit::Panel => TextFitDto::Panel,
-                        TextFit::FillPanel => TextFitDto::FillPanel,
                     }),
                 },
                 Kind::Qr { caption } => ElementKindDto::Qr {

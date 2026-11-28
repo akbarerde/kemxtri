@@ -21,12 +21,8 @@ pub enum TextAlign {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum TextFit {
     Advance,
-    Content {
-        inset_mm: f64,
-    },
+    Content { inset_mm: f64 },
     Panel,
-    /// Kept for reprinting layouts saved with stretched numbers.
-    LegacyStretch,
 }
 
 /// What an element shows.
@@ -219,14 +215,11 @@ fn text_shape(
     };
     let (w, h) = (right - left, top - bottom);
     let (sx, sy) = match fit {
-        TextFit::Panel | TextFit::LegacyStretch if w > 0.0 && h > 0.0 => {
-            let (sx, sy) = (box_style.width_mm / w, box_style.height_mm / h);
-            if fit == TextFit::LegacyStretch {
-                (sx, sy)
-            } else {
-                let scale = sx.min(sy).min(1.0);
-                (scale, scale)
-            }
+        TextFit::Panel if w > 0.0 && h > 0.0 => {
+            let scale = (box_style.width_mm / w)
+                .min(box_style.height_mm / h)
+                .min(1.0);
+            (scale, scale)
         }
         _ => (1.0, 1.0),
     };

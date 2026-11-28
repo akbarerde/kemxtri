@@ -14,7 +14,6 @@ export const history = {
   "history.rows": "Rows",
   "history.sheets": "Sheets",
   "history.sheetCount": "Sheet count",
-  "history.actionsForDeleted": "Actions for a deleted wristband",
   "history.openWristband": "Open wristband",
   "history.openData": "Open data",
   "history.filter": "Filter by project or wristband",

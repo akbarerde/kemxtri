@@ -51,7 +51,7 @@ export const commands = {
 	listInventoryStockMovements: (options?: InvokeOptions) => __TAURI_INVOKE<StockMovementDto[]>("list_inventory_stock_movements", undefined, options),
 	dashboardOverview: (utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<DashboardOverview>("dashboard_overview", { utcOffsetMinutes }, options),
 	/**  Every Generate run, newest first, with project and wristband names. */
-	exportHistory: (options?: InvokeOptions) => __TAURI_INVOKE<HistoryRunDto_Serialize[]>("export_history", undefined, options),
+	exportHistory: (options?: InvokeOptions) => __TAURI_INVOKE<HistoryRunDto[]>("export_history", undefined, options),
 	/**  Issued codes containing `query` (any case), an exact match first. */
 	searchCodes: (query: string, options?: InvokeOptions) => __TAURI_INVOKE<CodeSearchDto_Serialize>("search_codes", { query }, options),
 	/**  How many UIDs are active and retired. */
@@ -137,6 +137,9 @@ export const commands = {
 	/**  Unlocks a wristband (the UI confirms first); logged. */
 	unlockData: (wristbandId: string, options?: InvokeOptions) => __TAURI_INVOKE<DataDto_Serialize>("unlock_data", { wristbandId }, options),
 };
+
+/* Constants */
+export const CANVAS_LIMITS = {"height":[1.0,40.0],"maxElements":20,"panelHeight":[0.1,42.0],"panelInsetMm":1.0,"panelOffset":[-225.0,225.0],"panelWidth":[0.1,227.0],"qr":[8.0,20.0],"sizePt":[3.0,72.0],"width":[1.0,225.0],"x":[-225.0,450.0],"y":[-20.0,40.0]} as const;
 
 /* Types */
 export type AlignDto = "left" | "center" | "right";
@@ -662,34 +665,12 @@ export type GenerateResultDto_Serialize = {
 };
 
 /**  A run with its names. */
-export type HistoryRunDto = HistoryRunDto_Serialize | HistoryRunDto_Deserialize;
-
-/**  A run with its names. */
-export type HistoryRunDto_Deserialize = {
+export type HistoryRunDto = {
 	id: string,
 	wristbandId: string,
 	projectId: string,
-	/**  `None` when the wristband was deleted. */
-	wristbandName?: string | null,
-	/**  `None` when the project was deleted. */
-	projectName?: string | null,
-	scope: ScopeDto,
-	firstRow: number,
-	lastRow: number,
-	firstSheet: number,
-	lastSheet: number,
-	generatedAtMs: number | null,
-};
-
-/**  A run with its names. */
-export type HistoryRunDto_Serialize = {
-	id: string,
-	wristbandId: string,
-	projectId: string,
-	/**  `None` when the wristband was deleted. */
-	wristbandName: string | null,
-	/**  `None` when the project was deleted. */
-	projectName: string | null,
+	wristbandName: string,
+	projectName: string,
 	scope: ScopeDto,
 	firstRow: number,
 	lastRow: number,
@@ -980,7 +961,7 @@ export type TablePreviewDto = {
 };
 
 /**  How text and its background are fitted. Older layouts omit this mode. */
-export type TextFitDto = "content" | "panel" | "fillPanel";
+export type TextFitDto = "content" | "panel";
 
 /**  The space a column needs at 1 pt in the selected font. */
 export type TextMetricsDto = {
