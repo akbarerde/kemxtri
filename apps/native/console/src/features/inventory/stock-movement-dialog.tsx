@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react"
-import type { FormEvent } from "react"
+import type { FormEvent, RefObject } from "react"
 import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -20,6 +20,7 @@ import {
 import { Input } from "@workspace/ui/components/input"
 import { Spinner } from "@workspace/ui/components/spinner"
 
+import { allowsDecimals, formatMoney, formatQty, parseNumber } from "./format"
 import { useRecordStockMovement } from "./queries"
 import { translate, useT } from "@/lib/i18n"
 import type { ItemDto, StockDirection } from "@/lib/ipc/bindings"
@@ -27,6 +28,9 @@ import { commandErrorMessage, fieldError } from "@/lib/ipc/errors"
 
 const MAX_QUANTITY = 4_294_967_295
 const MAX_NOTE = 160
+const MAX_REFERENCE = 60
+
+type FieldName = "quantity" | "unitCost" | "reference" | "note"
 
 interface StockMovementDialogProps {
   item: ItemDto
@@ -34,6 +38,10 @@ interface StockMovementDialogProps {
   onClose: () => void
 }
 
+/**
+ * Stock in (quantity at a unit cost) or Stock out (quantity), each with an
+ * optional reference (a supplier invoice number) and note.
+ */
 export function StockMovementDialog({
   item,
   direction,
@@ -42,55 +50,85 @@ export function StockMovementDialog({
   const t = useT()
   const id = useId()
   const record = useRecordStockMovement()
-  const quantityInput = useRef<HTMLInputElement>(null)
-  const noteInput = useRef<HTMLInputElement>(null)
+  const inputs: Record<FieldName, RefObject<HTMLInputElement | null>> = {
+    quantity: useRef<HTMLInputElement>(null),
+    unitCost: useRef<HTMLInputElement>(null),
+    reference: useRef<HTMLInputElement>(null),
+    note: useRef<HTMLInputElement>(null),
+  }
   const [inputError, setInputError] = useState<{
-    field: "quantity" | "note"
+    field: FieldName
     message: string
   } | null>(null)
-  const quantityError =
-    inputError?.field === "quantity"
+  const errorOf = (field: FieldName) =>
+    inputError?.field === field
       ? inputError.message
-      : fieldError(record.error, "quantity")
-  const noteError =
-    inputError?.field === "note"
-      ? inputError.message
-      : fieldError(record.error, "note")
+      : fieldError(record.error, field)
+  const fields: Array<FieldName> =
+    direction === "in"
+      ? ["quantity", "unitCost", "reference", "note"]
+      : ["quantity", "reference", "note"]
   const formError =
-    record.error && !quantityError && !noteError
+    record.error && !fields.some((field) => errorOf(field))
       ? commandErrorMessage(record.error)
       : undefined
+
+  function fail(field: FieldName, message: string) {
+    setInputError({ field, message })
+    inputs[field].current?.focus()
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (record.isPending) return
 
-    const fields = new FormData(event.currentTarget)
-    const rawQuantity = String(fields.get("quantity") ?? "").trim()
-    const quantity = Number(rawQuantity)
-    const note = String(fields.get("note") ?? "").trim()
-    if (!/^\d+$/.test(rawQuantity) || quantity < 1 || quantity > MAX_QUANTITY) {
-      setInputError({
-        field: "quantity",
-        message: t("inventory.quantityRange", { max: MAX_QUANTITY }),
-      })
-      quantityInput.current?.focus()
+    const data = new FormData(event.currentTarget)
+    const text = (name: FieldName) => String(data.get(name) ?? "").trim()
+    const quantity = parseNumber(text("quantity"), t)
+    const decimals = allowsDecimals(item.uom)
+    if (
+      quantity === null ||
+      quantity <= 0 ||
+      quantity > MAX_QUANTITY ||
+      (!decimals && !Number.isInteger(quantity))
+    ) {
+      fail(
+        "quantity",
+        t(decimals ? "inventory.quantityDecimal" : "inventory.quantityRange", {
+          max: MAX_QUANTITY,
+        })
+      )
       return
     }
-    if ([...note].length > MAX_NOTE) {
-      setInputError({
-        field: "note",
-        message: t("form.tooLong", {
-          field: t("inventory.note"),
-          max: MAX_NOTE,
-        }),
-      })
-      noteInput.current?.focus()
+    const unitCost = direction === "in" ? parseNumber(text("unitCost"), t) : 0
+    if (unitCost === null) {
+      fail(
+        "unitCost",
+        t("inventory.numberInvalid", { field: t("inventory.unitCost") })
+      )
       return
+    }
+    for (const [field, max, label] of [
+      ["reference", MAX_REFERENCE, "inventory.reference"],
+      ["note", MAX_NOTE, "inventory.note"],
+    ] as const) {
+      if ([...text(field)].length > max) {
+        fail(field, t("form.tooLong", { field: t(label), max }))
+        return
+      }
     }
 
     record.mutate(
-      { id: item.id, input: { direction, quantity, note } },
+      {
+        id: item.id,
+        input: {
+          direction,
+          quantity,
+          unitCost,
+          reference: text("reference"),
+          note: text("note"),
+        },
+      },
       {
         onSuccess: () => {
           toast.success(translate("inventory.movementSaved"))
@@ -100,21 +138,47 @@ export function StockMovementDialog({
     )
   }
 
+  const field = (
+    name: FieldName,
+    label: string,
+    props: React.ComponentProps<typeof Input> = {}
+  ) => {
+    const error = errorOf(name)
+    return (
+      <Field data-invalid={!!error}>
+        <FieldLabel htmlFor={`${id}-${name}`}>{label}</FieldLabel>
+        <Input
+          ref={inputs[name]}
+          id={`${id}-${name}`}
+          name={name}
+          autoComplete="off"
+          readOnly={record.isPending}
+          aria-invalid={!!error}
+          aria-describedby={error ? `${id}-${name}-error` : undefined}
+          {...props}
+        />
+        {error && <FieldError id={`${id}-${name}-error`}>{error}</FieldError>}
+      </Field>
+    )
+  }
+
   return (
     <Dialog
       open
       onOpenChange={(open) => !open && !record.isPending && onClose()}
     >
-      <DialogContent initialFocus={quantityInput} showCloseButton={false}>
+      <DialogContent initialFocus={inputs.quantity} showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>
             {t(direction === "in" ? "inventory.stockIn" : "inventory.stockOut")}
           </DialogTitle>
           <DialogDescription>
-            {t("inventory.currentStock", {
+            {t("inventory.currentStockValue", {
+              code: item.code,
               name: item.name,
-              category: item.category,
-              count: item.stockOnHand,
+              onHand: formatQty(item.onHand, t),
+              uom: item.uom,
+              avgCost: formatMoney(item.avgCost, t),
             })}
           </DialogDescription>
         </DialogHeader>
@@ -128,45 +192,20 @@ export function StockMovementDialog({
           }}
         >
           <FieldGroup>
-            <Field data-invalid={!!quantityError}>
-              <FieldLabel htmlFor={`${id}-quantity`}>
-                {t("inventory.quantity")}
-              </FieldLabel>
-              <Input
-                ref={quantityInput}
-                id={`${id}-quantity`}
-                name="quantity"
-                inputMode="numeric"
-                autoComplete="off"
-                required
-                readOnly={record.isPending}
-                aria-invalid={!!quantityError}
-                aria-describedby={
-                  quantityError ? `${id}-quantity-error` : undefined
-                }
-              />
-              {quantityError && (
-                <FieldError id={`${id}-quantity-error`}>
-                  {quantityError}
-                </FieldError>
-              )}
-            </Field>
-            <Field data-invalid={!!noteError}>
-              <FieldLabel htmlFor={`${id}-note`}>
-                {t("inventory.optionalNote")}
-              </FieldLabel>
-              <Input
-                ref={noteInput}
-                id={`${id}-note`}
-                name="note"
-                readOnly={record.isPending}
-                aria-invalid={!!noteError}
-                aria-describedby={noteError ? `${id}-note-error` : undefined}
-              />
-              {noteError && (
-                <FieldError id={`${id}-note-error`}>{noteError}</FieldError>
-              )}
-            </Field>
+            {field("quantity", `${t("inventory.quantity")} (${item.uom})`, {
+              inputMode: allowsDecimals(item.uom) ? "decimal" : "numeric",
+              required: true,
+            })}
+            {direction === "in" &&
+              field("unitCost", t("inventory.unitCostRp"), {
+                inputMode: "decimal",
+                required: true,
+                placeholder: "0",
+              })}
+            {field("reference", t("inventory.optionalReference"), {
+              placeholder: t("inventory.referencePlaceholder"),
+            })}
+            {field("note", t("inventory.optionalNote"))}
             {formError && <FieldError>{formError}</FieldError>}
           </FieldGroup>
         </form>

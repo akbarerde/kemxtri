@@ -70,18 +70,20 @@ export const errors = {
     "The Material category name is reserved for wristband materials.",
   "error.inventory.categoryInUse":
     "Move the items out of “{name}” before deleting the category.",
-  "error.inventory.invalidStockQuantity":
-    "Enter a quantity greater than zero.",
+  "error.inventory.invalidStockQuantity": "Enter a quantity greater than zero.",
   "error.inventory.insufficientStock": "Only {available} in stock.",
   "error.inventory.stockOverflow":
     "This movement exceeds the maximum stock for this item.",
-  "error.inventory.duplicateCode": "The code “{code}” is already used by another item.",
+  "error.inventory.duplicateCode":
+    "The code “{code}” is already used by another item.",
   "error.inventory.itemReserved":
     "{count} wristbands still to print reserve “{name}”, so its name, unit and Material category can't change and it can't be deleted.",
   "error.inventory.shortStock":
     "{name}: {needed} sheets needed, {onHand} in stock. Record Stock in first.",
-  "error.inventory.opnamePosted": "This stock opname is posted and can no longer change.",
-  "error.inventory.wholeQuantity": "{field}: enter a whole number for this unit.",
+  "error.inventory.opnamePosted":
+    "This stock opname is posted and can no longer change.",
+  "error.inventory.wholeQuantity":
+    "{field}: enter a whole number for this unit.",
   "error.inventory.decimalQuantity":
     "{field}: enter a number from 0 with up to 3 decimals.",
   "error.inventory.invalidMoney":

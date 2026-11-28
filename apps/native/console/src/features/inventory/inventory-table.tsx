@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import { createColumnHelper, useTable } from "@tanstack/react-table"
-import { IconSearch, IconTrash } from "@tabler/icons-react"
+import { IconAlertTriangle, IconSearch, IconTrash } from "@tabler/icons-react"
 import { toast } from "sonner"
 import {
   AlertDialog,
@@ -25,6 +25,7 @@ import {
 } from "@workspace/ui/components/input-group"
 import { Spinner } from "@workspace/ui/components/spinner"
 
+import { formatMoney, formatQty, stockStatus } from "./format"
 import { ItemDialog } from "./item-dialog"
 import { categoriesOf, useDeleteItems } from "./queries"
 import { StockMovementDialog } from "./stock-movement-dialog"
@@ -65,6 +66,14 @@ interface RowHandlers {
 function buildColumns({ onEdit, onDelete, onMoveStock }: RowHandlers, t: T) {
   return columnHelper.columns([
     selectColumn<ItemDto>(),
+    columnHelper.accessor("code", {
+      header: t("inventory.code"),
+      cell: ({ getValue }) => (
+        <span className="font-mono text-xs text-muted-foreground">
+          {getValue()}
+        </span>
+      ),
+    }),
     columnHelper.accessor("name", {
       header: t("inventory.item"),
       cell: ({ getValue }) => <span className="font-medium">{getValue()}</span>,
@@ -78,14 +87,41 @@ function buildColumns({ onEdit, onDelete, onMoveStock }: RowHandlers, t: T) {
         </Badge>
       ),
     }),
-    columnHelper.accessor("stockOnHand", {
-      header: t("inventory.quantity"),
-      cell: ({ getValue }) => t.count(getValue()),
+    columnHelper.accessor("onHand", {
+      header: t("inventory.onHand"),
+      cell: ({ getValue }) => formatQty(getValue(), t),
       enableHiding: false,
-      meta: { className: "tabular-nums" },
+      meta: { className: "text-right tabular-nums" },
+    }),
+    columnHelper.accessor("reserved", {
+      header: t("inventory.reserved"),
+      cell: ({ getValue }) => formatQty(getValue(), t),
+      meta: { className: "text-right tabular-nums" },
+    }),
+    columnHelper.accessor("available", {
+      header: t("inventory.available"),
+      cell: ({ getValue }) => {
+        const value = getValue() ?? 0
+        return (
+          <span className={value < 0 ? "text-destructive" : undefined}>
+            {formatQty(value, t)}
+          </span>
+        )
+      },
+      meta: { className: "text-right tabular-nums" },
     }),
     columnHelper.accessor("uom", {
       header: t("inventory.uom"),
+    }),
+    columnHelper.accessor("avgCost", {
+      header: t("inventory.avgCost"),
+      cell: ({ getValue }) => formatMoney(getValue(), t),
+      meta: { className: "text-right tabular-nums" },
+    }),
+    columnHelper.accessor("stockValue", {
+      header: t("inventory.stockValue"),
+      cell: ({ getValue }) => formatMoney(getValue(), t),
+      meta: { className: "text-right tabular-nums" },
     }),
     columnHelper.accessor("specifications", {
       header: t("inventory.specifications"),
@@ -98,12 +134,7 @@ function buildColumns({ onEdit, onDelete, onMoveStock }: RowHandlers, t: T) {
     columnHelper.display({
       id: "status",
       header: t("common.status"),
-      cell: ({ row }) =>
-        row.original.stockOnHand > 0 ? (
-          <Badge variant="secondary">{t("inventory.inStock")}</Badge>
-        ) : (
-          <Badge variant="outline">{t("inventory.outOfStock")}</Badge>
-        ),
+      cell: ({ row }) => <StockStatusBadge item={row.original} />,
     }),
     columnHelper.display({
       id: "actions",
@@ -118,7 +149,7 @@ function buildColumns({ onEdit, onDelete, onMoveStock }: RowHandlers, t: T) {
               {t("inventory.stockIn")}
             </DropdownMenuItem>
             <DropdownMenuItem
-              disabled={row.original.stockOnHand === 0}
+              disabled={(row.original.onHand ?? 0) <= 0}
               onClick={() =>
                 onMoveStock({ item: row.original, direction: "out" })
               }
@@ -177,7 +208,9 @@ export function InventoryTable({
       rows.filter(
         (row) =>
           (view === ALL || row.category.toLowerCase() === view) &&
-          (!query || row.name.toLowerCase().includes(query))
+          (!query ||
+            row.name.toLowerCase().includes(query) ||
+            row.code.toLowerCase().includes(query))
       ),
     [rows, view, query]
   )
@@ -199,7 +232,11 @@ export function InventoryTable({
     columns,
     getRowId: (row) => row.id,
     enableRowSelection: true,
-    initialState: { pagination: { pageIndex: 0, pageSize: 10 } },
+    initialState: {
+      pagination: { pageIndex: 0, pageSize: 10 },
+      // Room for the stock columns; Customize Columns shows it again.
+      columnVisibility: { specifications: false },
+    },
   })
   const selected = table.getSelectedRowModel().rows.map((row) => row.original)
   // A new view or filter starts over: first page, nothing selected.
@@ -356,4 +393,22 @@ function DeleteItemsDialog({
       </AlertDialogContent>
     </AlertDialog>
   )
+}
+
+/** Out of stock, Low stock or In stock, by what is available. */
+function StockStatusBadge({ item }: { item: ItemDto }) {
+  const t = useT()
+  switch (stockStatus(item)) {
+    case "out":
+      return <Badge variant="destructive">{t("inventory.outOfStock")}</Badge>
+    case "low":
+      return (
+        <Badge variant="outline">
+          <IconAlertTriangle data-icon="inline-start" />
+          {t("inventory.lowStock")}
+        </Badge>
+      )
+    case "in":
+      return <Badge variant="secondary">{t("inventory.inStock")}</Badge>
+  }
 }

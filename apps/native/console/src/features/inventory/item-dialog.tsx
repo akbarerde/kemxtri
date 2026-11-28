@@ -1,4 +1,5 @@
 import { useForm } from "@tanstack/react-form"
+import { useQuery } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { z } from "zod"
 import { Button } from "@workspace/ui/components/button"
@@ -29,7 +30,15 @@ import {
 import { Spinner } from "@workspace/ui/components/spinner"
 import { Textarea } from "@workspace/ui/components/textarea"
 
-import { UOM_OPTIONS, uomItems, useAddItem, useUpdateItem } from "./queries"
+import { inputNumber, parseNumber } from "./format"
+import {
+  UOM_OPTIONS,
+  nextItemCodeQuery,
+  uomItems,
+  useAddItem,
+  useUpdateItem,
+} from "./queries"
+import { numberText } from "./schemas"
 import { boundedText } from "@/features/projects/schemas"
 import type { ItemDto, ItemInput } from "@/lib/ipc/bindings"
 import {
@@ -40,15 +49,20 @@ import {
 import { translate, useT } from "@/lib/i18n"
 
 const FORM_ID = "inventory-item"
-const FIELDS = ["name", "category", "uom", "specifications"]
+const FIELDS = ["code", "name", "category", "uom", "specifications", "minStock"]
 
 /** The backend's limits: a name as long as a wristband's material. */
 const itemSchema = z.object({
+  code: boundedText("inventory.code", 20, true),
   name: boundedText("common.name", 40, true),
   category: boundedText("inventory.category", 40, true),
   uom: boundedText("inventory.uom", 16, true),
   specifications: boundedText("inventory.specifications", 240, false),
+  minStock: numberText("inventory.minStock"),
 })
+
+/** The form's values: numbers stay text while typing. */
+type ItemValues = Omit<ItemInput, "minStock"> & { minStock: string }
 
 interface ItemDialogProps {
   /** The item to edit, or `null` to add one. */
@@ -59,7 +73,7 @@ interface ItemDialogProps {
   categories: ReadonlyArray<string>
 }
 
-/** Adds an item, or edits one: its name and category. */
+/** Adds an item (with the next free code proposed), or edits one. */
 export function ItemDialog({
   item,
   open,
@@ -67,6 +81,7 @@ export function ItemDialog({
   categories,
 }: ItemDialogProps) {
   const t = useT()
+  const nextCode = useQuery({ ...nextItemCodeQuery, enabled: open && !item })
   const add = useAddItem()
   const update = useUpdateItem()
   const mutation = item ? update : add
@@ -109,10 +124,12 @@ export function ItemDialog({
             {t("inventory.dialogDescription")}
           </DialogDescription>
         </DialogHeader>
-        {open && (
+        {open && (item || nextCode.isFetched) && (
           <ItemForm
             key={item?.id ?? "new"}
             defaultValues={{
+              code: item?.code ?? nextCode.data ?? "",
+              minStock: inputNumber(item?.minStock ?? 0, t),
               name: item?.name ?? "",
               uom: item?.uom ?? "pcs",
               specifications: item?.specifications ?? "",
@@ -148,7 +165,7 @@ function ItemForm({
   serverError,
   onSubmit,
 }: {
-  defaultValues: ItemInput
+  defaultValues: ItemValues
   categories: ReadonlyArray<string>
   serverError: unknown
   onSubmit: (input: ItemInput) => void
@@ -159,6 +176,8 @@ function ItemForm({
     validators: { onChange: itemSchema, onSubmit: itemSchema },
     onSubmit: ({ value }) =>
       onSubmit({
+        code: value.code.trim(),
+        minStock: parseNumber(value.minStock, t, true) ?? 0,
         name: value.name.trim(),
         category: value.category.trim(),
         uom: value.uom.trim(),
@@ -185,6 +204,35 @@ function ItemForm({
       }}
     >
       <FieldGroup>
+        <form.Field name="code">
+          {(field) => {
+            const server = fieldError(serverError, "code")
+            const invalid =
+              (field.state.meta.isTouched && !field.state.meta.isValid) ||
+              !!server
+            return (
+              <Field data-invalid={invalid}>
+                <FieldLabel htmlFor={`${FORM_ID}-code`}>
+                  {t("inventory.code")}
+                </FieldLabel>
+                <Input
+                  id={`${FORM_ID}-code`}
+                  name={field.name}
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  aria-invalid={invalid}
+                  autoComplete="off"
+                  className="font-mono"
+                />
+                {field.state.meta.isTouched && (
+                  <FieldError errors={field.state.meta.errors} />
+                )}
+                {server && <FieldError>{server}</FieldError>}
+              </Field>
+            )
+          }}
+        </form.Field>
         <form.Field name="name">
           {(field) => {
             const server = fieldError(serverError, "name")
@@ -296,6 +344,36 @@ function ItemForm({
                     </SelectGroup>
                   </SelectContent>
                 </Select>
+                {field.state.meta.isTouched && (
+                  <FieldError errors={field.state.meta.errors} />
+                )}
+                {server && <FieldError>{server}</FieldError>}
+              </Field>
+            )
+          }}
+        </form.Field>
+        <form.Field name="minStock">
+          {(field) => {
+            const server = fieldError(serverError, "minStock")
+            const invalid =
+              (field.state.meta.isTouched && !field.state.meta.isValid) ||
+              !!server
+            return (
+              <Field data-invalid={invalid}>
+                <FieldLabel htmlFor={`${FORM_ID}-min-stock`}>
+                  {t("inventory.optionalMinStock")}
+                </FieldLabel>
+                <Input
+                  id={`${FORM_ID}-min-stock`}
+                  name={field.name}
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  aria-invalid={invalid}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  placeholder="0"
+                />
                 {field.state.meta.isTouched && (
                   <FieldError errors={field.state.meta.errors} />
                 )}

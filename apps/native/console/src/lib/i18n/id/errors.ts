@@ -62,8 +62,7 @@ export const errors: Messages<typeof en> = {
     "Nama kategori Material dikhususkan untuk bahan gelang.",
   "error.inventory.categoryInUse":
     "Pindahkan barang dari “{name}” sebelum menghapus kategori.",
-  "error.inventory.invalidStockQuantity":
-    "Masukkan jumlah lebih dari nol.",
+  "error.inventory.invalidStockQuantity": "Masukkan jumlah lebih dari nol.",
   "error.inventory.insufficientStock": "Stok yang tersedia hanya {available}.",
   "error.inventory.stockOverflow": "Transaksi ini melebihi batas stok barang.",
   "error.inventory.duplicateCode": "Kode “{code}” sudah dipakai barang lain.",
@@ -71,8 +70,10 @@ export const errors: Messages<typeof en> = {
     "{count} gelang yang belum dicetak memesan “{name}”, jadi nama, satuan, dan kategori Material-nya tidak bisa diubah dan barang ini tidak bisa dihapus.",
   "error.inventory.shortStock":
     "{name}: perlu {needed} lembar, stok {onHand}. Catat stok masuk dulu.",
-  "error.inventory.opnamePosted": "Stok opname ini sudah diposting dan tidak bisa diubah lagi.",
-  "error.inventory.wholeQuantity": "{field}: masukkan bilangan bulat untuk satuan ini.",
+  "error.inventory.opnamePosted":
+    "Stok opname ini sudah diposting dan tidak bisa diubah lagi.",
+  "error.inventory.wholeQuantity":
+    "{field}: masukkan bilangan bulat untuk satuan ini.",
   "error.inventory.decimalQuantity":
     "{field}: masukkan angka mulai 0 dengan paling banyak 3 desimal.",
   "error.inventory.invalidMoney":

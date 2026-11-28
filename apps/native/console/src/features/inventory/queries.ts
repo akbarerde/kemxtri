@@ -17,6 +17,9 @@ export const UOM_OPTIONS = [
   { value: "sheet", label: "Sheet" },
   { value: "roll", label: "Roll" },
   { value: "pack", label: "Pack" },
+  { value: "m", label: "m" },
+  { value: "l", label: "L" },
+  { value: "kg", label: "kg" },
 ]
 
 /** Keep the label of a saved unit visible even when it is no longer offered. */
@@ -31,6 +34,14 @@ export function uomItems(current?: string) {
  * the same in every UI language, compared without case.
  */
 export const MATERIAL_CATEGORY = "Material"
+
+/** The code the Add dialog proposes; fetched fresh each time it opens. */
+export const nextItemCodeQuery = queryOptions({
+  queryKey: ["inventory", "next-code"],
+  queryFn: () => commands.nextInventoryItemCode(),
+  staleTime: 0,
+  gcTime: 0,
+})
 
 /** Every item, by category then name. */
 export const inventoryQuery = queryOptions({
