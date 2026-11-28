@@ -11,8 +11,8 @@ Chat does not exist yet: it gets a "Soon" page, like the Documents pages.
 
 ## Goals / non-goals
 
-- Goals: three tabs under the logo; each tab shows only its menu; Help and
-  Settings stay at the bottom on every tab; works expanded, collapsed to
+- Goals: three tabs in the sidebar's foot bar; each tab shows only its menu;
+  Help and Settings sit on the right of that bar on every tab; works expanded, collapsed to
   icons, and as the mobile sheet; English and Bahasa Indonesia.
 - Non-goals: any real chat feature (backend, data, messages); moving or
   changing the pages themselves.
@@ -42,7 +42,9 @@ Chat does not exist yet: it gets a "Soon" page, like the Documents pages.
   Quotation), Database (Customer), with their group labels as today.
 - **Chat tab:** one item, Chat → `/chat` (icon `IconMessages`, so it differs
   from the tab's `IconMessageCircle`), a new `SoonPage` route.
-- **Always:** Help and Settings at the bottom.
+- **Always:** Help and Settings as icons on the right of the foot bar (user
+  decision 2026-11-28, out of the menu); collapsed, under the tabs after a
+  divider. No full-width line above the bar.
 - **Route → tab:** `/`, `/projects*`, `/exports*`, `/codes*` → Studio;
   `/inventory`, `/delivery-orders`, `/purchase-orders`, `/invoices`,
   `/quotations`, `/customers` → ERP; `/chat` → Chat.

@@ -4,9 +4,7 @@ import {
   IconDashboard,
   IconFileDollar,
   IconFileInvoice,
-  IconHelp,
   IconMessages,
-  IconSettings,
   IconShoppingCart,
   IconTruckDelivery,
   IconUsers,
@@ -54,11 +52,6 @@ const navDatabase = [
 
 const navChat = [
   { titleKey: "nav.chat", to: "/chat", icon: <IconMessages /> },
-] as const
-
-const navSecondary = [
-  { titleKey: "nav.help", to: "/help", icon: <IconHelp /> },
-  { titleKey: "nav.settings", to: "/settings", icon: <IconSettings /> },
 ] as const
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
@@ -112,7 +105,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </>
         )}
         {tab === "chat" && <NavMain items={navChat} />}
-        <NavMain items={navSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarTabs active={tab} />
     </Sidebar>

@@ -21,8 +21,6 @@ type NavPath =
   | "/quotations"
   | "/customers"
   | "/chat"
-  | "/help"
-  | "/settings"
 
 /**
  * A group of pages, under a label when it has one. Collapsed to icons, each
