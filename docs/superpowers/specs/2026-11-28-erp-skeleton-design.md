@@ -1,7 +1,6 @@
 # ERP: module map and stages
 
-Date: 2026-11-28 · Status: skeleton built (every page below exists; only
-Inventory works, the rest say "Soon")
+Date: 2026-11-28 · Status: Customers, Suppliers, Inventory, and Stock Opname work.
 
 ## Intent
 
@@ -22,13 +21,13 @@ top-level path is also listed for the ERP tab in `src/lib/sidebar-tabs.ts`.
 
 | Module     | Page              | Path                            | State |
 | ---------- | ----------------- | ------------------------------- | ----- |
-| Sales      | Customers         | `/customers`                    | Soon  |
+| Sales      | Customers         | `/customers`                    | Works |
 |            | Quotations        | `/quotations`                   | Soon  |
 |            | Sales Orders      | `/sales-orders`                 | Soon  |
 |            | Delivery Orders   | `/delivery-orders`              | Soon  |
 |            | Invoices          | `/invoices`                     | Soon  |
 |            | Payments Received | `/payments-received`            | Soon  |
-| Purchasing | Suppliers         | `/suppliers`                    | Soon  |
+| Purchasing | Suppliers         | `/suppliers`                    | Works |
 |            | Purchase Orders   | `/purchase-orders`              | Soon  |
 |            | Goods Receipts    | `/goods-receipts`               | Soon  |
 |            | Bills             | `/bills`                        | Soon  |
