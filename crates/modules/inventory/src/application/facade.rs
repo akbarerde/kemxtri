@@ -22,6 +22,27 @@ pub struct Inventory<'a> {
     pub(super) clock: &'a dyn Clock,
 }
 
+/// How a movement is valued.
+#[derive(Clone, Copy)]
+pub(super) enum Pricing {
+    /// A receipt at its unit cost.
+    AtCost(Money),
+    /// At the item's moving-average cost (issues, found stock).
+    AtAverage,
+    /// Stock coming back at exactly the value it left with.
+    Value(Money),
+}
+
+/// Sheets a Generate run took, so they can come back if its files never
+/// appear (see [`Inventory::return_sheets`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SheetsTaken {
+    material: String,
+    sheets: u32,
+    value: Money,
+    reference: String,
+}
+
 /// Where a movement comes from, besides its kind.
 pub(super) struct Source<'s> {
     pub(super) reference: &'s str,
@@ -303,11 +324,24 @@ impl<'a> Inventory<'a> {
             match input.direction {
                 StockDirection::In => {
                     let cost = Money::from_rupiah(input.unit_cost, "unitCost")?;
-                    self.move_stock(&item, MovementKind::In, qty.0, Some(cost), &source)
+                    self.move_stock(
+                        &item,
+                        MovementKind::In,
+                        qty.0,
+                        Pricing::AtCost(cost),
+                        &source,
+                    )
+                    .map(drop)
                 }
-                StockDirection::Out => {
-                    self.move_stock(&item, MovementKind::Out, -qty.0, None, &source)
-                }
+                StockDirection::Out => self
+                    .move_stock(
+                        &item,
+                        MovementKind::Out,
+                        -qty.0,
+                        Pricing::AtAverage,
+                        &source,
+                    )
+                    .map(drop),
             }
         })
     }
@@ -320,9 +354,9 @@ impl<'a> Inventory<'a> {
         item: &Item,
         kind: MovementKind,
         delta: i64,
-        unit_cost: Option<Money>,
+        pricing: Pricing,
         source: &Source<'_>,
-    ) -> Result<(), InventoryError> {
+    ) -> Result<Money, InventoryError> {
         let on_hand = item.on_hand.0;
         let balance = on_hand + delta;
         if balance < 0 {
@@ -334,19 +368,24 @@ impl<'a> Inventory<'a> {
             return Err(InventoryError::StockOverflow);
         }
         let avg_sen = item.avg_cost_sen();
-        let cost = unit_cost.unwrap_or(Money(avg_sen.round() as i64));
         let value = item.value.0;
         let value_delta = if balance == 0 {
             -value
         } else if delta > 0 {
-            match unit_cost {
-                Some(cost) => mul_div(delta, cost.0, 1000),
+            match pricing {
+                Pricing::AtCost(cost) => mul_div(delta, cost.0, 1000),
+                Pricing::Value(returned) => returned.0,
                 // Found stock is valued at what the item costs on average.
-                None if on_hand > 0 => mul_div(delta, value, on_hand),
-                None => 0,
+                Pricing::AtAverage if on_hand > 0 => mul_div(delta, value, on_hand),
+                Pricing::AtAverage => 0,
             }
         } else {
             -mul_div(-delta, value, on_hand)
+        };
+        let cost = match pricing {
+            Pricing::AtCost(cost) => cost,
+            Pricing::Value(returned) => Money(mul_div(returned.0, 1000, delta.abs())),
+            Pricing::AtAverage => Money(avg_sen.round() as i64),
         };
         let value_after = value
             .checked_add(value_delta)
@@ -368,7 +407,7 @@ impl<'a> Inventory<'a> {
                 recorded_at_ms: self.clock.now_unix_ms(),
             },
         )?;
-        Ok(())
+        Ok(Money(value_after - value))
     }
 
     /// Every stock movement, in reverse recording order.
@@ -457,35 +496,69 @@ impl<'a> Inventory<'a> {
     }
 
     /// Takes the `sheets` a Generate run of `wristband_id` printed from
-    /// `material`, as a Production movement. Nothing for other materials.
+    /// `material`, as a Production movement; what it took, or `None` for
+    /// other materials (nothing to take).
     pub fn consume_sheets(
         &self,
         material: &str,
         sheets: u32,
         reference: &str,
         wristband_id: &str,
-    ) -> Result<(), InventoryError> {
+    ) -> Result<Option<SheetsTaken>, InventoryError> {
         self.repo.atomically(|| {
             let Some(item) = self.sheet_material(material)? else {
-                return Ok(());
+                return Ok(None);
             };
             if sheets == 0 {
-                return Ok(());
+                return Ok(None);
             }
             short_stock(&item, sheets)?;
             let reference: String = reference.chars().take(STOCK_REFERENCE_MAX).collect();
-            self.move_stock(
+            let value = self.move_stock(
                 &item,
                 MovementKind::Production,
                 -Qty::sheets(sheets).0,
-                None,
+                Pricing::AtAverage,
                 &Source {
                     reference: &reference,
                     ref_kind: Some("wristband"),
                     ref_id: Some(wristband_id),
                     note: "",
                 },
+            )?;
+            Ok(Some(SheetsTaken {
+                material: material.to_owned(),
+                sheets,
+                value: Money(-value.0),
+                reference,
+            }))
+        })
+    }
+
+    /// Puts back sheets [`Self::consume_sheets`] took, at the value they
+    /// left with: the run's files never appeared, so nothing was printed.
+    pub fn return_sheets(
+        &self,
+        taken: &SheetsTaken,
+        wristband_id: &str,
+    ) -> Result<(), InventoryError> {
+        self.repo.atomically(|| {
+            let Some(item) = self.sheet_material(&taken.material)? else {
+                return Ok(());
+            };
+            self.move_stock(
+                &item,
+                MovementKind::Production,
+                Qty::sheets(taken.sheets).0,
+                Pricing::Value(taken.value),
+                &Source {
+                    reference: &taken.reference,
+                    ref_kind: Some("wristband"),
+                    ref_id: Some(wristband_id),
+                    note: "",
+                },
             )
+            .map(drop)
         })
     }
 

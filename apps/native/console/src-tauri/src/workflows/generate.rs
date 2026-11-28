@@ -13,7 +13,7 @@ use kemxtri_engine::pdf::SlotTransform;
 use kemxtri_engine::sheet::SheetWriter;
 use kemxtri_engine::wristband::WristbandScene;
 use kemxtri_export::{Exports, RunDto, RunInput, ScopeDto};
-use kemxtri_inventory::Inventory;
+use kemxtri_inventory::{Inventory, SheetsTaken};
 use kemxtri_kernel::clock::SystemClock;
 use kemxtri_kernel::message::Message;
 use kemxtri_merge::{
@@ -24,6 +24,7 @@ use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
 
 use crate::error::{CommandError, MessageDto};
+use crate::startup;
 use crate::state::AppState;
 use crate::workflows::canvas::{RecordPreviewDto, column_index, drawable, preflight, row_values};
 use crate::workflows::preview::{ArtworkFile, load_artwork, png_image};
@@ -399,7 +400,7 @@ pub async fn generate(
     let last_row = job.first_row + job.rows.len() as u32 - 1;
     let first_sheet = job.pages.first().map_or(1, |p| p.no);
     let last_sheet = job.pages.last().map_or(1, |p| p.no);
-    let recorded = (|| -> Result<(), CommandError> {
+    let recorded = (|| -> Result<Option<SheetsTaken>, CommandError> {
         let conn = state.lock_db()?;
         let tx = conn.unchecked_transaction()?;
         Exports::new(&conn, &SystemClock).record(RunInput {
@@ -416,33 +417,51 @@ pub async fn generate(
             Datasets::new(&conn, &SystemClock).lock(id)?;
             status::sync(&conn, &state.assets_dir, id)?;
         }
-        // Reprints use sheets too.
+        // Reprints use sheets too. The sheets are named as they are
+        // printed on them ("PAGE. n"), the same in every UI language.
         let project = Projects::new(&conn, &SystemClock).get_project(&job.wristband.project_id)?;
-        let sheets = if first_sheet == last_sheet {
-            format!("sheet {first_sheet}")
+        let pages = if first_sheet == last_sheet {
+            format!("PAGE. {first_sheet}")
         } else {
-            format!("sheets {first_sheet}–{last_sheet}")
+            format!("PAGE. {first_sheet}–{last_sheet}")
         };
-        Inventory::new(&conn, &SystemClock).consume_sheets(
+        let taken = Inventory::new(&conn, &SystemClock).consume_sheets(
             &job.wristband.material,
             job.pages.len() as u32,
-            &stock_reference(&project.name, &job.wristband.name, &sheets),
+            &stock_reference(&project.name, &job.wristband.name, &pages),
             id,
         )?;
         stock::sync_reservation(&conn, id)?;
         tx.commit()?;
-        Ok(())
+        Ok(taken)
     })();
-    if let Err(error) = recorded {
-        remove_parts();
-        return Err(error);
-    }
+    let taken = match recorded {
+        Ok(taken) => taken,
+        Err(error) => {
+            remove_parts();
+            return Err(error);
+        }
+    };
     let moved = commit_part(&pdf_part, &job.pdf_path).and_then(|()| match &data_part {
         Some((part, path)) => commit_part(part, path),
         None => Ok(()),
     });
     if let Err(error) = moved {
         remove_parts();
+        // Nothing was printed: the sheets go back (the run stays, so
+        // generating again writes the same output and takes them again).
+        if let Some(taken) = &taken {
+            let returned = state.lock_db().and_then(|conn| {
+                Inventory::new(&conn, &SystemClock)
+                    .return_sheets(taken, id)
+                    .map_err(CommandError::from)
+            });
+            if let Err(stock_error) = returned {
+                startup::log(&format!(
+                    "Generate couldn't return the sheets of {id} after its files failed: {stock_error}"
+                ));
+            }
+        }
         return Err(error);
     }
     Ok(GenerateResultDto {
@@ -696,16 +715,16 @@ pub async fn sheet_preview(
     .map_err(|e| CommandError::failed("error.canvas.previewFailed", e))?
 }
 
-/// `<project> · <wristband> · <sheets>` in at most 60 characters (a stock
-/// reference's limit): the names are shortened, the sheets kept.
-fn stock_reference(project: &str, wristband: &str, sheets: &str) -> String {
+/// `<project> · <wristband> · <pages>` in at most 60 characters (a stock
+/// reference's limit): the names are shortened, the pages kept.
+fn stock_reference(project: &str, wristband: &str, pages: &str) -> String {
     let names = format!("{project} · {wristband}");
-    let room = 60usize.saturating_sub(sheets.chars().count() + 3);
+    let room = 60usize.saturating_sub(pages.chars().count() + 3);
     let names: String = if names.chars().count() > room {
         let kept: String = names.chars().take(room.saturating_sub(1)).collect();
         format!("{kept}…")
     } else {
         names
     };
-    format!("{names} · {sheets}")
+    format!("{names} · {pages}")
 }

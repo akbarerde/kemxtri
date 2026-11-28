@@ -17,7 +17,10 @@ pub use application::dto::{
     OpnameLineDto, OpnameLineInput, OpnameStatus, OpnameSummaryDto, StockDirection,
     StockMovementDto, StockMovementInput,
 };
-pub use application::{error::InventoryError, facade::Inventory};
+pub use application::{
+    error::InventoryError,
+    facade::{Inventory, SheetsTaken},
+};
 pub use domain::MATERIAL_CATEGORY;
 
 /// Module name, also the prefix of every table this module owns.

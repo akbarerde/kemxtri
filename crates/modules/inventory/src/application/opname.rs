@@ -3,7 +3,7 @@
 
 use super::dto::{OpnameDto, OpnameInput, OpnameLineDto, OpnameStatus, OpnameSummaryDto};
 use super::error::InventoryError;
-use super::facade::{Inventory, Source, item_id, optional_text};
+use super::facade::{Inventory, Pricing, Source, item_id, optional_text};
 use crate::domain::{MovementKind, OpnameId, Qty, STOCK_NOTE_MAX, local_year, uom_allows_decimals};
 use crate::infrastructure::opnames::{self, OpnameRow};
 
@@ -158,7 +158,7 @@ impl Inventory<'_> {
                         &item,
                         MovementKind::Opname,
                         delta,
-                        None,
+                        Pricing::AtAverage,
                         &Source {
                             reference: &row.number,
                             ref_kind: Some("opname"),

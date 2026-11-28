@@ -175,7 +175,9 @@ sheets_milli)`; the composition root recomputes a wristband's row with
 When a Generate run is recorded (same transaction as `Exports::record`),
 the material item gets a `production` movement of **the run's sheet count**
 (`last_sheet − first_sheet + 1`), reference
-`<Project> · <Wristband> · sheets a–b`, valued at avg cost; then the
+`<Project> · <Wristband> · PAGE. a–b` (the sheets as their own "PAGE. n"
+labels name them, the same in every UI language; names shortened to fit
+60 characters), valued at avg cost; then the
 wristband's reservation is recomputed. This applies to All rows, New rows
 only and Reprint runs alike (a repeated All rows run prints the sheets
 again, so it consumes again).
@@ -233,6 +235,14 @@ own reservation after the save (unprinted sheets), not the full need.
    on-hand effects stay in the movement history as they are; they are not
    reversed. (On the user's real database there are none.)
 4. Opname tables.
+
+### When Generate's files never appear
+
+The run, its lock and the Production movement are recorded before the
+`.part` files are moved into place (printed codes are never left
+unlocked). If that move fails, nothing was printed: the sheets go back as a
+positive Production movement at exactly the value they left with, and the
+run stays (generating again writes the same output and takes them again).
 
 ## Builder check
 
