@@ -10,6 +10,7 @@ members = [
     "crates/modules/inventory",
     "crates/modules/partners",
     "crates/modules/projects",
+    "crates/modules/purchasing",
     "apps/native/console/src-tauri",
 ]
 
