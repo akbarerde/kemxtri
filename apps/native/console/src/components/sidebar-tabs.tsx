@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react"
+import { useState } from "react"
 import { Link, useLocation } from "@tanstack/react-router"
 import {
   IconBuildingWarehouse,
@@ -7,15 +7,7 @@ import {
   IconPalette,
   IconSettings,
 } from "@tabler/icons-react"
-import { Separator } from "@workspace/ui/components/separator"
-import {
-  SidebarFooter,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarSeparator,
-  useSidebar,
-} from "@workspace/ui/components/sidebar"
+import { useSidebar } from "@workspace/ui/components/sidebar"
 import {
   Tooltip,
   TooltipContent,
@@ -71,10 +63,12 @@ export function useSidebarTab(): SidebarTab {
 }
 
 /**
- * The bar at the foot of the sidebar: the Studio, ERP and Chat tabs on the
- * left (each opens its home page), Help and Settings on the right. Icons
- * only, each named by a tooltip; the current one sits on a tile. Collapsed
- * to icons, the bar becomes a column.
+ * The bar under the sidebar panel, on the app's frame: the Studio, ERP and
+ * Chat tabs on the left (each opens its home page), Help and Settings on
+ * the right. Icons only, each named by a tooltip. The active tab takes the
+ * panel's color and hangs from its bottom edge, so the two read as one.
+ * Collapsed to icons, the bar becomes a column and the current entries sit
+ * on page-colored tiles.
  *
  * The entry that owns the open page is `aria-current="page"` (TanStack's
  * Link sets that value itself when its target is the open page, so the
@@ -88,70 +82,49 @@ export function SidebarTabs({ active }: { active: SidebarTab }) {
   const actionActive = (link: BarLink) => pathname.startsWith(link.to)
   // On Help and Settings the last tab stays lit, but that page is not its.
   const tabOwnsPage = tabForPath(pathname) !== undefined
+  const tooltipSide = collapsed ? "right" : "top"
+
+  const tabs = sidebarTabs.map((tab) => (
+    <BarButton
+      key={tab}
+      link={tabLinks[tab]}
+      current={tab === active}
+      page={tab === active && tabOwnsPage}
+      attached={!collapsed}
+      tooltipSide={tooltipSide}
+    />
+  ))
+  const actions = actionLinks.map((link) => (
+    <BarButton
+      key={link.to}
+      link={link}
+      current={actionActive(link)}
+      page={actionActive(link)}
+      attached={false}
+      tooltipSide={tooltipSide}
+    />
+  ))
 
   if (collapsed) {
-    const item = (link: BarLink, current: boolean, page = current) => (
-      <SidebarMenuItem key={link.to}>
-        <SidebarMenuButton
-          tooltip={t(link.labelKey)}
-          isActive={current}
-          aria-current={page ? "page" : undefined}
-          render={<Link to={link.to} />}
-        >
-          {link.icon}
-          <span>{t(link.labelKey)}</span>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-    )
     return (
-      <SidebarFooter>
-        <SidebarMenu aria-label={t("nav.tabs")}>
-          {sidebarTabs.map((tab) =>
-            item(tabLinks[tab], tab === active, tab === active && tabOwnsPage)
-          )}
-        </SidebarMenu>
-        <SidebarSeparator className="mx-0" />
-        <SidebarMenu>
-          {actionLinks.map((link) => item(link, actionActive(link)))}
-        </SidebarMenu>
-      </SidebarFooter>
+      <div className="flex flex-col items-center gap-3 pt-2">
+        <nav aria-label={t("nav.tabs")} className="flex flex-col gap-1">
+          {tabs}
+        </nav>
+        <div className="flex flex-col gap-1">{actions}</div>
+      </div>
     )
   }
 
+  // Inset past the panel's rounded corner plus the tab's concave corner,
+  // so an attached tab always meets a straight edge.
   return (
-    <SidebarFooter className="flex-row items-center justify-between">
-      <nav aria-label={t("nav.tabs")} className="flex items-center gap-1">
-        {sidebarTabs.map((tab, index) => (
-          <Fragment key={tab}>
-            {index > 0 && <BarDivider />}
-            <BarButton
-              link={tabLinks[tab]}
-              current={tab === active}
-              page={tab === active && tabOwnsPage}
-            />
-          </Fragment>
-        ))}
+    <div className="flex items-start justify-between px-6">
+      <nav aria-label={t("nav.tabs")} className="flex gap-2">
+        {tabs}
       </nav>
-      <div className="flex items-center gap-1">
-        {actionLinks.map((link) => (
-          <BarButton
-            key={link.to}
-            link={link}
-            current={actionActive(link)}
-            page={actionActive(link)}
-          />
-        ))}
-      </div>
-    </SidebarFooter>
-  )
-}
-
-function BarDivider() {
-  return (
-    <Separator
-      orientation="vertical"
-      className="h-4 bg-sidebar-border data-vertical:self-center"
-    />
+      <div className="flex gap-1 pt-1">{actions}</div>
+    </div>
   )
 }
 
@@ -159,10 +132,15 @@ function BarButton({
   link,
   current,
   page,
+  attached,
+  tooltipSide,
 }: {
   link: BarLink
   current: boolean
   page: boolean
+  /** A tab hanging from the panel above (the expanded bar). */
+  attached: boolean
+  tooltipSide: "top" | "right"
 }) {
   const t = useT()
   const label = t(link.labelKey)
@@ -178,13 +156,20 @@ function BarButton({
           />
         }
         className={cn(
-          "flex size-8 items-center justify-center rounded-md text-sidebar-foreground/60 ring-sidebar-ring outline-hidden transition-colors hover:text-sidebar-foreground focus-visible:ring-2 [&_svg]:size-[18px]",
-          current && "bg-sidebar-accent text-sidebar-foreground"
+          "relative flex size-8 items-center justify-center rounded-md text-sidebar-foreground/60 ring-sidebar-ring outline-hidden transition-colors hover:text-sidebar-foreground focus-visible:ring-2 [&_svg]:size-[18px]",
+          current && "bg-background text-sidebar-foreground",
+          attached && "h-9 rounded-t-none rounded-b-lg",
+          // Above the panel's shadow, so the seam does not show.
+          attached && current && "z-10",
+          // Concave corners where the tab meets the panel's bottom edge.
+          attached &&
+            current &&
+            "before:pointer-events-none before:absolute before:top-0 before:-left-2 before:size-2 before:bg-[radial-gradient(circle_at_0_100%,transparent_0.5rem,var(--background)_0.5rem)] after:pointer-events-none after:absolute after:top-0 after:-right-2 after:size-2 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.5rem,var(--background)_0.5rem)]"
         )}
       >
         {link.icon}
       </TooltipTrigger>
-      <TooltipContent side="top">{label}</TooltipContent>
+      <TooltipContent side={tooltipSide}>{label}</TooltipContent>
     </Tooltip>
   )
 }

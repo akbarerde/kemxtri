@@ -31,20 +31,20 @@ Chat does not exist yet: it gets a "Soon" page, like the Documents pages.
 
 ## Design
 
-- **Tab bar** (revised 2026-11-28 by the user, after an editor-style
-  reference): an icon-only bar in the sidebar footer, under a top border,
-  thin vertical dividers between the icons, the active one on
-  `sidebar-accent`, each named by a tooltip and `aria-current="page"`.
-  Collapsed to icons, the three stack in the footer.
+- **Tab bar** (revised 2026-11-28 by the user): under the sidebar panel
+  (page color, rounded) on the app's frame (#18181B in dark), icons only
+  with tooltips, no dividers. The active tab takes the page color and hangs
+  from the panel's bottom edge (concave corners), so tab and panel read as
+  one. Help and Settings sit on the right of the bar. Collapsed to icons,
+  the bar is a column; current entries sit on page-colored tiles.
 - **Studio tab:** Dashboard, Projects (Overview, History), Registry. The
   "Studio" group label is dropped (the tab already names it).
 - **ERP tab:** Warehouse (Inventory), Documents (DO, PO, Invoice,
   Quotation), Database (Customer), with their group labels as today.
 - **Chat tab:** one item, Chat → `/chat` (icon `IconMessages`, so it differs
   from the tab's `IconMessageCircle`), a new `SoonPage` route.
-- **Always:** Help and Settings as icons on the right of the foot bar (user
-  decision 2026-11-28, out of the menu); collapsed, under the tabs after a
-  divider. No full-width line above the bar.
+- **Always:** Help and Settings as icons on the right of the bar (user
+  decision 2026-11-28, out of the menu); collapsed, under the tabs.
 - **Route → tab:** `/`, `/projects*`, `/exports*`, `/codes*` → Studio;
   `/inventory`, `/delivery-orders`, `/purchase-orders`, `/invoices`,
   `/quotations`, `/customers` → ERP; `/chat` → Chat.

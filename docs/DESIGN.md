@@ -685,7 +685,7 @@ Not installed (add it with the CLI). Its registry style: `w-72 rounded-lg bg-pop
 
 Uses the `sidebar-*` tokens (see [§3.4](#34-sidebar)).
 
-In the Console the sidebar is a panel like the page: `background` with `rounded-xl` and `shadow-sm` (the narrow-window sheet too), on the app's frame, which keeps the `sidebar` color. `sidebar-accent` (active and hover) is therefore one step above `background`: zinc-100 in light, zinc-900 (the frame's `#18181b`) in dark.
+In the Console the sidebar is a panel like the page (`background`, `rounded-xl`, `shadow-sm`) on the app's frame, which keeps the `sidebar` color. Under the panel, on the frame, sits the tab bar (no dividers): the active tab is `background` and hangs from the panel's bottom edge with concave corners, so the two read as one; Help and Settings sit on the right, the open one on a `background` tile. `sidebar-accent` (active and hover) is therefore one step above `background`: zinc-100 in light, zinc-900 (the frame's `#18181b`) in dark.
 
 ### 11.17 Toast (Sonner)
 

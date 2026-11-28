@@ -14,14 +14,6 @@ body {
 }
 
 /*
- * In a narrow window the sidebar is a sheet over the page; like the wide
- * sidebar (a panel, see AppSidebar) it has the page color, not the frame's.
- */
-[data-slot="sidebar"][data-mobile="true"] {
-  background-color: var(--background);
-}
-
-/*
  * No visible scrollbars anywhere: pages, dialogs and tables still scroll
  * by wheel, touchpad, keyboard and dragging a selection.
  */
