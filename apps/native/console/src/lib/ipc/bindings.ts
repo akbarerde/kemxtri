@@ -40,9 +40,15 @@ export const commands = {
 	listCategories: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("list_categories", undefined, options),
 	/**  Every item, by category then name. */
 	listInventoryItems: (options?: InvokeOptions) => __TAURI_INVOKE<ItemDto[]>("list_inventory_items", undefined, options),
+	listInventoryCategories: (options?: InvokeOptions) => __TAURI_INVOKE<CategoryDto_Serialize[]>("list_inventory_categories", undefined, options),
+	addInventoryCategory: (input: CategoryDto_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("add_inventory_category", { input }, options),
+	updateInventoryCategory: (name: string, input: CategoryDto_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("update_inventory_category", { name, input }, options),
+	deleteInventoryCategories: (names: string[], options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_inventory_categories", { names }, options),
 	addInventoryItem: (input: ItemInput, options?: InvokeOptions) => __TAURI_INVOKE<ItemDto>("add_inventory_item", { input }, options),
 	updateInventoryItem: (id: string, input: ItemInput, options?: InvokeOptions) => __TAURI_INVOKE<ItemDto>("update_inventory_item", { id, input }, options),
 	deleteInventoryItems: (ids: string[], options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_inventory_items", { ids }, options),
+	recordInventoryStockMovement: (id: string, input: StockMovementInput, options?: InvokeOptions) => __TAURI_INVOKE<null>("record_inventory_stock_movement", { id, input }, options),
+	listInventoryStockMovements: (options?: InvokeOptions) => __TAURI_INVOKE<StockMovementDto[]>("list_inventory_stock_movements", undefined, options),
 	dashboardOverview: (utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<DashboardOverview>("dashboard_overview", { utcOffsetMinutes }, options),
 	/**  Every Generate run, newest first, with project and wristband names. */
 	exportHistory: (options?: InvokeOptions) => __TAURI_INVOKE<HistoryRunDto_Serialize[]>("export_history", undefined, options),
@@ -276,6 +282,23 @@ export type BackupSummaryDto = {
 	createdAtMs: number | null,
 	/**  The KEMXTRI Console version that made it. */
 	version: string,
+};
+
+/**  Category details displayed in Inventory and supplied when creating one. */
+export type CategoryDto = CategoryDto_Serialize | CategoryDto_Deserialize;
+
+/**  Category details displayed in Inventory and supplied when creating one. */
+export type CategoryDto_Deserialize = {
+	name: string,
+	description: string,
+	parent?: string | null,
+};
+
+/**  Category details displayed in Inventory and supplied when creating one. */
+export type CategoryDto_Serialize = {
+	name: string,
+	description: string,
+	parent: string | null,
 };
 
 /**  An issued code with its names. */
@@ -684,15 +707,20 @@ export type ImportedProjectDto = {
 
 /**  One item in the warehouse. */
 export type ItemDto = {
+	specifications: string,
+	uom: string,
 	id: string,
 	name: string,
 	category: string,
 	createdAtMs: number | null,
 	updatedAtMs: number | null,
+	stockOnHand: number,
 };
 
 /**  Editable fields of an item. */
 export type ItemInput = {
+	specifications: string,
+	uom: string,
 	name: string,
 	category: string,
 };
@@ -911,6 +939,29 @@ export type SecurityCutDto = "left" | "right";
 export type SheetRangeDto = {
 	first: number,
 	last: number,
+};
+
+/**  Whether the movement adds or removes stock. */
+export type StockDirection = "in" | "out";
+
+/**  A recorded movement, with the item details as they were at the time. */
+export type StockMovementDto = {
+	/**  Stable movement sequence, encoded as a string. */
+	id: string,
+	itemName: string,
+	itemCategory: string,
+	direction: StockDirection,
+	quantity: number,
+	balanceAfter: number,
+	note: string,
+	recordedAtMs: number | null,
+};
+
+/**  A movement of whole units, with an optional note (empty if omitted). */
+export type StockMovementInput = {
+	direction: StockDirection,
+	quantity: number,
+	note: string,
 };
 
 /**  A data file as the import dialog shows it. */

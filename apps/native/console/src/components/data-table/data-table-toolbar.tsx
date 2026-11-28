@@ -173,6 +173,7 @@ export function selectColumn<TData extends RowData>() {
       <div className="flex items-center justify-center">
         <Checkbox
           checked={row.getIsSelected()}
+          disabled={!row.getCanSelect()}
           onCheckedChange={(checked) => row.toggleSelected(checked)}
           aria-label={translate("table.selectRow")}
         />

@@ -5,7 +5,26 @@ import {
 } from "@tanstack/react-query"
 
 import { commands } from "@/lib/ipc/bindings"
-import type { ItemDto, ItemInput } from "@/lib/ipc/bindings"
+import type {
+  CategoryDto,
+  ItemDto,
+  ItemInput,
+  StockMovementInput,
+} from "@/lib/ipc/bindings"
+
+export const UOM_OPTIONS = [
+  { value: "pcs", label: "Pcs" },
+  { value: "sheet", label: "Sheet" },
+  { value: "roll", label: "Roll" },
+  { value: "pack", label: "Pack" },
+]
+
+/** Keep the label of a saved unit visible even when it is no longer offered. */
+export function uomItems(current?: string) {
+  return current && !UOM_OPTIONS.some(({ value }) => value === current)
+    ? [...UOM_OPTIONS, { value: current, label: current }]
+    : UOM_OPTIONS
+}
 
 /**
  * The category whose items are wristband materials. Category names are data:
@@ -13,14 +32,54 @@ import type { ItemDto, ItemInput } from "@/lib/ipc/bindings"
  */
 export const MATERIAL_CATEGORY = "Material"
 
-export const isMaterial = (item: ItemDto) =>
-  item.category.trim().toLowerCase() === MATERIAL_CATEGORY.toLowerCase()
-
 /** Every item, by category then name. */
 export const inventoryQuery = queryOptions({
   queryKey: ["inventory"],
   queryFn: () => commands.listInventoryItems(),
 })
+
+export const stockHistoryQuery = queryOptions({
+  queryKey: ["inventory-stock-history"],
+  queryFn: () => commands.listInventoryStockMovements(),
+})
+
+export const inventoryCategoriesQuery = queryOptions({
+  queryKey: ["inventory-categories"],
+  queryFn: () => commands.listInventoryCategories(),
+})
+
+export function useSaveCategory() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      originalName,
+      input,
+    }: {
+      originalName?: string
+      input: CategoryDto
+    }) =>
+      originalName
+        ? commands.updateInventoryCategory(originalName, input)
+        : commands.addInventoryCategory(input),
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({
+          queryKey: inventoryCategoriesQuery.queryKey,
+        }),
+        client.invalidateQueries({ queryKey: inventoryQuery.queryKey }),
+      ]),
+  })
+}
+
+export function useDeleteCategories() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (names: Array<string>) =>
+      commands.deleteInventoryCategories(names),
+    onSuccess: () =>
+      client.invalidateQueries({ queryKey: inventoryCategoriesQuery.queryKey }),
+  })
+}
 
 /** The categories in use, each once (first spelling), in item order. */
 export function categoriesOf(items: ReadonlyArray<ItemDto>): Array<string> {
@@ -34,7 +93,8 @@ export function categoriesOf(items: ReadonlyArray<ItemDto>): Array<string> {
 
 function useInvalidate() {
   const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: ["inventory"] })
+  return () =>
+    queryClient.invalidateQueries({ queryKey: inventoryQuery.queryKey })
 }
 
 export function useAddItem() {
@@ -59,5 +119,19 @@ export function useDeleteItems() {
   return useMutation({
     mutationFn: (ids: Array<string>) => commands.deleteInventoryItems(ids),
     onSuccess,
+  })
+}
+
+export function useRecordStockMovement() {
+  const invalidateItems = useInvalidate()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: StockMovementInput }) =>
+      commands.recordInventoryStockMovement(id, input),
+    onSuccess: () =>
+      Promise.all([
+        invalidateItems(),
+        queryClient.invalidateQueries({ queryKey: stockHistoryQuery.queryKey }),
+      ]),
   })
 }

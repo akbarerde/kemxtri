@@ -19,7 +19,7 @@ export const shell = {
   "nav.settings": "Settings",
   "nav.openSidebar": "Open sidebar",
   "page.inventory.description":
-    "What the warehouse keeps, by category. Materials are the Material category.",
+    "Track warehouse stock. The Material category supplies the wristband form.",
   "page.soon.title": "Soon",
   "page.soon.description": "This page is on its way.",
   "header.back": "Back",

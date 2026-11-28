@@ -54,6 +54,8 @@ function useOnDataChange() {
       ["wristbands"],
       ["projects"],
       ["dashboard"],
+      ["inventory"],
+      ["inventory-stock-history"],
     ]) {
       void queryClient.invalidateQueries({ queryKey })
     }

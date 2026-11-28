@@ -12,6 +12,10 @@ export const errors: Messages<typeof en> = {
   "error.label.project": "Proyek",
   "error.label.wristband": "Gelang",
   "error.label.item": "Barang",
+  "error.label.note": "Catatan",
+  "error.label.uom": "Satuan",
+  "error.label.specifications": "Spesifikasi",
+  "error.inventory.unsupportedUom": "Pilih satuan yang tersedia.",
   "error.label.lockedData": "Data",
   "error.label.lockedQuantity": "Jumlah",
 
@@ -39,6 +43,24 @@ export const errors: Messages<typeof en> = {
     "Gelang di file ini milik proyek lain di PC ini.",
 
   "error.inventory.duplicate": "“{name}” sudah ada di {category}.",
+  "error.inventory.duplicateCategory": "Kategori ini sudah ada.",
+  "error.inventory.unknownCategory": "Pilih kategori yang sudah ada.",
+  "error.inventory.invalidParent": "Pilih kategori utama sebagai induk.",
+  "error.inventory.categoryHasChildren":
+    "Hapus subkategori dari “{name}” terlebih dahulu.",
+  "error.inventory.reservedCategory":
+    "Nama kategori Material dikhususkan untuk bahan gelang.",
+  "error.inventory.categoryInUse":
+    "Pindahkan barang dari “{name}” sebelum menghapus kategori.",
+  "error.inventory.unknownMaterial": "Pilih bahan dari Inventaris.",
+  "error.inventory.allocatedMaterial":
+    "“{name}” terhubung ke gelang dan tidak bisa dihapus.",
+  "error.inventory.invalidStockQuantity":
+    "Masukkan bilangan bulat lebih dari nol.",
+  "error.inventory.insufficientStock": "Stok yang tersedia hanya {available}.",
+  "error.inventory.stockOverflow": "Transaksi ini melebihi batas stok barang.",
+  "error.inventory.itemInStock":
+    "Catat stok keluar untuk sisa stok “{name}” sebelum menghapus barang.",
   "error.artwork.unsupported": "Pilih file PDF, PNG, atau JPG.",
   "error.artwork.unreadablePdf": "File ini bukan PDF yang bisa dibaca.",
   "error.artwork.encrypted":

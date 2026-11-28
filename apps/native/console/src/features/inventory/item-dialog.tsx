@@ -18,11 +18,19 @@ import {
   FieldLabel,
 } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui/components/select"
 import { Spinner } from "@workspace/ui/components/spinner"
+import { Textarea } from "@workspace/ui/components/textarea"
 
-import { useAddItem, useUpdateItem } from "./queries"
+import { UOM_OPTIONS, uomItems, useAddItem, useUpdateItem } from "./queries"
 import { boundedText } from "@/features/projects/schemas"
-import { SuggestionField } from "@/features/projects/suggestion-field"
 import type { ItemDto, ItemInput } from "@/lib/ipc/bindings"
 import {
   commandErrorMessage,
@@ -32,12 +40,14 @@ import {
 import { translate, useT } from "@/lib/i18n"
 
 const FORM_ID = "inventory-item"
-const FIELDS = ["name", "category"]
+const FIELDS = ["name", "category", "uom", "specifications"]
 
 /** The backend's limits: a name as long as a wristband's material. */
 const itemSchema = z.object({
   name: boundedText("common.name", 40, true),
   category: boundedText("inventory.category", 40, true),
+  uom: boundedText("inventory.uom", 16, true),
+  specifications: boundedText("inventory.specifications", 240, false),
 })
 
 interface ItemDialogProps {
@@ -45,10 +55,8 @@ interface ItemDialogProps {
   item: ItemDto | null
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** Categories in use, offered as suggestions. */
+  /** Categories configured in Inventory. */
   categories: ReadonlyArray<string>
-  /** The category a new item starts with. */
-  defaultCategory?: string
 }
 
 /** Adds an item, or edits one: its name and category. */
@@ -57,7 +65,6 @@ export function ItemDialog({
   open,
   onOpenChange,
   categories,
-  defaultCategory = "",
 }: ItemDialogProps) {
   const t = useT()
   const add = useAddItem()
@@ -107,7 +114,14 @@ export function ItemDialog({
             key={item?.id ?? "new"}
             defaultValues={{
               name: item?.name ?? "",
-              category: item?.category ?? defaultCategory,
+              uom: item?.uom ?? "pcs",
+              specifications: item?.specifications ?? "",
+              category: item
+                ? (categories.find(
+                    (category) =>
+                      category.toLowerCase() === item.category.toLowerCase()
+                  ) ?? "")
+                : "",
             }}
             categories={categories}
             serverError={mutation.error}
@@ -144,7 +158,12 @@ function ItemForm({
     defaultValues,
     validators: { onChange: itemSchema, onSubmit: itemSchema },
     onSubmit: ({ value }) =>
-      onSubmit({ name: value.name.trim(), category: value.category.trim() }),
+      onSubmit({
+        name: value.name.trim(),
+        category: value.category.trim(),
+        uom: value.uom.trim(),
+        specifications: value.specifications.trim(),
+      }),
   })
   const formError =
     serverError &&
@@ -207,16 +226,103 @@ function ItemForm({
                 <FieldLabel htmlFor={`${FORM_ID}-category`}>
                   {t("inventory.category")}
                 </FieldLabel>
-                <SuggestionField
-                  id={`${FORM_ID}-category`}
+                <Select
+                  value={field.state.value || null}
+                  onValueChange={(value) => field.handleChange(value ?? "")}
+                  items={categories.map((category) => ({
+                    label: category,
+                    value: category,
+                  }))}
+                >
+                  <SelectTrigger
+                    id={`${FORM_ID}-category`}
+                    className="w-full"
+                    aria-invalid={invalid}
+                    onBlur={field.handleBlur}
+                  >
+                    <SelectValue placeholder={t("inventory.chooseCategory")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {categories.map((category) => (
+                        <SelectItem key={category} value={category}>
+                          {category}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+                {field.state.meta.isTouched && (
+                  <FieldError errors={field.state.meta.errors} />
+                )}
+                {server && <FieldError>{server}</FieldError>}
+              </Field>
+            )
+          }}
+        </form.Field>
+        <form.Field name="uom">
+          {(field) => {
+            const server = fieldError(serverError, "uom")
+            const invalid =
+              (field.state.meta.isTouched && !field.state.meta.isValid) ||
+              !!server
+            return (
+              <Field data-invalid={invalid}>
+                <FieldLabel htmlFor={`${FORM_ID}-uom`}>
+                  {t("inventory.uom")}
+                </FieldLabel>
+                <Select
+                  value={field.state.value}
+                  onValueChange={(value) => {
+                    if (value !== null) field.handleChange(value)
+                  }}
+                  items={uomItems(defaultValues.uom)}
+                >
+                  <SelectTrigger
+                    id={`${FORM_ID}-uom`}
+                    className="w-full"
+                    aria-invalid={invalid}
+                    onBlur={field.handleBlur}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {UOM_OPTIONS.map(({ label, value }) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+                {field.state.meta.isTouched && (
+                  <FieldError errors={field.state.meta.errors} />
+                )}
+                {server && <FieldError>{server}</FieldError>}
+              </Field>
+            )
+          }}
+        </form.Field>
+        <form.Field name="specifications">
+          {(field) => {
+            const server = fieldError(serverError, "specifications")
+            const invalid =
+              (field.state.meta.isTouched && !field.state.meta.isValid) ||
+              !!server
+            return (
+              <Field data-invalid={invalid}>
+                <FieldLabel htmlFor={`${FORM_ID}-specifications`}>
+                  {t("inventory.optionalSpecifications")}
+                </FieldLabel>
+                <Textarea
+                  id={`${FORM_ID}-specifications`}
                   name={field.name}
                   value={field.state.value}
-                  invalid={invalid}
-                  options={categories}
-                  suggestionsLabel={t("wristband.suggestedCategories")}
-                  placeholder={t("inventory.categoryPlaceholder")}
-                  onChange={field.handleChange}
                   onBlur={field.handleBlur}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  aria-invalid={invalid}
+                  placeholder={t("inventory.specificationsPlaceholder")}
                 />
                 {field.state.meta.isTouched && (
                   <FieldError errors={field.state.meta.errors} />

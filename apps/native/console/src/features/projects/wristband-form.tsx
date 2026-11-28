@@ -29,7 +29,11 @@ import {
 } from "./schemas"
 import type { WristbandFormValues } from "./schemas"
 import { SuggestionField } from "./suggestion-field"
-import { inventoryQuery, isMaterial } from "@/features/inventory/queries"
+import {
+  MATERIAL_CATEGORY,
+  inventoryCategoriesQuery,
+  inventoryQuery,
+} from "@/features/inventory/queries"
 import type { SecurityCutDto, WristbandInput } from "@/lib/ipc/bindings"
 import {
   commandErrorMessage,
@@ -83,7 +87,16 @@ export function WristbandForm({
   const { data: categories = [] } = useQuery(categoriesQuery)
   const { data: items = [] } = useQuery(inventoryQuery)
   // The Material category of the inventory, in its order.
-  const materials = items.filter(isMaterial).map((item) => item.name)
+  const { data: inventoryCategories = [] } = useQuery(inventoryCategoriesQuery)
+  const materialKeys = new Set([
+    MATERIAL_CATEGORY.toLowerCase(),
+    ...inventoryCategories
+      .filter((category) => category.parent === MATERIAL_CATEGORY)
+      .map((category) => category.name.toLowerCase()),
+  ])
+  const materials = items
+    .filter((item) => materialKeys.has(item.category.toLowerCase()))
+    .map((item) => item.name)
   const form = useForm({
     defaultValues,
     validators: {

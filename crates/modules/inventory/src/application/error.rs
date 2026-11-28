@@ -5,7 +5,7 @@ use crate::domain::DomainError;
 /// Why an inventory use case failed. Messages are readable as-is in the UI.
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum InventoryError {
-    /// An input field breaks a rule; `field` is `name` or `category`.
+    /// An input field breaks a rule.
     #[error("{message}")]
     Invalid {
         field: &'static str,
@@ -17,6 +17,30 @@ pub enum InventoryError {
     /// The category already has an item with this name, ignoring case.
     #[error("“{name}” is already in {category}.")]
     Duplicate { name: String, category: String },
+    #[error("This category already exists.")]
+    DuplicateCategory,
+    #[error("Choose an existing category.")]
+    UnknownCategory,
+    #[error("Choose a main category as the parent.")]
+    InvalidParentCategory,
+    #[error("Remove the subcategories of “{name}” before deleting it.")]
+    CategoryHasChildren { name: String },
+    #[error("The Material category name is reserved for wristband materials.")]
+    ReservedCategory,
+    #[error("Move the items out of “{name}” before deleting the category.")]
+    CategoryInUse { name: String },
+    #[error("Choose a material from Inventory.")]
+    UnknownMaterial,
+    #[error("“{name}” is linked to a wristband and cannot be deleted.")]
+    MaterialAllocated { name: String },
+    #[error("Enter a whole number greater than zero.")]
+    InvalidStockQuantity,
+    #[error("Only {available} in stock.")]
+    InsufficientStock { available: u32 },
+    #[error("This movement exceeds the maximum stock for this item.")]
+    StockOverflow,
+    #[error("Record a stock-out for the remaining quantity of “{name}” before deleting it.")]
+    ItemInStock { name: String },
     /// The database failed.
     #[error("Storage error: {0}")]
     Storage(String),
@@ -45,6 +69,10 @@ fn label(field: &str) -> &str {
     match field {
         "name" => "Name",
         "category" => "Category",
+        "description" => "Description",
+        "note" => "Note",
+        "uom" => "UOM",
+        "specifications" => "Specifications",
         other => other,
     }
 }

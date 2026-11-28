@@ -86,7 +86,7 @@ pub async fn add_wristband(
     project_id: String,
     input: WristbandInput,
 ) -> Result<WristbandDto, CommandError> {
-    with_projects(&state, |p| p.add_wristband(&project_id, input))
+    wristband::create(&state, &project_id, input)
 }
 
 #[tauri::command]

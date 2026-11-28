@@ -4,7 +4,6 @@ import { IconSearch, IconTrash } from "@tabler/icons-react"
 import { toast } from "sonner"
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -15,6 +14,7 @@ import {
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import {
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@workspace/ui/components/dropdown-menu"
@@ -27,6 +27,7 @@ import { Spinner } from "@workspace/ui/components/spinner"
 
 import { ItemDialog } from "./item-dialog"
 import { categoriesOf, useDeleteItems } from "./queries"
+import { StockMovementDialog } from "./stock-movement-dialog"
 import {
   DataTable,
   DataTablePagination,
@@ -40,7 +41,7 @@ import {
 } from "@/components/data-table/data-table-toolbar"
 import { dataTableFeatures } from "@/components/data-table/features"
 import type { DataTableFeatures } from "@/components/data-table/features"
-import type { ItemDto } from "@/lib/ipc/bindings"
+import type { ItemDto, StockDirection } from "@/lib/ipc/bindings"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { translate, useT } from "@/lib/i18n"
 import type { T } from "@/lib/i18n"
@@ -50,12 +51,18 @@ const columnHelper = createColumnHelper<DataTableFeatures, ItemDto>()
 /** The "every category" view; category views are their lowercase names. */
 const ALL = "\u0000all"
 
+interface StockTarget {
+  item: ItemDto
+  direction: StockDirection
+}
+
 interface RowHandlers {
   onEdit: (row: ItemDto) => void
   onDelete: (rows: Array<ItemDto>) => void
+  onMoveStock: (target: StockTarget) => void
 }
 
-function buildColumns({ onEdit, onDelete }: RowHandlers, t: T) {
+function buildColumns({ onEdit, onDelete, onMoveStock }: RowHandlers, t: T) {
   return columnHelper.columns([
     selectColumn<ItemDto>(),
     columnHelper.accessor("name", {
@@ -71,25 +78,66 @@ function buildColumns({ onEdit, onDelete }: RowHandlers, t: T) {
         </Badge>
       ),
     }),
-    columnHelper.accessor("updatedAtMs", {
-      header: t("common.updated"),
-      cell: ({ getValue }) => t.date(getValue()),
+    columnHelper.accessor("stockOnHand", {
+      header: t("inventory.quantity"),
+      cell: ({ getValue }) => t.count(getValue()),
+      enableHiding: false,
       meta: { className: "tabular-nums" },
+    }),
+    columnHelper.accessor("uom", {
+      header: t("inventory.uom"),
+    }),
+    columnHelper.accessor("specifications", {
+      header: t("inventory.specifications"),
+      cell: ({ getValue }) => getValue() || "—",
+      meta: {
+        cellClassName:
+          "max-w-xs wrap-anywhere whitespace-pre-wrap text-muted-foreground",
+      },
+    }),
+    columnHelper.display({
+      id: "status",
+      header: t("common.status"),
+      cell: ({ row }) =>
+        row.original.stockOnHand > 0 ? (
+          <Badge variant="secondary">{t("inventory.inStock")}</Badge>
+        ) : (
+          <Badge variant="outline">{t("inventory.outOfStock")}</Badge>
+        ),
     }),
     columnHelper.display({
       id: "actions",
       cell: ({ row }) => (
         <RowActions label={t("common.actionsFor", { name: row.original.name })}>
-          <DropdownMenuItem onClick={() => onEdit(row.original)}>
-            {t("common.editEllipsis")}
-          </DropdownMenuItem>
+          <DropdownMenuGroup>
+            <DropdownMenuItem
+              onClick={() =>
+                onMoveStock({ item: row.original, direction: "in" })
+              }
+            >
+              {t("inventory.stockIn")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={row.original.stockOnHand === 0}
+              onClick={() =>
+                onMoveStock({ item: row.original, direction: "out" })
+              }
+            >
+              {t("inventory.stockOut")}
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
           <DropdownMenuSeparator />
-          <DropdownMenuItem
-            variant="destructive"
-            onClick={() => onDelete([row.original])}
-          >
-            {t("common.delete")}
-          </DropdownMenuItem>
+          <DropdownMenuGroup>
+            <DropdownMenuItem onClick={() => onEdit(row.original)}>
+              {t("common.editEllipsis")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => onDelete([row.original])}
+            >
+              {t("common.delete")}
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
         </RowActions>
       ),
       enableHiding: false,
@@ -100,18 +148,29 @@ function buildColumns({ onEdit, onDelete }: RowHandlers, t: T) {
 
 interface InventoryTableProps {
   rows: Array<ItemDto>
+  itemCategories: ReadonlyArray<string>
   /** A toolbar button, for example "Add Item". */
   action?: React.ReactNode
 }
 
 /** Every item with category views, a filter, row actions and pages. */
-export function InventoryTable({ rows, action }: InventoryTableProps) {
+export function InventoryTable({
+  rows,
+  itemCategories,
+  action,
+}: InventoryTableProps) {
   const t = useT()
-  const [view, setView] = useState(ALL)
+  const [requestedView, setView] = useState(ALL)
   const [filter, setFilter] = useState("")
   const [editing, setEditing] = useState<ItemDto | null>(null)
+  const [stockTarget, setStockTarget] = useState<StockTarget | null>(null)
   const [toDelete, setToDelete] = useState<Array<ItemDto> | null>(null)
   const categories = useMemo(() => categoriesOf(rows), [rows])
+  const view = categories.some(
+    (category) => category.toLowerCase() === requestedView
+  )
+    ? requestedView
+    : ALL
   const query = filter.trim().toLowerCase()
   const visible = useMemo(
     () =>
@@ -123,7 +182,15 @@ export function InventoryTable({ rows, action }: InventoryTableProps) {
     [rows, view, query]
   )
   const columns = useMemo(
-    () => buildColumns({ onEdit: setEditing, onDelete: setToDelete }, t),
+    () =>
+      buildColumns(
+        {
+          onEdit: setEditing,
+          onDelete: setToDelete,
+          onMoveStock: setStockTarget,
+        },
+        t
+      ),
     [t]
   )
   const table = useTable({
@@ -193,13 +260,20 @@ export function InventoryTable({ rows, action }: InventoryTableProps) {
       </DataTableToolbar>
       <DataTable table={table} emptyMessage={t("inventory.noMatch")} />
       <DataTablePagination table={table} />
+      {stockTarget && (
+        <StockMovementDialog
+          item={stockTarget.item}
+          direction={stockTarget.direction}
+          onClose={() => setStockTarget(null)}
+        />
+      )}
       <ItemDialog
         item={editing}
         open={editing !== null}
         onOpenChange={(open) => {
           if (!open) setEditing(null)
         }}
-        categories={categories}
+        categories={itemCategories}
       />
       <DeleteItemsDialog
         items={toDelete}
@@ -247,9 +321,10 @@ function DeleteItemsDialog({
           <AlertDialogCancel disabled={remove.isPending}>
             {t("common.cancel")}
           </AlertDialogCancel>
-          <AlertDialogAction
+          <Button
+            type="button"
             variant="destructive"
-            disabled={remove.isPending}
+            disabled={remove.isPending || list.length === 0}
             onClick={() =>
               remove.mutate(
                 list.map((item) => item.id),
@@ -268,7 +343,7 @@ function DeleteItemsDialog({
                   },
                   onError: (error) => {
                     toast.error(commandErrorMessage(error))
-                    onDone(true)
+                    onDone(false)
                   },
                 }
               )
@@ -276,7 +351,7 @@ function DeleteItemsDialog({
           >
             {remove.isPending && <Spinner data-icon="inline-start" />}
             {t("common.delete")}
-          </AlertDialogAction>
+          </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

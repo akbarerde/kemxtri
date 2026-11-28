@@ -121,6 +121,35 @@ impl From<InventoryError> for CommandError {
                 field: "name".into(),
                 message,
             },
+            InventoryError::InvalidStockQuantity => Self::Validation {
+                field: "quantity".into(),
+                message,
+            },
+            InventoryError::DuplicateCategory
+            | InventoryError::UnknownCategory
+            | InventoryError::InvalidParentCategory
+            | InventoryError::CategoryHasChildren { .. }
+            | InventoryError::ReservedCategory
+            | InventoryError::CategoryInUse { .. } => Self::Validation {
+                field: "category".into(),
+                message,
+            },
+            InventoryError::UnknownMaterial => Self::Validation {
+                field: "material".into(),
+                message,
+            },
+            InventoryError::InsufficientStock { .. } | InventoryError::StockOverflow => {
+                Self::Conflict {
+                    field: "quantity".into(),
+                    message,
+                }
+            }
+            InventoryError::ItemInStock { .. } | InventoryError::MaterialAllocated { .. } => {
+                Self::Conflict {
+                    field: "stock".into(),
+                    message,
+                }
+            }
             InventoryError::Storage(_) => Self::Database { message },
         }
     }

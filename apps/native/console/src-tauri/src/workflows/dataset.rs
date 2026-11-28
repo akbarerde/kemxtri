@@ -13,7 +13,7 @@ use rusqlite::Connection;
 
 use crate::error::CommandError;
 use crate::state::AppState;
-use crate::workflows::status;
+use crate::workflows::{status, wristband as wristband_workflow};
 
 fn wristband(conn: &Connection, id: &str) -> Result<WristbandDto, CommandError> {
     Ok(Projects::new(conn, &SystemClock).get_wristband(id)?)
@@ -85,17 +85,18 @@ pub fn import_file(
     let count = rows.len() as u32;
     datasets.import(id, &current.project_id, &file_name, &header, rows)?;
     if count != current.quantity {
-        projects.update_wristband(
+        let updated = projects.update_wristband(
             id,
             WristbandInput {
-                name: current.name,
-                description: current.description,
-                category: current.category,
-                material: current.material,
+                name: current.name.clone(),
+                description: current.description.clone(),
+                category: current.category.clone(),
+                material: current.material.clone(),
                 quantity: count,
                 security_cut: current.security_cut,
             },
         )?;
+        wristband_workflow::sync_stock(&tx, Some(&current), &updated)?;
     }
     status::sync(&conn, &state.assets_dir, id)?;
     let data = datasets.data(id)?;
@@ -141,17 +142,18 @@ pub fn append_file(
     let current = projects.get_wristband(id)?;
     datasets.append(id, header.as_deref(), rows)?;
     let data = datasets.data(id)?;
-    projects.update_wristband(
+    let updated = projects.update_wristband(
         id,
         WristbandInput {
-            name: current.name,
-            description: current.description,
-            category: current.category,
-            material: current.material,
+            name: current.name.clone(),
+            description: current.description.clone(),
+            category: current.category.clone(),
+            material: current.material.clone(),
             quantity: data.row_count,
             security_cut: current.security_cut,
         },
     )?;
+    wristband_workflow::sync_stock(&tx, Some(&current), &updated)?;
     status::sync(&conn, &state.assets_dir, id)?;
     tx.commit()?;
     Ok(data)

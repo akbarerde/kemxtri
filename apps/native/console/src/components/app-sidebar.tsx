@@ -5,7 +5,6 @@ import {
   IconFileDollar,
   IconFileInvoice,
   IconHelp,
-  IconPackages,
   IconSettings,
   IconShoppingCart,
   IconTruckDelivery,
@@ -14,6 +13,7 @@ import {
 
 import { NavMain } from "@/components/nav-main"
 import { NavStudio } from "@/components/nav-studio"
+import { NavWarehouse } from "@/components/nav-warehouse"
 import { useT } from "@/lib/i18n"
 import {
   Sidebar,
@@ -29,10 +29,6 @@ import { KemxtriLogo, KemxtriMark } from "@workspace/ui/brand/kemxtri"
 
 const navMain = [
   { titleKey: "nav.dashboard", to: "/", icon: <IconDashboard /> },
-] as const
-
-const navWarehouse = [
-  { titleKey: "nav.inventory", to: "/inventory", icon: <IconPackages /> },
 ] as const
 
 const navDocuments = [
@@ -97,7 +93,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarContent>
         <NavMain items={navMain} />
         <NavStudio />
-        <NavMain label="nav.warehouse" items={navWarehouse} />
+        <NavWarehouse />
         <NavMain label="nav.documents" items={navDocuments} />
         <NavMain label="nav.database" items={navDatabase} />
         <NavMain items={navSecondary} className="mt-auto" />

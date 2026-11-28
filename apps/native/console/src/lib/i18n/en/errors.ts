@@ -19,6 +19,10 @@ export const errors = {
   "error.label.project": "Project",
   "error.label.wristband": "Wristband",
   "error.label.item": "Item",
+  "error.label.note": "Note",
+  "error.label.uom": "UOM",
+  "error.label.specifications": "Specifications",
+  "error.inventory.unsupportedUom": "Choose a supported unit.",
   "error.label.lockedData": "data",
   "error.label.lockedQuantity": "quantity",
 
@@ -49,6 +53,25 @@ export const errors = {
 
   // Inventory
   "error.inventory.duplicate": "“{name}” is already in {category}.",
+  "error.inventory.duplicateCategory": "This category already exists.",
+  "error.inventory.unknownCategory": "Choose an existing category.",
+  "error.inventory.invalidParent": "Choose a main category as the parent.",
+  "error.inventory.categoryHasChildren":
+    "Remove the subcategories of “{name}” before deleting it.",
+  "error.inventory.reservedCategory":
+    "The Material category name is reserved for wristband materials.",
+  "error.inventory.categoryInUse":
+    "Move the items out of “{name}” before deleting the category.",
+  "error.inventory.unknownMaterial": "Choose a material from Inventory.",
+  "error.inventory.allocatedMaterial":
+    "“{name}” is linked to a wristband and cannot be deleted.",
+  "error.inventory.invalidStockQuantity":
+    "Enter a whole number greater than zero.",
+  "error.inventory.insufficientStock": "Only {available} in stock.",
+  "error.inventory.stockOverflow":
+    "This movement exceeds the maximum stock for this item.",
+  "error.inventory.itemInStock":
+    "Record a stock-out for the remaining quantity of “{name}” before deleting it.",
 
   // Artwork
   "error.artwork.unsupported": "Choose a PDF, PNG or JPG file.",

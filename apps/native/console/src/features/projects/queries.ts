@@ -46,6 +46,8 @@ const AFFECTED_KEYS = [
   ["dashboard"],
   ["export-history"],
   ["codes"],
+  ["inventory"],
+  ["inventory-stock-history"],
   // A new quantity resizes created data.
   ["data"],
   ["rows"],

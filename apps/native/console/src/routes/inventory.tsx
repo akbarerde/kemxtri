@@ -13,22 +13,36 @@ import {
 } from "@workspace/ui/components/empty"
 
 import { InventoryTable } from "@/features/inventory/inventory-table"
+import { CategoryTable } from "@/features/inventory/category-table"
 import { ItemDialog } from "@/features/inventory/item-dialog"
 import {
-  MATERIAL_CATEGORY,
-  categoriesOf,
+  inventoryCategoriesQuery,
   inventoryQuery,
 } from "@/features/inventory/queries"
+import { StockHistory } from "@/features/inventory/stock-history"
 import { useT } from "@/lib/i18n"
 
 export const Route = createFileRoute("/inventory")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(inventoryQuery),
+  validateSearch: (
+    search: Record<string, unknown>
+  ): { section?: "categories" | "history" } =>
+    search.section === "categories" || search.section === "history"
+      ? { section: search.section }
+      : {},
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(inventoryQuery),
+      context.queryClient.ensureQueryData(inventoryCategoriesQuery),
+    ]),
   component: InventoryPage,
 })
 
 /** The warehouse's items by category; Material lists the wristband materials. */
 function InventoryPage() {
+  const { section } = Route.useSearch()
   const { data: items } = useSuspenseQuery(inventoryQuery)
+  const { data: categories } = useSuspenseQuery(inventoryCategoriesQuery)
+  const categoryNames = categories.map((category) => category.name)
   const [adding, setAdding] = useState(false)
   const t = useT()
   const addButton = (size: "sm" | "default") => (
@@ -48,28 +62,35 @@ function InventoryPage() {
           {t("page.inventory.description")}
         </p>
       </div>
-      {items.length > 0 ? (
-        <InventoryTable rows={items} action={addButton("sm")} />
-      ) : (
-        <Empty className="border">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <IconPackages />
-            </EmptyMedia>
-            <EmptyTitle>{t("inventory.emptyTitle")}</EmptyTitle>
-            <EmptyDescription>
-              {t("inventory.emptyDescription")}
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>{addButton("default")}</EmptyContent>
-        </Empty>
-      )}
+      <div hidden={section !== undefined}>
+        {items.length > 0 ? (
+          <InventoryTable
+            rows={items}
+            itemCategories={categoryNames}
+            action={addButton("sm")}
+          />
+        ) : (
+          <Empty className="border">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <IconPackages />
+              </EmptyMedia>
+              <EmptyTitle>{t("inventory.emptyTitle")}</EmptyTitle>
+              <EmptyDescription>
+                {t("inventory.emptyDescription")}
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>{addButton("default")}</EmptyContent>
+          </Empty>
+        )}
+      </div>
+      {section === "categories" && <CategoryTable categories={categories} />}
+      {section === "history" && <StockHistory />}
       <ItemDialog
         item={null}
         open={adding}
         onOpenChange={setAdding}
-        categories={categoriesOf(items)}
-        defaultCategory={items.length === 0 ? MATERIAL_CATEGORY : ""}
+        categories={categoryNames}
       />
     </div>
   )

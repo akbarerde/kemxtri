@@ -21,7 +21,7 @@ export const shell: Messages<typeof en> = {
   "nav.settings": "Pengaturan",
   "nav.openSidebar": "Buka sidebar",
   "page.inventory.description":
-    "Barang yang disimpan di gudang, per kategori. Bahan gelang ada di kategori Material.",
+    "Kelola stok gudang. Barang berkategori Material menjadi pilihan bahan gelang.",
   "page.soon.title": "Segera Hadir",
   "page.soon.description": "Halaman ini sedang disiapkan.",
   "header.back": "Kembali",
