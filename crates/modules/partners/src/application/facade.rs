@@ -60,7 +60,7 @@ impl<'a> Partners<'a> {
         if code.len() > CODE_MAX {
             return Err(PartnersError::Invalid {
                 field: "code",
-                message: Message::new("error.partners.codeSequenceExhausted"),
+                message: Message::new("error.partners.codeSequenceExhausted").with("max", CODE_MAX),
             });
         }
         Ok(code)

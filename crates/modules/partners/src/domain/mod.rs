@@ -5,6 +5,7 @@ use kemxtri_kernel::define_id;
 define_id!(PartnerId);
 
 pub(crate) const CODE_MAX: usize = 20;
+pub(crate) const PAYMENT_TERMS_MAX: u32 = 365;
 
 pub(crate) enum DomainError {
     Empty { field: &'static str },
@@ -50,7 +51,7 @@ pub(crate) fn email(raw: &str) -> Result<String, DomainError> {
 }
 
 pub(crate) fn payment_terms(days: u32) -> Result<u32, DomainError> {
-    if days > 365 {
+    if days > PAYMENT_TERMS_MAX {
         return Err(DomainError::InvalidPaymentTerms);
     }
     Ok(days)

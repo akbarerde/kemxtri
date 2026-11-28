@@ -63,6 +63,12 @@ export const commands = {
 	saveInventoryOpname: (id: string, input: OpnameInput, options?: InvokeOptions) => __TAURI_INVOKE<null>("save_inventory_opname", { id, input }, options),
 	postInventoryOpname: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("post_inventory_opname", { id }, options),
 	deleteInventoryOpname: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_inventory_opname", { id }, options),
+	listPartners: (kind: PartnerKind, options?: InvokeOptions) => __TAURI_INVOKE<PartnerDto[]>("list_partners", { kind }, options),
+	nextPartnerCode: (kind: PartnerKind, options?: InvokeOptions) => __TAURI_INVOKE<string>("next_partner_code", { kind }, options),
+	addPartner: (kind: PartnerKind, input: PartnerInput, options?: InvokeOptions) => __TAURI_INVOKE<PartnerDto>("add_partner", { kind, input }, options),
+	updatePartner: (id: string, input: PartnerInput, options?: InvokeOptions) => __TAURI_INVOKE<PartnerDto>("update_partner", { id, input }, options),
+	setPartnerActive: (id: string, active: boolean, options?: InvokeOptions) => __TAURI_INVOKE<PartnerDto>("set_partner_active", { id, active }, options),
+	deletePartners: (ids: string[], options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_partners", { ids }, options),
 	dashboardOverview: (utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<DashboardOverview>("dashboard_overview", { utcOffsetMinutes }, options),
 	/**  Every Generate run, newest first, with project and wristband names. */
 	exportHistory: (options?: InvokeOptions) => __TAURI_INVOKE<HistoryRunDto[]>("export_history", undefined, options),
@@ -925,6 +931,39 @@ export type PanelDto_Serialize = {
  *  message translated in turn.
  */
 export type ParamDto = ({ text: string }) & { message?: never; number?: never } | ({ number: number | null }) & { message?: never; text?: never } | ({ message: MessageDto }) & { number?: never; text?: never };
+
+export type PartnerDto = {
+	id: string,
+	kind: PartnerKind,
+	code: string,
+	name: string,
+	contactPerson: string,
+	phone: string,
+	email: string,
+	address: string,
+	city: string,
+	taxId: string,
+	paymentTermsDays: number,
+	notes: string,
+	active: boolean,
+	createdAtMs: number | null,
+	updatedAtMs: number | null,
+};
+
+export type PartnerInput = {
+	code: string,
+	name: string,
+	contactPerson: string,
+	phone: string,
+	email: string,
+	address: string,
+	city: string,
+	taxId: string,
+	paymentTermsDays: number,
+	notes: string,
+};
+
+export type PartnerKind = "customer" | "supplier";
 
 /**  Rows of one element with one kind of problem. */
 export type PreflightIssueDto = {

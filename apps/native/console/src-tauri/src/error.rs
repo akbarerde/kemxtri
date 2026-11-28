@@ -9,6 +9,7 @@ use kemxtri_export::ExportsError;
 use kemxtri_inventory::InventoryError;
 use kemxtri_kernel::message::{Message, Param};
 use kemxtri_merge::LayoutsError;
+use kemxtri_partners::PartnersError;
 use kemxtri_projects::ProjectsError;
 use serde::Serialize;
 
@@ -295,6 +296,26 @@ impl From<InventoryError> for CommandError {
                 }
             }
             InventoryError::Storage(_) => Self::Database { message, text },
+        }
+    }
+}
+
+impl From<PartnersError> for CommandError {
+    fn from(error: PartnersError) -> Self {
+        let (message, text) = described!(error);
+        match error {
+            PartnersError::Invalid { field, .. } => Self::Validation {
+                field: field.into(),
+                message,
+                text,
+            },
+            PartnersError::DuplicateCode { .. } => Self::Conflict {
+                field: "code".into(),
+                message,
+                text,
+            },
+            PartnersError::NotFound { .. } => Self::NotFound { message, text },
+            PartnersError::Storage(_) => Self::Database { message, text },
         }
     }
 }

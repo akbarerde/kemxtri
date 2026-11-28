@@ -21,6 +21,15 @@ export const errors = {
   "error.label.uom": "UOM",
   "error.label.specifications": "Specifications",
   "error.label.code": "Code",
+  "error.label.partner": "Partner",
+  "error.label.contactPerson": "Contact person",
+  "error.label.phone": "Phone",
+  "error.label.email": "Email",
+  "error.label.address": "Address",
+  "error.label.city": "City",
+  "error.label.taxId": "Tax ID",
+  "error.label.paymentTerms": "Payment terms",
+  "error.label.notes": "Notes",
   "error.label.reference": "Reference",
   "error.label.minStock": "Minimum stock",
   "error.label.unitCost": "Unit cost",
@@ -92,6 +101,15 @@ export const errors = {
     "{field}: enter an amount from 0 with up to 2 decimals.",
   "error.inventory.itemInStock":
     "Record a stock-out for the remaining quantity of “{name}” before deleting it.",
+
+  // Partners
+  "error.partners.duplicateCode":
+    "The code “{code}” is already used by another partner of this type.",
+  "error.partners.invalidEmail":
+    "{field} must have text on both sides of one @.",
+  "error.partners.paymentTerms": "Enter a whole number from 0 to {max} days.",
+  "error.partners.codeSequenceExhausted":
+    "The next code would exceed {max} characters. Enter a code manually.",
 
   // Artwork
   "error.artwork.unsupported": "Choose a PDF, PNG or JPG file.",

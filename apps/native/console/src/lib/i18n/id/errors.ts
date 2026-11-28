@@ -16,6 +16,15 @@ export const errors: Messages<typeof en> = {
   "error.label.uom": "Satuan",
   "error.label.specifications": "Spesifikasi",
   "error.label.code": "Kode",
+  "error.label.partner": "Mitra",
+  "error.label.contactPerson": "Narahubung",
+  "error.label.phone": "Telepon",
+  "error.label.email": "Email",
+  "error.label.address": "Alamat",
+  "error.label.city": "Kota",
+  "error.label.taxId": "NPWP",
+  "error.label.paymentTerms": "Termin pembayaran",
+  "error.label.notes": "Catatan",
   "error.label.reference": "Referensi",
   "error.label.minStock": "Stok minimum",
   "error.label.unitCost": "Harga satuan",
@@ -82,6 +91,14 @@ export const errors: Messages<typeof en> = {
     "{field}: masukkan nominal mulai 0 dengan paling banyak 2 desimal.",
   "error.inventory.itemInStock":
     "Catat stok keluar untuk sisa stok “{name}” sebelum menghapus barang.",
+  "error.partners.duplicateCode":
+    "Kode “{code}” sudah dipakai mitra lain dengan jenis yang sama.",
+  "error.partners.invalidEmail":
+    "{field} harus memiliki teks di kedua sisi satu tanda @.",
+  "error.partners.paymentTerms":
+    "Masukkan jumlah hari berupa bilangan bulat dari 0 sampai {max}.",
+  "error.partners.codeSequenceExhausted":
+    "Kode berikutnya melebihi {max} karakter. Masukkan kode secara manual.",
   "error.artwork.unsupported": "Pilih file PDF, PNG, atau JPG.",
   "error.artwork.unreadablePdf": "File ini bukan PDF yang bisa dibaca.",
   "error.artwork.encrypted":

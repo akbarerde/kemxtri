@@ -8,6 +8,7 @@ pub mod dataset;
 pub mod generate;
 pub mod history;
 pub mod inventory;
+pub mod partners;
 pub mod preview;
 pub mod project_file;
 pub mod projects;

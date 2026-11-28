@@ -2,7 +2,7 @@
 
 use kemxtri_kernel::message::Message;
 
-use crate::domain::DomainError;
+use crate::domain::{DomainError, PAYMENT_TERMS_MAX};
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum PartnersError {
@@ -53,7 +53,7 @@ impl From<DomainError> for PartnersError {
             ),
             DomainError::InvalidPaymentTerms => (
                 "paymentTermsDays",
-                Message::new("error.partners.paymentTerms"),
+                Message::new("error.partners.paymentTerms").with("max", PAYMENT_TERMS_MAX),
             ),
         };
         Self::Invalid { field, message }

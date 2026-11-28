@@ -2414,6 +2414,7 @@ dependencies = [
  "kemxtri-inventory",
  "kemxtri-kernel",
  "kemxtri-merge",
+ "kemxtri-partners",
  "kemxtri-projects",
  "rfd",
  "rusqlite",
