@@ -426,7 +426,7 @@ pub async fn generate(
         Inventory::new(&conn, &SystemClock).consume_sheets(
             &job.wristband.material,
             job.pages.len() as u32,
-            &format!("{} · {} · {sheets}", project.name, job.wristband.name),
+            &stock_reference(&project.name, &job.wristband.name, &sheets),
             id,
         )?;
         stock::sync_reservation(&conn, id)?;
@@ -694,4 +694,18 @@ pub async fn sheet_preview(
     })
     .await
     .map_err(|e| CommandError::failed("error.canvas.previewFailed", e))?
+}
+
+/// `<project> · <wristband> · <sheets>` in at most 60 characters (a stock
+/// reference's limit): the names are shortened, the sheets kept.
+fn stock_reference(project: &str, wristband: &str, sheets: &str) -> String {
+    let names = format!("{project} · {wristband}");
+    let room = 60usize.saturating_sub(sheets.chars().count() + 3);
+    let names: String = if names.chars().count() > room {
+        let kept: String = names.chars().take(room.saturating_sub(1)).collect();
+        format!("{kept}…")
+    } else {
+        names
+    };
+    format!("{names} · {sheets}")
 }

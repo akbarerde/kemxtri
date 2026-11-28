@@ -78,6 +78,8 @@ export const errors = {
     "The code “{code}” is already used by another item.",
   "error.inventory.itemReserved":
     "{count} wristbands still to print reserve “{name}”, so its name, unit and Material category can't change and it can't be deleted.",
+  "error.inventory.itemInUse":
+    "{count} wristbands use “{name}”, so its name, unit and Material category can't change and it can't be deleted.",
   "error.inventory.shortStock":
     "{name}: {needed} sheets needed, {onHand} in stock. Record Stock in first.",
   "error.inventory.opnamePosted":

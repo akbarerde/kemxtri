@@ -348,7 +348,10 @@ impl<'a> Inventory<'a> {
         } else {
             -mul_div(-delta, value, on_hand)
         };
-        let value_after = (value + value_delta).max(0);
+        let value_after = value
+            .checked_add(value_delta)
+            .ok_or(InventoryError::StockOverflow)?
+            .max(0);
         self.repo.insert_movement(
             item,
             &NewMovement {
@@ -525,7 +528,8 @@ fn mul_div(a: i64, b: i64, c: i64) -> i64 {
     } else {
         (product - half) / c
     };
-    rounded as i64
+    // Beyond i64 only for absurd values; saturate (the sum above refuses).
+    i64::try_from(rounded).unwrap_or(if rounded < 0 { i64::MIN } else { i64::MAX })
 }
 
 fn category_details(input: &CategoryDto) -> Result<(ItemCategory, String), InventoryError> {

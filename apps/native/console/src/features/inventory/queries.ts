@@ -50,7 +50,8 @@ export const inventoryQuery = queryOptions({
 })
 
 export const stockHistoryQuery = queryOptions({
-  queryKey: ["inventory-stock-history"],
+  // Under ["inventory"]: anything that changes stock refreshes it.
+  queryKey: ["inventory", "history"],
   queryFn: () => commands.listInventoryStockMovements(),
 })
 

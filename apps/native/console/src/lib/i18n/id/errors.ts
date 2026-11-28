@@ -68,6 +68,8 @@ export const errors: Messages<typeof en> = {
   "error.inventory.duplicateCode": "Kode “{code}” sudah dipakai barang lain.",
   "error.inventory.itemReserved":
     "{count} gelang yang belum dicetak memesan “{name}”, jadi nama, satuan, dan kategori Material-nya tidak bisa diubah dan barang ini tidak bisa dihapus.",
+  "error.inventory.itemInUse":
+    "{count} gelang memakai “{name}”, jadi nama, satuan, dan kategori Material-nya tidak bisa diubah dan barang ini tidak bisa dihapus.",
   "error.inventory.shortStock":
     "{name}: perlu {needed} lembar, stok {onHand}. Catat stok masuk dulu.",
   "error.inventory.opnamePosted":

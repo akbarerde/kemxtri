@@ -55,7 +55,7 @@ pub async fn update_inventory_category(
     name: String,
     input: CategoryDto,
 ) -> Result<(), CommandError> {
-    with_inventory(&state, |i| i.update_category(&name, input))
+    stock::update_category(&state, &name, input)
 }
 
 #[tauri::command]
@@ -73,7 +73,7 @@ pub async fn add_inventory_item(
     state: State<'_, AppState>,
     input: ItemInput,
 ) -> Result<ItemDto, CommandError> {
-    with_inventory(&state, |i| i.add_item(input))
+    stock::add_item(&state, input)
 }
 
 #[tauri::command]
@@ -83,7 +83,7 @@ pub async fn update_inventory_item(
     id: String,
     input: ItemInput,
 ) -> Result<ItemDto, CommandError> {
-    with_inventory(&state, |i| i.update_item(&id, input))
+    stock::update_item(&state, &id, input)
 }
 
 #[tauri::command]
@@ -92,7 +92,7 @@ pub async fn delete_inventory_items(
     state: State<'_, AppState>,
     ids: Vec<String>,
 ) -> Result<(), CommandError> {
-    with_inventory(&state, |i| i.delete_items(&ids))
+    stock::delete_items(&state, &ids)
 }
 
 #[tauri::command]

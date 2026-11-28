@@ -104,7 +104,9 @@ export function StockMovementDialog({
     if (unitCost === null) {
       fail(
         "unitCost",
-        t("inventory.numberInvalid", { field: t("inventory.unitCost") })
+        text("unitCost") === ""
+          ? t("form.required", { field: t("inventory.unitCost") })
+          : t("inventory.numberInvalid", { field: t("inventory.unitCost") })
       )
       return
     }

@@ -4,8 +4,11 @@
 
 use kemxtri_dataset::Datasets;
 use kemxtri_export::Exports;
-use kemxtri_inventory::{Inventory, MaterialStockDto};
+use kemxtri_inventory::{
+    CategoryDto, Inventory, ItemDto, ItemInput, MATERIAL_CATEGORY, MaterialStockDto,
+};
 use kemxtri_kernel::clock::SystemClock;
+use kemxtri_kernel::message::Message;
 use kemxtri_merge::SLOTS_PER_SHEET;
 use kemxtri_projects::Projects;
 use rusqlite::Connection;
@@ -59,13 +62,11 @@ pub(crate) fn release_reservation(
 /// were checked.
 pub fn rebuild_reservations(conn: &Connection) -> Result<usize, CommandError> {
     let tx = conn.unchecked_transaction()?;
-    Inventory::new(conn, &SystemClock).clear_reservations()?;
-    let wristbands = Projects::new(conn, &SystemClock).list_wristbands(None)?;
-    for wristband in &wristbands {
-        sync_reservation(conn, &wristband.id)?;
-    }
+    rebuild_in(conn)?;
     tx.commit()?;
-    Ok(wristbands.len())
+    Ok(Projects::new(conn, &SystemClock)
+        .list_wristbands(None)?
+        .len())
 }
 
 /// What the wristband form shows under Material and Quantity.
@@ -105,4 +106,136 @@ pub fn wristband_material(
             available,
         },
     ))
+}
+
+/// How many wristbands name `material` (ignoring case).
+fn wristbands_using(conn: &Connection, material: &str) -> Result<usize, CommandError> {
+    let key = material.trim().to_lowercase();
+    Ok(Projects::new(conn, &SystemClock)
+        .list_wristbands(None)?
+        .iter()
+        .filter(|wristband| wristband.material.trim().to_lowercase() == key)
+        .count())
+}
+
+/// The unit wristband materials are followed in.
+const SHEET_UOM: &str = "sheet";
+
+/// Whether `category` is Material or one of its subcategories.
+fn in_material(inventory: &Inventory<'_>, category: &str) -> Result<bool, CommandError> {
+    let key = category.trim().to_lowercase();
+    let material = MATERIAL_CATEGORY.to_lowercase();
+    Ok(key == material
+        || inventory.list_categories()?.iter().any(|c| {
+            c.name.to_lowercase() == key
+                && c.parent.as_deref().map(str::to_lowercase) == Some(material.clone())
+        }))
+}
+
+/// Refuses a change that would cut a sheet `item` off the wristbands that
+/// name it (printed ones too: their reprints and new rows take its sheets).
+/// Items in other units aren't followed by wristbands, so they may change.
+fn ensure_unused(conn: &Connection, item: &ItemDto) -> Result<(), CommandError> {
+    if item.uom != SHEET_UOM {
+        return Ok(());
+    }
+    let count = wristbands_using(conn, &item.name)?;
+    if count == 0 {
+        return Ok(());
+    }
+    Err(CommandError::conflict(
+        "name",
+        Message::new("error.inventory.itemInUse")
+            .with("name", item.name.as_str())
+            .with("count", count),
+    ))
+}
+
+/// Brings every reservation in line with the items, inside the caller's
+/// transaction.
+fn rebuild_in(conn: &Connection) -> Result<(), CommandError> {
+    Inventory::new(conn, &SystemClock).clear_reservations()?;
+    for wristband in Projects::new(conn, &SystemClock).list_wristbands(None)? {
+        sync_reservation(conn, &wristband.id)?;
+    }
+    Ok(())
+}
+
+/// Adds an item; wristbands that already name it start reserving it.
+pub fn add_item(state: &AppState, input: ItemInput) -> Result<ItemDto, CommandError> {
+    let conn = state.lock_db()?;
+    let tx = conn.unchecked_transaction()?;
+    let item = Inventory::new(&conn, &SystemClock).add_item(input)?;
+    rebuild_in(&conn)?;
+    tx.commit()?;
+    Ok(item)
+}
+
+/// Saves an item. While wristbands name it, its name, unit and Material
+/// membership stay; reservations follow any other change.
+pub fn update_item(state: &AppState, id: &str, input: ItemInput) -> Result<ItemDto, CommandError> {
+    let conn = state.lock_db()?;
+    let tx = conn.unchecked_transaction()?;
+    let inventory = Inventory::new(&conn, &SystemClock);
+    if let Some(current) = inventory.list_items()?.into_iter().find(|i| i.id == id) {
+        let renamed = current.name.trim().to_lowercase() != input.name.trim().to_lowercase();
+        let unit = current.uom != input.uom.trim();
+        let leaves = in_material(&inventory, &current.category)?
+            && !in_material(&inventory, &input.category)?;
+        if renamed || unit || leaves {
+            ensure_unused(&conn, &current)?;
+        }
+    }
+    let item = inventory.update_item(id, input)?;
+    rebuild_in(&conn)?;
+    tx.commit()?;
+    Ok(item)
+}
+
+/// Saves a category. A subcategory of Material whose items wristbands name
+/// stays in Material; reservations follow any other change.
+pub fn update_category(
+    state: &AppState,
+    name: &str,
+    input: CategoryDto,
+) -> Result<(), CommandError> {
+    let conn = state.lock_db()?;
+    let tx = conn.unchecked_transaction()?;
+    let inventory = Inventory::new(&conn, &SystemClock);
+    let leaves = in_material(&inventory, name)?
+        && input
+            .parent
+            .as_deref()
+            .is_some_and(|parent| parent.trim().to_lowercase() != MATERIAL_CATEGORY.to_lowercase());
+    if leaves {
+        let key = name.trim().to_lowercase();
+        for item in inventory
+            .list_items()?
+            .iter()
+            .filter(|i| i.category.to_lowercase() == key)
+        {
+            ensure_unused(&conn, item)?;
+        }
+    }
+    inventory.update_category(name, input)?;
+    rebuild_in(&conn)?;
+    tx.commit()?;
+    Ok(())
+}
+
+/// Deletes items no wristband names.
+pub fn delete_items(state: &AppState, ids: &[String]) -> Result<(), CommandError> {
+    let conn = state.lock_db()?;
+    let tx = conn.unchecked_transaction()?;
+    let inventory = Inventory::new(&conn, &SystemClock);
+    for item in inventory
+        .list_items()?
+        .iter()
+        .filter(|i| ids.contains(&i.id))
+    {
+        ensure_unused(&conn, item)?;
+    }
+    inventory.delete_items(ids)?;
+    tx.commit()?;
+    Ok(())
 }
