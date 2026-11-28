@@ -16,6 +16,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use kemxtri_artwork::{ArtworkKindDto, Artworks};
 use kemxtri_kernel::clock::{Clock, SystemClock};
 use kemxtri_kernel::message::Message;
+use kemxtri_partners::Partners;
 use kemxtri_projects::Projects;
 use rusqlite::{Connection, MAIN_DB};
 use serde::{Deserialize, Serialize};
@@ -207,13 +208,14 @@ pub fn daily(state: &AppState) {
         }
         // An empty database is not worth a slot: after an accident that
         // empties the data, the good backups must not be pushed out.
-        let empty = {
+        let has_data = {
             let conn = state.lock_db()?;
-            Projects::new(&conn, &SystemClock)
-                .list_projects()?
-                .is_empty()
+            Partners::new(&conn, &SystemClock).has_partners()?
+                || !Projects::new(&conn, &SystemClock)
+                    .list_projects()?
+                    .is_empty()
         };
-        if empty {
+        if !has_data {
             return Ok(false);
         }
         let _busy = busy();

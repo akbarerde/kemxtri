@@ -39,6 +39,14 @@ impl<'a> SqlitePartners<'a> {
         stmt.query_map([kind_key(kind)], read_partner)?.collect()
     }
 
+    pub(crate) fn has_partners(&self) -> rusqlite::Result<bool> {
+        self.0.query_row(
+            "SELECT EXISTS(SELECT 1 FROM partners_partners)",
+            [],
+            |row| row.get(0),
+        )
+    }
+
     pub(crate) fn find(&self, id: PartnerId) -> rusqlite::Result<Option<PartnerDto>> {
         self.0
             .query_row(

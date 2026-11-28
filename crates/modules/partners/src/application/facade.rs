@@ -30,6 +30,10 @@ impl<'a> Partners<'a> {
         Ok(self.repo.list(kind)?)
     }
 
+    pub fn has_partners(&self) -> Result<bool, PartnersError> {
+        Ok(self.repo.has_partners()?)
+    }
+
     pub fn get(&self, id: &str) -> Result<PartnerDto, PartnersError> {
         self.repo
             .find(partner_id(id)?)?
