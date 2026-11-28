@@ -1,7 +1,7 @@
 //! The public use cases of the inventory module.
 
 use kemxtri_kernel::clock::Clock;
-use rusqlite::{Connection, Transaction};
+use rusqlite::Connection;
 
 use super::dto::{
     CategoryDto, ItemDto, ItemInput, StockDirection, StockMovementDto, StockMovementInput,
@@ -39,84 +39,84 @@ impl<'a> Inventory<'a> {
 
     pub fn add_category(&self, input: CategoryDto) -> Result<(), InventoryError> {
         let (category, description) = category_details(&input)?;
-        let tx = self.repo.write_transaction()?;
-        let repo = SqliteItems::new(&tx);
-        let parent_key = input
-            .parent
-            .as_deref()
-            .map(ItemCategory::parse)
-            .transpose()?
-            .map(|parent| parent.key());
-        if let Some(key) = &parent_key
-            && !repo.is_root_category(key)?
-        {
-            return Err(InventoryError::InvalidParentCategory);
-        }
-        if !repo.add_category(&category, &description, parent_key.as_deref())? {
-            return Err(InventoryError::DuplicateCategory);
-        }
-        tx.commit()?;
-        Ok(())
+        self.repo.atomically(|| {
+            let repo = &self.repo;
+            let parent_key = input
+                .parent
+                .as_deref()
+                .map(ItemCategory::parse)
+                .transpose()?
+                .map(|parent| parent.key());
+            if let Some(key) = &parent_key
+                && !repo.is_root_category(key)?
+            {
+                return Err(InventoryError::InvalidParentCategory);
+            }
+            if !repo.add_category(&category, &description, parent_key.as_deref())? {
+                return Err(InventoryError::DuplicateCategory);
+            }
+            Ok(())
+        })
     }
 
     pub fn update_category(&self, name: &str, input: CategoryDto) -> Result<(), InventoryError> {
         let (category, description) = category_details(&input)?;
-        let tx = self.repo.write_transaction()?;
-        let repo = SqliteItems::new(&tx);
-        let previous = ItemCategory::parse(name)?;
-        let stored = repo
-            .category(&previous)?
-            .ok_or(InventoryError::UnknownCategory)?;
-        if stored == MATERIAL_CATEGORY && category.as_str() != MATERIAL_CATEGORY {
-            return Err(InventoryError::ReservedCategory);
-        }
-        let parent_key = input
-            .parent
-            .as_deref()
-            .map(ItemCategory::parse)
-            .transpose()?
-            .map(|parent| parent.key());
-        if let Some(key) = &parent_key {
-            if repo.is_root_category(&previous.key())? || !repo.is_root_category(key)? {
-                return Err(InventoryError::InvalidParentCategory);
+        self.repo.atomically(|| {
+            let repo = &self.repo;
+            let previous = ItemCategory::parse(name)?;
+            let stored = repo
+                .category(&previous)?
+                .ok_or(InventoryError::UnknownCategory)?;
+            if stored == MATERIAL_CATEGORY && category.as_str() != MATERIAL_CATEGORY {
+                return Err(InventoryError::ReservedCategory);
             }
-            if key == &MATERIAL_CATEGORY.to_lowercase()
-                && let Some((name, category)) = repo.material_name_conflict(&previous)?
-            {
-                return Err(InventoryError::Duplicate { name, category });
+            let parent_key = input
+                .parent
+                .as_deref()
+                .map(ItemCategory::parse)
+                .transpose()?
+                .map(|parent| parent.key());
+            if let Some(key) = &parent_key {
+                if repo.is_root_category(&previous.key())? || !repo.is_root_category(key)? {
+                    return Err(InventoryError::InvalidParentCategory);
+                }
+                if key == &MATERIAL_CATEGORY.to_lowercase()
+                    && let Some((name, category)) = repo.material_name_conflict(&previous)?
+                {
+                    return Err(InventoryError::Duplicate { name, category });
+                }
             }
-        }
-        if !repo.update_category(&previous, &category, &description, parent_key.as_deref())? {
-            return Err(InventoryError::DuplicateCategory);
-        }
-        if stored != category.as_str() {
-            repo.move_category_items(&previous, &category, self.clock.now_unix_ms())?;
-        }
-        tx.commit()?;
-        Ok(())
+            if !repo.update_category(&previous, &category, &description, parent_key.as_deref())? {
+                return Err(InventoryError::DuplicateCategory);
+            }
+            if stored != category.as_str() {
+                repo.move_category_items(&previous, &category, self.clock.now_unix_ms())?;
+            }
+            Ok(())
+        })
     }
 
     /// Remove empty categories as a single transaction.
     pub fn delete_categories(&self, names: &[String]) -> Result<(), InventoryError> {
-        let tx = self.repo.write_transaction()?;
-        let repo = SqliteItems::new(&tx);
-        for name in names {
-            let category = ItemCategory::parse(name)?;
-            let Some(stored) = repo.category(&category)? else {
-                continue;
-            };
-            if stored == MATERIAL_CATEGORY {
-                return Err(InventoryError::ReservedCategory);
+        self.repo.atomically(|| {
+            let repo = &self.repo;
+            for name in names {
+                let category = ItemCategory::parse(name)?;
+                let Some(stored) = repo.category(&category)? else {
+                    continue;
+                };
+                if stored == MATERIAL_CATEGORY {
+                    return Err(InventoryError::ReservedCategory);
+                }
+                if repo.has_subcategories(&category)? {
+                    return Err(InventoryError::CategoryHasChildren { name: stored });
+                }
+                if !repo.delete_empty_category(&category)? {
+                    return Err(InventoryError::CategoryInUse { name: stored });
+                }
             }
-            if repo.has_subcategories(&category)? {
-                return Err(InventoryError::CategoryHasChildren { name: stored });
-            }
-            if !repo.delete_empty_category(&category)? {
-                return Err(InventoryError::CategoryInUse { name: stored });
-            }
-        }
-        tx.commit()?;
-        Ok(())
+            Ok(())
+        })
     }
 
     fn existing_category(&self, name: &str) -> Result<ItemCategory, InventoryError> {
@@ -179,26 +179,26 @@ impl<'a> Inventory<'a> {
     /// Deletes items with empty stock, keeping their movement history. Ids
     /// already gone are skipped. If any item has stock, no items are deleted.
     pub fn delete_items(&self, ids: &[String]) -> Result<(), InventoryError> {
-        let tx = self.repo.write_transaction()?;
-        let repo = SqliteItems::new(&tx);
-        for id in ids {
-            let id = item_id(id)?;
-            if let Some(item) = repo.find(id)? {
-                if item.stock_on_hand > 0 {
-                    return Err(InventoryError::ItemInStock {
-                        name: item.name.as_str().to_owned(),
-                    });
+        self.repo.atomically(|| {
+            let repo = &self.repo;
+            for id in ids {
+                let id = item_id(id)?;
+                if let Some(item) = repo.find(id)? {
+                    if item.stock_on_hand > 0 {
+                        return Err(InventoryError::ItemInStock {
+                            name: item.name.as_str().to_owned(),
+                        });
+                    }
+                    if repo.has_allocations(id)? {
+                        return Err(InventoryError::MaterialAllocated {
+                            name: item.name.as_str().to_owned(),
+                        });
+                    }
                 }
-                if repo.has_allocations(id)? {
-                    return Err(InventoryError::MaterialAllocated {
-                        name: item.name.as_str().to_owned(),
-                    });
-                }
+                repo.delete(id)?;
             }
-            repo.delete(id)?;
-        }
-        tx.commit()?;
-        Ok(())
+            Ok(())
+        })
     }
 
     /// Records a receipt or issue and its resulting balance as one transaction.
@@ -220,24 +220,36 @@ impl<'a> Inventory<'a> {
             .into());
         }
 
-        let tx = self.repo.write_transaction()?;
-        let repo = SqliteItems::new(&tx);
-        let item = repo.find(item_id)?.ok_or_else(|| not_found(id))?;
-        let quantity = i64::from(input.quantity);
-        let delta = match input.direction {
-            StockDirection::In => quantity,
-            StockDirection::Out => -quantity,
-        };
-        change_stock(&repo, &item, delta, note, self.clock.now_unix_ms())?;
-        tx.commit()?;
-        Ok(())
+        self.repo.atomically(|| {
+            let repo = &self.repo;
+            let item = repo.find(item_id)?.ok_or_else(|| not_found(id))?;
+            let quantity = i64::from(input.quantity);
+            let delta = match input.direction {
+                StockDirection::In => quantity,
+                StockDirection::Out => -quantity,
+            };
+            change_stock(repo, &item, delta, note, self.clock.now_unix_ms())?;
+            Ok(())
+        })
     }
 
-    /// Updates the material allocation inside the same transaction as the wristband.
-    /// Existing quantities with no allocation predate stock tracking.
+    /// Keeps the wristband's material allocation in step with its material
+    /// and quantity, all or nothing (inside the transaction that saves the
+    /// wristband). Existing quantities with no allocation predate stock
+    /// tracking or came with an import.
     pub fn sync_wristband_stock(
-        tx: &Transaction<'_>,
-        clock: &dyn Clock,
+        &self,
+        id: &str,
+        before: Option<(&str, u32)>,
+        after: (&str, u32),
+        note: &str,
+    ) -> Result<(), InventoryError> {
+        self.repo
+            .atomically(|| self.sync_allocation(id, before, after, note))
+    }
+
+    fn sync_allocation(
+        &self,
         id: &str,
         before: Option<(&str, u32)>,
         after: (&str, u32),
@@ -250,34 +262,34 @@ impl<'a> Inventory<'a> {
         if same_material && quantity == old_quantity {
             return Ok(());
         }
-        let repo = SqliteItems::new(tx);
+        let repo = &self.repo;
         let allocation = repo.wristband_allocation(id)?;
         let allocated = allocation.as_ref().map_or(0, |(_, quantity)| *quantity);
         let item = if same_material {
             match &allocation {
                 Some((item, _)) => item.clone(),
                 None if quantity < old_quantity => return Ok(()),
-                None => material_item(&repo, material)?,
+                None => material_item(repo, material)?,
             }
         } else {
-            material_item(&repo, material)?
+            material_item(repo, material)?
         };
         let same_item = same_material
             || allocation
                 .as_ref()
                 .is_some_and(|(old, _)| old.id == item.id);
-        let now = clock.now_unix_ms();
+        let now = self.clock.now_unix_ms();
         let next = if same_item {
             let delta = (i64::from(quantity) - i64::from(old_quantity)).max(-i64::from(allocated));
             if delta != 0 {
-                change_stock(&repo, &item, -delta, note, now)?;
+                change_stock(repo, &item, -delta, note, now)?;
             }
             (i64::from(allocated) + delta) as u32
         } else {
             if let Some((old, allocated)) = &allocation {
-                change_stock(&repo, old, i64::from(*allocated), note, now)?;
+                change_stock(repo, old, i64::from(*allocated), note, now)?;
             }
-            change_stock(&repo, &item, -i64::from(quantity), note, now)?;
+            change_stock(repo, &item, -i64::from(quantity), note, now)?;
             quantity
         };
         repo.save_allocation(id, item.id, next)?;
@@ -297,22 +309,24 @@ impl<'a> Inventory<'a> {
         printed: u32,
         note: &str,
     ) -> Result<(), InventoryError> {
-        let Some((item, allocated)) = self.repo.wristband_allocation(id)? else {
-            return Ok(());
-        };
-        let untracked = quantity.saturating_sub(allocated);
-        let used = printed.saturating_sub(untracked).min(allocated);
-        let unprinted = allocated - used;
-        if unprinted > 0 {
-            change_stock(
-                &self.repo,
-                &item,
-                i64::from(unprinted),
-                note,
-                self.clock.now_unix_ms(),
-            )?;
-        }
-        Ok(self.repo.forget_allocation(id)?)
+        self.repo.atomically(|| {
+            let Some((item, allocated)) = self.repo.wristband_allocation(id)? else {
+                return Ok(());
+            };
+            let untracked = quantity.saturating_sub(allocated);
+            let used = printed.saturating_sub(untracked).min(allocated);
+            let unprinted = allocated - used;
+            if unprinted > 0 {
+                change_stock(
+                    &self.repo,
+                    &item,
+                    i64::from(unprinted),
+                    note,
+                    self.clock.now_unix_ms(),
+                )?;
+            }
+            Ok(self.repo.forget_allocation(id)?)
+        })
     }
 
     /// Every stock movement, in reverse recording order.

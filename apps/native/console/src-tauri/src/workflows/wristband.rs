@@ -7,7 +7,7 @@ use kemxtri_export::Exports;
 use kemxtri_inventory::Inventory;
 use kemxtri_kernel::clock::SystemClock;
 use kemxtri_projects::{Projects, WristbandDto, WristbandInput};
-use rusqlite::{Connection, Transaction};
+use rusqlite::Connection;
 
 use crate::error::CommandError;
 use crate::state::AppState;
@@ -25,14 +25,14 @@ pub fn create(
     Ok(wristband)
 }
 
+/// Moves stock with the wristband's material and quantity, inside the
+/// transaction that saves the wristband.
 pub(super) fn sync_stock(
-    tx: &Transaction<'_>,
+    conn: &Connection,
     before: Option<&WristbandDto>,
     after: &WristbandDto,
 ) -> Result<(), CommandError> {
-    Inventory::sync_wristband_stock(
-        tx,
-        &SystemClock,
+    Inventory::new(conn, &SystemClock).sync_wristband_stock(
         &after.id,
         before.map(|wristband| (wristband.material.as_str(), wristband.quantity)),
         (&after.material, after.quantity),

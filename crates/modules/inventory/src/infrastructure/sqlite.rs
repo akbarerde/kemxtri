@@ -1,8 +1,6 @@
 //! SQLite storage for items and stock movements.
 
-use rusqlite::{
-    Connection, ErrorCode, OptionalExtension, Row, Transaction, TransactionBehavior, params,
-};
+use rusqlite::{Connection, ErrorCode, OptionalExtension, Row, params};
 
 use crate::domain::{Item, ItemCategory, ItemId, ItemName, StockMovement};
 
@@ -216,8 +214,26 @@ impl<'a> SqliteItems<'a> {
         Self(conn)
     }
 
-    pub(crate) fn write_transaction(&self) -> rusqlite::Result<Transaction<'a>> {
-        Transaction::new_unchecked(self.0, TransactionBehavior::Immediate)
+    /// Runs `f` all or nothing. A savepoint, like the other modules, so it
+    /// also works inside the caller's transaction (the composition root runs
+    /// multi-module workflows in one).
+    pub(crate) fn atomically<T, E: From<rusqlite::Error>>(
+        &self,
+        f: impl FnOnce() -> Result<T, E>,
+    ) -> Result<T, E> {
+        self.0.execute_batch("SAVEPOINT inventory_op")?;
+        match f() {
+            Ok(out) => {
+                self.0.execute_batch("RELEASE inventory_op")?;
+                Ok(out)
+            }
+            Err(error) => {
+                let _ = self
+                    .0
+                    .execute_batch("ROLLBACK TO inventory_op; RELEASE inventory_op");
+                Err(error)
+            }
+        }
     }
 
     /// Every item, by category then name, ignoring case.
