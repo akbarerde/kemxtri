@@ -9,7 +9,7 @@ use axum::{
     },
     http::{HeaderMap, HeaderValue, Method, StatusCode, header},
     response::{IntoResponse, Response},
-    routing::post,
+    routing::{get, post},
 };
 use kemxtri_kernel::{
     clock::{Clock, SystemClock},
@@ -21,7 +21,7 @@ use tower::{ServiceBuilder, timeout::TimeoutLayer};
 use tower_http::cors::CorsLayer;
 
 use super::{Access, Command, registry};
-use crate::auth::authenticate;
+use crate::{auth::authenticate, events::Events};
 
 const RPC_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -30,26 +30,29 @@ struct Rpc {
     pool: Pool,
     auth_secret: Arc<str>,
     commands: Arc<std::collections::HashMap<&'static str, Command>>,
+    events: Events,
 }
 
-pub fn router(pool: Pool, origin: HeaderValue, auth_secret: String) -> Router {
+struct Reply {
+    status: StatusCode,
+    body: Value,
+    changed: bool,
+}
+
+pub fn router(pool: Pool, origin: HeaderValue, auth_secret: String, events: Events) -> Router {
     Router::new()
         .route("/api/v1/rpc/{command}", post(dispatch))
         .layer(
             ServiceBuilder::new()
-                .layer(HandleErrorLayer::new(|_: BoxError| async {
-                    rpc_error(CommandError::Database {
-                        message: "RPC request timed out.".into(),
-                        text: Message::new("error.rpc.timeout").into(),
-                    })
-                }))
+                .layer(HandleErrorLayer::new(|_: BoxError| async { timed_out() }))
                 .layer(TimeoutLayer::new(RPC_TIMEOUT)),
         )
         .layer(DefaultBodyLimit::max(25 * 1024 * 1024))
+        .route("/api/v1/events", get(subscribe))
         .layer(
             CorsLayer::new()
                 .allow_origin(origin)
-                .allow_methods([Method::POST])
+                .allow_methods([Method::POST, Method::GET])
                 .allow_headers([
                     header::AUTHORIZATION,
                     header::CONTENT_TYPE,
@@ -61,6 +64,7 @@ pub fn router(pool: Pool, origin: HeaderValue, auth_secret: String) -> Router {
             pool,
             auth_secret: auth_secret.into(),
             commands: Arc::new(registry()),
+            events,
         })
 }
 
@@ -77,34 +81,71 @@ async fn dispatch(
         return rpc_error(CommandError::not_found(Message::new("error.rpc.unknown")));
     };
     let auth_secret = rpc.auth_secret;
-    let result = run(&rpc.pool, move |tx| {
-        tx.batch("SET LOCAL transaction_timeout = '25s'")?;
+    // A committed write still has to notify subscribers if the caller disconnects.
+    let worker = tokio::spawn(async move {
+        let reply = run(&rpc.pool, move |tx| {
+            tx.batch("SET LOCAL transaction_timeout = '25s'")?;
 
-        let actor = match command.access {
-            Access::Public => None,
-            _ => Some(authenticate(tx, &headers, &auth_secret)?),
-        };
-        command.access.authorize(actor.as_ref())?;
+            let actor = match command.access {
+                Access::Public => None,
+                _ => Some(authenticate(tx, &headers, &auth_secret)?),
+            };
+            command.access.authorize(actor.as_ref())?;
 
-        let key = idempotency_key(&headers)?;
-        let Json(body) = body.map_err(|_| invalid_arguments())?;
-        if !body.is_object() {
-            return Err(invalid_arguments());
-        }
-        let clock = SystemClock;
-        let handle = || (command.handler)(actor.as_ref(), tx, body, &clock);
-        match (actor.as_ref(), key) {
-            (Some(actor), Some(key)) => {
-                idempotent(tx, &actor.user_id, key, name, clock.now_unix_ms(), handle)
+            let key = idempotency_key(&headers)?;
+            let Json(body) = body.map_err(|_| invalid_arguments())?;
+            if !body.is_object() {
+                return Err(invalid_arguments());
             }
-            _ => handle().map(|value| (StatusCode::OK, value)),
-        }
-    })
+            let clock = SystemClock;
+            let handle = || (command.handler)(actor.as_ref(), tx, body, &clock);
+            match (actor.as_ref(), key) {
+                (Some(actor), Some(key)) => {
+                    idempotent(tx, &actor.user_id, key, name, clock.now_unix_ms(), handle)
+                }
+                _ => handle().map(|body| Reply {
+                    status: StatusCode::OK,
+                    body,
+                    changed: true,
+                }),
+            }
+        })
+        .await?;
+        let response = (reply.status, Json(reply.body)).into_response();
+        Ok(if reply.changed {
+            rpc.events.notify_after(response, command.topics)
+        } else {
+            response
+        })
+    });
+    match worker.await {
+        Ok(Ok(response)) => response,
+        Ok(Err(error)) => rpc_error(error),
+        Err(error) => rpc_error(CommandError::storage_failure(error)),
+    }
+}
+
+async fn subscribe(State(rpc): State<Rpc>, headers: HeaderMap) -> Response {
+    let auth_secret = rpc.auth_secret;
+    let result = tokio::time::timeout(
+        RPC_TIMEOUT,
+        run(&rpc.pool, move |tx| {
+            authenticate(tx, &headers, &auth_secret).map(|_| ())
+        }),
+    )
     .await;
     match result {
-        Ok((status, body)) => (status, Json(body)).into_response(),
-        Err(error) => rpc_error(error),
+        Ok(Ok(())) => rpc.events.stream().into_response(),
+        Ok(Err(error)) => rpc_error(error),
+        Err(_) => timed_out(),
     }
+}
+
+fn timed_out() -> Response {
+    rpc_error(CommandError::Database {
+        message: "RPC request timed out.".into(),
+        text: Message::new("error.rpc.timeout").into(),
+    })
 }
 
 fn invalid_arguments() -> CommandError {
@@ -135,7 +176,7 @@ fn idempotent(
     command: &str,
     now: i64,
     handle: impl FnOnce() -> Result<Value, CommandError>,
-) -> Result<(StatusCode, Value), CommandError> {
+) -> Result<Reply, CommandError> {
     loop {
         // The unique index holds concurrent callers until the winner commits or rolls back.
         let claimed = tx.execute(
@@ -161,7 +202,11 @@ fn idempotent(
             let code =
                 u16::try_from(row.try_get::<_, i32>(1)?).map_err(CommandError::storage_failure)?;
             let status = StatusCode::from_u16(code).map_err(CommandError::storage_failure)?;
-            return Ok((status, row.try_get(2)?));
+            return Ok(Reply {
+                status,
+                body: row.try_get(2)?,
+                changed: false,
+            });
         }
     }
 
@@ -179,10 +224,14 @@ fn idempotent(
         "UPDATE system.idempotency SET status = $3, body = $4 WHERE user_id = $1 AND key = $2",
         &[&user, &key, &i32::from(status.as_u16()), &body],
     )?;
-    Ok((status, body))
+    Ok(Reply {
+        status,
+        body,
+        changed: status.is_success(),
+    })
 }
 
-pub(crate) fn rpc_error(error: CommandError) -> Response {
+fn rpc_error(error: CommandError) -> Response {
     (status_for(&error), Json(error)).into_response()
 }
 

@@ -8,6 +8,8 @@ use kemxtri_pg::{Tx, error::CommandError};
 use serde::Serialize;
 use serde_json::Value;
 
+use crate::events::Topic;
+
 pub use http::router;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -69,19 +71,20 @@ type Handler = fn(Option<&Actor>, &Tx<'_>, Value, &dyn Clock) -> Result<Value, C
 struct Command {
     access: Access,
     handler: Handler,
+    topics: &'static [Topic],
 }
 
 macro_rules! commands {
-    ($(($name:ident, $access:ident, $handler:path)),* $(,)?) => {
+    ($(($name:ident, $access:ident, $handler:path, $topics:expr)),* $(,)?) => {
         fn registry() -> HashMap<&'static str, Command> {
             HashMap::from([$(
-                (stringify!($name), Command { access: Access::$access, handler: $handler }),
+                (stringify!($name), Command { access: Access::$access, handler: $handler, topics: $topics }),
             )*])
         }
     };
 }
 
 commands![
-    (app_info, Public, system::app_info),
-    (whoami, Signed, system::whoami),
+    (app_info, Public, system::app_info, &[]),
+    (whoami, Signed, system::whoami, &[]),
 ];

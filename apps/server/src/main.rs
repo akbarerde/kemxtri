@@ -13,7 +13,7 @@ use axum::{
 };
 use kemxtri_kernel::clock::{Clock, SystemClock};
 use kemxtri_pg::{Pool, SYSTEM_MIGRATIONS, error::CommandError, migrate, run};
-use kemxtri_server::{config::Config, rpc};
+use kemxtri_server::{config::Config, events::Events, rpc};
 use tokio::net::TcpListener;
 use tower::{ServiceBuilder, timeout::TimeoutLayer};
 
@@ -49,6 +49,7 @@ async fn serve() -> Result<(), BoxError> {
                 }))
                 .layer(TimeoutLayer::new(Duration::from_secs(10))),
         );
+    let events = Events::default();
     let app = Router::new()
         .route("/health", get(health))
         .with_state(pool.clone())
@@ -56,14 +57,16 @@ async fn serve() -> Result<(), BoxError> {
             pool.clone(),
             config.public_origin.trim_end_matches('/').parse()?,
             config.auth_secret,
+            events.clone(),
         ))
         .merge(pricing);
     let listener = TcpListener::bind((config.host, config.port)).await?;
     tokio::spawn(purge_idempotency(pool));
     println!("KEMXTRI server listening on {}", listener.local_addr()?);
     axum::serve(listener, app)
-        .with_graceful_shutdown(async {
+        .with_graceful_shutdown(async move {
             let _ = tokio::signal::ctrl_c().await;
+            events.close();
         })
         .await?;
     Ok(())

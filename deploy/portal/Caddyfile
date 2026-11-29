@@ -1,5 +1,6 @@
 {$PORTAL_DOMAIN} {
-	encode zstd gzip
+	@compressible not path /api/v1/events
+	encode @compressible zstd gzip
 
 	header {
 		Strict-Transport-Security "max-age=31536000"
@@ -7,7 +8,8 @@
 		Referrer-Policy "no-referrer"
 	}
 
-	handle /api/v1/rpc/* {
+	@hub path /api/v1/rpc/* /api/v1/events
+	handle @hub {
 		reverse_proxy server:8080
 	}
 
