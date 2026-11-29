@@ -4,6 +4,12 @@
   "type": "module",
   "private": true,
   "license": "UNLICENSED",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
   "scripts": {
     "build": "tsc --noEmit false",
     "lint": "eslint",

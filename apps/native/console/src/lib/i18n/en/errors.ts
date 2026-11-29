@@ -123,6 +123,7 @@ export const errors = {
   // Shared
   "error.storage": "Storage error: {detail}",
   "error.database": "database error: {detail}",
+  "error.offline": "Could not reach the KEMXTRI server.",
   "error.fileIo": "A file couldn't be read or written: {detail}",
   "error.fileNotFound": "File not found",
   "error.fileNotFoundDetail": "File not found ({detail})",

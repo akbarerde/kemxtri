@@ -148,7 +148,7 @@ fn timed_out() -> Response {
     })
 }
 
-fn invalid_arguments() -> CommandError {
+pub(super) fn invalid_arguments() -> CommandError {
     CommandError::validation("args", Message::new("error.rpc.invalidArguments"))
 }
 

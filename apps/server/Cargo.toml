@@ -6,6 +6,13 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[features]
+client-types = ["dep:specta", "dep:specta-serde", "dep:specta-typescript", "kemxtri-pg/specta"]
+
+[[example]]
+name = "client"
+required-features = ["client-types"]
+
 [dependencies]
 axum.workspace = true
 tokio.workspace = true
@@ -20,6 +27,9 @@ sha2.workspace = true
 uuid.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+specta = { workspace = true, optional = true }
+specta-serde = { workspace = true, optional = true }
+specta-typescript = { workspace = true, optional = true }
 kemxtri-kernel.workspace = true
 kemxtri-pg.workspace = true
 kemxtri-portal-core.workspace = true

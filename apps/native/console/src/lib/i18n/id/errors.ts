@@ -118,6 +118,7 @@ export const errors: Messages<typeof en> = {
 
   "error.storage": "Kesalahan penyimpanan: {detail}",
   "error.database": "kesalahan database: {detail}",
+  "error.offline": "Server KEMXTRI tidak dapat dihubungi.",
   "error.fileIo": "Sebuah file tidak bisa dibaca atau ditulis: {detail}",
   "error.fileNotFound": "File tidak ditemukan",
   "error.fileNotFoundDetail": "File tidak ditemukan ({detail})",

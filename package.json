@@ -11,10 +11,11 @@
     "format:check": "prettier --check --ignore-path .prettierignore \"**/*.{ts,tsx,js,json,css}\"",
     "typecheck": "turbo typecheck",
     "tauri": "pnpm --filter console tauri",
-    "rust:lint": "cargo clippy --workspace --all-targets -- -D warnings && cargo fmt --all --check",
+    "rust:lint": "cargo clippy --workspace --all-targets --features kemxtri-server/client-types -- -D warnings && cargo fmt --all --check",
     "check": "turbo run typecheck lint build && pnpm format:check && pnpm rust:lint",
     "bindings": "pnpm --filter console bindings",
     "hub:db": "docker compose -f deploy/dev/compose.yaml up -d",
+    "api:client": "cargo run -q -p kemxtri-server --features client-types --example client",
     "portal:types": "cargo run -q -p kemxtri-portal-core --example typescript",
     "portal:deploy": "node deploy/portal/deploy.mjs"
   },
