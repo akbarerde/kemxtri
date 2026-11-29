@@ -276,7 +276,7 @@ fn resolve_wristband(
 pub fn finalize(state: &AppState, kind: SalesKind, id: &str) -> Result<(), CommandError> {
     with_transaction(state, |conn, sales| {
         let customer = snapshot(active_customer(conn, &sales.customer_id(kind, id)?)?);
-        Ok(match kind {
+        match kind {
             SalesKind::Quotation => sales.send_quotation(id, customer)?,
             SalesKind::Order => sales.confirm_order(id, customer)?,
             SalesKind::Delivery => sales.deliver(id, customer)?,
@@ -287,7 +287,8 @@ pub fn finalize(state: &AppState, kind: SalesKind, id: &str) -> Result<(), Comma
                     Message::new("error.sales.invalidSource"),
                 ));
             }
-        })
+        }
+        Ok(())
     })
 }
 
