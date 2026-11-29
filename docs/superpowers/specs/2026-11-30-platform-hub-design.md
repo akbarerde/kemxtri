@@ -164,6 +164,8 @@ Owner (no public sign-up).
 
 # Part B — project 1: the hub
 
+**Status** — Hub stage 1 built.
+
 ## Goals
 
 1. `kemxtri-server`: an Axum API on PostgreSQL that owns the ERP modules

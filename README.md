@@ -43,7 +43,14 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri dev` starts the Vite dev server on port 3000 and opens the KEMXTRI Console window. To run the organizer portal at [http://localhost:3001](http://localhost:3001), configure its scratch data directory and engine first. [Local portal setup](deploy/portal/README.md#local-development)
+`pnpm tauri dev` starts the Vite dev server on port 3000 and opens the KEMXTRI Console window. To run the organizer portal at [http://localhost:3001](http://localhost:3001), configure its scratch data directory and start the Hub server first. [Local portal setup](deploy/portal/README.md#local-development)
+
+## KEMXTRI Hub
+
+Hub stage 1 provides the Axum server, PostgreSQL migrations, shared Better Auth
+accounts, authenticated commands, live change events and a generated TypeScript
+client. Start the local PostgreSQL service with `pnpm hub:db` and regenerate the
+client with `pnpm api:client`. [Hub local setup and API](apps/server/README.md)
 
 ### Build the installer
 
@@ -124,6 +131,8 @@ Run from the repository root. Turborepo runs the JavaScript tasks across all wor
 | `pnpm format:check` | Check Prettier formatting of code and config files                |
 | `pnpm bindings`     | Regenerate the typed IPC bindings from the Rust commands          |
 | `pnpm portal:types` | Regenerate the portal's TypeScript types from the shared Rust protocol |
+| `pnpm hub:db`       | Start the local PostgreSQL 17 service                              |
+| `pnpm api:client`   | Regenerate the Hub's TypeScript client                             |
 | `pnpm portal:deploy` | Deploy the current commit to the configured portal VPS            |
 | `pnpm check`        | The full gate: typecheck, lint, build, format:check and rust:lint |
 
@@ -140,8 +149,8 @@ kemxtri/
 ├── Cargo.toml                    # Rust workspace
 ├── apps/
 │   ├── web/
-│   │   ├── main/                 # Package "main": organizer web app (TanStack Start, port 3001)
-│   │   └── engine/               # Internal Axum pricing service (port 3101)
+│   │   └── main/                 # Package "main": organizer web app (TanStack Start, port 3001)
+│   ├── server/                   # Axum Hub API and internal pricing service (port 8080)
 │   └── native/
 │       └── console/              # Package "console": KEMXTRI Console (Tauri)
 │           ├── src/              # React frontend (TanStack Router SPA, port 3000)
@@ -178,6 +187,7 @@ kemxtri/
 ├── crates/
 │   ├── kernel/                   # Pure shared types (units, geometry, color, ids, clock,
 │   │                             #   messages for the UI as catalog keys)
+│   ├── pg/                       # PostgreSQL transactions, module migrations and command errors
 │   ├── engine/                   # Crate kemxtri-engine: print engine (PDF composition, QR,
 │   │   │                         #   glyph-outline text, text and QR elements with
 │   │   │                         #   rotation, color and panels, 455 × 315 mm sheets with
@@ -203,6 +213,7 @@ kemxtri/
 │       └── inventory/            # Crate kemxtri-inventory: warehouse items by category;
 │                                 #   the Material category feeds the wristband form
 ├── packages/
+│   ├── api-client/               # @workspace/api-client: generated Hub commands and live events
 │   ├── eslint-config/            # @workspace/eslint-config: ESLint for every workspace
 │   ├── typescript-config/        # @workspace/typescript-config: base.json (all workspaces)
 │   │                             #   and vite-app.json (the apps)
