@@ -87,7 +87,9 @@ pub fn run() {
                 assets_dir,
                 data_dir,
                 generation: Default::default(),
+                portal_sync: Default::default(),
             });
+            workflows::portal::start(app.handle().clone());
             let handle = app.handle().clone();
             std::thread::spawn(move || workflows::backup::daily(&handle.state::<AppState>()));
             // The window starts hidden; the launch screen shows it once it

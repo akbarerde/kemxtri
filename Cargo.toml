@@ -53,6 +53,7 @@ axum = "0.8"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal"] }
 tower = { version = "0.5", features = ["timeout"] }
 url = "2"
+ureq = { version = "3", default-features = false, features = ["rustls", "json"] }
 thiserror = "2"
 uuid = { version = "1", features = ["v7"] }
 rusqlite = { version = "0.43", features = ["bundled", "backup"] }

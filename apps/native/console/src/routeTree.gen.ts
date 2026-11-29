@@ -21,6 +21,7 @@ import { Route as HelpRouteImport } from './routes/help'
 import { Route as InventoryRouteImport } from './routes/inventory'
 import { Route as InvoicesRouteImport } from './routes/invoices'
 import { Route as PaymentsReceivedRouteImport } from './routes/payments-received'
+import { Route as PortalPricesRouteImport } from './routes/portal-prices'
 import { Route as ProjectsRouteRouteImport } from './routes/projects/route'
 import { Route as QuotationsRouteImport } from './routes/quotations'
 import { Route as SalesOrdersRouteImport } from './routes/sales-orders'
@@ -124,6 +125,11 @@ const InvoicesRoute = InvoicesRouteImport.update({
 const PaymentsReceivedRoute = PaymentsReceivedRouteImport.update({
   id: '/payments-received',
   path: '/payments-received',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PortalPricesRoute = PortalPricesRouteImport.update({
+  id: '/portal-prices',
+  path: '/portal-prices',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProjectsRouteRoute = ProjectsRouteRouteImport.update({
@@ -368,6 +374,7 @@ export interface FileRoutesByFullPath {
   '/inventory': typeof InventoryRoute
   '/invoices': typeof InvoicesRouteWithChildren
   '/payments-received': typeof PaymentsReceivedRouteWithChildren
+  '/portal-prices': typeof PortalPricesRoute
   '/quotations': typeof QuotationsRouteWithChildren
   '/sales-orders': typeof SalesOrdersRouteWithChildren
   '/settings': typeof SettingsRoute
@@ -422,6 +429,7 @@ export interface FileRoutesByTo {
   '/exports': typeof ExportsRoute
   '/help': typeof HelpRoute
   '/inventory': typeof InventoryRoute
+  '/portal-prices': typeof PortalPricesRoute
   '/settings': typeof SettingsRoute
   '/suppliers': typeof SuppliersRoute
   '/bills/$id': typeof BillsIdRoute
@@ -477,6 +485,7 @@ export interface FileRoutesById {
   '/inventory': typeof InventoryRoute
   '/invoices': typeof InvoicesRouteWithChildren
   '/payments-received': typeof PaymentsReceivedRouteWithChildren
+  '/portal-prices': typeof PortalPricesRoute
   '/quotations': typeof QuotationsRouteWithChildren
   '/sales-orders': typeof SalesOrdersRouteWithChildren
   '/settings': typeof SettingsRoute
@@ -537,6 +546,7 @@ export interface FileRouteTypes {
     | '/inventory'
     | '/invoices'
     | '/payments-received'
+    | '/portal-prices'
     | '/quotations'
     | '/sales-orders'
     | '/settings'
@@ -591,6 +601,7 @@ export interface FileRouteTypes {
     | '/exports'
     | '/help'
     | '/inventory'
+    | '/portal-prices'
     | '/settings'
     | '/suppliers'
     | '/bills/$id'
@@ -645,6 +656,7 @@ export interface FileRouteTypes {
     | '/inventory'
     | '/invoices'
     | '/payments-received'
+    | '/portal-prices'
     | '/quotations'
     | '/sales-orders'
     | '/settings'
@@ -704,6 +716,7 @@ export interface RootRouteChildren {
   InventoryRoute: typeof InventoryRoute
   InvoicesRoute: typeof InvoicesRouteWithChildren
   PaymentsReceivedRoute: typeof PaymentsReceivedRouteWithChildren
+  PortalPricesRoute: typeof PortalPricesRoute
   QuotationsRoute: typeof QuotationsRouteWithChildren
   SalesOrdersRoute: typeof SalesOrdersRouteWithChildren
   SettingsRoute: typeof SettingsRoute
@@ -815,6 +828,13 @@ declare module '@tanstack/react-router' {
       path: '/payments-received'
       fullPath: '/payments-received'
       preLoaderRoute: typeof PaymentsReceivedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/portal-prices': {
+      id: '/portal-prices'
+      path: '/portal-prices'
+      fullPath: '/portal-prices'
+      preLoaderRoute: typeof PortalPricesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/projects': {
@@ -1266,6 +1286,7 @@ const rootRouteChildren: RootRouteChildren = {
   InventoryRoute: InventoryRoute,
   InvoicesRoute: InvoicesRouteWithChildren,
   PaymentsReceivedRoute: PaymentsReceivedRouteWithChildren,
+  PortalPricesRoute: PortalPricesRoute,
   QuotationsRoute: QuotationsRouteWithChildren,
   SalesOrdersRoute: SalesOrdersRouteWithChildren,
   SettingsRoute: SettingsRoute,

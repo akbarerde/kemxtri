@@ -25,6 +25,7 @@ import { purchasing } from "./id/purchasing"
 import { sales } from "./id/sales"
 import { reports } from "./id/reports"
 import { erpDashboard } from "./id/erp-dashboard"
+import { portal } from "./id/portal"
 import type { Messages } from "./translator"
 
 export const id: Messages<typeof en> = {
@@ -50,4 +51,5 @@ export const id: Messages<typeof en> = {
   ...sales,
   ...reports,
   ...erpDashboard,
+  ...portal,
 }

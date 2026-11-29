@@ -11,6 +11,7 @@ pub mod generate;
 pub mod history;
 pub mod ledger;
 pub mod partners;
+pub(crate) mod portal;
 pub mod preview;
 pub mod project_file;
 pub mod purchasing;

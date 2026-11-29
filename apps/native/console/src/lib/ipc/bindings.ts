@@ -138,6 +138,13 @@ export const commands = {
 	salesVoidPayment: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("sales_void_payment", { id }, options),
 	salesGetCompany: (options?: InvokeOptions) => __TAURI_INVOKE<SalesCompany>("sales_get_company", undefined, options),
 	salesSaveCompany: (input: SalesCompany, options?: InvokeOptions) => __TAURI_INVOKE<null>("sales_save_company", { input }, options),
+	portalSettings: (options?: InvokeOptions) => __TAURI_INVOKE<PortalSettingsDto_Serialize>("portal_settings", undefined, options),
+	savePortalSettings: (input: PortalSettingsInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<PortalSettingsDto_Serialize>("save_portal_settings", { input }, options),
+	testPortalConnection: (input: PortalSettingsInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<SyncReport_Serialize>("test_portal_connection", { input }, options),
+	syncPortalNow: (options?: InvokeOptions) => __TAURI_INVOKE<SyncReport_Serialize>("sync_portal_now", undefined, options),
+	portalPriceDraft: (options?: InvokeOptions) => __TAURI_INVOKE<PortalPriceDraftDto_Serialize>("portal_price_draft", undefined, options),
+	savePortalPriceDraft: (table: PriceTable_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("save_portal_price_draft", { table }, options),
+	publishPortalPrices: (table: PriceTable_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<number>("publish_portal_prices", { table }, options),
 	salesReport: (from: string, to: string, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<SalesReportDto_Serialize>("sales_report", { from, to, utcOffsetMinutes }, options),
 	purchasingReport: (from: string, to: string, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<PurchasingReportDto_Serialize>("purchasing_report", { from, to, utcOffsetMinutes }, options),
 	stockReport: (from: string, to: string, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<StockReportDto>("stock_report", { from, to, utcOffsetMinutes }, options),
@@ -1152,6 +1159,13 @@ export type LayoutDto_Serialize = {
 	savedAtMs: number | null,
 };
 
+export type MaterialPrice = {
+	name: string,
+	tiers: Tier[],
+	minimumQty: number,
+	gramsPer100: number,
+};
+
 /**  A [`Message`] for the UI: a catalog key and the values of its slots. */
 export type MessageDto = {
 	key: string,
@@ -1397,6 +1411,54 @@ export type PaymentMadeInput = {
 
 export type PaymentMethod = "cash" | "transfer" | "other";
 
+export type PortalPriceDraftDto = PortalPriceDraftDto_Serialize | PortalPriceDraftDto_Deserialize;
+
+export type PortalPriceDraftDto_Deserialize = {
+	table: PriceTable_Deserialize,
+	availableMaterials: string[],
+	publishedVersion?: number | null,
+	waitingToSend: boolean,
+};
+
+export type PortalPriceDraftDto_Serialize = {
+	table: PriceTable_Serialize,
+	availableMaterials: string[],
+	publishedVersion: number | null,
+	waitingToSend: boolean,
+};
+
+export type PortalSettingsDto = PortalSettingsDto_Serialize | PortalSettingsDto_Deserialize;
+
+export type PortalSettingsDto_Deserialize = {
+	serverUrl: string,
+	hasToken: boolean,
+	enabled: boolean,
+	lastSyncMs?: number | null,
+	lastError: string,
+};
+
+export type PortalSettingsDto_Serialize = {
+	serverUrl: string,
+	hasToken: boolean,
+	enabled: boolean,
+	lastSyncMs: number | null,
+	lastError: string,
+};
+
+export type PortalSettingsInput = PortalSettingsInput_Serialize | PortalSettingsInput_Deserialize;
+
+export type PortalSettingsInput_Deserialize = {
+	serverUrl: string,
+	token?: string | null,
+	enabled: boolean,
+};
+
+export type PortalSettingsInput_Serialize = {
+	serverUrl: string,
+	token: string | null,
+	enabled: boolean,
+};
+
 /**  Rows of one element with one kind of problem. */
 export type PreflightIssueDto = {
 	/**  The element's number, from 1. */
@@ -1423,6 +1485,30 @@ export type PreviewImage = {
 	pngBase64: string,
 	widthPx: number,
 	heightPx: number,
+};
+
+export type PriceTable = PriceTable_Serialize | PriceTable_Deserialize;
+
+export type PriceTable_Deserialize = {
+	version: number,
+	materials: MaterialPrice[],
+	qrRp: number,
+	numberRp: number,
+	taxRateBp?: number | null,
+	leadDays: number,
+	quoteAbove: number,
+	publishedAtMs: number | null,
+};
+
+export type PriceTable_Serialize = {
+	version: number,
+	materials: MaterialPrice[],
+	qrRp: number,
+	numberRp: number,
+	taxRateBp: number | null,
+	leadDays: number,
+	quoteAbove: number,
+	publishedAtMs: number | null,
 };
 
 export type ProfitLossReportDto = ProfitLossReportDto_Serialize | ProfitLossReportDto_Deserialize;
@@ -2054,6 +2140,22 @@ export type SupplierSnapshot = {
 	paymentTermsDays: number,
 };
 
+export type SyncReport = SyncReport_Serialize | SyncReport_Deserialize;
+
+export type SyncReport_Deserialize = {
+	ok: boolean,
+	error?: MessageDto | null,
+	serverTimeMs?: number | null,
+	sent: number,
+};
+
+export type SyncReport_Serialize = {
+	ok: boolean,
+	error: MessageDto | null,
+	serverTimeMs: number | null,
+	sent: number,
+};
+
 /**  A data file as the import dialog shows it. */
 export type TablePreviewDto = {
 	/**
@@ -2085,6 +2187,11 @@ export type TextMetricsDto = {
 	/**  The largest outline width and height over all values, in mm. */
 	inkWidthPerPtMm: number | null,
 	inkHeightPerPtMm: number | null,
+};
+
+export type Tier = {
+	minQty: number,
+	priceRp: number,
 };
 
 export type TradeAgingDocument = {

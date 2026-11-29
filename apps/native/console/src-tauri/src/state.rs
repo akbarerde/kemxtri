@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use rusqlite::Connection;
 
 use crate::error::CommandError;
+use crate::workflows::portal::SyncControl;
 
 /// Application-wide state managed by Tauri.
 pub struct AppState {
@@ -18,6 +19,7 @@ pub struct AppState {
     pub assets_dir: PathBuf,
     /// The running generation, if any (one at a time).
     pub generation: Generation,
+    pub(crate) portal_sync: SyncControl,
 }
 
 /// Flags of the one generation that may run at a time.

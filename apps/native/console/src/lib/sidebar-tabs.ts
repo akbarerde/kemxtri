@@ -27,6 +27,7 @@ const tabPaths: Record<SidebarTab, ReadonlyArray<string>> = {
     "/delivery-orders",
     "/invoices",
     "/payments-received",
+    "/portal-prices",
     "/suppliers",
     "/purchase-orders",
     "/goods-receipts",

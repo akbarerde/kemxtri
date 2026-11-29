@@ -24,6 +24,7 @@ kemxtri-finance.workspace = true
 kemxtri-inventory.workspace = true
 kemxtri-partners.workspace = true
 kemxtri-portal.workspace = true
+kemxtri-portal-core.workspace = true
 kemxtri-projects.workspace = true
 kemxtri-purchasing.workspace = true
 kemxtri-sales.workspace = true
@@ -39,6 +40,7 @@ tauri-plugin-single-instance.workspace = true
 tauri-specta.workspace = true
 thiserror.workspace = true
 time.workspace = true
+ureq.workspace = true
 zip.workspace = true
 
 [lints]

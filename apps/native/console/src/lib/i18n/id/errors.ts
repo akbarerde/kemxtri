@@ -425,4 +425,16 @@ export const errors: Messages<typeof en> = {
   "error.portal.priceTable":
     "Periksa nama bahan, jenjang harga, dan isian tabel harga.",
   "error.portal.tooLarge": "Nilai melebihi batas yang didukung.",
+  "error.portal.deviceRejected": "Server menolak token perangkat.",
+  "error.portal.unreachable": "Server portal tidak dapat dihubungi.",
+  "error.portal.requestTimeout": "Server portal terlalu lama merespons.",
+  "error.portal.response":
+    "Server portal memberikan respons yang tidak terduga.",
+  "error.portal.notConfigured":
+    "Simpan URL server dan token perangkat, lalu aktifkan sinkronisasi.",
+  "error.portal.configChanged":
+    "Pengaturan koneksi portal berubah saat sinkronisasi.",
+  "error.portal.outboxKind":
+    "Versi Console ini tidak mendukung salah satu tindakan portal yang tertunda.",
+  "error.portal.syncFailed": "Sinkronisasi portal tidak dapat diselesaikan.",
 }

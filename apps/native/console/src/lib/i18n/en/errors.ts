@@ -437,4 +437,15 @@ export const errors = {
   "error.portal.priceTable":
     "Check the material names, tiers, and price table values.",
   "error.portal.tooLarge": "The amount exceeds the supported range.",
+  "error.portal.deviceRejected": "The server rejected the device token.",
+  "error.portal.unreachable": "The portal server is unreachable.",
+  "error.portal.requestTimeout": "The portal server took too long to respond.",
+  "error.portal.response": "The portal server returned an unexpected response.",
+  "error.portal.notConfigured":
+    "Save the server URL and device token and enable sync.",
+  "error.portal.configChanged":
+    "The portal connection settings changed during sync.",
+  "error.portal.outboxKind":
+    "A pending portal action is unsupported by this version of Console.",
+  "error.portal.syncFailed": "Portal sync could not finish.",
 } as const
