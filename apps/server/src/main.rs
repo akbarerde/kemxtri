@@ -13,7 +13,7 @@ use axum::{
 };
 use kemxtri_kernel::clock::{Clock, SystemClock};
 use kemxtri_pg::{Pool, SYSTEM_MIGRATIONS, error::CommandError, migrate, run};
-use kemxtri_server::config::Config;
+use kemxtri_server::{config::Config, rpc};
 use tokio::net::TcpListener;
 use tower::{ServiceBuilder, timeout::TimeoutLayer};
 
@@ -52,6 +52,10 @@ async fn serve() -> Result<(), BoxError> {
     let app = Router::new()
         .route("/health", get(health))
         .with_state(pool.clone())
+        .merge(rpc::router(
+            pool.clone(),
+            config.public_origin.trim_end_matches('/').parse()?,
+        ))
         .merge(pricing);
     let listener = TcpListener::bind((config.host, config.port)).await?;
     tokio::spawn(purge_idempotency(pool));

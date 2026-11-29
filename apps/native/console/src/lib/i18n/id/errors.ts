@@ -125,6 +125,18 @@ export const errors: Messages<typeof en> = {
   "error.folderNotFound": "Folder tidak ditemukan",
   "error.newerData":
     "Data ini disimpan oleh KEMXTRI Console versi yang lebih baru. Pasang versi terbaru.",
+  "error.auth.signedOut": "Masuk untuk melanjutkan.",
+  "error.auth.forbidden": "Akun Anda tidak dapat melakukan tindakan ini.",
+  "error.rpc.unknown": "Perintah ini tidak tersedia di server.",
+  "error.rpc.invalidArguments":
+    "Periksa informasi yang dikirim dalam permintaan ini.",
+  "error.rpc.invalidIdempotencyKey":
+    "Gunakan kunci permintaan sepanjang 1 hingga 100 karakter.",
+  "error.rpc.idempotencyConflict":
+    "Kunci permintaan ini sudah digunakan untuk perintah lain.",
+  "error.rpc.timeout": "Server terlalu lama merespons. Coba lagi.",
+  "error.conflict":
+    "Pengguna lain mengubah data ini. Muat ulang dan coba lagi.",
 
   "error.required": "{field} wajib diisi",
   "error.tooLong": "{field} maksimal {max} karakter",

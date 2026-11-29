@@ -130,6 +130,17 @@ export const errors = {
   "error.folderNotFound": "Folder not found",
   "error.newerData":
     "This data was saved by a newer KEMXTRI Console. Install the latest version.",
+  "error.auth.signedOut": "Sign in to continue.",
+  "error.auth.forbidden": "Your account cannot perform this action.",
+  "error.rpc.unknown": "The server does not have this command.",
+  "error.rpc.invalidArguments": "Check the information sent with this request.",
+  "error.rpc.invalidIdempotencyKey":
+    "Use a request key that is 1 to 100 characters long.",
+  "error.rpc.idempotencyConflict":
+    "This request key was already used for another command.",
+  "error.rpc.timeout": "The server took too long. Try again.",
+  "error.conflict":
+    "Someone else changed this record. Reload it and try again.",
 
   // Projects and wristbands
   "error.required": "{field} is required",

@@ -7,7 +7,13 @@
 		Referrer-Policy "no-referrer"
 	}
 
-	reverse_proxy web:3001 {
-		header_up X-Portal-Client-IP {http.request.remote.host}
+	handle /api/v1/rpc/* {
+		reverse_proxy server:8080
+	}
+
+	handle {
+		reverse_proxy web:3001 {
+			header_up X-Portal-Client-IP {http.request.remote.host}
+		}
 	}
 }

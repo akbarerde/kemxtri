@@ -123,6 +123,20 @@ impl CommandError {
         Self::NotFound { message, text }
     }
 
+    pub fn signed_out() -> Self {
+        Self::Unauthorized {
+            message: "Sign in to continue.".into(),
+            text: Message::new("error.auth.signedOut").into(),
+        }
+    }
+
+    pub fn forbidden() -> Self {
+        Self::Forbidden {
+            message: "Your account cannot perform this action.".into(),
+            text: Message::new("error.auth.forbidden").into(),
+        }
+    }
+
     pub fn render(text: Message) -> Self {
         let (message, text) = parts(text);
         Self::Render { message, text }
