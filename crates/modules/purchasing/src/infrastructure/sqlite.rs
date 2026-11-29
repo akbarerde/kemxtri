@@ -263,6 +263,28 @@ impl Documents<'_> {
         Ok(())
     }
 
+    /// Draft receipts and bills made from an order.
+    pub(crate) fn draft_children(
+        &self,
+        order_id: &str,
+    ) -> rusqlite::Result<Vec<(PurchaseKind, String)>> {
+        let mut drafts = Vec::new();
+        for kind in [PurchaseKind::Receipt, PurchaseKind::Bill] {
+            let table = kind.table();
+            let ids = self
+                .0
+                .prepare(&format!(
+                    "SELECT id FROM {table} WHERE order_id = ?1 AND deleted = 0 AND status = ?2"
+                ))?
+                .query_map(params![order_id, PurchaseStatus::Draft.as_sql()], |row| {
+                    row.get::<_, String>(0)
+                })?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            drafts.extend(ids.into_iter().map(|id| (kind, id)));
+        }
+        Ok(drafts)
+    }
+
     pub(crate) fn order_fields(&self, id: &str) -> rusqlite::Result<(Option<String>, Option<u32>)> {
         self.0.query_row(
             "SELECT expected_date, tax_rate_bp FROM purchasing_orders WHERE id = ?1",

@@ -25,6 +25,16 @@ fn write<T>(
 }
 
 fn active_supplier(conn: &Connection, id: &str) -> Result<SupplierSnapshot, CommandError> {
+    supplier(conn, id, true)
+}
+
+/// The supplier of an order already sent: deactivating a supplier removes it
+/// from the pickers but never strands its receipts, bills or payments.
+fn known_supplier(conn: &Connection, id: &str) -> Result<SupplierSnapshot, CommandError> {
+    supplier(conn, id, false)
+}
+
+fn supplier(conn: &Connection, id: &str, active: bool) -> Result<SupplierSnapshot, CommandError> {
     let required = || {
         CommandError::validation(
             "supplierId",
@@ -32,7 +42,9 @@ fn active_supplier(conn: &Connection, id: &str) -> Result<SupplierSnapshot, Comm
         )
     };
     let partner = match Partners::new(conn, &SystemClock).get(id) {
-        Ok(partner) if partner.kind == PartnerKind::Supplier && partner.active => partner,
+        Ok(partner) if partner.kind == PartnerKind::Supplier && (partner.active || !active) => {
+            partner
+        }
         Ok(_) | Err(PartnersError::NotFound { .. }) => return Err(required()),
         Err(error) => return Err(error.into()),
     };
@@ -131,14 +143,14 @@ pub fn receipt_from_order(
     utc_offset_minutes: i32,
 ) -> Result<GoodsReceiptDto, CommandError> {
     write(state, |conn, purchasing| {
-        let supplier = active_supplier(conn, &purchasing.supplier_id(PurchaseKind::Order, id)?)?;
+        let supplier = known_supplier(conn, &purchasing.supplier_id(PurchaseKind::Order, id)?)?;
         Ok(purchasing.receipt_from_order(id, supplier, utc_offset_minutes)?)
     })
 }
 
 pub fn receive(state: &AppState, id: &str) -> Result<(), CommandError> {
     write(state, |conn, purchasing| {
-        let supplier = active_supplier(conn, &purchasing.supplier_id(PurchaseKind::Receipt, id)?)?;
+        let supplier = known_supplier(conn, &purchasing.supplier_id(PurchaseKind::Receipt, id)?)?;
         let moves = purchasing.receive(id, supplier)?;
         let inventory = Inventory::new(conn, &SystemClock);
         for line in moves.lines {
@@ -146,7 +158,7 @@ pub fn receive(state: &AppState, id: &str) -> Result<(), CommandError> {
             inventory.receive_stock(
                 &line.item_id,
                 line.quantity,
-                line.unit_cost_sen,
+                line.value_sen,
                 &moves.reference,
                 id,
             )?;
@@ -187,14 +199,14 @@ pub fn bill_from_order(
     utc_offset_minutes: i32,
 ) -> Result<PurchaseBillDto, CommandError> {
     write(state, |conn, purchasing| {
-        let supplier = active_supplier(conn, &purchasing.supplier_id(PurchaseKind::Order, id)?)?;
+        let supplier = known_supplier(conn, &purchasing.supplier_id(PurchaseKind::Order, id)?)?;
         Ok(purchasing.bill_from_order(id, supplier, utc_offset_minutes)?)
     })
 }
 
 pub fn post_bill(state: &AppState, id: &str) -> Result<(), CommandError> {
     write(state, |conn, purchasing| {
-        let supplier = active_supplier(conn, &purchasing.supplier_id(PurchaseKind::Bill, id)?)?;
+        let supplier = known_supplier(conn, &purchasing.supplier_id(PurchaseKind::Bill, id)?)?;
         Ok(purchasing.post_bill(id, supplier)?)
     })
 }
@@ -206,8 +218,7 @@ pub fn record_payment(
     utc_offset_minutes: i32,
 ) -> Result<PaymentMadeDto, CommandError> {
     write(state, |conn, purchasing| {
-        let supplier =
-            active_supplier(conn, &purchasing.supplier_id(PurchaseKind::Bill, bill_id)?)?;
+        let supplier = known_supplier(conn, &purchasing.supplier_id(PurchaseKind::Bill, bill_id)?)?;
         Ok(purchasing.record_payment(bill_id, input, supplier, utc_offset_minutes)?)
     })
 }

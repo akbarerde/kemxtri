@@ -200,6 +200,12 @@ impl Purchasing<'_> {
                 Some(due) => date(&due, "dueDate")?,
                 None => due_date(bill_date, header.supplier.payment_terms_days)?,
             };
+            if due < bill_date {
+                return Err(PurchasingError::invalid(
+                    "dueDate",
+                    "error.purchasing.dueBeforeDate",
+                ));
+            }
             let invoice_number = text(&input.invoice_number, "invoiceNumber", 60, false)?;
             header.date = bill_date.to_string();
             header.notes = text(&input.notes, "notes", 500, false)?;
@@ -406,14 +412,16 @@ fn stock_moves(
         .iter()
         .filter_map(|line| {
             quantities.get(&line.id).map(|&qty| {
-                let unit_cost =
-                    domain::net_unit_cost(line.amount(line.quantity_milli)?, line.quantity_milli);
+                // The exact net amount of the received quantity (as a bill of
+                // the same quantity computes it), never a rounded unit cost
+                // multiplied back, so stock value and GR/IR clear to the sen.
+                let value = line.amount(qty)?;
                 Ok(ReceiptStockMove {
                     item_id: line.item.id.clone(),
                     uom: line.item.uom.clone(),
                     quantity: units(qty),
-                    unit_cost_sen: unit_cost,
-                    value_sen: domain::receipt_value(qty, unit_cost),
+                    unit_cost_sen: domain::net_unit_cost(value, qty),
+                    value_sen: value,
                 })
             })
         })

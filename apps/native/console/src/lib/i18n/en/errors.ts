@@ -244,6 +244,8 @@ export const errors = {
   "error.label.purchasing.invoiceNumber": "Supplier invoice number",
   "error.purchasing.notFound": "Purchasing document not found.",
   "error.purchasing.activeSupplier": "Choose an active supplier.",
+  "error.purchasing.dueBeforeDate":
+    "The due date can't be before the bill date.",
   "error.purchasing.itemRequired": "Choose an Inventory item.",
   "error.purchasing.itemUnitChanged":
     "The unit of measure for “{name}” has changed since it was added to the purchase order.",

@@ -135,6 +135,11 @@ impl<'a> Purchasing<'a> {
                 PurchaseStatus::Sent,
                 "error.purchasing.orderNotSent",
             )?;
+            // Drafts made from the order could never be received or posted
+            // once it is cancelled; drop them (numbers stay reserved).
+            for (kind, draft) in self.repo.draft_children(id)? {
+                self.repo.delete_draft(kind, &draft)?;
+            }
             Ok(self
                 .repo
                 .set_status(PurchaseKind::Order, id, PurchaseStatus::Cancelled)?)

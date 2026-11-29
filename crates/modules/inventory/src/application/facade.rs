@@ -353,25 +353,20 @@ impl<'a> Inventory<'a> {
         })
     }
 
-    /// Receives a purchase at its net cost, excluding tax.
+    /// Receives a purchase at exactly `value_sen` (its net line amount,
+    /// excluding tax), so stock value always equals what was ordered.
     pub fn receive_stock(
         &self,
         item_id: &str,
         quantity: f64,
-        unit_cost_sen: i64,
+        value_sen: i64,
         reference: &str,
         ref_id: &str,
     ) -> Result<(), InventoryError> {
-        if unit_cost_sen < 0 {
+        if value_sen < 0 {
             return Err(DomainError::Money { field: "unitCost" }.into());
         }
-        self.move_received_stock(
-            item_id,
-            quantity,
-            Pricing::AtCost(Money(unit_cost_sen)),
-            reference,
-            ref_id,
-        )
+        self.move_received_stock(item_id, quantity, true, Money(value_sen), reference, ref_id)
     }
 
     /// Reverses a purchase at the total value originally received.
@@ -389,7 +384,8 @@ impl<'a> Inventory<'a> {
         self.move_received_stock(
             item_id,
             quantity,
-            Pricing::Value(Money(value_sen)),
+            false,
+            Money(value_sen),
             reference,
             ref_id,
         )
@@ -399,7 +395,8 @@ impl<'a> Inventory<'a> {
         &self,
         id: &str,
         quantity: f64,
-        pricing: Pricing,
+        receive: bool,
+        value: Money,
         reference: &str,
         ref_id: &str,
     ) -> Result<(), InventoryError> {
@@ -411,15 +408,16 @@ impl<'a> Inventory<'a> {
             if qty == 0 {
                 return Err(InventoryError::InvalidStockQuantity);
             }
-            let (kind, delta) = match pricing {
-                Pricing::Value(_) => (MovementKind::Out, -qty),
-                _ => (MovementKind::In, qty),
+            let (kind, delta) = if receive {
+                (MovementKind::In, qty)
+            } else {
+                (MovementKind::Out, -qty)
             };
             self.move_stock(
                 &item,
                 kind,
                 delta,
-                pricing,
+                Pricing::Value(value),
                 &Source {
                     reference: &reference,
                     ref_kind: Some("goods_receipt"),

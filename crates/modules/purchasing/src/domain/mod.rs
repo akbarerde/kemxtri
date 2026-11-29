@@ -142,10 +142,6 @@ pub(crate) fn net_unit_cost(amount: i64, qty: i64) -> i64 {
     round_ratio(i128::from(amount) * i128::from(SCALE_QTY), qty) as i64
 }
 
-pub(crate) fn receipt_value(qty: i64, unit_cost: i64) -> i64 {
-    round_ratio(i128::from(qty) * i128::from(unit_cost), SCALE_QTY) as i64
-}
-
 /// All document amounts are non-negative; half-up is half away from zero here.
 fn round_ratio(numerator: i128, denominator: i64) -> i128 {
     (numerator + i128::from(denominator / 2)) / i128::from(denominator)

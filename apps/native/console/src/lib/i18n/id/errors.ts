@@ -232,6 +232,8 @@ export const errors: Messages<typeof en> = {
   "error.label.purchasing.invoiceNumber": "Nomor faktur pemasok",
   "error.purchasing.notFound": "Dokumen pembelian tidak ditemukan.",
   "error.purchasing.activeSupplier": "Pilih pemasok yang aktif.",
+  "error.purchasing.dueBeforeDate":
+    "Jatuh tempo tidak boleh sebelum tanggal tagihan.",
   "error.purchasing.itemRequired": "Pilih barang dari Inventaris.",
   "error.purchasing.itemUnitChanged":
     "Satuan “{name}” telah berubah sejak barang ditambahkan ke pesanan pembelian.",
