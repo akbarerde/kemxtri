@@ -21,6 +21,8 @@ import { inventory } from "./en/inventory"
 import { opname } from "./en/opname"
 import { partners } from "./en/partners"
 import { finance } from "./en/finance"
+import { purchasing } from "./en/purchasing"
+import { sales } from "./en/sales"
 
 export const en = {
   ...shell,
@@ -41,6 +43,8 @@ export const en = {
   ...opname,
   ...partners,
   ...finance,
+  ...purchasing,
+  ...sales,
 } as const
 
 export type MessageKey = keyof typeof en

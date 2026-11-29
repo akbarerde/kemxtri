@@ -154,6 +154,8 @@ export const errors = {
     "Move the items out of “{name}” before deleting the category.",
   "error.inventory.invalidStockQuantity": "Enter a quantity greater than zero.",
   "error.inventory.insufficientStock": "Only {available} in stock.",
+  "error.inventory.receiptValueMismatch":
+    "The stock value has changed and cannot be reversed at the original receipt value.",
   "error.inventory.stockOverflow":
     "This movement exceeds the maximum stock for this item.",
   "error.inventory.duplicateCode":
@@ -305,9 +307,119 @@ export const errors = {
   "error.generate.cantWrite": "Couldn't write {path}: {detail}",
   "error.generate.filesExist": "{first} and {second} already exist.",
 
+  // Sales
+  "error.label.salesDocument": "sales document",
+  "error.label.bankDetails": "Bank details",
+  "error.label.invoiceFooter": "Invoice footer",
+  "error.sales.activeCustomer": "Choose an active customer.",
+  "error.sales.existingProject": "Choose an existing Studio project.",
+  "error.sales.wristbandProject":
+    "Choose a wristband from the selected project.",
+  "error.sales.sourceRequired":
+    "Create this document from its source document.",
+  "error.sales.invalidSource":
+    "This action is unavailable for this type of document.",
+  "error.sales.sourceCustomer":
+    "This document must keep the customer from its source document.",
+  "error.sales.customerInUse":
+    "{name} is linked to {count} sales document(s) and cannot be deleted.",
+  "error.sales.wrongStatus":
+    "{number} has status {status} and cannot be changed by this action.",
+  "error.sales.overQuantity":
+    "The quantity for “{line}” exceeds the remaining quantity.",
+  "error.sales.overPayment":
+    "The amount exceeds the outstanding balance of Rp {outstanding}.",
+  "error.sales.alreadyOrdered": "This quotation already has a sales order.",
+  "error.sales.money":
+    "Enter an amount from Rp 0 to Rp 10 trillion with up to two decimal places.",
+  "error.sales.totalTooLarge": "The total may not exceed Rp 10 trillion.",
+  "error.sales.quantity": "Enter a whole quantity from 1 to 1,000,000.",
+  "error.sales.rate":
+    "Enter a percentage from 0 to 100 with up to two decimal places.",
+  "error.sales.date": "Enter a valid date.",
+  "error.sales.dateBeforeDocument":
+    "This date can't be before the document date.",
+  "error.sales.invalidText":
+    "{field} contains a character that can't be saved.",
+  "error.sales.linesRequired":
+    "Add at least one line with a quantity before continuing.",
+  "error.sales.orderHasProgress":
+    "Void the deliveries and invoices before cancelling this order.",
+  "error.sales.noRemainingQuantity":
+    "There is no remaining quantity for this document.",
+  "error.sales.invalidOrderLine": "The line must belong to the source order.",
+  "error.sales.duplicateOrderLine":
+    "An order line can only be included once per document.",
+  "error.sales.invoiceHasPayments":
+    "Void the recorded payments before voiding this invoice.",
+  "error.sales.positivePayment": "Enter a payment amount greater than zero.",
+  "error.sales.status.draft": "Draft",
+  "error.sales.status.sent": "Sent",
+  "error.sales.status.accepted": "Accepted",
+  "error.sales.status.rejected": "Rejected",
+  "error.sales.status.confirmed": "Confirmed",
+  "error.sales.status.closed": "Closed",
+  "error.sales.status.cancelled": "Cancelled",
+  "error.sales.status.delivered": "Delivered",
+  "error.sales.status.issued": "Issued",
+  "error.sales.status.recorded": "Recorded",
+  "error.sales.status.void": "Void",
+
   // Backups
   "error.backup.notABackup": "This file is not a KEMXTRI backup.",
   "error.backup.newer": "This backup is from a newer KEMXTRI Console.",
   "error.backup.whileGenerating": "Wait for Generate to finish, then restore.",
   "error.backup.cantOpen": "Couldn't open the file: {detail}",
+
+  // Purchasing
+  "error.label.purchasing.invoiceNumber": "Supplier invoice number",
+  "error.purchasing.notFound": "Purchasing document not found.",
+  "error.purchasing.activeSupplier": "Choose an active supplier.",
+  "error.purchasing.dueBeforeDate":
+    "The due date can't be before the bill date.",
+  "error.purchasing.itemRequired": "Choose an Inventory item.",
+  "error.purchasing.itemUnitChanged":
+    "The unit of measure for “{name}” has changed since it was added to the purchase order.",
+  "error.purchasing.amountOverflow":
+    "The document amount exceeds the supported limit.",
+  "error.purchasing.invalidDate": "Enter a valid calendar date.",
+  "error.purchasing.invalidMoney":
+    "Enter a non-negative Rupiah amount with up to two decimal places.",
+  "error.purchasing.invalidRate":
+    "Enter a percentage from 0 to 100 with up to two decimal places.",
+  "error.purchasing.decimalQuantity":
+    "Enter a quantity up to {max} with up to three decimal places.",
+  "error.purchasing.wholeQuantity":
+    "Enter a whole quantity up to {max} for this unit.",
+  "error.purchasing.invalidLine":
+    "Choose each line once from the source purchase order.",
+  "error.purchasing.linesRequired":
+    "Add at least one line with a positive quantity.",
+  "error.purchasing.draftRequired":
+    "Only draft documents can be changed or deleted.",
+  "error.purchasing.orderHasActivity":
+    "Void the active receipts and bills before cancelling this purchase order.",
+  "error.purchasing.orderNotSent":
+    "This action requires a sent purchase order.",
+  "error.purchasing.nothingToReceive":
+    "All quantities on this purchase order have been received.",
+  "error.purchasing.nothingToBill":
+    "All quantities on this purchase order have been billed.",
+  "error.purchasing.receiptNotReceived":
+    "Only received goods receipts can be voided.",
+  "error.purchasing.billNotPosted": "This action requires a posted bill.",
+  "error.purchasing.billHasPayments":
+    "Void the recorded payments before voiding this bill.",
+  "error.purchasing.paymentNotRecorded":
+    "Only recorded payments can be voided.",
+  "error.purchasing.paymentLimit":
+    "Enter an amount above zero and up to the outstanding balance of Rp {outstanding}.",
+  "error.purchasing.quantityLimit":
+    "This line has a remaining quantity of {available}.",
+  "error.purchasing.stockUsed":
+    "This receipt cannot be voided because only {available} remains in stock.",
+  "error.purchasing.supplierInUse":
+    "This supplier is used by {count} purchasing documents.",
+  "error.purchasing.itemInUse":
+    "This item is used by {count} purchasing documents.",
 } as const

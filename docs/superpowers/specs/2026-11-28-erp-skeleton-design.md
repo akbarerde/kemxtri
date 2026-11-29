@@ -22,16 +22,16 @@ top-level path is also listed for the ERP tab in `src/lib/sidebar-tabs.ts`.
 | Module     | Page              | Path                            | State |
 | ---------- | ----------------- | ------------------------------- | ----- |
 | Sales      | Customers         | `/customers`                    | Works |
-|            | Quotations        | `/quotations`                   | Soon  |
-|            | Sales Orders      | `/sales-orders`                 | Soon  |
-|            | Delivery Orders   | `/delivery-orders`              | Soon  |
-|            | Invoices          | `/invoices`                     | Soon  |
-|            | Payments Received | `/payments-received`            | Soon  |
+|            | Quotations        | `/quotations`                   | Works |
+|            | Sales Orders      | `/sales-orders`                 | Works |
+|            | Delivery Orders   | `/delivery-orders`              | Works |
+|            | Invoices          | `/invoices`                     | Works |
+|            | Payments Received | `/payments-received`            | Works |
 | Purchasing | Suppliers         | `/suppliers`                    | Works |
-|            | Purchase Orders   | `/purchase-orders`              | Soon  |
-|            | Goods Receipts    | `/goods-receipts`               | Soon  |
-|            | Bills             | `/bills`                        | Soon  |
-|            | Payments Made     | `/payments-made`                | Soon  |
+|            | Purchase Orders   | `/purchase-orders`              | Works |
+|            | Goods Receipts    | `/goods-receipts`               | Works |
+|            | Bills             | `/bills`                        | Works |
+|            | Payments Made     | `/payments-made`                | Works |
 | Inventory  | Items             | `/inventory`                    | Works |
 |            | Categories        | `/inventory?section=categories` | Works |
 |            | Stock history     | `/inventory?section=history`    | Works |
@@ -56,8 +56,9 @@ Kas & Bank, Biaya, Bagan Akun, Jurnal, Laporan …, Laba Rugi, Neraca).
 
 1. **Master data:** Customers and Suppliers (everything else refers to
    them).
-2. **Sales:** Quotations → Sales Orders → Delivery Orders → Invoices →
-   Payments Received; decide how a Sales Order relates to a Studio project.
+2. **Sales (done):** Quotations → Sales Orders → Delivery Orders → Invoices →
+   Payments Received. Sales orders can reference existing Studio projects
+   and wristbands. [Sales design](2026-11-29-sales-design.md)
 3. **Purchasing:** Purchase Orders → Goods Receipts (stock in) → Bills →
    Payments Made.
 4. **Inventory:** stock movements from Goods Receipts and Generate, Stock
@@ -73,4 +74,3 @@ Each stage gets its own brainstorm, spec and plan before any code.
 
 - How the business keeps its books today, and what hurts most (order of
   stages).
-- Whether an accepted Quotation or Sales Order creates a Studio project.

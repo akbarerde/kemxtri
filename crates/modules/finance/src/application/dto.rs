@@ -223,7 +223,7 @@ pub struct ExpenseInput {
 
 #[derive(Debug, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct SupplierSnapshot {
+pub struct ExpenseSupplier {
     pub id: String,
     pub code: String,
     pub name: String,
@@ -242,7 +242,7 @@ pub struct ExpenseDto {
     pub vat_bp: Option<u32>,
     pub tax_sen: String,
     pub total_sen: String,
-    pub supplier: Option<SupplierSnapshot>,
+    pub supplier: Option<ExpenseSupplier>,
     pub reference: String,
     pub notes: String,
     pub entry_id: Option<String>,

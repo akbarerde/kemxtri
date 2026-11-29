@@ -2,19 +2,26 @@ import { createFileRoute } from "@tanstack/react-router"
 
 import { SectionNav } from "@/components/section-nav"
 import { AboutSection } from "@/features/settings/about-section"
+import { CompanySection } from "@/features/settings/company-section"
 import { DataSection } from "@/features/settings/data-section"
 import { GeneralSection } from "@/features/settings/general-section"
+import { companyQuery } from "@/features/sales/print/company-query"
 import { backupInfoQuery } from "@/features/settings/queries"
 import { useT } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n"
 
 export const Route = createFileRoute("/settings")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(backupInfoQuery),
+  loader: ({ context }) => {
+    // Company loads on its own: its failure must not block Data (restore).
+    void context.queryClient.prefetchQuery(companyQuery)
+    return context.queryClient.ensureQueryData(backupInfoQuery)
+  },
   component: SettingsPage,
 })
 
 const SECTIONS: ReadonlyArray<{ id: string; labelKey: MessageKey }> = [
   { id: "general", labelKey: "settings.general.title" },
+  { id: "company", labelKey: "sales.company.title" },
   { id: "data", labelKey: "settings.data.title" },
   { id: "about", labelKey: "settings.about.title" },
 ]
@@ -43,6 +50,7 @@ function SettingsPage() {
         />
         <div className="flex min-w-0 flex-col gap-10">
           <GeneralSection />
+          <CompanySection />
           <DataSection />
           <AboutSection />
         </div>

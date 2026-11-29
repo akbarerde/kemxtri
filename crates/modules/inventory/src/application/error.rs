@@ -43,6 +43,8 @@ pub enum InventoryError {
     InvalidStockQuantity,
     #[error("Only {available} in stock.")]
     InsufficientStock { available: f64 },
+    #[error("The remaining stock value cannot cover an exact receipt reversal.")]
+    ReceiptValueMismatch,
     /// Generate needs more sheets than are on hand.
     #[error("{name}: {needed} sheets needed, {on_hand} in stock.")]
     ShortStock {
@@ -93,6 +95,7 @@ impl InventoryError {
             Self::InsufficientStock { available } => {
                 Message::new("error.inventory.insufficientStock").with("available", *available)
             }
+            Self::ReceiptValueMismatch => Message::new("error.inventory.receiptValueMismatch"),
             Self::ShortStock {
                 name,
                 needed,

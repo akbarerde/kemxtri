@@ -29,7 +29,7 @@ pub(super) enum Pricing {
     AtCost(Money),
     /// At the item's moving-average cost (issues, found stock).
     AtAverage,
-    /// Stock coming back at exactly the value it left with.
+    /// Stock moved at an exact total value, in either direction.
     Value(Money),
 }
 
@@ -63,6 +63,13 @@ impl<'a> Inventory<'a> {
     /// Every item, by category then name, ignoring case.
     pub fn list_items(&self) -> Result<Vec<ItemDto>, InventoryError> {
         Ok(self.repo.all()?.into_iter().map(to_dto).collect())
+    }
+
+    pub fn get_item(&self, id: &str) -> Result<ItemDto, InventoryError> {
+        self.repo
+            .find(item_id(id)?)?
+            .map(to_dto)
+            .ok_or_else(|| not_found(id))
     }
 
     pub fn list_categories(&self) -> Result<Vec<CategoryDto>, InventoryError> {
@@ -346,6 +353,82 @@ impl<'a> Inventory<'a> {
         })
     }
 
+    /// Receives a purchase at exactly `value_sen` (its net line amount,
+    /// excluding tax), so stock value always equals what was ordered.
+    pub fn receive_stock(
+        &self,
+        item_id: &str,
+        quantity: f64,
+        value_sen: i64,
+        reference: &str,
+        ref_id: &str,
+    ) -> Result<(), InventoryError> {
+        if value_sen < 0 {
+            return Err(DomainError::Money { field: "unitCost" }.into());
+        }
+        self.move_received_stock(item_id, quantity, true, Money(value_sen), reference, ref_id)
+    }
+
+    /// Reverses a purchase at the total value originally received.
+    pub fn return_received_stock(
+        &self,
+        item_id: &str,
+        quantity: f64,
+        value_sen: i64,
+        reference: &str,
+        ref_id: &str,
+    ) -> Result<(), InventoryError> {
+        if value_sen < 0 {
+            return Err(InventoryError::ReceiptValueMismatch);
+        }
+        self.move_received_stock(
+            item_id,
+            quantity,
+            false,
+            Money(value_sen),
+            reference,
+            ref_id,
+        )
+    }
+
+    fn move_received_stock(
+        &self,
+        id: &str,
+        quantity: f64,
+        receive: bool,
+        value: Money,
+        reference: &str,
+        ref_id: &str,
+    ) -> Result<(), InventoryError> {
+        let item_id = item_id(id)?;
+        let reference = optional_text(reference, "reference", STOCK_REFERENCE_MAX)?;
+        self.repo.atomically(|| {
+            let item = self.repo.find(item_id)?.ok_or_else(|| not_found(id))?;
+            let Qty(qty) = Qty::from_units(quantity, uom_allows_decimals(&item.uom), "quantity")?;
+            if qty == 0 {
+                return Err(InventoryError::InvalidStockQuantity);
+            }
+            let (kind, delta) = if receive {
+                (MovementKind::In, qty)
+            } else {
+                (MovementKind::Out, -qty)
+            };
+            self.move_stock(
+                &item,
+                kind,
+                delta,
+                Pricing::Value(value),
+                &Source {
+                    reference: &reference,
+                    ref_kind: Some("goods_receipt"),
+                    ref_id: Some(ref_id),
+                    note: "",
+                },
+            )
+            .map(drop)
+        })
+    }
+
     /// Records a movement of `delta` thousandths and its value (moving
     /// average): receipts at `unit_cost` (else the average cost), issues
     /// at the average cost, and an item that runs out keeps no value.
@@ -369,11 +452,20 @@ impl<'a> Inventory<'a> {
         }
         let avg_sen = item.avg_cost_sen();
         let value = item.value.0;
-        let value_delta = if balance == 0 {
+        let value_delta = if let Pricing::Value(exact) = pricing
+            && delta < 0
+        {
+            // A reversal must preserve both the receipt's value and Inventory's balance invariants.
+            if exact.0 > value || (balance == 0 && exact.0 != value) {
+                return Err(InventoryError::ReceiptValueMismatch);
+            }
+            -exact.0
+        } else if balance == 0 {
             -value
         } else if delta > 0 {
             match pricing {
-                Pricing::AtCost(cost) => mul_div(delta, cost.0, 1000),
+                Pricing::AtCost(cost) => i64::try_from(mul_div_wide(delta, cost.0, 1000))
+                    .map_err(|_| InventoryError::StockOverflow)?,
                 Pricing::Value(returned) => returned.0,
                 // Found stock is valued at what the item costs on average.
                 Pricing::AtAverage if on_hand > 0 => mul_div(delta, value, on_hand),
@@ -593,16 +685,19 @@ fn short_stock(item: &Item, sheets: u32) -> Result<(), InventoryError> {
 
 /// `a × b / c`, rounded half away from zero, without overflow.
 fn mul_div(a: i64, b: i64, c: i64) -> i64 {
+    let rounded = mul_div_wide(a, b, c);
+    i64::try_from(rounded).unwrap_or(if rounded < 0 { i64::MIN } else { i64::MAX })
+}
+
+fn mul_div_wide(a: i64, b: i64, c: i64) -> i128 {
     let product = i128::from(a) * i128::from(b);
     let c = i128::from(c);
     let half = c / 2;
-    let rounded = if product >= 0 {
+    if product >= 0 {
         (product + half) / c
     } else {
         (product - half) / c
-    };
-    // Beyond i64 only for absurd values; saturate (the sum above refuses).
-    i64::try_from(rounded).unwrap_or(if rounded < 0 { i64::MIN } else { i64::MAX })
+    }
 }
 
 fn category_details(input: &CategoryDto) -> Result<(ItemCategory, String), InventoryError> {

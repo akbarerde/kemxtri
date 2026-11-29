@@ -1,6 +1,6 @@
 //! Resolve supplier records at the composition root before Finance stores a snapshot.
 
-use kemxtri_finance::{ExpenseInput, Finance, SupplierSnapshot};
+use kemxtri_finance::{ExpenseInput, ExpenseSupplier, Finance};
 use kemxtri_kernel::{clock::SystemClock, message::Message, uuid::Uuid};
 use kemxtri_partners::{PartnerKind, Partners, PartnersError};
 use rusqlite::Connection;
@@ -33,10 +33,10 @@ pub fn guard_supplier_delete(conn: &Connection, ids: &[String]) -> Result<(), Co
     Ok(())
 }
 
-fn supplier_snapshot(conn: &Connection, id: &str) -> Result<SupplierSnapshot, CommandError> {
+fn supplier_snapshot(conn: &Connection, id: &str) -> Result<ExpenseSupplier, CommandError> {
     match Partners::new(conn, &SystemClock).get(id) {
         Ok(partner) if partner.active && partner.kind == PartnerKind::Supplier => {
-            Ok(SupplierSnapshot {
+            Ok(ExpenseSupplier {
                 id: partner.id,
                 code: partner.code,
                 name: partner.name,

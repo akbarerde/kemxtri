@@ -6,7 +6,6 @@ use tauri::State;
 
 use crate::error::CommandError;
 use crate::state::AppState;
-use crate::workflows::finance::guard_supplier_delete;
 
 fn with_partners<T>(
     state: &AppState,
@@ -71,10 +70,5 @@ pub async fn delete_partners(
     state: State<'_, AppState>,
     ids: Vec<String>,
 ) -> Result<(), CommandError> {
-    let conn = state.lock_db()?;
-    let tx = conn.unchecked_transaction()?;
-    guard_supplier_delete(&tx, &ids)?;
-    Partners::new(&tx, &SystemClock).delete(&ids)?;
-    tx.commit()?;
-    Ok(())
+    crate::workflows::partners::delete(&state, &ids)
 }

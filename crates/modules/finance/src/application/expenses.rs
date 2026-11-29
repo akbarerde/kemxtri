@@ -1,7 +1,7 @@
 use super::{Finance, new_id};
 use crate::{
-    AccountRole, AccountType, ExpenseDto, ExpenseInput, ExpenseStatus, FinanceError, PostingLine,
-    SupplierSnapshot,
+    AccountRole, AccountType, ExpenseDto, ExpenseInput, ExpenseStatus, ExpenseSupplier,
+    FinanceError, PostingLine,
     domain::{EXPENSE, date, expense_amounts, invalid, positive, sen, text},
     infrastructure::{expenses, journal::NumberKind},
 };
@@ -29,7 +29,7 @@ impl Finance<'_> {
         &self,
         id: &str,
         mut input: ExpenseInput,
-        supplier: Option<&SupplierSnapshot>,
+        supplier: Option<&ExpenseSupplier>,
     ) -> Result<(), FinanceError> {
         date(&input.date)?;
         let amount = sen(&input.amount_sen)?;

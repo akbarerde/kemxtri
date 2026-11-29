@@ -21,6 +21,8 @@ import { inventory } from "./id/inventory"
 import { opname } from "./id/opname"
 import { partners } from "./id/partners"
 import { finance } from "./id/finance"
+import { purchasing } from "./id/purchasing"
+import { sales } from "./id/sales"
 import type { Messages } from "./translator"
 
 export const id: Messages<typeof en> = {
@@ -42,4 +44,6 @@ export const id: Messages<typeof en> = {
   ...opname,
   ...partners,
   ...finance,
+  ...purchasing,
+  ...sales,
 }

@@ -12,6 +12,8 @@ use kemxtri_kernel::message::{Message, Param};
 use kemxtri_merge::LayoutsError;
 use kemxtri_partners::PartnersError;
 use kemxtri_projects::ProjectsError;
+use kemxtri_purchasing::PurchasingError;
+use kemxtri_sales::SalesError;
 use serde::Serialize;
 
 use crate::db::DbError;
@@ -282,13 +284,13 @@ impl From<InventoryError> for CommandError {
                 text,
             },
             InventoryError::OpnameNotFound => Self::NotFound { message, text },
-            InventoryError::InsufficientStock { .. } | InventoryError::StockOverflow => {
-                Self::Conflict {
-                    field: field("quantity"),
-                    message,
-                    text,
-                }
-            }
+            InventoryError::InsufficientStock { .. }
+            | InventoryError::ReceiptValueMismatch
+            | InventoryError::StockOverflow => Self::Conflict {
+                field: field("quantity"),
+                message,
+                text,
+            },
             InventoryError::ItemInStock { .. } | InventoryError::ItemReserved { .. } => {
                 Self::Conflict {
                     field: field("stock"),
@@ -342,6 +344,44 @@ impl From<FinanceError> for CommandError {
             },
             FinanceError::NotFound(_) => Self::NotFound { message, text },
             FinanceError::Storage(_) => Self::Database { message, text },
+        }
+    }
+}
+
+impl From<PurchasingError> for CommandError {
+    fn from(error: PurchasingError) -> Self {
+        let (message, text) = described!(error);
+        match error {
+            PurchasingError::Invalid { field, .. } => Self::Validation {
+                field: field.into(),
+                message,
+                text,
+            },
+            PurchasingError::Conflict { field, .. } => Self::Conflict {
+                field: field.into(),
+                message,
+                text,
+            },
+            PurchasingError::NotFound => Self::NotFound { message, text },
+            PurchasingError::Storage(_) => Self::Database { message, text },
+        }
+    }
+}
+
+impl From<SalesError> for CommandError {
+    fn from(error: SalesError) -> Self {
+        match &error {
+            SalesError::Invalid { field, .. } => Self::validation(field, error.message()),
+            SalesError::NotFound => Self::not_found(error.message()),
+            SalesError::WrongStatus { .. } | SalesError::AlreadyOrdered => {
+                Self::conflict("status", error.message())
+            }
+            SalesError::OverQuantity { .. } => Self::conflict("quantity", error.message()),
+            SalesError::OverPayment { .. } => Self::conflict("amount", error.message()),
+            SalesError::Storage(_) => {
+                let (message, text) = described!(error);
+                Self::Database { message, text }
+            }
         }
     }
 }

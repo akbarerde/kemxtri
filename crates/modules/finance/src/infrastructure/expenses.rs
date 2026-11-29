@@ -1,6 +1,6 @@
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
-use crate::{ExpenseDto, ExpenseInput, ExpenseStatus, SupplierSnapshot, domain::expense_amounts};
+use crate::{ExpenseDto, ExpenseInput, ExpenseStatus, ExpenseSupplier, domain::expense_amounts};
 
 const COLUMNS: &str = "id, number, status, date, expense_account_id, paid_from_id,
     amount_sen, vat_bp, supplier_id, supplier_code, supplier_name, reference, notes, entry_id";
@@ -16,7 +16,7 @@ fn read(row: &Row<'_>) -> rusqlite::Result<ExpenseDto> {
         )
     })?;
     let supplier = if let Some(id) = row.get(8)? {
-        Some(SupplierSnapshot {
+        Some(ExpenseSupplier {
             id,
             code: row.get(9)?,
             name: row.get(10)?,
@@ -76,7 +76,7 @@ pub(crate) fn save_draft(
     id: &str,
     input: &ExpenseInput,
     amount: i64,
-    supplier: Option<&SupplierSnapshot>,
+    supplier: Option<&ExpenseSupplier>,
 ) -> rusqlite::Result<()> {
     conn.execute(
         "UPDATE finance_expenses SET date = ?2, expense_account_id = ?3, paid_from_id = ?4,
