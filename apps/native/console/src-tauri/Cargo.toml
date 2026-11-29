@@ -24,7 +24,7 @@ kemxtri-finance.workspace = true
 kemxtri-inventory.workspace = true
 kemxtri-partners.workspace = true
 kemxtri-portal.workspace = true
-kemxtri-portal-core.workspace = true
+kemxtri-portal-core = { workspace = true, features = ["specta"] }
 kemxtri-projects.workspace = true
 kemxtri-purchasing.workspace = true
 kemxtri-sales.workspace = true

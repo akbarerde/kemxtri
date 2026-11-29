@@ -2,13 +2,13 @@ use std::collections::HashSet;
 
 use kemxtri_kernel::message::Message;
 use serde::{Deserialize, Serialize};
-use specta::Type;
 use thiserror::Error;
 
 const MAX_QUANTITY: u32 = 100_000;
 const MAX_SAFE_RUPIAH: i64 = (1_i64 << 53) - 1;
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct PriceTable {
     pub version: u32,
@@ -21,7 +21,8 @@ pub struct PriceTable {
     pub published_at_ms: f64,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct MaterialPrice {
     pub name: String,
@@ -30,14 +31,16 @@ pub struct MaterialPrice {
     pub grams_per_100: u32,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct Tier {
     pub min_qty: u32,
     pub price_rp: u32,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct PriceItem {
     pub material: String,
@@ -46,7 +49,8 @@ pub struct PriceItem {
     pub number: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct QuoteLine {
     pub unit_rp: f64,
@@ -54,7 +58,8 @@ pub struct QuoteLine {
     pub amount_rp: f64,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct Quote {
     pub lines: Vec<QuoteLine>,
