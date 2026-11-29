@@ -115,6 +115,12 @@ pub fn run_once(state: &AppState) -> Result<SyncReport, CommandError> {
     if report.ok {
         drain(state, &settings, &client, &mut report)?;
     }
+    if report.ok
+        && connection(state)?.as_ref() == Some(&settings)
+        && let Err(error) = super::archives::pull(&client, &state.data_dir)
+    {
+        report.fail(error);
+    }
 
     let db = state.lock_db()?;
     let portal = Portal::new(&db, &SystemClock);

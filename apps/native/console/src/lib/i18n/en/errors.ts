@@ -448,4 +448,8 @@ export const errors = {
   "error.portal.outboxKind":
     "A pending portal action is unsupported by this version of Console.",
   "error.portal.syncFailed": "Portal sync could not finish.",
+  "error.portal.backupStorage":
+    "Could not save the portal backup to the Console data folder.",
+  "error.portal.backupTransfer":
+    "The portal backup download was incomplete or invalid.",
 } as const

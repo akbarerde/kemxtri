@@ -25,8 +25,12 @@ import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AccountAccountRouteImport } from './routes/_account/account'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiConsoleBackupsRouteImport } from './routes/api/console/backups'
+import { Route as ApiConsoleFilesRouteImport } from './routes/api/console/files'
 import { Route as ApiConsolePingRouteImport } from './routes/api/console/ping'
 import { Route as ApiConsolePricesRouteImport } from './routes/api/console/prices'
+import { Route as ApiConsoleBackupsNameRouteImport } from './routes/api/console/backups.$name'
+import { Route as ApiConsoleFilesShaRouteImport } from './routes/api/console/files.$sha'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -107,6 +111,16 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiConsoleBackupsRoute = ApiConsoleBackupsRouteImport.update({
+  id: '/api/console/backups',
+  path: '/api/console/backups',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiConsoleFilesRoute = ApiConsoleFilesRouteImport.update({
+  id: '/api/console/files',
+  path: '/api/console/files',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiConsolePingRoute = ApiConsolePingRouteImport.update({
   id: '/api/console/ping',
   path: '/api/console/ping',
@@ -116,6 +130,16 @@ const ApiConsolePricesRoute = ApiConsolePricesRouteImport.update({
   id: '/api/console/prices',
   path: '/api/console/prices',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiConsoleBackupsNameRoute = ApiConsoleBackupsNameRouteImport.update({
+  id: '/$name',
+  path: '/$name',
+  getParentRoute: () => ApiConsoleBackupsRoute,
+} as any)
+const ApiConsoleFilesShaRoute = ApiConsoleFilesShaRouteImport.update({
+  id: '/$sha',
+  path: '/$sha',
+  getParentRoute: () => ApiConsoleFilesRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -134,8 +158,12 @@ export interface FileRoutesByFullPath {
   '/account': typeof AccountAccountRoute
   '/api/health': typeof ApiHealthRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/console/backups': typeof ApiConsoleBackupsRouteWithChildren
+  '/api/console/files': typeof ApiConsoleFilesRouteWithChildren
   '/api/console/ping': typeof ApiConsolePingRoute
   '/api/console/prices': typeof ApiConsolePricesRoute
+  '/api/console/backups/$name': typeof ApiConsoleBackupsNameRoute
+  '/api/console/files/$sha': typeof ApiConsoleFilesShaRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -153,8 +181,12 @@ export interface FileRoutesByTo {
   '/account': typeof AccountAccountRoute
   '/api/health': typeof ApiHealthRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/console/backups': typeof ApiConsoleBackupsRouteWithChildren
+  '/api/console/files': typeof ApiConsoleFilesRouteWithChildren
   '/api/console/ping': typeof ApiConsolePingRoute
   '/api/console/prices': typeof ApiConsolePricesRoute
+  '/api/console/backups/$name': typeof ApiConsoleBackupsNameRoute
+  '/api/console/files/$sha': typeof ApiConsoleFilesShaRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -174,8 +206,12 @@ export interface FileRoutesById {
   '/_account/account': typeof AccountAccountRoute
   '/api/health': typeof ApiHealthRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/console/backups': typeof ApiConsoleBackupsRouteWithChildren
+  '/api/console/files': typeof ApiConsoleFilesRouteWithChildren
   '/api/console/ping': typeof ApiConsolePingRoute
   '/api/console/prices': typeof ApiConsolePricesRoute
+  '/api/console/backups/$name': typeof ApiConsoleBackupsNameRoute
+  '/api/console/files/$sha': typeof ApiConsoleFilesShaRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -195,8 +231,12 @@ export interface FileRouteTypes {
     | '/account'
     | '/api/health'
     | '/api/auth/$'
+    | '/api/console/backups'
+    | '/api/console/files'
     | '/api/console/ping'
     | '/api/console/prices'
+    | '/api/console/backups/$name'
+    | '/api/console/files/$sha'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -214,8 +254,12 @@ export interface FileRouteTypes {
     | '/account'
     | '/api/health'
     | '/api/auth/$'
+    | '/api/console/backups'
+    | '/api/console/files'
     | '/api/console/ping'
     | '/api/console/prices'
+    | '/api/console/backups/$name'
+    | '/api/console/files/$sha'
   id:
     | '__root__'
     | '/'
@@ -234,8 +278,12 @@ export interface FileRouteTypes {
     | '/_account/account'
     | '/api/health'
     | '/api/auth/$'
+    | '/api/console/backups'
+    | '/api/console/files'
     | '/api/console/ping'
     | '/api/console/prices'
+    | '/api/console/backups/$name'
+    | '/api/console/files/$sha'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -254,6 +302,8 @@ export interface RootRouteChildren {
   VerifyEmailRoute: typeof VerifyEmailRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiConsoleBackupsRoute: typeof ApiConsoleBackupsRouteWithChildren
+  ApiConsoleFilesRoute: typeof ApiConsoleFilesRouteWithChildren
   ApiConsolePingRoute: typeof ApiConsolePingRoute
   ApiConsolePricesRoute: typeof ApiConsolePricesRoute
 }
@@ -372,6 +422,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/console/backups': {
+      id: '/api/console/backups'
+      path: '/api/console/backups'
+      fullPath: '/api/console/backups'
+      preLoaderRoute: typeof ApiConsoleBackupsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/console/files': {
+      id: '/api/console/files'
+      path: '/api/console/files'
+      fullPath: '/api/console/files'
+      preLoaderRoute: typeof ApiConsoleFilesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/console/ping': {
       id: '/api/console/ping'
       path: '/api/console/ping'
@@ -386,6 +450,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiConsolePricesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/console/backups/$name': {
+      id: '/api/console/backups/$name'
+      path: '/$name'
+      fullPath: '/api/console/backups/$name'
+      preLoaderRoute: typeof ApiConsoleBackupsNameRouteImport
+      parentRoute: typeof ApiConsoleBackupsRoute
+    }
+    '/api/console/files/$sha': {
+      id: '/api/console/files/$sha'
+      path: '/$sha'
+      fullPath: '/api/console/files/$sha'
+      preLoaderRoute: typeof ApiConsoleFilesShaRouteImport
+      parentRoute: typeof ApiConsoleFilesRoute
+    }
   }
 }
 
@@ -399,6 +477,29 @@ const AccountRouteChildren: AccountRouteChildren = {
 
 const AccountRouteWithChildren =
   AccountRoute._addFileChildren(AccountRouteChildren)
+
+interface ApiConsoleBackupsRouteChildren {
+  ApiConsoleBackupsNameRoute: typeof ApiConsoleBackupsNameRoute
+}
+
+const ApiConsoleBackupsRouteChildren: ApiConsoleBackupsRouteChildren = {
+  ApiConsoleBackupsNameRoute: ApiConsoleBackupsNameRoute,
+}
+
+const ApiConsoleBackupsRouteWithChildren =
+  ApiConsoleBackupsRoute._addFileChildren(ApiConsoleBackupsRouteChildren)
+
+interface ApiConsoleFilesRouteChildren {
+  ApiConsoleFilesShaRoute: typeof ApiConsoleFilesShaRoute
+}
+
+const ApiConsoleFilesRouteChildren: ApiConsoleFilesRouteChildren = {
+  ApiConsoleFilesShaRoute: ApiConsoleFilesShaRoute,
+}
+
+const ApiConsoleFilesRouteWithChildren = ApiConsoleFilesRoute._addFileChildren(
+  ApiConsoleFilesRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -416,6 +517,8 @@ const rootRouteChildren: RootRouteChildren = {
   VerifyEmailRoute: VerifyEmailRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiConsoleBackupsRoute: ApiConsoleBackupsRouteWithChildren,
+  ApiConsoleFilesRoute: ApiConsoleFilesRouteWithChildren,
   ApiConsolePingRoute: ApiConsolePingRoute,
   ApiConsolePricesRoute: ApiConsolePricesRoute,
 }

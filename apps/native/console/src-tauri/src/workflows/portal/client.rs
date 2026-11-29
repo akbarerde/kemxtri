@@ -1,8 +1,12 @@
-use std::time::Duration;
+use std::{
+    io::{self, Read, Write},
+    time::Duration,
+};
 
 use kemxtri_kernel::message::Message;
 use kemxtri_portal_core::protocol::Ping;
-use ureq::{Agent, Error};
+use serde::de::DeserializeOwned;
+use ureq::{Agent, Body, Error, http::Response};
 
 pub(crate) struct PortalClient<'a> {
     agent: Agent,
@@ -26,16 +30,43 @@ impl<'a> PortalClient<'a> {
     }
 
     pub(crate) fn ping(&self) -> Result<Ping, Message> {
-        let mut response = self
+        self.get_json("ping")
+    }
+
+    pub(crate) fn get_json<T: DeserializeOwned>(&self, endpoint: &str) -> Result<T, Message> {
+        self.get(endpoint)?
+            .body_mut()
+            .read_json()
+            .map_err(request_error)
+    }
+
+    pub(crate) fn download(
+        &self,
+        endpoint: &str,
+        output: &mut impl Write,
+        size: u64,
+    ) -> Result<(), Message> {
+        let mut response = self.get(endpoint)?;
+        let mut reader = response.body_mut().as_reader().take(size.saturating_add(1));
+        let written = io::copy(&mut reader, output)
+            .map_err(|_| Message::new("error.portal.backupTransfer"))?;
+        if written != size {
+            return Err(Message::new("error.portal.backupTransfer"));
+        }
+        Ok(())
+    }
+
+    fn get(&self, endpoint: &str) -> Result<Response<Body>, Message> {
+        let response = self
             .agent
-            .get(self.url("ping"))
+            .get(self.url(endpoint))
             .header("Authorization", self.authorization.as_str())
             .call()
             .map_err(request_error)?;
         if response.status() != 200 {
             return Err(Message::new("error.portal.response"));
         }
-        response.body_mut().read_json().map_err(request_error)
+        Ok(response)
     }
 
     pub(crate) fn publish_prices(&self, body: &str) -> Result<(), Message> {

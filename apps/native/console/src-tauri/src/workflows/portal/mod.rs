@@ -1,3 +1,4 @@
+mod archives;
 mod client;
 mod sync;
 

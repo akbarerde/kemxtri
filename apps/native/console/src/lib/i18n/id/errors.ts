@@ -437,4 +437,8 @@ export const errors: Messages<typeof en> = {
   "error.portal.outboxKind":
     "Versi Console ini tidak mendukung salah satu tindakan portal yang tertunda.",
   "error.portal.syncFailed": "Sinkronisasi portal tidak dapat diselesaikan.",
+  "error.portal.backupStorage":
+    "Cadangan portal gagal disimpan ke folder data Console.",
+  "error.portal.backupTransfer":
+    "Unduhan cadangan portal tidak lengkap atau tidak valid.",
 }
