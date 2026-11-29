@@ -291,8 +291,12 @@ function EntryDocument({
     save.isPending || post.isPending || remove.isPending || reverse.isPending
 
   const accountById = new Map(accounts.map((account) => [account.id, account]))
+  // Inventory and 2-1110 are kept by documents (the backend refuses them).
   const eligible = (account: AccountDto) =>
-    account.active && !account.hasChildren
+    account.active &&
+    !account.hasChildren &&
+    account.role !== "inventory" &&
+    account.role !== "unbilled_payable"
   const options = (current: string | null) =>
     accountOptions(accounts, eligible, current)
   const parsed = lines.map((line) => ({

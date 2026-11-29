@@ -172,7 +172,7 @@ pub fn void_receipt(state: &AppState, id: &str) -> Result<(), CommandError> {
     write(state, |conn, purchasing| {
         let moves = purchasing.void_receipt(id)?;
         let inventory = Inventory::new(conn, &SystemClock);
-        for line in moves.lines {
+        for line in &moves.lines {
             check_unit(&inventory, &line.item_id, &line.uom)?;
             inventory
                 .return_received_stock(
@@ -190,7 +190,7 @@ pub fn void_receipt(state: &AppState, id: &str) -> Result<(), CommandError> {
                     other => other.into(),
                 })?;
         }
-        ledger::receipt_voided(conn, id)
+        ledger::receipt_voided(conn, id, &moves)
     })
 }
 

@@ -11,6 +11,7 @@ pub struct InvoiceAmounts {
 }
 
 pub struct PaymentPosting {
+    pub invoice_id: String,
     pub number: String,
     pub date: String,
     pub invoice_number: String,
@@ -51,6 +52,7 @@ impl Sales<'_> {
         let payment = self.header(SalesKind::Payment, id)?;
         let invoice = self.header(SalesKind::Invoice, source_id(&payment)?)?;
         Ok(PaymentPosting {
+            invoice_id: invoice.id.clone(),
             number: payment.number,
             date: payment.date,
             invoice_number: invoice.number,

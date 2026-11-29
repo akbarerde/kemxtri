@@ -26,6 +26,8 @@ export const reports = {
   "reports.dueDate": "Due date",
   "reports.daysPastDue": "Days past due",
   "reports.notDue": "Not yet due",
+  "reports.currentStatusNote":
+    "Documents by their current status: one voided after the period end is left out.",
   "reports.d1to30": "1–30 days",
   "reports.d31to60": "31–60 days",
   "reports.d61to90": "61–90 days",

@@ -35,6 +35,8 @@ export const errors: Messages<typeof en> = {
     "Akun yang sudah punya posting tidak bisa diberi subakun. Pindahkan saldonya ke akun lain dulu.",
   "error.finance.reverseBeforeEntry":
     "Tanggal pembalikan tidak boleh sebelum tanggal entri.",
+  "error.finance.documentAccount":
+    "Akun ini dikelola dokumen (Inventory, penerimaan barang, dan tagihan); entri manual tidak bisa memposting ke akun ini.",
   "error.finance.roleMissing": "Akun sistem yang diperlukan tidak ditemukan.",
   "error.finance.accountMissing": "Akun tidak ditemukan.",
   "error.finance.accountInUse":

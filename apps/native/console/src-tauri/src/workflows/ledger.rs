@@ -3,7 +3,7 @@
 use kemxtri_finance::{AccountRole, Finance, FinanceError, PostingLine};
 use kemxtri_inventory::{Inventory, MovementPosted, OpnamePosted, SheetsTaken};
 use kemxtri_kernel::clock::{Clock, SystemClock};
-use kemxtri_purchasing::{PurchaseStatus, Purchasing, ReceiptStockMoves};
+use kemxtri_purchasing::{PurchaseKind, PurchaseStatus, Purchasing, ReceiptStockMoves};
 use kemxtri_sales::Sales;
 use rusqlite::Connection;
 
@@ -12,6 +12,7 @@ use crate::{error::CommandError, startup::local_now};
 const SALES_INVOICE: &str = "sales_invoice";
 const SALES_PAYMENT: &str = "sales_payment";
 const GOODS_RECEIPT: &str = "goods_receipt";
+const GOODS_RECEIPT_VOID: &str = "goods_receipt_void";
 const PURCHASE_BILL: &str = "purchase_bill";
 const PURCHASE_CLOSE: &str = "purchase_close";
 const PURCHASE_PAYMENT: &str = "purchase_payment";
@@ -98,9 +99,16 @@ pub fn payment_received(
     let payment = Sales::new(conn, &SystemClock).payment_posting(payment_id)?;
     let finance = Finance::new(conn, &SystemClock, offset);
     let account = finance.postable_cash_account(account_id)?;
+    // An invoice issued before automatic entries never reached Piutang:
+    // its payment settles an opening balance instead.
+    let settles = if finance.has_source_entry(SALES_INVOICE, &payment.invoice_id)? {
+        AccountRole::Receivable
+    } else {
+        AccountRole::OpeningBalance
+    };
     let lines = [
         PostingLine::debit(account, payment.amount_sen),
-        credit(&finance, AccountRole::Receivable, payment.amount_sen)?,
+        credit(&finance, settles, payment.amount_sen)?,
     ];
     let memo = format!(
         "{} · {} · {}",
@@ -139,13 +147,35 @@ pub fn receipt_received(
     close_residual(conn, &receipt.order_id, &receipt.date)
 }
 
-pub fn receipt_voided(conn: &Connection, receipt_id: &str) -> Result<(), CommandError> {
+pub fn receipt_voided(
+    conn: &Connection,
+    receipt_id: &str,
+    moves: &ReceiptStockMoves,
+) -> Result<(), CommandError> {
     let receipt = Purchasing::new(conn, &SystemClock).receipt_posting(receipt_id)?;
-    reverse(
-        conn,
-        GOODS_RECEIPT,
-        &format!("{}:{receipt_id}", receipt.order_id),
-    )?;
+    let source_id = format!("{}:{receipt_id}", receipt.order_id);
+    let finance = local_finance(conn);
+    if finance.has_source_entry(GOODS_RECEIPT, &source_id)? {
+        reverse(conn, GOODS_RECEIPT, &source_id)?;
+    } else {
+        // Received before automatic entries: its stock reached the books
+        // through the inventory opening, so it leaves the same way.
+        let value: i128 = moves
+            .lines
+            .iter()
+            .map(|line| i128::from(line.value_sen))
+            .sum();
+        if value != 0 {
+            let lines = paired(
+                finance.account_for_role(AccountRole::OpeningBalance)?,
+                finance.account_for_role(AccountRole::Inventory)?,
+                value,
+            )?;
+            let today = local_now().date().to_string();
+            let memo = format!("{} · {}", receipt.number, receipt.supplier_name);
+            finance.post_entry(GOODS_RECEIPT_VOID, &source_id, &today, &memo, &lines)?;
+        }
+    }
     close_residual(conn, &receipt.order_id, &receipt.date)
 }
 
@@ -179,6 +209,18 @@ fn close_residual(conn: &Connection, order_id: &str, date: &str) -> Result<(), C
         return Ok(());
     }
     let finance = local_finance(conn);
+    // Only rounding is a residual: an order with a receipt or bill
+    // finalized before automatic entries has whole amounts outside 2-1110.
+    for posting in purchasing.order_postings(order_id)? {
+        let source = match posting.kind {
+            PurchaseKind::Receipt => GOODS_RECEIPT,
+            _ => PURCHASE_BILL,
+        };
+        let source_id = format!("{order_id}:{}", posting.id);
+        if posting.value_sen != 0 && !finance.has_source_entry(source, &source_id)? {
+            return Ok(());
+        }
+    }
     let unbilled = finance.account_for_role(AccountRole::UnbilledPayable)?;
     let balance = finance.sources_balance(
         &unbilled,
@@ -209,8 +251,15 @@ pub fn payment_made(
     let payment = Purchasing::new(conn, &SystemClock).payment_posting(payment_id)?;
     let finance = Finance::new(conn, &SystemClock, offset);
     let account = finance.postable_cash_account(account_id)?;
+    // A bill posted before automatic entries never reached Utang Usaha.
+    let bill_source = format!("{}:{}", payment.order_id, payment.bill_id);
+    let settles = if finance.has_source_entry(PURCHASE_BILL, &bill_source)? {
+        AccountRole::Payable
+    } else {
+        AccountRole::OpeningBalance
+    };
     let lines = [
-        debit(&finance, AccountRole::Payable, payment.amount_sen)?,
+        debit(&finance, settles, payment.amount_sen)?,
         PostingLine::credit(account, payment.amount_sen),
     ];
     let memo = format!(

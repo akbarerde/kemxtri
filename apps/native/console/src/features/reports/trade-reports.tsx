@@ -242,6 +242,9 @@ function Aging({ kind, aging }: { kind: TradeKind; aging: TradeAgingReport }) {
     <ReportSection
       title={t(kind === "invoice" ? "reports.receivables" : "reports.payables")}
     >
+      <p className="text-sm text-muted-foreground">
+        {t("reports.currentStatusNote")}
+      </p>
       <ReportSummary
         items={[
           ...ageFields.map(([key, label]) => ({

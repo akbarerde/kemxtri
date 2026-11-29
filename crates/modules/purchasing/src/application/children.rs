@@ -403,7 +403,7 @@ fn bill_amounts(
     )
 }
 
-fn stock_moves(
+pub(super) fn stock_moves(
     reference: &str,
     lines: &[OrderLine],
     quantities: &Quantities,

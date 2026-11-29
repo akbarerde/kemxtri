@@ -22,7 +22,11 @@ import {
 import { Spinner } from "@workspace/ui/components/spinner"
 
 import { localOffset, rupiah } from "@/features/finance/format"
-import { formatMoney, formatQty } from "@/features/inventory/format"
+import {
+  formatMoney,
+  formatQty,
+  stockStatus,
+} from "@/features/inventory/format"
 import { useT } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n"
 import { commands } from "@/lib/ipc/bindings"
@@ -59,9 +63,8 @@ function StockBody({
   printing: boolean
 }) {
   const t = useT()
-  const lowStock = report.items.filter(
-    (item) => (item.available ?? 0) <= (item.minStock ?? 0)
-  )
+  // Same rule as the Inventory page: out of stock, or at/below a set minimum.
+  const lowStock = report.items.filter((item) => stockStatus(item) !== "in")
   const movements = Object.keys(kindLabels).flatMap((kind) =>
     report.movements.filter((row) => row.kind === kind)
   )

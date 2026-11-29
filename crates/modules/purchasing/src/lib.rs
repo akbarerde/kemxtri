@@ -10,8 +10,8 @@ pub use application::{
     error::PurchasingError,
     facade::Purchasing,
     reports::{
-        BillPosting, BillReportHeader, BillReportLine, BillReportRow, PaymentMadePosting,
-        ReceiptPosting,
+        BillPosting, BillReportHeader, BillReportLine, BillReportRow, OrderPosting,
+        PaymentMadePosting, ReceiptPosting,
     },
 };
 

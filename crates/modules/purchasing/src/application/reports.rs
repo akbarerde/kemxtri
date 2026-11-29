@@ -13,7 +13,17 @@ pub struct BillPosting {
     pub total_sen: i64,
 }
 
+/// A finalized receipt (its stock value) or posted bill (its total) of an
+/// order: what the ledger expects to find an entry for.
+pub struct OrderPosting {
+    pub kind: PurchaseKind,
+    pub id: String,
+    pub value_sen: i64,
+}
+
 pub struct PaymentMadePosting {
+    pub order_id: String,
+    pub bill_id: String,
     pub number: String,
     pub date: String,
     pub bill_number: String,
@@ -74,12 +84,40 @@ impl Purchasing<'_> {
         let (bill_id, _, _) = self.repo.payment_fields(id)?;
         let bill = self.repo.get(PurchaseKind::Bill, &bill_id)?;
         Ok(PaymentMadePosting {
+            order_id: self.repo.order_of(PurchaseKind::Bill, &bill_id)?,
+            bill_id,
             number: header.number,
             date: header.date,
             bill_number: bill.number,
             supplier_name: header.supplier.name,
             amount_sen: header.total_sen,
         })
+    }
+
+    pub fn order_postings(&self, order_id: &str) -> Result<Vec<OrderPosting>, PurchasingError> {
+        let lines = self.repo.order_lines(order_id)?;
+        let mut postings = Vec::new();
+        for receipt in self.repo.list(PurchaseKind::Receipt, Some(order_id))? {
+            if receipt.status == PurchaseStatus::Received {
+                let quantities = self.repo.quantities(PurchaseKind::Receipt, &receipt.id)?;
+                let moves = super::children::stock_moves(&receipt.number, &lines, &quantities)?;
+                postings.push(OrderPosting {
+                    kind: PurchaseKind::Receipt,
+                    value_sen: moves.lines.iter().map(|line| line.value_sen).sum(),
+                    id: receipt.id,
+                });
+            }
+        }
+        for bill in self.repo.list(PurchaseKind::Bill, Some(order_id))? {
+            if bill.status == PurchaseStatus::Posted {
+                postings.push(OrderPosting {
+                    kind: PurchaseKind::Bill,
+                    value_sen: bill.total_sen,
+                    id: bill.id,
+                });
+            }
+        }
+        Ok(postings)
     }
 
     pub fn receipt_posting(&self, id: &str) -> Result<ReceiptPosting, PurchasingError> {

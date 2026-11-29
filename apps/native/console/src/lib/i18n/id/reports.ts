@@ -25,6 +25,8 @@ export const reports = {
   "reports.noPayables": "Tidak ada utang terbuka pada akhir periode.",
   "reports.dueDate": "Jatuh tempo",
   "reports.daysPastDue": "Hari lewat jatuh tempo",
+  "reports.currentStatusNote":
+    "Dokumen menurut status saat ini: dokumen yang di-void setelah akhir periode tidak ikut.",
   "reports.notDue": "Belum jatuh tempo",
   "reports.d1to30": "1–30 hari",
   "reports.d31to60": "31–60 hari",

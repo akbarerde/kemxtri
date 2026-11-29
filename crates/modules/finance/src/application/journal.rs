@@ -1,6 +1,6 @@
 use super::{Finance, new_id};
 use crate::{
-    EntryDto, EntryLineDto, EntryStatus, EntrySummaryDto, FinanceError, JournalFilter,
+    AccountRole, EntryDto, EntryLineDto, EntryStatus, EntrySummaryDto, FinanceError, JournalFilter,
     JournalInput, PostingLine,
     domain::{
         EXPENSE, MANUAL, OPENING, TRANSFER, balanced, date, date_range, invalid, line_amounts,
@@ -119,7 +119,15 @@ impl Finance<'_> {
             let lines = self.posting_lines(id)?;
             balanced(&lines)?;
             for line in lines {
-                self.postable_account(&line.account_id)?;
+                let account = self.postable_account(&line.account_id)?;
+                // Stock and goods-received-not-billed are kept by their
+                // documents: Persediaan must equal Inventory's stock value.
+                if matches!(
+                    account.role,
+                    Some(AccountRole::Inventory | AccountRole::UnbilledPayable)
+                ) {
+                    return Err(invalid("accountId", "error.finance.documentAccount"));
+                }
             }
             Ok(journal::set_status(self.conn, id, EntryStatus::Posted)?)
         })

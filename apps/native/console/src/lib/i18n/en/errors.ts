@@ -38,6 +38,8 @@ export const errors = {
     "An account with postings can't get sub-accounts. Move its balance to another account first.",
   "error.finance.reverseBeforeEntry":
     "The reversal date can't be before the entry date.",
+  "error.finance.documentAccount":
+    "This account is kept by documents (Inventory, goods receipts and bills); a manual entry can't post to it.",
   "error.finance.roleMissing": "The required system account is missing.",
   "error.finance.accountMissing": "Account not found.",
   "error.finance.accountInUse":
