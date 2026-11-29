@@ -28,10 +28,10 @@ top-level path is also listed for the ERP tab in `src/lib/sidebar-tabs.ts`.
 |            | Invoices          | `/invoices`                     | Soon  |
 |            | Payments Received | `/payments-received`            | Soon  |
 | Purchasing | Suppliers         | `/suppliers`                    | Works |
-|            | Purchase Orders   | `/purchase-orders`              | Soon  |
-|            | Goods Receipts    | `/goods-receipts`               | Soon  |
-|            | Bills             | `/bills`                        | Soon  |
-|            | Payments Made     | `/payments-made`                | Soon  |
+|            | Purchase Orders   | `/purchase-orders`              | Works |
+|            | Goods Receipts    | `/goods-receipts`               | Works |
+|            | Bills             | `/bills`                        | Works |
+|            | Payments Made     | `/payments-made`                | Works |
 | Inventory  | Items             | `/inventory`                    | Works |
 |            | Categories        | `/inventory?section=categories` | Works |
 |            | Stock history     | `/inventory?section=history`    | Works |
