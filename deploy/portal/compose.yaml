@@ -23,7 +23,7 @@ services:
       dockerfile: deploy/portal/web.Dockerfile
     restart: unless-stopped
     depends_on:
-      - engine
+      - server
     env_file:
       - ${PORTAL_ENV_FILE:-.env}
     environment:
@@ -45,14 +45,14 @@ services:
       retries: 6
       start_period: 15s
 
-  engine:
+  server:
     build:
       context: ../..
-      dockerfile: deploy/portal/engine.Dockerfile
+      dockerfile: deploy/portal/server.Dockerfile
     restart: unless-stopped
     environment:
-      ENGINE_HOST: 0.0.0.0
-      ENGINE_PORT: ${ENGINE_PORT:-3101}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+      PUBLIC_ORIGIN: ${PORTAL_ORIGIN:?Set PORTAL_ORIGIN}
     volumes:
       - type: volume
         source: portal_data

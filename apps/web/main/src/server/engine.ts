@@ -23,7 +23,7 @@ export async function engine<T = void>(
 ): Promise<T> {
   let response: Response
   try {
-    response = await fetch(env().ENGINE_URL + path, {
+    response = await fetch(env().SERVER_URL + path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),

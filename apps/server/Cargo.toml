@@ -1,6 +1,6 @@
 [package]
-name = "kemxtri-portal-engine"
-description = "Internal organizer portal pricing service."
+name = "kemxtri-server"
+description = "KEMXTRI HTTP API."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

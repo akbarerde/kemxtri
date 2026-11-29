@@ -16,7 +16,7 @@ members = [
     "crates/modules/purchasing",
     "crates/modules/sales",
     "apps/native/console/src-tauri",
-    "apps/web/engine",
+    "apps/server",
 ]
 
 [workspace.package]

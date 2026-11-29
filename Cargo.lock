@@ -2663,19 +2663,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "kemxtri-portal-engine"
-version = "0.1.0"
-dependencies = [
- "axum",
- "kemxtri-kernel",
- "kemxtri-portal-core",
- "serde",
- "serde_json",
- "tokio",
- "tower",
-]
-
-[[package]]
 name = "kemxtri-projects"
 version = "0.1.0"
 dependencies = [
@@ -2708,6 +2695,19 @@ dependencies = [
  "specta",
  "thiserror 2.0.21",
  "time",
+]
+
+[[package]]
+name = "kemxtri-server"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "kemxtri-kernel",
+ "kemxtri-portal-core",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tower",
 ]
 
 [[package]]
