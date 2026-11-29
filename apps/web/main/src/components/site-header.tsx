@@ -12,6 +12,7 @@ export function SiteHeader() {
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-3 px-5 py-3 sm:px-8">
         <Link
           to="/"
+          aria-label={t("site.home")}
           className="rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
         >
           <KemxtriLogo className="h-5 text-foreground" />

@@ -5,6 +5,8 @@ import {
   createRootRoute,
 } from "@tanstack/react-router"
 import type { ReactNode } from "react"
+import { useState } from "react"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import appCss from "@workspace/ui/globals.css?url"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
@@ -61,6 +63,7 @@ function PageError() {
 
 function RootDocument({ children }: { children: ReactNode }) {
   const t = useT()
+  const [queryClient] = useState(() => new QueryClient())
   return (
     <html lang={t.language} suppressHydrationWarning>
       <head>
@@ -79,7 +82,9 @@ function RootDocument({ children }: { children: ReactNode }) {
           id="content"
           className="mx-auto w-full max-w-6xl flex-1 px-5 py-10 sm:px-8 sm:py-16"
         >
-          {children}
+          <QueryClientProvider client={queryClient}>
+            {children}
+          </QueryClientProvider>
         </main>
         <SiteFooter />
         <Scripts />

@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs"
 import { join } from "node:path"
 import { DatabaseSync } from "node:sqlite"
-import { env } from "../env"
+import { env } from "../env.ts"
 
 let database: DatabaseSync | undefined
 
