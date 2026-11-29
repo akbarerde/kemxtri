@@ -33,6 +33,7 @@ export const shell = {
   "nav.report.balanceSheet": "Balance Sheet",
   "nav.help": "Help",
   "nav.settings": "Settings",
+  "nav.helpSettings": "Help and Settings",
   "nav.tabs": "Sidebar sections",
   "nav.tab.studio": "Studio",
   "nav.tab.erp": "ERP",

@@ -35,6 +35,7 @@ export const shell: Messages<typeof en> = {
   "nav.report.balanceSheet": "Neraca",
   "nav.help": "Bantuan",
   "nav.settings": "Pengaturan",
+  "nav.helpSettings": "Bantuan dan Pengaturan",
   "nav.tabs": "Bagian sidebar",
   "nav.tab.studio": "Studio",
   "nav.tab.erp": "ERP",

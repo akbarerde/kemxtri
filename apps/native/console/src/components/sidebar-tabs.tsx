@@ -52,10 +52,16 @@ const tabLinks: Record<SidebarTab, BarLink> = {
   },
 }
 
+const settingsLink: BarLink = {
+  to: "/settings",
+  labelKey: "nav.settings",
+  icon: <IconSettings />,
+}
+
 /** Help and Settings, on the right of the bar. */
 const actionLinks: ReadonlyArray<BarLink> = [
   { to: "/help", labelKey: "nav.help", icon: <IconHelp /> },
-  { to: "/settings", labelKey: "nav.settings", icon: <IconSettings /> },
+  settingsLink,
 ]
 
 /**
@@ -75,9 +81,9 @@ export function useSidebarTab(): SidebarTab {
  * Chat tabs on the left (each opens its home page), Help and Settings on
  * the right. Icons only, each named by a tooltip (the active tab too). The
  * active tab takes the panel's color and hangs from its bottom edge, so the
- * two read as one. Collapsed to icons, the bar becomes a column: the three
- * tabs merge into one button showing the active tab, whose menu switches
- * tabs, above Help and Settings.
+ * two read as one. Collapsed to icons, the bar becomes a column of two
+ * menu buttons: the tabs (showing the active tab) and Help and Settings
+ * (showing the open one, else Settings).
  *
  * The entry that owns the open page is `aria-current="page"` (TanStack's
  * Link sets that value itself when its target is the open page, so the
@@ -91,7 +97,7 @@ export function SidebarTabs({ active }: { active: SidebarTab }) {
   const actionActive = (link: BarLink) => pathname.startsWith(link.to)
   // On Help and Settings the last tab stays lit, but that page is not its.
   const tabOwnsPage = tabForPath(pathname) !== undefined
-  const tooltipSide = collapsed ? "right" : "top"
+  const openAction = actionLinks.find(actionActive)
 
   const tabs = sidebarTabs.map((tab, index) => (
     <BarButton
@@ -103,21 +109,37 @@ export function SidebarTabs({ active }: { active: SidebarTab }) {
     />
   ))
   const actions = actionLinks.map((link) => (
-    <ActionButton
-      key={link.to}
-      link={link}
-      current={actionActive(link)}
-      tooltipSide={tooltipSide}
-    />
+    <ActionButton key={link.to} link={link} current={actionActive(link)} />
   ))
 
   if (collapsed) {
     return (
       <div className="flex flex-col items-center gap-3 pt-2">
         <nav aria-label={t("nav.tabs")}>
-          <TabMenu active={active} page={tabOwnsPage} />
+          <BarMenu
+            label={t(tabLinks[active].labelKey)}
+            shown={tabLinks[active]}
+            items={sidebarTabs.map((tab) => ({
+              link: tabLinks[tab],
+              checked: tab === active,
+              page: tab === active && tabOwnsPage,
+            }))}
+            className={cn(tabClass, "bg-background text-sidebar-foreground")}
+          />
         </nav>
-        <div className="flex flex-col gap-1">{actions}</div>
+        <BarMenu
+          label={t("nav.helpSettings")}
+          shown={openAction ?? settingsLink}
+          items={actionLinks.map((link) => ({
+            link,
+            checked: actionActive(link),
+            page: actionActive(link),
+          }))}
+          className={cn(
+            actionClass,
+            openAction && "bg-muted text-foreground dark:bg-muted/50"
+          )}
+        />
       </div>
     )
   }
@@ -186,13 +208,21 @@ function BarButton({
 }
 
 /**
- * The collapsed sidebar's one tab button: it shows the active tab (named
- * by its tooltip) and opens a menu of the three tabs to switch.
+ * A menu button of the collapsed column: it shows one entry's icon (named
+ * by its tooltip) and opens a menu of its entries, the open one checked.
  */
-function TabMenu({ active, page }: { active: SidebarTab; page: boolean }) {
+function BarMenu({
+  label,
+  shown,
+  items,
+  className,
+}: {
+  label: string
+  shown: BarLink
+  items: ReadonlyArray<{ link: BarLink; checked: boolean; page: boolean }>
+  className: string
+}) {
   const t = useT()
-  const current = tabLinks[active]
-  const label = t(current.labelKey)
 
   return (
     <DropdownMenu>
@@ -203,34 +233,25 @@ function TabMenu({ active, page }: { active: SidebarTab; page: boolean }) {
               render={<button type="button" aria-label={label} />}
             />
           }
-          className={cn(
-            tabClass,
-            "cursor-pointer bg-background text-sidebar-foreground"
-          )}
+          className={cn("cursor-pointer", className)}
         >
-          {current.icon}
+          {shown.icon}
         </TooltipTrigger>
         <TooltipContent side="right">{label}</TooltipContent>
       </Tooltip>
       <DropdownMenuContent side="right" align="start" className="w-40">
-        {sidebarTabs.map((tab) => {
-          const link = tabLinks[tab]
-          return (
-            <DropdownMenuItem
-              key={tab}
-              render={
-                <Link
-                  to={link.to}
-                  aria-current={tab === active && page ? "page" : undefined}
-                />
-              }
-            >
-              {link.icon}
-              <span className="flex-1">{t(link.labelKey)}</span>
-              {tab === active && <IconCheck />}
-            </DropdownMenuItem>
-          )
-        })}
+        {items.map(({ link, checked, page }) => (
+          <DropdownMenuItem
+            key={link.to}
+            render={
+              <Link to={link.to} aria-current={page ? "page" : undefined} />
+            }
+          >
+            {link.icon}
+            <span className="flex-1">{t(link.labelKey)}</span>
+            {checked && <IconCheck />}
+          </DropdownMenuItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -240,15 +261,12 @@ function TabMenu({ active, page }: { active: SidebarTab; page: boolean }) {
  * Help or Settings: a ghost button, so the open one is lit like a hovered
  * button, not like the active tab.
  */
-function ActionButton({
-  link,
-  current,
-  tooltipSide,
-}: {
-  link: BarLink
-  current: boolean
-  tooltipSide: "top" | "right"
-}) {
+const actionClass = cn(
+  buttonVariants({ variant: "ghost", size: "icon" }),
+  "text-sidebar-foreground/60 [&_svg:not([class*='size-'])]:size-[18px]"
+)
+
+function ActionButton({ link, current }: { link: BarLink; current: boolean }) {
   const t = useT()
   const label = t(link.labelKey)
 
@@ -263,14 +281,13 @@ function ActionButton({
           />
         }
         className={cn(
-          buttonVariants({ variant: "ghost", size: "icon" }),
-          "text-sidebar-foreground/60 [&_svg:not([class*='size-'])]:size-[18px]",
+          actionClass,
           current && "bg-muted text-foreground dark:bg-muted/50"
         )}
       >
         {link.icon}
       </TooltipTrigger>
-      <TooltipContent side={tooltipSide}>{label}</TooltipContent>
+      <TooltipContent side="top">{label}</TooltipContent>
     </Tooltip>
   )
 }

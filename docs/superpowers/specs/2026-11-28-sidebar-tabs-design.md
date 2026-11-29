@@ -42,7 +42,9 @@ Chat does not exist yet: it gets a "Soon" page, like the Documents pages.
   2026-11-30, replacing icon + label). Collapsed to icons, the bar is a
   column and the three tabs merge into one button (user decision
   2026-11-30): it shows the active tab on a page-colored tile and opens a
-  menu of Studio, ERP and Chat (the active one checked) to switch.
+  menu of Studio, ERP and Chat (the active one checked) to switch. Help
+  and Settings merge the same way into one ghost button (showing the open
+  one, else Settings) under it.
 - **Studio tab:** Dashboard, Projects, Registry, History (no submenu: user
   decision 2026-11-28), then Recent Projects: the five projects changed last
   (by `updatedAtMs`), hidden while empty or collapsed to icons. An open
