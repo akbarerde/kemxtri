@@ -27,12 +27,22 @@ services:
         condition: service_healthy
       server:
         condition: service_started
-    env_file:
-      - ${PORTAL_ENV_FILE:-.env}
     environment:
       HOST: 0.0.0.0
       PORT: "3001"
       NODE_ENV: production
+      PORTAL_DATA_DIR: ${PORTAL_DATA_DIR:-/data}
+      PORTAL_ORIGIN: ${PORTAL_ORIGIN:?Set PORTAL_ORIGIN}
+      SERVER_URL: ${SERVER_URL:-http://server:8080}
+      DATABASE_URL: ${AUTH_DATABASE_URL:?Set AUTH_DATABASE_URL}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+      CONTACT_PHONE: ${CONTACT_PHONE:-}
+      CONTACT_ADDRESS: ${CONTACT_ADDRESS:-}
     volumes:
       - portal_data:/data
     healthcheck:
@@ -59,6 +69,7 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
       PUBLIC_ORIGIN: ${PORTAL_ORIGIN:?Set PORTAL_ORIGIN}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET}
     volumes:
       - type: volume
         source: portal_data
@@ -76,8 +87,11 @@ services:
       POSTGRES_USER: kemxtri
       POSTGRES_DB: kemxtri
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_SERVER_PASSWORD: ${POSTGRES_SERVER_PASSWORD:?Set POSTGRES_SERVER_PASSWORD}
+      POSTGRES_AUTH_PASSWORD: ${POSTGRES_AUTH_PASSWORD:?Set POSTGRES_AUTH_PASSWORD}
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ../postgres/roles.sql:/docker-entrypoint-initdb.d/roles.sql:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "kemxtri", "-d", "kemxtri"]
       interval: 2s

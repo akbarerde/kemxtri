@@ -5,7 +5,7 @@ import { auth } from "./auth"
 
 export async function readSession() {
   const current = await auth().api.getSession({ headers: getRequestHeaders() })
-  if (!current) return null
+  if (!current || current.user.disabled) return null
   const { id, email, name } = current.user
   return {
     user: { id, email, name },

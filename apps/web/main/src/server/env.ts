@@ -18,6 +18,7 @@ const schema = z.object({
   PORTAL_DATA_DIR: z.string().trim().min(1),
   PORTAL_ORIGIN: httpOrigin,
   BETTER_AUTH_SECRET: z.string().min(32),
+  DATABASE_URL: z.url().refine((value) => /^postgres(?:ql)?:\/\//.test(value)),
   SERVER_URL: httpOrigin.default("http://server:8080"),
   GOOGLE_CLIENT_ID: optional(z.string()),
   GOOGLE_CLIENT_SECRET: optional(z.string()),

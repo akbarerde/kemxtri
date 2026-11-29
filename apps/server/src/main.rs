@@ -55,6 +55,7 @@ async fn serve() -> Result<(), BoxError> {
         .merge(rpc::router(
             pool.clone(),
             config.public_origin.trim_end_matches('/').parse()?,
+            config.auth_secret,
         ))
         .merge(pricing);
     let listener = TcpListener::bind((config.host, config.port)).await?;

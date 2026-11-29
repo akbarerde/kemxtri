@@ -6,6 +6,7 @@ pub struct Config {
     pub database_url: String,
     pub files_dir: PathBuf,
     pub public_origin: String,
+    pub auth_secret: String,
 }
 
 impl Config {
@@ -27,6 +28,10 @@ impl Config {
             .unwrap_or_else(|| PathBuf::from("/data/files"));
         let public_origin =
             env::var("PUBLIC_ORIGIN").unwrap_or_else(|_| "http://localhost:3001".into());
+        let auth_secret = env::var("BETTER_AUTH_SECRET")
+            .ok()
+            .filter(|value| value.len() >= 32)
+            .ok_or("BETTER_AUTH_SECRET must be at least 32 characters")?;
 
         Ok(Self {
             host,
@@ -34,6 +39,7 @@ impl Config {
             database_url,
             files_dir,
             public_origin,
+            auth_secret,
         })
     }
 }

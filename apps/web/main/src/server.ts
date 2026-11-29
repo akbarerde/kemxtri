@@ -3,8 +3,7 @@ import {
   defaultStreamHandler,
   createServerEntry,
 } from "@tanstack/react-start/server"
-import { getMigrations } from "better-auth/db/migration"
-import { auth } from "./server/auth"
+import { migrateAuth } from "./server/auth"
 import { migrate, migrations } from "./server/db/migrations"
 import { startJobs } from "./server/jobs"
 
@@ -13,8 +12,7 @@ let ready: Promise<void> | undefined
 
 async function initialize() {
   migrate(migrations)
-  const { runMigrations } = await getMigrations(auth().options)
-  await runMigrations()
+  await migrateAuth()
   startJobs()
 }
 

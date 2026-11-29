@@ -20,17 +20,19 @@ use serde_json::{Value, json};
 use tower::{ServiceBuilder, timeout::TimeoutLayer};
 use tower_http::cors::CorsLayer;
 
-use super::{Access, Actor, Command, registry};
+use super::{Access, Command, registry};
+use crate::auth::authenticate;
 
 const RPC_TIMEOUT: Duration = Duration::from_secs(30);
 
 #[derive(Clone)]
 struct Rpc {
     pool: Pool,
+    auth_secret: Arc<str>,
     commands: Arc<std::collections::HashMap<&'static str, Command>>,
 }
 
-pub fn router(pool: Pool, origin: HeaderValue) -> Router {
+pub fn router(pool: Pool, origin: HeaderValue, auth_secret: String) -> Router {
     Router::new()
         .route("/api/v1/rpc/{command}", post(dispatch))
         .layer(
@@ -57,6 +59,7 @@ pub fn router(pool: Pool, origin: HeaderValue) -> Router {
         )
         .with_state(Rpc {
             pool,
+            auth_secret: auth_secret.into(),
             commands: Arc::new(registry()),
         })
 }
@@ -73,12 +76,13 @@ async fn dispatch(
     else {
         return rpc_error(CommandError::not_found(Message::new("error.rpc.unknown")));
     };
+    let auth_secret = rpc.auth_secret;
     let result = run(&rpc.pool, move |tx| {
         tx.batch("SET LOCAL transaction_timeout = '25s'")?;
 
         let actor = match command.access {
             Access::Public => None,
-            _ => Some(authenticate(tx, &headers)?),
+            _ => Some(authenticate(tx, &headers, &auth_secret)?),
         };
         command.access.authorize(actor.as_ref())?;
 
@@ -101,10 +105,6 @@ async fn dispatch(
         Ok((status, body)) => (status, Json(body)).into_response(),
         Err(error) => rpc_error(error),
     }
-}
-
-fn authenticate(_: &Tx<'_>, _: &HeaderMap) -> Result<Actor, CommandError> {
-    Err(CommandError::signed_out())
 }
 
 fn invalid_arguments() -> CommandError {

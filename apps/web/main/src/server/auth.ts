@@ -1,12 +1,24 @@
 import "@tanstack/react-start/server-only"
 import { betterAuth } from "better-auth"
 import { APIError } from "better-auth/api"
+import { getMigrations } from "better-auth/db/migration"
+import { bearer } from "better-auth/plugins"
 import { tanstackStartCookies } from "better-auth/tanstack-start"
-import { db } from "./db"
+import { Pool } from "pg"
 import { env } from "./env"
 import { readLanguage } from "./language"
 import { accountMail } from "./mail-templates"
 import { sendMail } from "./mail"
+
+let pool: Pool | undefined
+
+export function authPool() {
+  return (pool ??= new Pool({
+    connectionString: env().DATABASE_URL,
+    options: "-c search_path=auth",
+    connectionTimeoutMillis: 5000,
+  }))
+}
 
 function createAuth() {
   const config = env()
@@ -19,9 +31,23 @@ function createAuth() {
       : undefined
 
   return betterAuth({
-    database: db(),
+    database: authPool(),
     baseURL: config.PORTAL_ORIGIN,
     secret: config.BETTER_AUTH_SECRET,
+    user: {
+      additionalFields: {
+        kind: {
+          type: ["internal", "organizer", "organizerStaff", "attendee"],
+          defaultValue: "organizer",
+          input: false,
+        },
+        role: { type: ["owner", "staff"], required: false, input: false },
+        disabled: { type: "boolean", defaultValue: false, input: false },
+      },
+    },
+    session: {
+      fields: { userId: "user_id", expiresAt: "expires_at" },
+    },
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,
@@ -68,6 +94,21 @@ function createAuth() {
           },
         },
       },
+      session: {
+        create: {
+          async before(session, context) {
+            const user = await context?.context.internalAdapter.findUserById(
+              session.userId
+            )
+            if (user && "disabled" in user && user.disabled === true) {
+              throw new APIError("UNAUTHORIZED", {
+                code: "INVALID_EMAIL_OR_PASSWORD",
+                message: "Invalid email or password",
+              })
+            }
+          },
+        },
+      },
     },
     rateLimit: { enabled: true, storage: "database" },
     // Caddy sets this header from the connecting address, replacing any incoming value.
@@ -77,7 +118,7 @@ function createAuth() {
           process.env.NODE_ENV === "production" ? ["x-portal-client-ip"] : [],
       },
     },
-    plugins: [tanstackStartCookies()],
+    plugins: [bearer(), tanstackStartCookies()],
   })
 }
 
@@ -85,4 +126,21 @@ let instance: ReturnType<typeof createAuth> | undefined
 
 export function auth() {
   return (instance ??= createAuth())
+}
+
+export async function migrateAuth() {
+  const guard = await authPool().connect()
+  try {
+    await guard.query("BEGIN")
+    await guard.query("SELECT pg_advisory_xact_lock(4208)")
+    const { runMigrations } = await getMigrations(auth().options)
+    await runMigrations()
+    await guard.query(`
+      GRANT USAGE ON SCHEMA auth TO kemxtri_server;
+      GRANT SELECT ON auth."user", auth.session TO kemxtri_server;
+    `)
+    await guard.query("COMMIT")
+  } finally {
+    guard.release(true)
+  }
 }
