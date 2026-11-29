@@ -11,11 +11,11 @@ import { useT } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n"
 
 export const Route = createFileRoute("/settings")({
-  loader: ({ context }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(backupInfoQuery),
-      context.queryClient.ensureQueryData(companyQuery),
-    ]),
+  loader: ({ context }) => {
+    // Company loads on its own: its failure must not block Data (restore).
+    void context.queryClient.prefetchQuery(companyQuery)
+    return context.queryClient.ensureQueryData(backupInfoQuery)
+  },
   component: SettingsPage,
 })
 

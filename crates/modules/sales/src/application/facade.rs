@@ -12,8 +12,8 @@ use super::{
 };
 use crate::{
     domain::{
-        Amounts, QUANTITY_MAX, SalesId, check_rate, line_amount, local_date, money, parse_date,
-        rupiah, text, totals, valid_until,
+        Amounts, QUANTITY_MAX, SalesId, check_rate, line_amount, local_date, money, not_before,
+        parse_date, rupiah, text, totals, valid_until,
     },
     infrastructure::sqlite::{Header, Line, SqliteSales},
 };
@@ -172,12 +172,14 @@ impl<'a> Sales<'a> {
         project: Option<ProjectSnapshot>,
         wristbands: &[WristbandSnapshot],
     ) -> Result<(), SalesError> {
+        parse_date(&input.date, "date")?;
         let validity = if kind == SalesKind::Quotation {
             let value = match input.valid_until {
                 Some(value) => value,
                 None => valid_until(&input.date)?,
             };
             parse_date(&value, "validUntil")?;
+            not_before(&value, &input.date, "validUntil")?;
             Some(value)
         } else {
             None

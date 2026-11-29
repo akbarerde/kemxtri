@@ -21,10 +21,23 @@ pub fn today(utc_offset_minutes: i32) -> Result<String, CommandError> {
 }
 
 fn active_customer(conn: &Connection, id: &str) -> Result<PartnerDto, CommandError> {
+    customer(conn, id, true)
+}
+
+/// The customer of a document already under way: deactivating a customer
+/// removes it from the pickers but never strands its deliveries, invoices
+/// or payments.
+fn known_customer(conn: &Connection, id: &str) -> Result<PartnerDto, CommandError> {
+    customer(conn, id, false)
+}
+
+fn customer(conn: &Connection, id: &str, active: bool) -> Result<PartnerDto, CommandError> {
     let otherwise =
         || CommandError::validation("customer", Message::new("error.sales.activeCustomer"));
     match Partners::new(conn, &SystemClock).get(id) {
-        Ok(customer) if customer.kind == PartnerKind::Customer && customer.active => Ok(customer),
+        Ok(customer) if customer.kind == PartnerKind::Customer && (customer.active || !active) => {
+            Ok(customer)
+        }
         Ok(_) | Err(PartnersError::NotFound { .. }) => Err(otherwise()),
         Err(error) => Err(error.into()),
     }
@@ -151,7 +164,11 @@ pub fn create_from(
                 ));
             }
         };
-        let customer = active_customer(conn, &sales.customer_id(source_kind, source_id)?)?;
+        let customer_id = sales.customer_id(source_kind, source_id)?;
+        let customer = match kind {
+            SalesKind::Order => active_customer(conn, &customer_id)?,
+            _ => known_customer(conn, &customer_id)?,
+        };
         let terms = customer.payment_terms_days;
         let customer = snapshot(customer);
         Ok(match kind {
@@ -275,7 +292,17 @@ fn resolve_wristband(
 
 pub fn finalize(state: &AppState, kind: SalesKind, id: &str) -> Result<(), CommandError> {
     with_transaction(state, |conn, sales| {
-        let customer = snapshot(active_customer(conn, &sales.customer_id(kind, id)?)?);
+        let customer_id = sales.customer_id(kind, id)?;
+        let customer = snapshot(match kind {
+            SalesKind::Quotation | SalesKind::Order => active_customer(conn, &customer_id)?,
+            SalesKind::Delivery | SalesKind::Invoice => known_customer(conn, &customer_id)?,
+            SalesKind::Payment => {
+                return Err(CommandError::validation(
+                    "kind",
+                    Message::new("error.sales.invalidSource"),
+                ));
+            }
+        });
         match kind {
             SalesKind::Quotation => sales.send_quotation(id, customer)?,
             SalesKind::Order => sales.confirm_order(id, customer)?,
@@ -299,7 +326,7 @@ pub fn record_payment(
     utc_offset_minutes: i32,
 ) -> Result<String, CommandError> {
     with_transaction(state, |conn, sales| {
-        let customer = snapshot(active_customer(
+        let customer = snapshot(known_customer(
             conn,
             &sales.customer_id(SalesKind::Invoice, invoice_id)?,
         )?);

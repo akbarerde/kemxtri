@@ -8,7 +8,7 @@ use super::{
 use crate::{
     CustomerSnapshot, OrderQuantityInput, SalesChildDraftInput, SalesError, SalesKind,
     SalesOrderProgressDto, SalesStatus,
-    domain::{SalesId, due_date, line_amount, parse_date},
+    domain::{SalesId, due_date, line_amount, not_before, parse_date},
     infrastructure::sqlite::Line,
 };
 
@@ -38,6 +38,15 @@ impl Sales<'_> {
                 .any(|(_, delivered, invoiced)| *delivered > 0 || *invoiced > 0)
             {
                 return Err(invalid("order", "error.sales.orderHasProgress"));
+            }
+            // Drafts made from the order could never be finalized once it is
+            // cancelled; drop them (their numbers stay reserved, as on delete).
+            for kind in [SalesKind::Delivery, SalesKind::Invoice] {
+                for child in self.repo.children(kind, id)? {
+                    if child.status == SalesStatus::Draft {
+                        self.repo.delete_draft(kind, &child.id)?;
+                    }
+                }
             }
             self.status(SalesKind::Order, &order, SalesStatus::Cancelled)
         })
@@ -162,7 +171,9 @@ impl Sales<'_> {
                 let due = input
                     .due_date
                     .ok_or_else(|| invalid("dueDate", "error.sales.date"))?;
+                parse_date(&input.date, "date")?;
                 parse_date(&due, "dueDate")?;
+                not_before(&due, &input.date, "dueDate")?;
                 doc.due_date = Some(due);
             }
             self.save_draft(

@@ -246,6 +246,10 @@ export const errors: Messages<typeof en> = {
   "error.sales.rate":
     "Masukkan persentase 0 sampai 100 dengan maksimal dua angka desimal.",
   "error.sales.date": "Masukkan tanggal yang valid.",
+  "error.sales.dateBeforeDocument":
+    "Tanggal ini tidak boleh sebelum tanggal dokumen.",
+  "error.sales.invalidText":
+    "{field} berisi karakter yang tidak bisa disimpan.",
   "error.sales.linesRequired":
     "Tambahkan minimal satu baris dengan jumlah sebelum melanjutkan.",
   "error.sales.orderHasProgress":

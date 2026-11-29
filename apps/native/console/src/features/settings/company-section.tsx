@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useSuspenseQuery } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 import { Field, FieldGroup, FieldLabel } from "@workspace/ui/components/field"
@@ -11,6 +11,7 @@ import { companyQuery } from "@/features/sales/print/company-query"
 import { useSalesMutation } from "@/features/sales/queries"
 import { useT } from "@/lib/i18n"
 import { commands } from "@/lib/ipc/bindings"
+import { commandErrorMessage } from "@/lib/ipc/errors"
 import type { SalesCompany } from "@/lib/ipc/bindings"
 
 import { SettingsSection } from "./settings-section"
@@ -29,9 +30,26 @@ const fields = [
   multiline: boolean
 }>
 
+/** Loads on its own so a Company failure never blocks Settings → Data (restore). */
 export function CompanySection() {
-  const { data } = useSuspenseQuery(companyQuery)
-  return <CompanyForm key={JSON.stringify(data)} company={data} />
+  const t = useT()
+  const { data, error } = useQuery(companyQuery)
+  if (data) return <CompanyForm key={JSON.stringify(data)} company={data} />
+  return (
+    <SettingsSection
+      id="company"
+      title={t("sales.company.title")}
+      description={t("sales.company.description")}
+    >
+      <div className="flex items-center gap-2 p-5 text-sm text-muted-foreground">
+        {error ? (
+          <span className="text-destructive">{commandErrorMessage(error)}</span>
+        ) : (
+          <Spinner />
+        )}
+      </div>
+    </SettingsSection>
+  )
 }
 
 function CompanyForm({ company }: { company: SalesCompany }) {

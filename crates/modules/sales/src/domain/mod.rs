@@ -91,7 +91,13 @@ pub(crate) fn text(
             message: Message::new("error.required").with("field", Message::new(label)),
         });
     }
-    if length > max || value.contains(char::from(0)) {
+    if value.contains(char::from(0)) {
+        return Err(SalesError::Invalid {
+            field,
+            message: Message::new("error.sales.invalidText").with("field", Message::new(label)),
+        });
+    }
+    if length > max {
         return Err(SalesError::Invalid {
             field,
             message: Message::new("error.tooLong")
@@ -139,6 +145,15 @@ fn add_days(value: &str, days: u32, field: &'static str) -> Result<String, Sales
         .checked_add(Duration::days(i64::from(days)))
         .ok_or_else(|| invalid(field, "error.sales.date"))?;
     Ok(date.to_string())
+}
+
+/// Refuses a date (valid until, due) before the document's own date. Both
+/// are already-validated `YYYY-MM-DD`, so text order is date order.
+pub(crate) fn not_before(value: &str, date: &str, field: &'static str) -> Result<(), SalesError> {
+    if value < date {
+        return Err(invalid(field, "error.sales.dateBeforeDocument"));
+    }
+    Ok(())
 }
 
 pub(crate) fn valid_until(date: &str) -> Result<String, SalesError> {

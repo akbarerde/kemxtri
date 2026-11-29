@@ -262,6 +262,10 @@ export const errors = {
   "error.sales.rate":
     "Enter a percentage from 0 to 100 with up to two decimal places.",
   "error.sales.date": "Enter a valid date.",
+  "error.sales.dateBeforeDocument":
+    "This date can't be before the document date.",
+  "error.sales.invalidText":
+    "{field} contains a character that can't be saved.",
   "error.sales.linesRequired":
     "Add at least one line with a quantity before continuing.",
   "error.sales.orderHasProgress":
