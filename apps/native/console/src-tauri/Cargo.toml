@@ -23,6 +23,7 @@ kemxtri-export.workspace = true
 kemxtri-finance.workspace = true
 kemxtri-inventory.workspace = true
 kemxtri-partners.workspace = true
+kemxtri-portal.workspace = true
 kemxtri-projects.workspace = true
 kemxtri-purchasing.workspace = true
 kemxtri-sales.workspace = true

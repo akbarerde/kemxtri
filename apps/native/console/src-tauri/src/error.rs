@@ -11,6 +11,7 @@ use kemxtri_inventory::InventoryError;
 use kemxtri_kernel::message::{Message, Param};
 use kemxtri_merge::LayoutsError;
 use kemxtri_partners::PartnersError;
+use kemxtri_portal::PortalError;
 use kemxtri_projects::ProjectsError;
 use kemxtri_purchasing::PurchasingError;
 use kemxtri_sales::SalesError;
@@ -166,6 +167,21 @@ impl From<DbError> for CommandError {
         Self::Database {
             message: error.to_string(),
             text: text.into(),
+        }
+    }
+}
+
+impl From<PortalError> for CommandError {
+    fn from(error: PortalError) -> Self {
+        match error {
+            PortalError::ServerUrl => Self::validation("serverUrl", error.message()),
+            PortalError::Token => Self::validation("token", error.message()),
+            PortalError::NoDraft => Self::validation("table", error.message()),
+            PortalError::Price(_) => Self::validation("table", error.message()),
+            PortalError::Storage(_) => {
+                let (message, text) = described!(error);
+                Self::Database { message, text }
+            }
         }
     }
 }

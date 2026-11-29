@@ -2475,6 +2475,7 @@ dependencies = [
  "kemxtri-kernel",
  "kemxtri-merge",
  "kemxtri-partners",
+ "kemxtri-portal",
  "kemxtri-projects",
  "kemxtri-purchasing",
  "kemxtri-sales",
@@ -2591,6 +2592,20 @@ dependencies = [
  "serde",
  "specta",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "kemxtri-portal"
+version = "0.1.0"
+dependencies = [
+ "kemxtri-kernel",
+ "kemxtri-portal-core",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "specta",
+ "thiserror 2.0.21",
+ "url",
 ]
 
 [[package]]

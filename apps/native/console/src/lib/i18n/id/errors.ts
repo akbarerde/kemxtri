@@ -415,4 +415,14 @@ export const errors: Messages<typeof en> = {
     "Pemasok ini digunakan oleh {count} dokumen pembelian.",
   "error.purchasing.itemInUse":
     "Barang ini digunakan oleh {count} dokumen pembelian.",
+  "error.portal.serverUrl":
+    "Masukkan URL HTTPS atau URL lokal http://localhost.",
+  "error.portal.token": "Masukkan token perangkat yang diterbitkan portal.",
+  "error.portal.noDraft": "Simpan draf harga sebelum menerbitkannya.",
+  "error.portal.unknownMaterial": "Pilih bahan gelang yang tersedia.",
+  "error.portal.belowMinimum": "Minimum pesanan adalah {minimum} gelang.",
+  "error.portal.quantity": "Masukkan jumlah antara 1 dan 100.000.",
+  "error.portal.priceTable":
+    "Periksa nama bahan, jenjang harga, dan isian tabel harga.",
+  "error.portal.tooLarge": "Nilai melebihi batas yang didukung.",
 }

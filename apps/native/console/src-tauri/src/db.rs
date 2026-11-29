@@ -92,6 +92,10 @@ pub fn all_migrations() -> Vec<ModuleMigrations> {
             module: kemxtri_sales::MODULE,
             steps: kemxtri_sales::migrations(),
         },
+        ModuleMigrations {
+            module: kemxtri_portal::MODULE,
+            steps: kemxtri_portal::migrations(),
+        },
     ]
 }
 

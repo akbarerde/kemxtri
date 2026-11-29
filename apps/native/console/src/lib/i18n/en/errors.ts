@@ -427,4 +427,14 @@ export const errors = {
     "This supplier is used by {count} purchasing documents.",
   "error.purchasing.itemInUse":
     "This item is used by {count} purchasing documents.",
+  "error.portal.serverUrl":
+    "Enter an HTTPS URL or a local http://localhost URL.",
+  "error.portal.token": "Enter the device token issued by the portal.",
+  "error.portal.noDraft": "Save a price draft before publishing.",
+  "error.portal.unknownMaterial": "Choose an available wristband material.",
+  "error.portal.belowMinimum": "The minimum order is {minimum} pieces.",
+  "error.portal.quantity": "Enter a quantity from 1 to 100,000.",
+  "error.portal.priceTable":
+    "Check the material names, tiers, and price table values.",
+  "error.portal.tooLarge": "The amount exceeds the supported range.",
 } as const
