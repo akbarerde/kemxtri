@@ -478,6 +478,8 @@ Printed output, files and codes never depend on the language.
 
 ## Stages
 
+**Status** — Stage 1 (Foundation) is built. Stages 2–5 are planned.
+
 Each stage gets its own plan (`docs/superpowers/plans/`), is verified and
 merged before the next. The site stays private (no public links, robots
 disallowed) until the user decides to launch, at the earliest after stage 3
