@@ -24,6 +24,10 @@ const navMain = [
   { titleKey: "nav.dashboard", to: "/", icon: <IconDashboard /> },
 ] as const
 
+const navErp = [
+  { titleKey: "nav.dashboard", to: "/erp", icon: <IconDashboard /> },
+] as const
+
 const navChat = [
   { titleKey: "nav.chat", to: "/chat", icon: <IconMessages /> },
 ] as const
@@ -81,7 +85,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               <NavStudio />
             </>
           )}
-          {tab === "erp" && <NavErp />}
+          {tab === "erp" && (
+            <>
+              <NavMain items={navErp} />
+              <NavErp />
+            </>
+          )}
           {tab === "chat" && <NavMain items={navChat} />}
         </SidebarContent>
       </div>

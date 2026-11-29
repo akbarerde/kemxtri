@@ -281,6 +281,7 @@ pub fn production(conn: &Connection, taken: &SheetsTaken, memo: &str) -> Result<
         taken.movement_id(),
         -taken.value_sen(),
         memo,
+        AccountRole::Cogs,
     )
 }
 
@@ -293,7 +294,22 @@ pub fn stock_moved(
     moved: &MovementPosted,
     memo: &str,
 ) -> Result<(), CommandError> {
-    stock_adjustment(conn, STOCK_MOVEMENT, &moved.id, moved.value_sen, memo)
+    // Stock in by hand is stock the books didn't have yet (initial or found
+    // stock), not income: it enters against Ekuitas Saldo Awal. Stock out
+    // by hand (used, damaged) is a cost of goods.
+    let counter = if moved.value_sen > 0 {
+        AccountRole::OpeningBalance
+    } else {
+        AccountRole::Cogs
+    };
+    stock_adjustment(
+        conn,
+        STOCK_MOVEMENT,
+        &moved.id,
+        moved.value_sen,
+        memo,
+        counter,
+    )
 }
 
 pub fn opname_posted(
@@ -307,6 +323,7 @@ pub fn opname_posted(
         opname_id,
         posted.net_value_sen,
         &posted.number,
+        AccountRole::Cogs,
     )
 }
 
@@ -316,6 +333,7 @@ fn stock_adjustment(
     source_id: &str,
     value_sen: i64,
     memo: &str,
+    counter: AccountRole,
 ) -> Result<(), CommandError> {
     if value_sen == 0 {
         return Ok(());
@@ -324,7 +342,7 @@ fn stock_adjustment(
     let finance = Finance::new(conn, &SystemClock, now.offset().whole_minutes().into());
     let lines = paired(
         finance.account_for_role(AccountRole::Inventory)?,
-        finance.account_for_role(AccountRole::Cogs)?,
+        finance.account_for_role(counter)?,
         i128::from(value_sen),
     )?;
     finance.post_entry(source, source_id, &now.date().to_string(), memo, &lines)?;

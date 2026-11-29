@@ -48,7 +48,7 @@ document's date when posting; a reversal is dated
 | Payment Made Void                                  | —                   | —                            | reversal                                                                                  |
 | Production (Generate consumes sheets)              | `production`        | the movement id              | Dr Harga Pokok Penjualan / Cr Persediaan at the movement's value                          |
 | Sheets returned (Generate files failed)            | —                   | —                            | reversal of that production entry                                                         |
-| Manual Stock in / Stock out (Inventory page)       | `stock_movement`    | the movement id              | Dr/Cr Persediaan against Harga Pokok Penjualan at the movement's value                    |
+| Manual Stock in / Stock out (Inventory page)       | `stock_movement`    | the movement id              | Stock in: Dr Persediaan / Cr 3-9000 Ekuitas Saldo Awal; Stock out: Dr HPP / Cr Persediaan |
 | Stock Opname posted                                | `stock_opname`      | opname id                    | net value difference: Dr/Cr Persediaan against Harga Pokok Penjualan                      |
 | Inventory opening sync (Stock report)              | `inventory_opening` | `<unix ms>`                  | Dr/Cr Persediaan against 3-9000 Ekuitas Saldo Awal for (stock value − Persediaan balance) |
 
@@ -58,9 +58,12 @@ Rules:
   a document that has no entry (finalized before this stage, or zero
   value) reverses nothing.
 - **Stock adjustments go to Harga Pokok Penjualan** (role `cogs`): opname
-  differences, manual in/out and the GR/IR residual. Small shops book
+  differences, manual Stock out and the GR/IR residual. Small shops book
   shrinkage as cost of goods; it needs no new account or role (the role
-  `CHECK` can't change without rebuilding `finance_accounts`).
+  `CHECK` can't change without rebuilding `finance_accounts`). **Manual
+  Stock in** is initial or found stock (purchases go through Purchasing),
+  so it enters against Ekuitas Saldo Awal, never as income (changed
+  2026-11-30: crediting HPP inflated profit).
 - **COGS is recognised at production** (Generate), when the sheets leave
   stock — the shop prints to order; deliveries post nothing.
 - **GR/IR (user decision 2026-11-29):** receipts accrue 2-1110, bills clear

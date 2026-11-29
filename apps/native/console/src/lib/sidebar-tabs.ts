@@ -11,7 +11,7 @@ export const sidebarTabs: ReadonlyArray<SidebarTab> = ["studio", "erp", "chat"]
 /** The page a tab opens. */
 export const tabHome = {
   studio: "/",
-  erp: "/inventory",
+  erp: "/erp",
   chat: "/chat",
 } as const satisfies Record<SidebarTab, string>
 
@@ -20,6 +20,7 @@ const tabPaths: Record<SidebarTab, ReadonlyArray<string>> = {
   studio: ["/projects", "/exports", "/codes"],
   // Keep in sync with the modules in src/components/nav-erp.tsx.
   erp: [
+    "/erp",
     "/customers",
     "/quotations",
     "/sales-orders",

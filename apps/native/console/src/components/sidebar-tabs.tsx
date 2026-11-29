@@ -29,7 +29,7 @@ import { sidebarTabs, tabForPath, tabHome } from "@/lib/sidebar-tabs"
 import type { SidebarTab } from "@/lib/sidebar-tabs"
 
 interface BarLink {
-  to: "/" | "/inventory" | "/chat" | "/help" | "/settings"
+  to: "/" | "/erp" | "/chat" | "/help" | "/settings"
   labelKey: MessageKey
   icon: React.ReactNode
 }

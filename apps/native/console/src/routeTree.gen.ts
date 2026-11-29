@@ -15,6 +15,7 @@ import { Route as ChatRouteImport } from './routes/chat'
 import { Route as CodesRouteImport } from './routes/codes'
 import { Route as CustomersRouteImport } from './routes/customers'
 import { Route as DeliveryOrdersRouteImport } from './routes/delivery-orders'
+import { Route as ErpRouteImport } from './routes/erp'
 import { Route as ExportsRouteImport } from './routes/exports'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as InventoryRouteImport } from './routes/inventory'
@@ -93,6 +94,11 @@ const CustomersRoute = CustomersRouteImport.update({
 const DeliveryOrdersRoute = DeliveryOrdersRouteImport.update({
   id: '/delivery-orders',
   path: '/delivery-orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ErpRoute = ErpRouteImport.update({
+  id: '/erp',
+  path: '/erp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExportsRoute = ExportsRouteImport.update({
@@ -356,6 +362,7 @@ export interface FileRoutesByFullPath {
   '/codes': typeof CodesRoute
   '/customers': typeof CustomersRoute
   '/delivery-orders': typeof DeliveryOrdersRouteWithChildren
+  '/erp': typeof ErpRoute
   '/exports': typeof ExportsRoute
   '/help': typeof HelpRoute
   '/inventory': typeof InventoryRoute
@@ -411,6 +418,7 @@ export interface FileRoutesByTo {
   '/chat': typeof ChatRoute
   '/codes': typeof CodesRoute
   '/customers': typeof CustomersRoute
+  '/erp': typeof ErpRoute
   '/exports': typeof ExportsRoute
   '/help': typeof HelpRoute
   '/inventory': typeof InventoryRoute
@@ -463,6 +471,7 @@ export interface FileRoutesById {
   '/codes': typeof CodesRoute
   '/customers': typeof CustomersRoute
   '/delivery-orders': typeof DeliveryOrdersRouteWithChildren
+  '/erp': typeof ErpRoute
   '/exports': typeof ExportsRoute
   '/help': typeof HelpRoute
   '/inventory': typeof InventoryRoute
@@ -522,6 +531,7 @@ export interface FileRouteTypes {
     | '/codes'
     | '/customers'
     | '/delivery-orders'
+    | '/erp'
     | '/exports'
     | '/help'
     | '/inventory'
@@ -577,6 +587,7 @@ export interface FileRouteTypes {
     | '/chat'
     | '/codes'
     | '/customers'
+    | '/erp'
     | '/exports'
     | '/help'
     | '/inventory'
@@ -628,6 +639,7 @@ export interface FileRouteTypes {
     | '/codes'
     | '/customers'
     | '/delivery-orders'
+    | '/erp'
     | '/exports'
     | '/help'
     | '/inventory'
@@ -686,6 +698,7 @@ export interface RootRouteChildren {
   CodesRoute: typeof CodesRoute
   CustomersRoute: typeof CustomersRoute
   DeliveryOrdersRoute: typeof DeliveryOrdersRouteWithChildren
+  ErpRoute: typeof ErpRoute
   ExportsRoute: typeof ExportsRoute
   HelpRoute: typeof HelpRoute
   InventoryRoute: typeof InventoryRoute
@@ -760,6 +773,13 @@ declare module '@tanstack/react-router' {
       path: '/delivery-orders'
       fullPath: '/delivery-orders'
       preLoaderRoute: typeof DeliveryOrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/erp': {
+      id: '/erp'
+      path: '/erp'
+      fullPath: '/erp'
+      preLoaderRoute: typeof ErpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/exports': {
@@ -1240,6 +1260,7 @@ const rootRouteChildren: RootRouteChildren = {
   CodesRoute: CodesRoute,
   CustomersRoute: CustomersRoute,
   DeliveryOrdersRoute: DeliveryOrdersRouteWithChildren,
+  ErpRoute: ErpRoute,
   ExportsRoute: ExportsRoute,
   HelpRoute: HelpRoute,
   InventoryRoute: InventoryRoute,

@@ -16,7 +16,8 @@ const GRID =
 
 export interface StatCard {
   title: string
-  value: number
+  /** A count, or an already formatted value (money). */
+  value: number | string
   footer: string
 }
 
@@ -37,7 +38,9 @@ export function StatCards({
           <CardHeader>
             <CardDescription>{card.title}</CardDescription>
             <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-              {t.count(card.value)}
+              {typeof card.value === "string"
+                ? card.value
+                : t.count(card.value)}
             </CardTitle>
           </CardHeader>
           <CardFooter className="text-sm text-muted-foreground">

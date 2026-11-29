@@ -12,7 +12,7 @@ import { useT } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n"
 
 /** The pages the sidebar links to directly. */
-type NavPath = "/" | "/chat"
+type NavPath = "/" | "/erp" | "/chat"
 
 /**
  * A group of pages, under a label when it has one. Collapsed to icons, each
