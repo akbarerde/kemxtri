@@ -132,6 +132,49 @@ impl<'a> Portal<'a> {
         Ok(version)
     }
 
+    /// Gives a pending price publication a version above `server_version`, for a Console
+    /// that fell behind the server (restored backup, second device). Returns the new version.
+    pub fn renumber_prices(
+        &self,
+        outbox_id: &str,
+        server_version: u32,
+    ) -> Result<u32, PortalError> {
+        self.repo.0.execute_batch("SAVEPOINT portal_renumber")?;
+        let result = self
+            .renumber(outbox_id, server_version)
+            .and_then(|version| {
+                self.repo.0.execute_batch("RELEASE portal_renumber")?;
+                Ok(version)
+            });
+        if result.is_err() {
+            self.repo
+                .0
+                .execute_batch("ROLLBACK TO portal_renumber; RELEASE portal_renumber")?;
+        }
+        result
+    }
+
+    fn renumber(&self, outbox_id: &str, server_version: u32) -> Result<u32, PortalError> {
+        let body = self
+            .repo
+            .outbox_body(outbox_id)?
+            .ok_or(PortalError::NoDraft)?;
+        let mut publication: PublishPrices = serde_json::from_str(&body)?;
+        let old = publication.table.version;
+        let version = self
+            .published_version()?
+            .unwrap_or(0)
+            .max(server_version)
+            .checked_add(1)
+            .ok_or(PriceError::TooLarge)?;
+        publication.table.version = version;
+        let json = serde_json::to_string(&publication.table)?;
+        let body = serde_json::to_string(&publication)?;
+        self.repo
+            .renumber_published(old, version, &json, outbox_id, &body)?;
+        Ok(version)
+    }
+
     pub fn published_version(&self) -> Result<Option<u32>, PortalError> {
         Ok(self.repo.published_version()?)
     }

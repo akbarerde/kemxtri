@@ -436,6 +436,8 @@ export const errors = {
   "error.portal.quantity": "Enter a quantity from 1 to 100,000.",
   "error.portal.priceTable":
     "Check the material names, tiers, and price table values.",
+  "error.portal.priceVersionStale":
+    "The portal already has price version {version}. Publish the prices again.",
   "error.portal.tooLarge": "The amount exceeds the supported range.",
   "error.portal.deviceRejected": "The server rejected the device token.",
   "error.portal.unreachable": "The portal server is unreachable.",

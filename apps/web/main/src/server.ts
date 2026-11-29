@@ -25,7 +25,11 @@ if (process.env.NODE_ENV === "production") {
 
 export default createServerEntry({
   async fetch(request) {
-    await (ready ??= initialize())
+    // A failed start in development is retried on the next request.
+    await (ready ??= initialize().catch((error: unknown) => {
+      ready = undefined
+      throw error
+    }))
     return handle(request)
   },
 })

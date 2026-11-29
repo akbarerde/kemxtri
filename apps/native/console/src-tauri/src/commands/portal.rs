@@ -100,7 +100,9 @@ pub async fn publish_portal_prices(
     state: State<'_, AppState>,
     table: PriceTable,
 ) -> Result<u32, CommandError> {
-    save_table(&state, table, |portal| portal.publish_prices())
+    let version = save_table(&state, table, |portal| portal.publish_prices())?;
+    state.portal_sync.wake();
+    Ok(version)
 }
 
 fn save_table<T>(

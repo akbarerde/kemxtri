@@ -424,6 +424,8 @@ export const errors: Messages<typeof en> = {
   "error.portal.quantity": "Masukkan jumlah antara 1 dan 100.000.",
   "error.portal.priceTable":
     "Periksa nama bahan, jenjang harga, dan isian tabel harga.",
+  "error.portal.priceVersionStale":
+    "Portal sudah memiliki versi harga {version}. Terbitkan ulang harganya.",
   "error.portal.tooLarge": "Nilai melebihi batas yang didukung.",
   "error.portal.deviceRejected": "Server menolak token perangkat.",
   "error.portal.unreachable": "Server portal tidak dapat dihubungi.",

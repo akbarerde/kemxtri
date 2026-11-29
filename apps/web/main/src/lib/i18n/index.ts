@@ -1,8 +1,12 @@
-import { useLoaderData } from "@tanstack/react-router"
+import { useMatch } from "@tanstack/react-router"
 import { getTranslator } from "./translators"
 
 export function useT() {
+  // loaderData is missing when the root loader failed; the error page still renders.
   return getTranslator(
-    useLoaderData({ from: "__root__", select: (data) => data.language })
+    useMatch({
+      from: "__root__",
+      select: (match) => match.loaderData?.language,
+    })
   )
 }

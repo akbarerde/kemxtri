@@ -111,9 +111,11 @@ pub fn run_once(state: &AppState) -> Result<SyncReport, CommandError> {
         ))));
     };
     let client = PortalClient::new(&settings);
-    let mut report = SyncReport::new(client.ping());
+    let ping = client.ping();
+    let server_version = ping.as_ref().ok().and_then(|ping| ping.price_version);
+    let mut report = SyncReport::new(ping);
     if report.ok {
-        drain(state, &settings, &client, &mut report)?;
+        drain(state, &settings, &client, server_version, &mut report)?;
     }
     if report.ok
         && connection(state)?.as_ref() == Some(&settings)
@@ -140,8 +142,10 @@ fn drain(
     state: &AppState,
     settings: &(String, String),
     client: &PortalClient<'_>,
+    server_version: Option<u32>,
     report: &mut SyncReport,
 ) -> Result<(), CommandError> {
+    let mut renumbered = false;
     loop {
         let item = {
             let db = state.lock_db()?;
@@ -160,6 +164,16 @@ fn drain(
         let portal = Portal::new(&db, &SystemClock);
         if portal.connection()?.as_ref() != Some(settings) {
             break;
+        }
+        if let Err(error) = &result
+            && error.key == "error.portal.priceVersionStale"
+            && item.kind == "publishPrices"
+            && !renumbered
+        {
+            // The server holds a newer version than this Console: send ours above it.
+            renumbered = true;
+            portal.renumber_prices(&item.id, server_version.unwrap_or(0))?;
+            continue;
         }
         if let Err(error) = result {
             portal.outbox_failed(&item.id, error.key)?;

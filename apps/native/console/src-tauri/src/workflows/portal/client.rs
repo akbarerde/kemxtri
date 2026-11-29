@@ -8,6 +8,9 @@ use kemxtri_portal_core::protocol::Ping;
 use serde::de::DeserializeOwned;
 use ureq::{Agent, Body, Error, http::Response};
 
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(15);
+const STALL_TIMEOUT: Duration = Duration::from_secs(30);
+
 pub(crate) struct PortalClient<'a> {
     agent: Agent,
     origin: &'a str,
@@ -18,7 +21,7 @@ impl<'a> PortalClient<'a> {
     pub(crate) fn new(connection: &'a (String, String)) -> Self {
         let agent = Agent::config_builder()
             .user_agent(concat!("KEMXTRI-Console/", env!("CARGO_PKG_VERSION")))
-            .timeout_global(Some(Duration::from_secs(15)))
+            .timeout_global(Some(REQUEST_TIMEOUT))
             .max_redirects(0)
             .build()
             .into();
@@ -46,7 +49,20 @@ impl<'a> PortalClient<'a> {
         output: &mut impl Write,
         size: u64,
     ) -> Result<(), Message> {
-        let mut response = self.get(endpoint)?;
+        // Archives can take minutes on a slow link: no total limit, but a stalled read still fails.
+        let response = self
+            .agent
+            .get(self.url(endpoint))
+            .config()
+            .timeout_global(None)
+            .timeout_connect(Some(REQUEST_TIMEOUT))
+            .timeout_recv_response(Some(REQUEST_TIMEOUT))
+            .timeout_per_read(Some(STALL_TIMEOUT))
+            .build()
+            .header("Authorization", self.authorization.as_str())
+            .call()
+            .map_err(request_error)?;
+        let mut response = ok(response)?;
         let mut reader = response.body_mut().as_reader().take(size.saturating_add(1));
         let written = io::copy(&mut reader, output)
             .map_err(|_| Message::new("error.portal.backupTransfer"))?;
@@ -63,10 +79,7 @@ impl<'a> PortalClient<'a> {
             .header("Authorization", self.authorization.as_str())
             .call()
             .map_err(request_error)?;
-        if response.status() != 200 {
-            return Err(Message::new("error.portal.response"));
-        }
-        Ok(response)
+        ok(response)
     }
 
     pub(crate) fn publish_prices(&self, body: &str) -> Result<(), Message> {
@@ -88,9 +101,17 @@ impl<'a> PortalClient<'a> {
     }
 }
 
+fn ok(response: Response<Body>) -> Result<Response<Body>, Message> {
+    if response.status() != 200 {
+        return Err(Message::new("error.portal.response"));
+    }
+    Ok(response)
+}
+
 fn request_error(error: Error) -> Message {
     Message::new(match error {
         Error::StatusCode(401) => "error.portal.deviceRejected",
+        Error::StatusCode(409) => "error.portal.priceVersionStale",
         Error::StatusCode(422) => "error.portal.priceTable",
         Error::StatusCode(_) => "error.portal.response",
         Error::Timeout(_) => "error.portal.requestTimeout",

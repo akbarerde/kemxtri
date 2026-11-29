@@ -32,7 +32,9 @@ function tick() {
     const parts = Object.fromEntries(
       jakarta.formatToParts(now).map(({ type, value }) => [type, value])
     )
-    if (parts.hour !== "02" || parts.minute !== "00") return
+    // The first tick from 02:00 on makes the day's snapshot, so a restart
+    // around 02:00 does not skip it; the file name keeps it to one per day.
+    if (parts.hour < "02") return
     backup(`${parts.year}-${parts.month}-${parts.day}`)
   } catch (error) {
     console.error("Portal nightly backup failed", error)

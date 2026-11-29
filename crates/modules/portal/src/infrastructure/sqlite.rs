@@ -95,10 +95,43 @@ impl SqlitePortal<'_> {
              WHERE state = 'draft'",
             params![version, json, now],
         )?;
+        // The newest table replaces any publication still waiting to be sent.
+        self.0
+            .execute("DELETE FROM portal_outbox WHERE kind = 'publishPrices'", [])?;
         self.0.execute(
             "INSERT INTO portal_outbox (key, kind, body, created_at_ms)
              VALUES (?1, 'publishPrices', ?2, ?3)",
             params![format!("prices:{version}"), body, now],
+        )?;
+        Ok(())
+    }
+
+    pub(crate) fn outbox_body(&self, id: &str) -> rusqlite::Result<Option<String>> {
+        self.0
+            .query_row(
+                "SELECT body FROM portal_outbox WHERE id = ?1",
+                [id],
+                |row| row.get(0),
+            )
+            .optional()
+    }
+
+    pub(crate) fn renumber_published(
+        &self,
+        old: u32,
+        version: u32,
+        json: &str,
+        outbox_id: &str,
+        body: &str,
+    ) -> rusqlite::Result<()> {
+        self.0.execute(
+            "UPDATE portal_price_tables SET version = ?2, json = ?3
+             WHERE state = 'published' AND version = ?1",
+            params![old, version, json],
+        )?;
+        self.0.execute(
+            "UPDATE portal_outbox SET key = ?2, body = ?3 WHERE id = ?1",
+            params![outbox_id, format!("prices:{version}"), body],
         )?;
         Ok(())
     }
