@@ -2,12 +2,19 @@ import { useState } from "react"
 import { Link, useLocation } from "@tanstack/react-router"
 import {
   IconBuildingWarehouse,
+  IconCheck,
   IconHelp,
   IconMessageCircle,
   IconPalette,
   IconSettings,
 } from "@tabler/icons-react"
 import { buttonVariants } from "@workspace/ui/components/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@workspace/ui/components/dropdown-menu"
 import { useSidebar } from "@workspace/ui/components/sidebar"
 import {
   Tooltip,
@@ -66,10 +73,11 @@ export function useSidebarTab(): SidebarTab {
 /**
  * The bar under the sidebar panel, on the app's frame: the Studio, ERP and
  * Chat tabs on the left (each opens its home page), Help and Settings on
- * the right. Icons only, each named by a tooltip. The active tab takes the
- * panel's color and hangs from its bottom edge, so the two read as one.
- * Collapsed to icons, the bar becomes a column and the current entries sit
- * on page-colored tiles.
+ * the right. Icons only, each named by a tooltip (the active tab too). The
+ * active tab takes the panel's color and hangs from its bottom edge, so the
+ * two read as one. Collapsed to icons, the bar becomes a column: the three
+ * tabs merge into one button showing the active tab, whose menu switches
+ * tabs, above Help and Settings.
  *
  * The entry that owns the open page is `aria-current="page"` (TanStack's
  * Link sets that value itself when its target is the open page, so the
@@ -92,8 +100,6 @@ export function SidebarTabs({ active }: { active: SidebarTab }) {
       link={tabLinks[tab]}
       current={tab === active}
       page={tab === active && tabOwnsPage}
-      attached={!collapsed}
-      tooltipSide={tooltipSide}
     />
   ))
   const actions = actionLinks.map((link) => (
@@ -108,8 +114,8 @@ export function SidebarTabs({ active }: { active: SidebarTab }) {
   if (collapsed) {
     return (
       <div className="flex flex-col items-center gap-3 pt-2">
-        <nav aria-label={t("nav.tabs")} className="flex flex-col gap-1">
-          {tabs}
+        <nav aria-label={t("nav.tabs")}>
+          <TabMenu active={active} page={tabOwnsPage} />
         </nav>
         <div className="flex flex-col gap-1">{actions}</div>
       </div>
@@ -129,57 +135,36 @@ export function SidebarTabs({ active }: { active: SidebarTab }) {
   )
 }
 
+const tabClass =
+  "relative flex size-8 items-center justify-center rounded-md text-sidebar-foreground/60 ring-sidebar-ring outline-hidden transition-colors hover:text-sidebar-foreground focus-visible:ring-2 [&_svg]:size-[18px]"
+
+/** A tab of the expanded bar, hanging from the panel above. */
 function BarButton({
   link,
   current,
   page,
   first = false,
-  attached,
-  tooltipSide,
 }: {
   link: BarLink
   current: boolean
   page: boolean
   /** The leftmost tab: flush with the panel, no concave corner on its left. */
   first?: boolean
-  /** A tab hanging from the panel above (the expanded bar). */
-  attached: boolean
-  tooltipSide: "top" | "right"
 }) {
   const t = useT()
   const label = t(link.labelKey)
-  // The active tab of the expanded bar shows its label next to the icon.
-  const labeled = attached && current
   const className = cn(
-    "relative flex size-8 items-center justify-center rounded-md text-sidebar-foreground/60 ring-sidebar-ring outline-hidden transition-colors hover:text-sidebar-foreground focus-visible:ring-2 [&_svg]:size-[18px]",
-    current && "bg-background text-sidebar-foreground",
-    attached && "h-9 rounded-t-none rounded-b-lg",
-    // The active tab names itself; the others rely on a tooltip.
-    labeled && "w-auto gap-1.5 px-3 text-sm font-medium",
+    tabClass,
+    "h-9 w-10 rounded-t-none rounded-b-lg",
     // Above the panel's shadow, so the seam does not show.
-    attached && current && "z-10",
+    current && "z-10 bg-background text-sidebar-foreground",
     // Concave corners where the tab meets the panel's bottom edge.
-    attached &&
-      current &&
+    current &&
       !first &&
       "before:pointer-events-none before:absolute before:top-0 before:-left-2 before:size-2 before:bg-[radial-gradient(circle_at_0_100%,transparent_0.5rem,var(--background)_0.5rem)]",
-    attached &&
-      current &&
+    current &&
       "after:pointer-events-none after:absolute after:top-0 after:-right-2 after:size-2 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.5rem,var(--background)_0.5rem)]"
   )
-
-  if (labeled) {
-    return (
-      <Link
-        to={link.to}
-        aria-current={page ? "page" : undefined}
-        className={className}
-      >
-        {link.icon}
-        <span>{label}</span>
-      </Link>
-    )
-  }
 
   return (
     <Tooltip>
@@ -195,8 +180,59 @@ function BarButton({
       >
         {link.icon}
       </TooltipTrigger>
-      <TooltipContent side={tooltipSide}>{label}</TooltipContent>
+      <TooltipContent side="top">{label}</TooltipContent>
     </Tooltip>
+  )
+}
+
+/**
+ * The collapsed sidebar's one tab button: it shows the active tab (named
+ * by its tooltip) and opens a menu of the three tabs to switch.
+ */
+function TabMenu({ active, page }: { active: SidebarTab; page: boolean }) {
+  const t = useT()
+  const current = tabLinks[active]
+  const label = t(current.labelKey)
+
+  return (
+    <DropdownMenu>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DropdownMenuTrigger
+              render={<button type="button" aria-label={label} />}
+            />
+          }
+          className={cn(
+            tabClass,
+            "cursor-pointer bg-background text-sidebar-foreground"
+          )}
+        >
+          {current.icon}
+        </TooltipTrigger>
+        <TooltipContent side="right">{label}</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent side="right" align="start" className="w-40">
+        {sidebarTabs.map((tab) => {
+          const link = tabLinks[tab]
+          return (
+            <DropdownMenuItem
+              key={tab}
+              render={
+                <Link
+                  to={link.to}
+                  aria-current={tab === active && page ? "page" : undefined}
+                />
+              }
+            >
+              {link.icon}
+              <span className="flex-1">{t(link.labelKey)}</span>
+              {tab === active && <IconCheck />}
+            </DropdownMenuItem>
+          )
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

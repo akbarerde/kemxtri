@@ -37,8 +37,12 @@ Chat does not exist yet: it gets a "Soon" page, like the Documents pages.
   from the panel's bottom edge (concave corners); the tabs start flush with
   the panel's left edge, and the first tab squares the panel's bottom-left
   corner, so tab and panel read as
-  one. Help and Settings sit on the right of the bar. Collapsed to icons,
-  the bar is a column; current entries sit on page-colored tiles.
+  one. Help and Settings sit on the right of the bar. The active tab shows
+  its icon only, named by its tooltip like the others (user decision
+  2026-11-30, replacing icon + label). Collapsed to icons, the bar is a
+  column and the three tabs merge into one button (user decision
+  2026-11-30): it shows the active tab on a page-colored tile and opens a
+  menu of Studio, ERP and Chat (the active one checked) to switch.
 - **Studio tab:** Dashboard, Projects, Registry, History (no submenu: user
   decision 2026-11-28), then Recent Projects: the five projects changed last
   (by `updatedAtMs`), hidden while empty or collapsed to icons. An open
