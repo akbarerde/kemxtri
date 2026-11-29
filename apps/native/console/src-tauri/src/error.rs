@@ -12,6 +12,7 @@ use kemxtri_merge::LayoutsError;
 use kemxtri_partners::PartnersError;
 use kemxtri_projects::ProjectsError;
 use kemxtri_purchasing::PurchasingError;
+use kemxtri_sales::SalesError;
 use serde::Serialize;
 
 use crate::db::DbError;
@@ -337,6 +338,24 @@ impl From<PurchasingError> for CommandError {
             },
             PurchasingError::NotFound => Self::NotFound { message, text },
             PurchasingError::Storage(_) => Self::Database { message, text },
+        }
+    }
+}
+
+impl From<SalesError> for CommandError {
+    fn from(error: SalesError) -> Self {
+        match &error {
+            SalesError::Invalid { field, .. } => Self::validation(field, error.message()),
+            SalesError::NotFound => Self::not_found(error.message()),
+            SalesError::WrongStatus { .. } | SalesError::AlreadyOrdered => {
+                Self::conflict("status", error.message())
+            }
+            SalesError::OverQuantity { .. } => Self::conflict("quantity", error.message()),
+            SalesError::OverPayment { .. } => Self::conflict("amount", error.message()),
+            SalesError::Storage(_) => {
+                let (message, text) = described!(error);
+                Self::Database { message, text }
+            }
         }
     }
 }

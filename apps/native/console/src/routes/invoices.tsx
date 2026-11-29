@@ -1,10 +1,3 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { IconFileInvoice } from "@tabler/icons-react"
+import { Outlet, createFileRoute } from "@tanstack/react-router"
 
-import { SoonPage } from "@/components/soon-page"
-
-export const Route = createFileRoute("/invoices")({
-  component: () => (
-    <SoonPage titleKey="nav.invoice" icon={<IconFileInvoice />} />
-  ),
-})
+export const Route = createFileRoute("/invoices")({ component: Outlet })

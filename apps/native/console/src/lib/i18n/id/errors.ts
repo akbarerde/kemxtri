@@ -221,6 +221,62 @@ export const errors: Messages<typeof en> = {
   "error.generate.fileExists": "{file} sudah ada.",
   "error.generate.cantWrite": "{path} tidak bisa ditulis: {detail}",
   "error.generate.filesExist": "{first} dan {second} sudah ada.",
+  "error.label.salesDocument": "dokumen penjualan",
+  "error.label.bankDetails": "Rincian bank",
+  "error.label.invoiceFooter": "Catatan kaki faktur",
+  "error.sales.activeCustomer": "Pilih pelanggan yang aktif.",
+  "error.sales.existingProject": "Pilih proyek Studio yang masih ada.",
+  "error.sales.wristbandProject": "Pilih gelang dari proyek yang dipilih.",
+  "error.sales.sourceRequired": "Buat dokumen ini dari dokumen sumbernya.",
+  "error.sales.invalidSource":
+    "Tindakan ini tidak tersedia untuk jenis dokumen ini.",
+  "error.sales.sourceCustomer":
+    "Dokumen ini harus memakai pelanggan dari dokumen sumbernya.",
+  "error.sales.customerInUse":
+    "{name} terhubung ke {count} dokumen penjualan dan tidak bisa dihapus.",
+  "error.sales.wrongStatus":
+    "{number} berstatus {status} sehingga tidak bisa diubah dengan tindakan ini.",
+  "error.sales.overQuantity": "Jumlah “{line}” melebihi jumlah yang tersisa.",
+  "error.sales.overPayment":
+    "Nominalnya melebihi sisa tagihan Rp {outstanding}.",
+  "error.sales.alreadyOrdered":
+    "Penawaran ini sudah memiliki pesanan penjualan.",
+  "error.sales.money":
+    "Masukkan nominal dari Rp 0 hingga Rp 10 triliun dengan maksimal dua angka desimal.",
+  "error.sales.totalTooLarge": "Total tidak boleh melebihi Rp 10 triliun.",
+  "error.sales.quantity": "Masukkan jumlah bulat dari 1 sampai 1.000.000.",
+  "error.sales.rate":
+    "Masukkan persentase 0 sampai 100 dengan maksimal dua angka desimal.",
+  "error.sales.date": "Masukkan tanggal yang valid.",
+  "error.sales.dateBeforeDocument":
+    "Tanggal ini tidak boleh sebelum tanggal dokumen.",
+  "error.sales.invalidText":
+    "{field} berisi karakter yang tidak bisa disimpan.",
+  "error.sales.linesRequired":
+    "Tambahkan minimal satu baris dengan jumlah sebelum melanjutkan.",
+  "error.sales.orderHasProgress":
+    "Batalkan surat jalan dan faktur sebelum membatalkan pesanan ini.",
+  "error.sales.noRemainingQuantity":
+    "Tidak ada jumlah yang tersisa untuk dokumen ini.",
+  "error.sales.invalidOrderLine": "Baris harus berasal dari pesanan sumber.",
+  "error.sales.duplicateOrderLine":
+    "Satu baris pesanan hanya boleh dimasukkan sekali per dokumen.",
+  "error.sales.invoiceHasPayments":
+    "Batalkan pembayaran yang tercatat sebelum membatalkan faktur ini.",
+  "error.sales.positivePayment":
+    "Masukkan nominal pembayaran yang lebih besar dari nol.",
+  "error.sales.status.draft": "Draf",
+  "error.sales.status.sent": "Terkirim",
+  "error.sales.status.accepted": "Disetujui",
+  "error.sales.status.rejected": "Ditolak",
+  "error.sales.status.confirmed": "Dikonfirmasi",
+  "error.sales.status.closed": "Selesai",
+  "error.sales.status.cancelled": "Dibatalkan",
+  "error.sales.status.delivered": "Terkirim",
+  "error.sales.status.issued": "Diterbitkan",
+  "error.sales.status.recorded": "Tercatat",
+  "error.sales.status.void": "Batal",
+
   "error.backup.notABackup": "File ini bukan cadangan KEMXTRI.",
   "error.backup.cantOpen": "File tidak bisa dibuka: {detail}",
   "error.backup.newer":

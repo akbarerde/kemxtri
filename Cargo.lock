@@ -2417,6 +2417,7 @@ dependencies = [
  "kemxtri-partners",
  "kemxtri-projects",
  "kemxtri-purchasing",
+ "kemxtri-sales",
  "rfd",
  "rusqlite",
  "serde",
@@ -2533,6 +2534,18 @@ dependencies = [
 
 [[package]]
 name = "kemxtri-purchasing"
+version = "0.1.0"
+dependencies = [
+ "kemxtri-kernel",
+ "rusqlite",
+ "serde",
+ "specta",
+ "thiserror 2.0.21",
+ "time",
+]
+
+[[package]]
+name = "kemxtri-sales"
 version = "0.1.0"
 dependencies = [
  "kemxtri-kernel",

@@ -90,6 +90,26 @@ export const commands = {
 	getPaymentMade: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<PaymentMadeDto_Serialize>("get_payment_made", { id }, options),
 	recordPaymentMade: (billId: string, input: PaymentMadeInput, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<PaymentMadeDto_Serialize>("record_payment_made", { billId, input, utcOffsetMinutes }, options),
 	voidPaymentMade: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("void_payment_made", { id }, options),
+	salesListDocuments: (kind: SalesKind, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<SalesSummaryDto_Serialize[]>("sales_list_documents", { kind, utcOffsetMinutes }, options),
+	salesGetDocument: (kind: SalesKind, id: string, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<SalesDocumentDto_Serialize>("sales_get_document", { kind, id, utcOffsetMinutes }, options),
+	salesCreateDraft: (kind: SalesKind, customerId: string, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<string>("sales_create_draft", { kind, customerId, utcOffsetMinutes }, options),
+	salesCreateFrom: (kind: SalesKind, sourceId: string, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<string>("sales_create_from", { kind, sourceId, utcOffsetMinutes }, options),
+	salesSaveQuotation: (id: string, customerId: string, input: SalesDraftInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("sales_save_quotation", { id, customerId, input }, options),
+	salesSaveOrder: (id: string, customerId: string, projectId: string | null, input: SalesDraftInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("sales_save_order", { id, customerId, projectId, input }, options),
+	salesSaveDelivery: (id: string, input: SalesChildDraftInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("sales_save_delivery", { id, input }, options),
+	salesSaveInvoice: (id: string, input: SalesChildDraftInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("sales_save_invoice", { id, input }, options),
+	salesDeleteDraft: (kind: SalesKind, id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("sales_delete_draft", { kind, id }, options),
+	salesFinalize: (kind: SalesKind, id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("sales_finalize", { kind, id }, options),
+	salesOrderProgress: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<SalesOrderProgressDto_Serialize[]>("sales_order_progress", { id }, options),
+	salesRecordPayment: (invoiceId: string, input: SalesPaymentInput, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<string>("sales_record_payment", { invoiceId, input, utcOffsetMinutes }, options),
+	salesAcceptQuotation: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("sales_accept_quotation", { id }, options),
+	salesRejectQuotation: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("sales_reject_quotation", { id }, options),
+	salesCancelOrder: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("sales_cancel_order", { id }, options),
+	salesVoidDelivery: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("sales_void_delivery", { id }, options),
+	salesVoidInvoice: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("sales_void_invoice", { id }, options),
+	salesVoidPayment: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("sales_void_payment", { id }, options),
+	salesGetCompany: (options?: InvokeOptions) => __TAURI_INVOKE<SalesCompany>("sales_get_company", undefined, options),
+	salesSaveCompany: (input: SalesCompany, options?: InvokeOptions) => __TAURI_INVOKE<null>("sales_save_company", { input }, options),
 	dashboardOverview: (utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<DashboardOverview>("dashboard_overview", { utcOffsetMinutes }, options),
 	/**  Every Generate run, newest first, with project and wristband names. */
 	exportHistory: (options?: InvokeOptions) => __TAURI_INVOKE<HistoryRunDto[]>("export_history", undefined, options),
@@ -466,6 +486,15 @@ export type CommandError =
 /**  The print engine could not compose or render (for example a preview). */
 { kind: "Render"; message: string; text: MessageDto };
 
+export type CustomerSnapshot = {
+	id: string,
+	code: string,
+	name: string,
+	address: string,
+	city: string,
+	taxId: string,
+};
+
 /**  Export totals for one calendar day. */
 export type DailyExports = {
 	/**  `YYYY-MM-DD`, local time. */
@@ -753,6 +782,8 @@ export type ImportedProjectDto = {
 	sharedCodes: number,
 };
 
+export type InvoicePaymentStatus = "unpaid" | "partlyPaid" | "paid" | "overdue";
+
 /**  One item in the warehouse, with its stock and value. */
 export type ItemDto = {
 	specifications: string,
@@ -935,6 +966,11 @@ export type OpnameSummaryDto_Serialize = {
 	differenceValue: number | null,
 };
 
+export type OrderQuantityInput = {
+	orderLineId: string,
+	quantity: number,
+};
+
 /**
  *  A background behind an element, relative to its box's top-left in
  *  the element's own (rotated) frame.
@@ -1036,6 +1072,8 @@ export type PaymentMadeInput = {
 	notes: string,
 };
 
+export type PaymentMethod = "cash" | "transfer" | "other";
+
 /**  Rows of one element with one kind of problem. */
 export type PreflightIssueDto = {
 	/**  The element's number, from 1. */
@@ -1117,6 +1155,11 @@ export type ProjectFileSummaryDto_Serialize = {
 export type ProjectInput = {
 	name: string,
 	description: string,
+};
+
+export type ProjectSnapshot = {
+	id: string,
+	name: string,
 };
 
 export type PurchaseAmountsDto = PurchaseAmountsDto_Serialize | PurchaseAmountsDto_Deserialize;
@@ -1336,6 +1379,199 @@ export type RunDto = {
 	generatedAtMs: number | null,
 };
 
+export type SalesChildDraftInput = SalesChildDraftInput_Serialize | SalesChildDraftInput_Deserialize;
+
+export type SalesChildDraftInput_Deserialize = {
+	date: string,
+	dueDate?: string | null,
+	taxRateBp?: number | null,
+	notes: string,
+	lines: OrderQuantityInput[],
+};
+
+export type SalesChildDraftInput_Serialize = {
+	date: string,
+	dueDate: string | null,
+	taxRateBp: number | null,
+	notes: string,
+	lines: OrderQuantityInput[],
+};
+
+export type SalesCompany = {
+	name: string,
+	address: string,
+	phone: string,
+	email: string,
+	taxId: string,
+	bankDetails: string,
+	invoiceFooter: string,
+};
+
+export type SalesDocumentDto = SalesDocumentDto_Serialize | SalesDocumentDto_Deserialize;
+
+export type SalesDocumentDto_Deserialize = {
+	summary: SalesSummaryDto_Deserialize,
+	sourceId?: string | null,
+	validUntil?: string | null,
+	dueDate?: string | null,
+	taxRateBp?: number | null,
+	notes: string,
+	createdAtMs: number | null,
+	updatedAtMs: number | null,
+	subtotal: number | null,
+	tax: number | null,
+	paid: number | null,
+	outstanding: number | null,
+	method?: PaymentMethod | null,
+	reference: string,
+	lines: SalesLineDto_Deserialize[],
+	progress: SalesOrderProgressDto_Deserialize[],
+	related: SalesLinkDto[],
+};
+
+export type SalesDocumentDto_Serialize = {
+	summary: SalesSummaryDto_Serialize,
+	sourceId: string | null,
+	validUntil: string | null,
+	dueDate: string | null,
+	taxRateBp: number | null,
+	notes: string,
+	createdAtMs: number | null,
+	updatedAtMs: number | null,
+	subtotal: number | null,
+	tax: number | null,
+	paid: number | null,
+	outstanding: number | null,
+	method: PaymentMethod | null,
+	reference: string,
+	lines: SalesLineDto_Serialize[],
+	progress: SalesOrderProgressDto_Serialize[],
+	related: SalesLinkDto[],
+};
+
+export type SalesDraftInput = SalesDraftInput_Serialize | SalesDraftInput_Deserialize;
+
+export type SalesDraftInput_Deserialize = {
+	date: string,
+	validUntil?: string | null,
+	taxRateBp?: number | null,
+	notes: string,
+	lines: SalesLineInput_Deserialize[],
+};
+
+export type SalesDraftInput_Serialize = {
+	date: string,
+	validUntil: string | null,
+	taxRateBp: number | null,
+	notes: string,
+	lines: SalesLineInput_Serialize[],
+};
+
+export type SalesKind = "quotation" | "order" | "delivery" | "invoice" | "payment";
+
+export type SalesLineDto = SalesLineDto_Serialize | SalesLineDto_Deserialize;
+
+export type SalesLineDto_Deserialize = {
+	id: string,
+	description: string,
+	quantity: number,
+	price: number | null,
+	discountBp: number,
+	amount: number | null,
+	wristband?: WristbandSnapshot | null,
+	wristbandDeleted: boolean,
+	orderLineId?: string | null,
+};
+
+export type SalesLineDto_Serialize = {
+	id: string,
+	description: string,
+	quantity: number,
+	price: number | null,
+	discountBp: number,
+	amount: number | null,
+	wristband: WristbandSnapshot | null,
+	wristbandDeleted: boolean,
+	orderLineId: string | null,
+};
+
+export type SalesLineInput = SalesLineInput_Serialize | SalesLineInput_Deserialize;
+
+export type SalesLineInput_Deserialize = {
+	description: string,
+	quantity: number,
+	price: number | null,
+	discountBp: number,
+	wristbandId?: string | null,
+};
+
+export type SalesLineInput_Serialize = {
+	description: string,
+	quantity: number,
+	price: number | null,
+	discountBp: number,
+	wristbandId: string | null,
+};
+
+export type SalesLinkDto = {
+	id: string,
+	kind: SalesKind,
+	number: string,
+	status: SalesStatus,
+};
+
+export type SalesOrderProgressDto = SalesOrderProgressDto_Serialize | SalesOrderProgressDto_Deserialize;
+
+export type SalesOrderProgressDto_Deserialize = {
+	line: SalesLineDto_Deserialize,
+	delivered: number,
+	invoiced: number,
+};
+
+export type SalesOrderProgressDto_Serialize = {
+	line: SalesLineDto_Serialize,
+	delivered: number,
+	invoiced: number,
+};
+
+export type SalesPaymentInput = {
+	date: string,
+	amount: number | null,
+	method: PaymentMethod,
+	reference: string,
+	notes: string,
+};
+
+export type SalesStatus = "draft" | "sent" | "accepted" | "rejected" | "confirmed" | "closed" | "cancelled" | "delivered" | "issued" | "recorded" | "void";
+
+export type SalesSummaryDto = SalesSummaryDto_Serialize | SalesSummaryDto_Deserialize;
+
+export type SalesSummaryDto_Deserialize = {
+	id: string,
+	kind: SalesKind,
+	number: string,
+	status: SalesStatus,
+	date: string,
+	customer: CustomerSnapshot,
+	project?: ProjectSnapshot | null,
+	projectDeleted: boolean,
+	total: number | null,
+	paymentStatus?: InvoicePaymentStatus | null,
+};
+
+export type SalesSummaryDto_Serialize = {
+	id: string,
+	kind: SalesKind,
+	number: string,
+	status: SalesStatus,
+	date: string,
+	customer: CustomerSnapshot,
+	project: ProjectSnapshot | null,
+	projectDeleted: boolean,
+	total: number | null,
+	paymentStatus: InvoicePaymentStatus | null,
+};
+
 /**  The applied schema version of one module. */
 export type SchemaVersion = {
 	module: string,
@@ -1468,6 +1704,11 @@ export type WristbandMaterialDto = {
 	needed: number | null,
 	/**  Sheets on hand that no other wristband reserves. */
 	available: number | null,
+};
+
+export type WristbandSnapshot = {
+	id: string,
+	name: string,
 };
 
 /**  Where a wristband is in the production flow. */
