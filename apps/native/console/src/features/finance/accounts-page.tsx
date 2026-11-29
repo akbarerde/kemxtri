@@ -253,13 +253,21 @@ function AccountDialog({
       ? commands.updateFinanceAccount(account.id, value)
       : commands.addFinanceAccount(value)
   )
+  // Same rules as the backend: no system account (but Bank) and no account
+  // with its own postings can become a parent.
   const topLevel = accounts.filter(
     (a) =>
-      a.id !== account?.id && a.accountType === input.accountType && !a.parentId
+      a.id !== account?.id &&
+      a.accountType === input.accountType &&
+      !a.parentId &&
+      (!a.role || a.role === "bank") &&
+      (a.hasChildren || !a.hasPostings)
   )
+  const system = !!account?.role
   const update = (change: Partial<AccountInput>) =>
     setInput((value) => ({ ...value, ...change }))
-  const lockedType = !!account?.hasChildren || !!account?.hasPostings
+  const lockedType =
+    !!account?.hasChildren || !!account?.hasPostings || !!account?.role
   return (
     <FinanceDialog
       title={t(account ? "finance.editAccount" : "finance.addAccount")}
@@ -356,7 +364,7 @@ function AccountDialog({
                 label: accountName(parent),
               })),
             ]}
-            disabled={account?.hasChildren}
+            disabled={account?.hasChildren || system}
             onChange={(value) =>
               update({ parentId: value === "none" ? null : value })
             }
@@ -367,6 +375,7 @@ function AccountDialog({
             <Switch
               id={`${id}-cash`}
               checked={input.cashBank}
+              disabled={system}
               onCheckedChange={(cashBank) => update({ cashBank })}
             />
             <FieldLabel htmlFor={`${id}-cash`}>

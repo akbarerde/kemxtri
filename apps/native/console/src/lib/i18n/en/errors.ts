@@ -29,6 +29,12 @@ export const errors = {
     "Code “{code}” is already used by another account.",
   "error.finance.roleAccount":
     "System accounts must stay active and cannot be deleted.",
+  "error.finance.roleAccountFixed":
+    "A system account keeps its type, Cash & Bank setting and parent.",
+  "error.finance.parentHasPostings":
+    "An account with postings can't get sub-accounts. Move its balance to another account first.",
+  "error.finance.reverseBeforeEntry":
+    "The reversal date can't be before the entry date.",
   "error.finance.roleMissing": "The required system account is missing.",
   "error.finance.accountMissing": "Account not found.",
   "error.finance.accountInUse":

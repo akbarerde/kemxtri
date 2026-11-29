@@ -25,6 +25,12 @@ export const errors: Messages<typeof en> = {
   "error.finance.duplicateCode": "Kode “{code}” sudah dipakai akun lain.",
   "error.finance.roleAccount":
     "Akun sistem harus tetap aktif dan tidak dapat dihapus.",
+  "error.finance.roleAccountFixed":
+    "Akun sistem tetap dengan jenis, pengaturan Kas & Bank, dan induknya.",
+  "error.finance.parentHasPostings":
+    "Akun yang sudah punya posting tidak bisa diberi subakun. Pindahkan saldonya ke akun lain dulu.",
+  "error.finance.reverseBeforeEntry":
+    "Tanggal pembalikan tidak boleh sebelum tanggal entri.",
   "error.finance.roleMissing": "Akun sistem yang diperlukan tidak ditemukan.",
   "error.finance.accountMissing": "Akun tidak ditemukan.",
   "error.finance.accountInUse":

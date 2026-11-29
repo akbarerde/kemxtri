@@ -34,6 +34,7 @@ import {
   rupiah,
   scaledInput,
   today,
+  memoText,
 } from "./format"
 import {
   accountsQuery,
@@ -67,6 +68,17 @@ export function CashBankPage() {
   const cashAccounts = cashBank
     .filter(({ account }) => !account.hasChildren)
     .map(({ account }) => account)
+  // A parent (1-1200 Bank once bank accounts exist) can't be posted to: it
+  // shows the total of its sub-accounts instead of its own empty balance.
+  const balanceOf = (account: AccountDto) =>
+    account.hasChildren
+      ? cashBank
+          .filter((row) => row.account.parentId === account.id)
+          .reduce(
+            (sum, row) => sum + BigInt(row.account.balanceSen),
+            BigInt(account.balanceSen)
+          )
+      : account.balanceSen
   const accountById = new Map(accounts.map((account) => [account.id, account]))
   const label = (id: string) => {
     const account = accountById.get(id)
@@ -111,19 +123,33 @@ export function CashBankPage() {
             <TableCell className="font-mono text-xs text-muted-foreground">
               {row.account.code}
             </TableCell>
-            <TableCell className="font-medium">{row.account.name}</TableCell>
-            <TableCell className="text-right tabular-nums">
-              {rupiah(row.account.balanceSen, t)}
+            <TableCell
+              className={
+                row.account.parentId ? "pl-6 font-medium" : "font-medium"
+              }
+            >
+              {row.account.name}
+            </TableCell>
+            <TableCell
+              className={
+                row.account.hasChildren
+                  ? "text-right text-muted-foreground tabular-nums"
+                  : "text-right tabular-nums"
+              }
+            >
+              {rupiah(balanceOf(row.account), t)}
             </TableCell>
             <TableCell>
               <div className="flex justify-end gap-2">
-                <Link
-                  className="inline-flex items-center px-2 font-medium underline-offset-4 hover:underline"
-                  to="/cash-bank/$accountId"
-                  params={{ accountId: row.account.id }}
-                >
-                  {t("finance.statement")}
-                </Link>
+                {!row.account.hasChildren && (
+                  <Link
+                    className="inline-flex items-center px-2 font-medium underline-offset-4 hover:underline"
+                    to="/cash-bank/$accountId"
+                    params={{ accountId: row.account.id }}
+                  >
+                    {t("finance.statement")}
+                  </Link>
+                )}
                 {!row.account.hasChildren && (
                   <Button
                     size="sm"
@@ -272,7 +298,9 @@ function OpeningDialog({
       }
       action={t("common.save")}
       busy={save.isPending}
-      disabled={!date || amountSen === null || amountSen === "0"}
+      disabled={
+        !date || amountSen === null || (amountSen === "0" && !row.opening)
+      }
       close={close}
       submit={() =>
         amountSen !== null &&
@@ -498,7 +526,7 @@ export function StatementPage({ accountId }: { accountId: string }) {
                   </Link>
                 </TableCell>
                 <TableCell className="max-w-72 truncate">
-                  {line.memo || "—"}
+                  {memoText(line.memo, t) || "—"}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
                   {line.debitSen === "0" ? "—" : rupiah(line.debitSen, t)}

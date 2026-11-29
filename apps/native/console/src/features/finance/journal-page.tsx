@@ -31,6 +31,7 @@ import {
   rupiah,
   scaledInput,
   today,
+  memoText,
 } from "./format"
 import {
   accountsQuery,
@@ -196,7 +197,7 @@ export function JournalPage() {
                 <StatusBadge status={entry.status} />
               </TableCell>
               <TableCell className="max-w-80 truncate">
-                {entry.memo || "—"}
+                {memoText(entry.memo, t) || "—"}
               </TableCell>
             </TableRow>
           ))}
@@ -453,7 +454,7 @@ function EntryDocument({
           </Field>
         </FieldGroup>
       ) : (
-        entry.memo && <p className="text-sm">{entry.memo}</p>
+        entry.memo && <p className="text-sm">{memoText(entry.memo, t)}</p>
       )}
 
       <div className="flex flex-col gap-3">

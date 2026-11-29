@@ -118,17 +118,34 @@ impl Finance<'_> {
         {
             return Err(invalid("accountType", "error.finance.typeInUse"));
         }
+        // Integrations post to system accounts by role: their type, Cash &
+        // Bank flag and place in the chart stay as seeded.
+        if let Some(current) = &current
+            && current.role.is_some()
+            && (current.account_type != input.account_type
+                || current.cash_bank != input.cash_bank
+                || current.parent_id != input.parent_id)
+        {
+            return Err(invalid("accountType", "error.finance.roleAccountFixed"));
+        }
 
         if let Some(parent_id) = &input.parent_id {
             let parent = accounts::find(self.conn, parent_id)?;
-            if current.is_some_and(|row| row.has_children)
-                || parent.is_none_or(|row| {
+            if current.as_ref().is_some_and(|row| row.has_children)
+                || parent.as_ref().is_none_or(|row| {
                     row.id == id
                         || row.parent_id.is_some()
                         || row.account_type != input.account_type
+                        // A parent can't be posted to, so a system account
+                        // can't become one (Bank holds the bank accounts).
+                        || row.role.is_some_and(|role| role != AccountRole::Bank)
                 })
             {
                 return Err(invalid("parentId", "error.finance.invalidParent"));
+            }
+            // Its balance would be stranded on an account nothing can post to.
+            if parent.is_some_and(|row| row.has_postings && !row.has_children) {
+                return Err(invalid("parentId", "error.finance.parentHasPostings"));
             }
         }
 

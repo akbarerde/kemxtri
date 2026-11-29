@@ -69,6 +69,7 @@ export const finance = {
     "This posts another entry with the debits and credits swapped.",
   "finance.reversalDate": "Reversal date",
   "finance.originalEntry": "Original journal entry",
+  "finance.reversalOf": "Reversal of {number}",
   "finance.deleteDraft": "Delete draft",
   "finance.setOpeningBalance": "Set opening balance",
   "finance.editOpeningBalance": "Change opening balance",
@@ -77,7 +78,7 @@ export const finance = {
   "finance.amount": "Amount",
   "finance.openingAmount": "Opening amount",
   "finance.openingAmountHelp":
-    "Use a negative amount for an overdrawn account.",
+    "Use a negative amount for an overdrawn account, or 0 to remove the opening balance.",
   "finance.newTransfer": "New transfer",
   "finance.transfers": "Transfers",
   "finance.transferFrom": "From account",

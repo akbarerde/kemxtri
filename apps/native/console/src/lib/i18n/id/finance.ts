@@ -72,6 +72,7 @@ export const finance: Messages<typeof en> = {
     "Tindakan ini memposting entri baru dengan debit dan kredit yang ditukar.",
   "finance.reversalDate": "Tanggal pembalikan",
   "finance.originalEntry": "Entri jurnal asal",
+  "finance.reversalOf": "Pembalikan {number}",
   "finance.deleteDraft": "Hapus draf",
   "finance.setOpeningBalance": "Tetapkan saldo awal",
   "finance.editOpeningBalance": "Ubah saldo awal",
@@ -79,7 +80,8 @@ export const finance: Messages<typeof en> = {
     "Mengubah saldo awal akan membalik entri saldo awal sebelumnya, lalu memposting entri pengganti.",
   "finance.amount": "Jumlah",
   "finance.openingAmount": "Jumlah saldo awal",
-  "finance.openingAmountHelp": "Gunakan jumlah negatif untuk saldo minus.",
+  "finance.openingAmountHelp":
+    "Gunakan jumlah negatif untuk saldo minus, atau 0 untuk menghapus saldo awal.",
   "finance.newTransfer": "Transfer baru",
   "finance.transfers": "Transfer",
   "finance.transferFrom": "Akun asal",

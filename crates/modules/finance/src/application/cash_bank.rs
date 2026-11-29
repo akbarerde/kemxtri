@@ -28,11 +28,9 @@ impl Finance<'_> {
     ) -> Result<String, FinanceError> {
         date(on_date)?;
         let amount = sen(amount_sen)?;
-        let magnitude = positive(
-            amount
-                .checked_abs()
-                .ok_or_else(|| invalid("amountSen", "error.finance.moneyOverflow"))?,
-        )?;
+        let magnitude = amount
+            .checked_abs()
+            .ok_or_else(|| invalid("amountSen", "error.finance.moneyOverflow"))?;
         self.atomically(|| {
             let account = self.cash_account(id)?;
             let counterpart = self.account_for_role(AccountRole::OpeningBalance)?;
@@ -43,8 +41,13 @@ impl Finance<'_> {
                 let opening = self.entry(&opening_id)?;
                 // Cancel the old opening on its original date so earlier statements stay consistent.
                 let opening_date = opening.date.clone();
-                self.reverse_posted(opening, &opening_date)?;
+                let reversal = self.reverse_posted(opening, &opening_date)?;
+                // 0 clears the opening balance: only the reversal remains.
+                if magnitude == 0 {
+                    return Ok(reversal);
+                }
             }
+            positive(magnitude)?;
             let (debit, credit) = if signed_balance(i128::from(amount), account.normal_balance) > 0
             {
                 (id.into(), counterpart)

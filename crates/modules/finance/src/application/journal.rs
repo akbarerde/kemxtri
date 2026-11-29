@@ -188,6 +188,10 @@ impl Finance<'_> {
         if entry.status != EntryStatus::Posted || entry.reversal_of.is_some() {
             return Err(FinanceError::Rule("error.finance.entryCannotReverse"));
         }
+        // Both are validated YYYY-MM-DD, so text order is date order.
+        if on_date < entry.date.as_str() {
+            return Err(invalid("date", "error.finance.reverseBeforeEntry"));
+        }
         let mut lines = self.posting_lines(&entry.id)?;
         // A historical line may refer to an account that has since closed or gained children.
         for line in &mut lines {
@@ -197,6 +201,7 @@ impl Finance<'_> {
             id: new_id(),
             number: NumberKind::Journal.next(self.conn, self.year()?)?,
             date: on_date.into(),
+            // Language-neutral marker; the UI shows it translated (memoText).
             memo: format!("Reversal of {}", entry.number),
             status: EntryStatus::Posted,
             reversal_of: Some(entry.id.clone()),

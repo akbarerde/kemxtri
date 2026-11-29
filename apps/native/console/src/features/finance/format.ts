@@ -62,6 +62,15 @@ export const localOffset = () => -new Date().getTimezoneOffset()
 export const displayDate = (date: string, t: T) =>
   t.date(new Date(`${date}T00:00:00`).getTime())
 
+/**
+ * Reversals store the language-neutral marker "Reversal of <number>" as
+ * their memo; show it in the UI language.
+ */
+export function memoText(memo: string, t: T) {
+  const reversal = /^Reversal of (\S+)$/.exec(memo)
+  return reversal ? t("finance.reversalOf", { number: reversal[1] }) : memo
+}
+
 export function accountName(account: AccountDto) {
   return `${account.code} ${account.name}`
 }
