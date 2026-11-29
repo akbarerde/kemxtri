@@ -1,64 +1,82 @@
-import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router"
-
+import {
+  HeadContent,
+  Link,
+  Scripts,
+  createRootRoute,
+} from "@tanstack/react-router"
+import type { ReactNode } from "react"
 import appCss from "@workspace/ui/globals.css?url"
+import { SiteFooter } from "@/components/site-footer"
+import { SiteHeader } from "@/components/site-header"
+import { getTranslator, useT } from "@/lib/i18n"
+import { getLanguage } from "@/lib/i18n/language"
 
 export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      {
-        charSet: "utf-8",
-      },
-      {
-        name: "description",
-        content:
-          "Order custom event wristbands with QR codes and sequential numbers.",
-      },
-      {
-        name: "viewport",
-        content: "width=device-width, initial-scale=1",
-      },
-      {
-        title: "KEMXTRI for Organizers",
-      },
-    ],
-    links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
-      {
-        rel: "icon",
-        href: "/favicon.svg",
-        type: "image/svg+xml",
-      },
-      {
-        rel: "icon",
-        href: "/favicon.ico",
-        sizes: "any",
-      },
-      {
-        rel: "manifest",
-        href: "/manifest.json",
-      },
-    ],
-  }),
-  notFoundComponent: () => (
-    <main className="container mx-auto p-4 pt-16">
-      <h1>404</h1>
-      <p>The requested page could not be found.</p>
-    </main>
-  ),
+  loader: () => getLanguage(),
+  head: ({ loaderData }) => {
+    const t = getTranslator(loaderData ?? "id")
+    return {
+      meta: [
+        { charSet: "utf-8" },
+        { name: "viewport", content: "width=device-width, initial-scale=1" },
+        { name: "description", content: t("site.description") },
+        { title: t("site.title") },
+      ],
+      links: [
+        { rel: "stylesheet", href: appCss },
+        { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+        { rel: "icon", href: "/favicon.ico", sizes: "any" },
+        { rel: "manifest", href: "/manifest.json" },
+      ],
+    }
+  },
+  errorComponent: PageError,
+  notFoundComponent: NotFound,
   shellComponent: RootDocument,
 })
 
-function RootDocument({ children }: { children: React.ReactNode }) {
+function NotFound() {
+  const t = useT()
   return (
-    <html lang="en">
+    <section className="flex flex-col gap-3">
+      <h1 className="font-heading text-4xl font-semibold">
+        404 · {t("site.notFound")}
+      </h1>
+      <Link to="/" className="underline underline-offset-4">
+        {t("site.backHome")}
+      </Link>
+    </section>
+  )
+}
+
+function PageError() {
+  const t = useT()
+  return <p role="alert">{t("site.error")}</p>
+}
+
+function RootDocument({ children }: { children: ReactNode }) {
+  const t = useT()
+  return (
+    <html lang={t.language} suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script src="/theme-init.js" />
       </head>
-      <body>
-        {children}
+      <body className="flex min-h-svh flex-col">
+        <a
+          href="#content"
+          className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-background focus:p-3"
+        >
+          {t("site.skip")}
+        </a>
+        <SiteHeader />
+        <main
+          id="content"
+          className="mx-auto w-full max-w-6xl flex-1 px-5 py-10 sm:px-8 sm:py-16"
+        >
+          {children}
+        </main>
+        <SiteFooter />
         <Scripts />
       </body>
     </html>

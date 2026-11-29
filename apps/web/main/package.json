@@ -8,6 +8,7 @@
     "dev": "vite dev --port 3001 --strictPort",
     "generate-routes": "tsr generate",
     "build": "vite build",
+    "start": "srvx --prod -s ../client dist/server/server.js",
     "preview": "vite preview --port 3001",
     "lint": "eslint",
     "typecheck": "tsc --noEmit"
@@ -15,12 +16,16 @@
   "dependencies": {
     "@tabler/icons-react": "catalog:",
     "@tailwindcss/vite": "catalog:",
+    "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
     "@tanstack/react-start": "catalog:",
     "@workspace/ui": "workspace:*",
+    "better-auth": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "tailwindcss": "catalog:"
+    "srvx": "catalog:",
+    "tailwindcss": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@tanstack/router-cli": "catalog:",
