@@ -1,6 +1,6 @@
 # ERP: module map and stages
 
-Date: 2026-11-28 · Status: Customers, Suppliers, Inventory, and Stock Opname work.
+Date: 2026-11-28 · Status: Customers, Suppliers, Inventory, Stock Opname, and Finance core work.
 
 ## Intent
 
@@ -36,10 +36,10 @@ top-level path is also listed for the ERP tab in `src/lib/sidebar-tabs.ts`.
 |            | Categories        | `/inventory?section=categories` | Works |
 |            | Stock history     | `/inventory?section=history`    | Works |
 |            | Stock Opname      | `/stock-opname`                 | Works |
-| Finance    | Cash & Bank       | `/cash-bank`                    | Soon  |
-|            | Expenses          | `/expenses`                     | Soon  |
-|            | Chart of Accounts | `/accounts`                     | Soon  |
-|            | Journal           | `/journal`                      | Soon  |
+| Finance    | Cash & Bank       | `/cash-bank`                    | Works |
+|            | Expenses          | `/expenses`                     | Works |
+|            | Chart of Accounts | `/accounts`                     | Works |
+|            | Journal           | `/journal`                      | Works |
 | Reports    | Sales Report      | `/reports/sales`                | Soon  |
 |            | Purchasing Report | `/reports/purchasing`           | Soon  |
 |            | Stock Report      | `/reports/stock`                | Soon  |
@@ -62,9 +62,10 @@ Kas & Bank, Biaya, Bagan Akun, Jurnal, Laporan …, Laba Rugi, Neraca).
    Payments Made.
 4. **Inventory:** stock movements from Goods Receipts and Generate, Stock
    Opname.
-5. **Finance:** Cash & Bank, Expenses; then decide how deep to go (Chart of
-   Accounts and Journal mean full double-entry bookkeeping).
-6. **Reports:** built last, from the data the stages above record.
+5. **Finance:** double-entry bookkeeping with Chart of Accounts, Journal,
+   Cash & Bank, and Expenses.
+6. **Reports and automatic journal entries:** built from the data the
+   earlier stages record.
 
 Each stage gets its own brainstorm, spec and plan before any code.
 
@@ -72,6 +73,4 @@ Each stage gets its own brainstorm, spec and plan before any code.
 
 - How the business keeps its books today, and what hurts most (order of
   stages).
-- How deep Finance goes: operational (receivables, payables, cash) or full
-  accounting (journal, balance sheet, PPN/tax).
 - Whether an accepted Quotation or Sales Order creates a Studio project.
