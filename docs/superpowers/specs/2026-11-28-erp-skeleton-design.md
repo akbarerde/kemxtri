@@ -1,6 +1,6 @@
 # ERP: module map and stages
 
-Date: 2026-11-28 · Status: Customers, Suppliers, Inventory, Stock Opname, and Finance core work.
+Date: 2026-11-28 · Status: Stages 0–6 complete.
 
 ## Intent
 
@@ -40,11 +40,11 @@ top-level path is also listed for the ERP tab in `src/lib/sidebar-tabs.ts`.
 |            | Expenses          | `/expenses`                     | Works |
 |            | Chart of Accounts | `/accounts`                     | Works |
 |            | Journal           | `/journal`                      | Works |
-| Reports    | Sales Report      | `/reports/sales`                | Soon  |
-|            | Purchasing Report | `/reports/purchasing`           | Soon  |
-|            | Stock Report      | `/reports/stock`                | Soon  |
-|            | Profit & Loss     | `/reports/profit-loss`          | Soon  |
-|            | Balance Sheet     | `/reports/balance-sheet`        | Soon  |
+| Reports    | Sales Report      | `/reports/sales`                | Works |
+|            | Purchasing Report | `/reports/purchasing`           | Works |
+|            | Stock Report      | `/reports/stock`                | Works |
+|            | Profit & Loss     | `/reports/profit-loss`          | Works |
+|            | Balance Sheet     | `/reports/balance-sheet`        | Works |
 
 Labels are plural in English (Customers, Invoices, …); Indonesian names
 are in `lib/i18n/id/shell.ts` (Pelanggan, Penawaran, Pesanan Penjualan,
@@ -65,8 +65,8 @@ Kas & Bank, Biaya, Bagan Akun, Jurnal, Laporan …, Laba Rugi, Neraca).
    Opname.
 5. **Finance:** double-entry bookkeeping with Chart of Accounts, Journal,
    Cash & Bank, and Expenses.
-6. **Reports and automatic journal entries:** built from the data the
-   earlier stages record.
+6. **Reports and automatic journal entries (complete).** Money-moving
+   documents post to Finance, and the five reports read the recorded data.
 
 Each stage gets its own brainstorm, spec and plan before any code.
 
