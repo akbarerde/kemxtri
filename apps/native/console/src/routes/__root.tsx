@@ -52,7 +52,9 @@ function RootLayout() {
           }
         >
           <AppSidebar variant="inset" />
-          <SidebarInset>
+          {/* A panel of fixed height: the header and the panel's edges stay
+              put and only the page scrolls, inside RouteContent. */}
+          <SidebarInset className="h-svh overflow-hidden md:h-[calc(100svh-1rem)]">
             <SiteHeader />
             <RouteContent />
           </SidebarInset>
@@ -83,7 +85,12 @@ function RouteContent() {
   }, [pathname])
 
   return (
-    <div ref={content} className="flex min-w-0 flex-1 flex-col">
+    <div
+      ref={content}
+      // The page's scroll container (the router restores and resets it).
+      data-scroll-restoration-id="page"
+      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto"
+    >
       <Outlet />
     </div>
   )

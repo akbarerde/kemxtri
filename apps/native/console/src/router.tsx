@@ -10,6 +10,8 @@ export function createAppRouter(queryClient: QueryClient) {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
+    // The page scrolls inside the panel, not the window.
+    scrollToTopSelectors: ['[data-scroll-restoration-id="page"]'],
     defaultPendingComponent: PageSkeleton,
     defaultErrorComponent: RouteError,
     defaultPendingMs: 150,
