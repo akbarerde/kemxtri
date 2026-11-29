@@ -1,0 +1,23 @@
+[package]
+name = "kemxtri-pg"
+description = "PostgreSQL transactions and module migrations for KEMXTRI."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[features]
+specta = ["dep:specta"]
+
+[dependencies]
+kemxtri-kernel.workspace = true
+postgres.workspace = true
+r2d2.workspace = true
+r2d2_postgres.workspace = true
+serde.workspace = true
+specta = { workspace = true, optional = true }
+thiserror.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

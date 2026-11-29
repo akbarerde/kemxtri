@@ -617,6 +617,10 @@ export type CommandError =
 { kind: "NotFound"; message: string; text: MessageDto } | 
 /**  The input collides with an existing record. */
 { kind: "Conflict"; field: string; message: string; text: MessageDto } | 
+/**  The caller has no valid session. */
+{ kind: "Unauthorized"; message: string; text: MessageDto } | 
+/**  The caller lacks permission. */
+{ kind: "Forbidden"; message: string; text: MessageDto } | 
 /**  The print engine could not compose or render (for example a preview). */
 { kind: "Render"; message: string; text: MessageDto };
 

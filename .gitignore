@@ -4,6 +4,7 @@ dist
 dist-ssr
 *.local
 .env*
+!deploy/dev/.env.example
 !deploy/portal/.env.example
 .nitro
 .tanstack

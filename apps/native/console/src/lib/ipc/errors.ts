@@ -16,6 +16,8 @@ const KINDS: ReadonlySet<string> = new Set([
   "Validation",
   "NotFound",
   "Conflict",
+  "Unauthorized",
+  "Forbidden",
   "Render",
 ])
 

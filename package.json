@@ -14,6 +14,7 @@
     "rust:lint": "cargo clippy --workspace --all-targets -- -D warnings && cargo fmt --all --check",
     "check": "turbo run typecheck lint build && pnpm format:check && pnpm rust:lint",
     "bindings": "pnpm --filter console bindings",
+    "hub:db": "docker compose -f deploy/dev/compose.yaml up -d",
     "portal:types": "cargo run -q -p kemxtri-portal-core --example typescript",
     "portal:deploy": "node deploy/portal/deploy.mjs"
   },

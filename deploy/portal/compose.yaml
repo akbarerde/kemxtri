@@ -23,7 +23,10 @@ services:
       dockerfile: deploy/portal/web.Dockerfile
     restart: unless-stopped
     depends_on:
-      - server
+      postgres:
+        condition: service_healthy
+      server:
+        condition: service_started
     env_file:
       - ${PORTAL_ENV_FILE:-.env}
     environment:
@@ -50,6 +53,9 @@ services:
       context: ../..
       dockerfile: deploy/portal/server.Dockerfile
     restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
       PUBLIC_ORIGIN: ${PORTAL_ORIGIN:?Set PORTAL_ORIGIN}
@@ -63,7 +69,23 @@ services:
     mem_limit: 1g
     cpus: 1.5
 
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kemxtri
+      POSTGRES_DB: kemxtri
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "kemxtri", "-d", "kemxtri"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
 volumes:
   portal_data:
   caddy_data:
   caddy_config:
+  pgdata:

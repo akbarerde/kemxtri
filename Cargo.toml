@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "crates/kernel",
     "crates/engine",
+    "crates/pg",
     "crates/portal-core",
     "crates/modules/artwork",
     "crates/modules/dataset",
@@ -35,6 +36,7 @@ all = { level = "warn", priority = -1 }
 # Workspace crates
 kemxtri-kernel = { path = "crates/kernel" }
 kemxtri-engine = { path = "crates/engine" }
+kemxtri-pg = { path = "crates/pg" }
 kemxtri-portal-core = { path = "crates/portal-core", default-features = false }
 kemxtri-artwork = { path = "crates/modules/artwork" }
 kemxtri-dataset = { path = "crates/modules/dataset" }
@@ -50,8 +52,11 @@ kemxtri-sales = { path = "crates/modules/sales" }
 
 # External crates
 axum = "0.8"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "time"] }
 tower = { version = "0.5", features = ["timeout"] }
+postgres = { version = "0.19", features = ["with-serde_json-1"] }
+r2d2 = "0.8"
+r2d2_postgres = "0.18"
 url = "2"
 ureq = { version = "3", default-features = false, features = ["rustls", "json"] }
 thiserror = "2"
