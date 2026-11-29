@@ -259,17 +259,23 @@ module crates keep their domain code; each ERP crate's
 
 ### kemxtri-server
 
-- Axum 0.8 + Tokio + sqlx (PostgreSQL, compile-time checked queries with an
-  offline query cache so `pnpm check` needs no database).
+- Axum 0.8 + Tokio. PostgreSQL through the synchronous `postgres` crate
+  with an `r2d2` pool; each command runs in `spawn_blocking` inside one
+  transaction. The module facades stay synchronous, as they are today on
+  rusqlite, so the port changes storage code, not use-case code.
 - **The composition root moves here.** Today's cross-module workflows in
   `apps/native/console/src-tauri/src/workflows` (sales ↔ partners,
   ledger/auto-journal, reports, dashboard, portal) become server services.
   Each command runs in one PostgreSQL transaction, as each Tauri command ran
   in one SQLite transaction.
-- **API shape:** JSON over HTTPS at `/api/v1/...`, one endpoint per current
-  Tauri command where it makes sense (lists, get, create draft, save,
-  finalize, void…), so the Console screens change their data calls, not
-  their behaviour. Errors keep today's `{ key, params }` messages.
+- **API shape:** JSON over HTTPS, `POST /api/v1/rpc/<command>` with the
+  command's arguments as a JSON object — one command per current Tauri
+  command, with the same name and arguments. The generated TypeScript
+  client exposes them as `api.<command>(…)` with the signatures of today's
+  `commands.<command>(…)`, so Console screens change an import, not their
+  behaviour. Errors keep today's `CommandError` shape
+  (`{ kind, message, text: { key, params } }`). Public reads (price list)
+  are `GET` routes without auth.
 - **Concurrency:** every editable record has a `version`. Saves send the
   version they loaded; a stale save returns 409 `error.conflict` and
   Console shows "Someone else changed this — reload". Document numbers come
@@ -423,15 +429,19 @@ module crates keep their domain code; each ERP crate's
 ## Stages (for the plan)
 
 1. **Server and data foundation:** `kemxtri-server` skeleton, PostgreSQL in
-   Compose, auth verification, module migration framework, API types +
+   Compose, auth verification, module migration framework, RPC + generated
    `api-client`, SSE.
 2. **ERP port:** each ERP module's storage on PostgreSQL and its API,
    module by module (partners → inventory → sales → purchasing → finance →
-   reports), with scratch comparisons against SQLite results.
-3. **Console as client:** screens switched to the API, sign-in, offline
-   read-only, live updates, Users settings; Studio parts removed.
-4. **Studio app:** new app, local store, project check-out/in, facts and
-   production events, codes upload.
+   reports), each with its import step and a scratch comparison against
+   today's SQLite results.
+3. **Console as client, Studio moved out:** screens switched to the API,
+   sign-in, offline read-only, live updates, Users settings; the Studio
+   screens and modules move into `apps/native/studio`, which calls the
+   server for stock while online.
+4. **Studio offline and shared projects:** project directory and bundles,
+   check-out/in, facts and production events, offline Generate within
+   reservations, server code registry.
 5. **Portal on the hub:** the portal's SQLite and device-token sync replaced
    by PostgreSQL and direct server calls; portal stage 1 features unchanged.
 6. **Import, backups, deploy:** `kemxtri-import` with its verification
@@ -462,7 +472,16 @@ module crates keep their domain code; each ERP crate's
 - Better Auth stays in the Node web app; the Rust server verifies sessions
   from the shared table rather than re-implementing auth.
 - PostgreSQL 17 on the same VPS (no managed database), schemas per module.
-- sqlx for PostgreSQL access.
+- The synchronous `postgres` crate + `r2d2` pool in `spawn_blocking`
+  (facades stay synchronous), instead of async sqlx.
+- RPC-style API mirroring today's Tauri commands one to one.
+- **Delivery:** stages 1–5 merge into an integration branch `feat/hub`;
+  `master` keeps today's one-PC app working until stage 6 imports the real
+  data and goes live. Studio is moved out of Console in stage 3 (calling
+  the server for stock while online) and gets offline sync in stage 4.
+- The import tool grows module by module from stage 2 (it is also how
+  each port is checked against real-shaped data); stage 6 adds Studio,
+  the verification report and the real run.
 - Portal stage 1's device token and Console ↔ portal sync are retired in
   stage 5; the portal plans for stages 2–5 are rewritten as project 2 on
   the hub.
