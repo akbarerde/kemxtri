@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useSuspenseQuery } from "@tanstack/react-query"
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { toast } from "sonner"
 import {
@@ -40,6 +40,7 @@ import {
 import type { Draft } from "./draft-data"
 import { LinesEditor, ReadOnlyLines } from "./lines-editor"
 import { PaymentDialog } from "./payment-dialog"
+import { SalesPrint, canPrint } from "./print/sales-print"
 import { salesDocumentQuery, useSalesMutation } from "./queries"
 import { RelatedDocuments } from "./related-documents"
 import { SalesTotals } from "./totals"
@@ -67,8 +68,10 @@ export function DocumentPage({ kind, id }: { kind: SalesKind; id: string }) {
 function DocumentEditor({ document }: { document: SalesDocumentDto }) {
   const t = useT()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { id, kind, status, total, number } = document.summary
   const [draft, setDraft] = useState(() => initialDraft(document, t))
+  const [dirty, setDirty] = useState(false)
   const [confirm, setConfirm] = useState<Confirmation | null>(null)
   const [payment, setPayment] = useState(false)
   const change = useSalesMutation<unknown>()
@@ -82,6 +85,7 @@ function DocumentEditor({ document }: { document: SalesDocumentDto }) {
     : { subtotal: document.subtotal, tax: document.tax, total }
 
   function update(patch: Partial<Draft>) {
+    setDirty(true)
     setDraft((previous) => ({ ...previous, ...patch }))
   }
 
@@ -142,6 +146,13 @@ function DocumentEditor({ document }: { document: SalesDocumentDto }) {
     }
   }
 
+  async function saveAndReloadDraft() {
+    await saveDraft()
+    const saved = await queryClient.fetchQuery(salesDocumentQuery(kind, id))
+    setDraft(initialDraft(saved, t))
+    setDirty(false)
+  }
+
   function createFrom(target: "order" | "delivery" | "invoice") {
     create.mutate(
       () => commands.salesCreateFrom(target, id, utcOffsetMinutes()),
@@ -165,6 +176,9 @@ function DocumentEditor({ document }: { document: SalesDocumentDto }) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-6 p-4 lg:p-6">
       <DocumentHeader summary={document.summary}>
+        {canPrint(kind) && (
+          <SalesPrint record={document} busy={busy} dirty={editing && dirty} />
+        )}
         {editing && (
           <>
             <Button
@@ -189,7 +203,7 @@ function DocumentEditor({ document }: { document: SalesDocumentDto }) {
               variant="outline"
               disabled={busy}
               onClick={() =>
-                change.mutate(saveDraft, {
+                change.mutate(saveAndReloadDraft, {
                   onSuccess: () => {
                     toast.success(t("common.saved"))
                   },

@@ -1,5 +1,21 @@
 /** Sales documents. */
 export const sales = {
+  "sales.company.title": "Perusahaan",
+  "sales.company.description":
+    "Rincian yang ditampilkan pada dokumen penjualan yang dicetak.",
+  "sales.company.name": "Nama perusahaan",
+  "sales.company.phone": "Telepon",
+  "sales.company.email": "Email",
+  "sales.company.taxId": "NPWP",
+  "sales.company.address": "Alamat",
+  "sales.company.bankDetails": "Rincian bank",
+  "sales.company.invoiceFooter": "Catatan kaki faktur",
+  "sales.company.fallback": "KEMXTRI Console",
+  "sales.print": "Cetak",
+  "sales.retryPrint": "Coba cetak lagi",
+  "sales.saveToPrint": "Simpan draf ini sebelum mencetak.",
+  "sales.signature.sender": "Pengirim",
+  "sales.signature.recipient": "Penerima",
   "sales.projectsUnavailable": "Proyek Studio tidak bisa dimuat.",
   "sales.wristbandsUnavailable": "Gelang tidak bisa dimuat.",
   "sales.useCustomer": "Gunakan pelanggan",
