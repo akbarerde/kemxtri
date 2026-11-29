@@ -12,18 +12,15 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountsRouteImport } from './routes/accounts'
 import { Route as BillsRouteImport } from './routes/bills'
-import { Route as CashBankRouteImport } from './routes/cash-bank'
 import { Route as ChatRouteImport } from './routes/chat'
 import { Route as CodesRouteImport } from './routes/codes'
 import { Route as CustomersRouteImport } from './routes/customers'
 import { Route as DeliveryOrdersRouteImport } from './routes/delivery-orders'
-import { Route as ExpensesRouteImport } from './routes/expenses'
 import { Route as ExportsRouteImport } from './routes/exports'
 import { Route as GoodsReceiptsRouteImport } from './routes/goods-receipts'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as InventoryRouteImport } from './routes/inventory'
 import { Route as InvoicesRouteImport } from './routes/invoices'
-import { Route as JournalRouteImport } from './routes/journal'
 import { Route as PaymentsMadeRouteImport } from './routes/payments-made'
 import { Route as PaymentsReceivedRouteImport } from './routes/payments-received'
 import { Route as ProjectsRouteRouteImport } from './routes/projects/route'
@@ -32,6 +29,12 @@ import { Route as QuotationsRouteImport } from './routes/quotations'
 import { Route as SalesOrdersRouteImport } from './routes/sales-orders'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SuppliersRouteImport } from './routes/suppliers'
+import { Route as CashBankIndexRouteImport } from './routes/cash-bank/index'
+import { Route as CashBankAccountIdRouteImport } from './routes/cash-bank/$accountId'
+import { Route as ExpensesIndexRouteImport } from './routes/expenses/index'
+import { Route as ExpensesExpenseIdRouteImport } from './routes/expenses/$expenseId'
+import { Route as JournalIndexRouteImport } from './routes/journal/index'
+import { Route as JournalEntryIdRouteImport } from './routes/journal/$entryId'
 import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
 import { Route as ProjectsProjectIdRouteRouteImport } from './routes/projects/$projectId/route'
 import { Route as ReportsBalanceSheetRouteImport } from './routes/reports/balance-sheet'
@@ -63,11 +66,6 @@ const BillsRoute = BillsRouteImport.update({
   path: '/bills',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CashBankRoute = CashBankRouteImport.update({
-  id: '/cash-bank',
-  path: '/cash-bank',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ChatRoute = ChatRouteImport.update({
   id: '/chat',
   path: '/chat',
@@ -86,11 +84,6 @@ const CustomersRoute = CustomersRouteImport.update({
 const DeliveryOrdersRoute = DeliveryOrdersRouteImport.update({
   id: '/delivery-orders',
   path: '/delivery-orders',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ExpensesRoute = ExpensesRouteImport.update({
-  id: '/expenses',
-  path: '/expenses',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExportsRoute = ExportsRouteImport.update({
@@ -116,11 +109,6 @@ const InventoryRoute = InventoryRouteImport.update({
 const InvoicesRoute = InvoicesRouteImport.update({
   id: '/invoices',
   path: '/invoices',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const JournalRoute = JournalRouteImport.update({
-  id: '/journal',
-  path: '/journal',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PaymentsMadeRoute = PaymentsMadeRouteImport.update({
@@ -161,6 +149,36 @@ const SettingsRoute = SettingsRouteImport.update({
 const SuppliersRoute = SuppliersRouteImport.update({
   id: '/suppliers',
   path: '/suppliers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CashBankIndexRoute = CashBankIndexRouteImport.update({
+  id: '/cash-bank/',
+  path: '/cash-bank/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CashBankAccountIdRoute = CashBankAccountIdRouteImport.update({
+  id: '/cash-bank/$accountId',
+  path: '/cash-bank/$accountId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExpensesIndexRoute = ExpensesIndexRouteImport.update({
+  id: '/expenses/',
+  path: '/expenses/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExpensesExpenseIdRoute = ExpensesExpenseIdRouteImport.update({
+  id: '/expenses/$expenseId',
+  path: '/expenses/$expenseId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JournalIndexRoute = JournalIndexRouteImport.update({
+  id: '/journal/',
+  path: '/journal/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JournalEntryIdRoute = JournalEntryIdRouteImport.update({
+  id: '/journal/$entryId',
+  path: '/journal/$entryId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProjectsIndexRoute = ProjectsIndexRouteImport.update({
@@ -249,18 +267,15 @@ export interface FileRoutesByFullPath {
   '/projects': typeof ProjectsRouteRouteWithChildren
   '/accounts': typeof AccountsRoute
   '/bills': typeof BillsRoute
-  '/cash-bank': typeof CashBankRoute
   '/chat': typeof ChatRoute
   '/codes': typeof CodesRoute
   '/customers': typeof CustomersRoute
   '/delivery-orders': typeof DeliveryOrdersRoute
-  '/expenses': typeof ExpensesRoute
   '/exports': typeof ExportsRoute
   '/goods-receipts': typeof GoodsReceiptsRoute
   '/help': typeof HelpRoute
   '/inventory': typeof InventoryRoute
   '/invoices': typeof InvoicesRoute
-  '/journal': typeof JournalRoute
   '/payments-made': typeof PaymentsMadeRoute
   '/payments-received': typeof PaymentsReceivedRoute
   '/purchase-orders': typeof PurchaseOrdersRoute
@@ -269,12 +284,18 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/suppliers': typeof SuppliersRoute
   '/projects/$projectId': typeof ProjectsProjectIdRouteRouteWithChildren
+  '/cash-bank/$accountId': typeof CashBankAccountIdRoute
+  '/expenses/$expenseId': typeof ExpensesExpenseIdRoute
+  '/journal/$entryId': typeof JournalEntryIdRoute
   '/reports/balance-sheet': typeof ReportsBalanceSheetRoute
   '/reports/profit-loss': typeof ReportsProfitLossRoute
   '/reports/purchasing': typeof ReportsPurchasingRoute
   '/reports/sales': typeof ReportsSalesRoute
   '/reports/stock': typeof ReportsStockRoute
   '/stock-opname/$opnameId': typeof StockOpnameOpnameIdRoute
+  '/cash-bank/': typeof CashBankIndexRoute
+  '/expenses/': typeof ExpensesIndexRoute
+  '/journal/': typeof JournalIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/stock-opname/': typeof StockOpnameIndexRoute
   '/projects/$projectId/': typeof ProjectsProjectIdIndexRoute
@@ -288,18 +309,15 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/accounts': typeof AccountsRoute
   '/bills': typeof BillsRoute
-  '/cash-bank': typeof CashBankRoute
   '/chat': typeof ChatRoute
   '/codes': typeof CodesRoute
   '/customers': typeof CustomersRoute
   '/delivery-orders': typeof DeliveryOrdersRoute
-  '/expenses': typeof ExpensesRoute
   '/exports': typeof ExportsRoute
   '/goods-receipts': typeof GoodsReceiptsRoute
   '/help': typeof HelpRoute
   '/inventory': typeof InventoryRoute
   '/invoices': typeof InvoicesRoute
-  '/journal': typeof JournalRoute
   '/payments-made': typeof PaymentsMadeRoute
   '/payments-received': typeof PaymentsReceivedRoute
   '/purchase-orders': typeof PurchaseOrdersRoute
@@ -307,12 +325,18 @@ export interface FileRoutesByTo {
   '/sales-orders': typeof SalesOrdersRoute
   '/settings': typeof SettingsRoute
   '/suppliers': typeof SuppliersRoute
+  '/cash-bank/$accountId': typeof CashBankAccountIdRoute
+  '/expenses/$expenseId': typeof ExpensesExpenseIdRoute
+  '/journal/$entryId': typeof JournalEntryIdRoute
   '/reports/balance-sheet': typeof ReportsBalanceSheetRoute
   '/reports/profit-loss': typeof ReportsProfitLossRoute
   '/reports/purchasing': typeof ReportsPurchasingRoute
   '/reports/sales': typeof ReportsSalesRoute
   '/reports/stock': typeof ReportsStockRoute
   '/stock-opname/$opnameId': typeof StockOpnameOpnameIdRoute
+  '/cash-bank': typeof CashBankIndexRoute
+  '/expenses': typeof ExpensesIndexRoute
+  '/journal': typeof JournalIndexRoute
   '/projects': typeof ProjectsIndexRoute
   '/stock-opname': typeof StockOpnameIndexRoute
   '/projects/$projectId': typeof ProjectsProjectIdIndexRoute
@@ -327,18 +351,15 @@ export interface FileRoutesById {
   '/projects': typeof ProjectsRouteRouteWithChildren
   '/accounts': typeof AccountsRoute
   '/bills': typeof BillsRoute
-  '/cash-bank': typeof CashBankRoute
   '/chat': typeof ChatRoute
   '/codes': typeof CodesRoute
   '/customers': typeof CustomersRoute
   '/delivery-orders': typeof DeliveryOrdersRoute
-  '/expenses': typeof ExpensesRoute
   '/exports': typeof ExportsRoute
   '/goods-receipts': typeof GoodsReceiptsRoute
   '/help': typeof HelpRoute
   '/inventory': typeof InventoryRoute
   '/invoices': typeof InvoicesRoute
-  '/journal': typeof JournalRoute
   '/payments-made': typeof PaymentsMadeRoute
   '/payments-received': typeof PaymentsReceivedRoute
   '/purchase-orders': typeof PurchaseOrdersRoute
@@ -347,12 +368,18 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/suppliers': typeof SuppliersRoute
   '/projects/$projectId': typeof ProjectsProjectIdRouteRouteWithChildren
+  '/cash-bank/$accountId': typeof CashBankAccountIdRoute
+  '/expenses/$expenseId': typeof ExpensesExpenseIdRoute
+  '/journal/$entryId': typeof JournalEntryIdRoute
   '/reports/balance-sheet': typeof ReportsBalanceSheetRoute
   '/reports/profit-loss': typeof ReportsProfitLossRoute
   '/reports/purchasing': typeof ReportsPurchasingRoute
   '/reports/sales': typeof ReportsSalesRoute
   '/reports/stock': typeof ReportsStockRoute
   '/stock-opname/$opnameId': typeof StockOpnameOpnameIdRoute
+  '/cash-bank/': typeof CashBankIndexRoute
+  '/expenses/': typeof ExpensesIndexRoute
+  '/journal/': typeof JournalIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/stock-opname/': typeof StockOpnameIndexRoute
   '/projects/$projectId/': typeof ProjectsProjectIdIndexRoute
@@ -369,18 +396,15 @@ export interface FileRouteTypes {
     | '/projects'
     | '/accounts'
     | '/bills'
-    | '/cash-bank'
     | '/chat'
     | '/codes'
     | '/customers'
     | '/delivery-orders'
-    | '/expenses'
     | '/exports'
     | '/goods-receipts'
     | '/help'
     | '/inventory'
     | '/invoices'
-    | '/journal'
     | '/payments-made'
     | '/payments-received'
     | '/purchase-orders'
@@ -389,12 +413,18 @@ export interface FileRouteTypes {
     | '/settings'
     | '/suppliers'
     | '/projects/$projectId'
+    | '/cash-bank/$accountId'
+    | '/expenses/$expenseId'
+    | '/journal/$entryId'
     | '/reports/balance-sheet'
     | '/reports/profit-loss'
     | '/reports/purchasing'
     | '/reports/sales'
     | '/reports/stock'
     | '/stock-opname/$opnameId'
+    | '/cash-bank/'
+    | '/expenses/'
+    | '/journal/'
     | '/projects/'
     | '/stock-opname/'
     | '/projects/$projectId/'
@@ -408,18 +438,15 @@ export interface FileRouteTypes {
     | '/'
     | '/accounts'
     | '/bills'
-    | '/cash-bank'
     | '/chat'
     | '/codes'
     | '/customers'
     | '/delivery-orders'
-    | '/expenses'
     | '/exports'
     | '/goods-receipts'
     | '/help'
     | '/inventory'
     | '/invoices'
-    | '/journal'
     | '/payments-made'
     | '/payments-received'
     | '/purchase-orders'
@@ -427,12 +454,18 @@ export interface FileRouteTypes {
     | '/sales-orders'
     | '/settings'
     | '/suppliers'
+    | '/cash-bank/$accountId'
+    | '/expenses/$expenseId'
+    | '/journal/$entryId'
     | '/reports/balance-sheet'
     | '/reports/profit-loss'
     | '/reports/purchasing'
     | '/reports/sales'
     | '/reports/stock'
     | '/stock-opname/$opnameId'
+    | '/cash-bank'
+    | '/expenses'
+    | '/journal'
     | '/projects'
     | '/stock-opname'
     | '/projects/$projectId'
@@ -446,18 +479,15 @@ export interface FileRouteTypes {
     | '/projects'
     | '/accounts'
     | '/bills'
-    | '/cash-bank'
     | '/chat'
     | '/codes'
     | '/customers'
     | '/delivery-orders'
-    | '/expenses'
     | '/exports'
     | '/goods-receipts'
     | '/help'
     | '/inventory'
     | '/invoices'
-    | '/journal'
     | '/payments-made'
     | '/payments-received'
     | '/purchase-orders'
@@ -466,12 +496,18 @@ export interface FileRouteTypes {
     | '/settings'
     | '/suppliers'
     | '/projects/$projectId'
+    | '/cash-bank/$accountId'
+    | '/expenses/$expenseId'
+    | '/journal/$entryId'
     | '/reports/balance-sheet'
     | '/reports/profit-loss'
     | '/reports/purchasing'
     | '/reports/sales'
     | '/reports/stock'
     | '/stock-opname/$opnameId'
+    | '/cash-bank/'
+    | '/expenses/'
+    | '/journal/'
     | '/projects/'
     | '/stock-opname/'
     | '/projects/$projectId/'
@@ -487,18 +523,15 @@ export interface RootRouteChildren {
   ProjectsRouteRoute: typeof ProjectsRouteRouteWithChildren
   AccountsRoute: typeof AccountsRoute
   BillsRoute: typeof BillsRoute
-  CashBankRoute: typeof CashBankRoute
   ChatRoute: typeof ChatRoute
   CodesRoute: typeof CodesRoute
   CustomersRoute: typeof CustomersRoute
   DeliveryOrdersRoute: typeof DeliveryOrdersRoute
-  ExpensesRoute: typeof ExpensesRoute
   ExportsRoute: typeof ExportsRoute
   GoodsReceiptsRoute: typeof GoodsReceiptsRoute
   HelpRoute: typeof HelpRoute
   InventoryRoute: typeof InventoryRoute
   InvoicesRoute: typeof InvoicesRoute
-  JournalRoute: typeof JournalRoute
   PaymentsMadeRoute: typeof PaymentsMadeRoute
   PaymentsReceivedRoute: typeof PaymentsReceivedRoute
   PurchaseOrdersRoute: typeof PurchaseOrdersRoute
@@ -506,12 +539,18 @@ export interface RootRouteChildren {
   SalesOrdersRoute: typeof SalesOrdersRoute
   SettingsRoute: typeof SettingsRoute
   SuppliersRoute: typeof SuppliersRoute
+  CashBankAccountIdRoute: typeof CashBankAccountIdRoute
+  ExpensesExpenseIdRoute: typeof ExpensesExpenseIdRoute
+  JournalEntryIdRoute: typeof JournalEntryIdRoute
   ReportsBalanceSheetRoute: typeof ReportsBalanceSheetRoute
   ReportsProfitLossRoute: typeof ReportsProfitLossRoute
   ReportsPurchasingRoute: typeof ReportsPurchasingRoute
   ReportsSalesRoute: typeof ReportsSalesRoute
   ReportsStockRoute: typeof ReportsStockRoute
   StockOpnameOpnameIdRoute: typeof StockOpnameOpnameIdRoute
+  CashBankIndexRoute: typeof CashBankIndexRoute
+  ExpensesIndexRoute: typeof ExpensesIndexRoute
+  JournalIndexRoute: typeof JournalIndexRoute
   StockOpnameIndexRoute: typeof StockOpnameIndexRoute
 }
 
@@ -536,13 +575,6 @@ declare module '@tanstack/react-router' {
       path: '/bills'
       fullPath: '/bills'
       preLoaderRoute: typeof BillsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/cash-bank': {
-      id: '/cash-bank'
-      path: '/cash-bank'
-      fullPath: '/cash-bank'
-      preLoaderRoute: typeof CashBankRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/chat': {
@@ -571,13 +603,6 @@ declare module '@tanstack/react-router' {
       path: '/delivery-orders'
       fullPath: '/delivery-orders'
       preLoaderRoute: typeof DeliveryOrdersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/expenses': {
-      id: '/expenses'
-      path: '/expenses'
-      fullPath: '/expenses'
-      preLoaderRoute: typeof ExpensesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/exports': {
@@ -613,13 +638,6 @@ declare module '@tanstack/react-router' {
       path: '/invoices'
       fullPath: '/invoices'
       preLoaderRoute: typeof InvoicesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/journal': {
-      id: '/journal'
-      path: '/journal'
-      fullPath: '/journal'
-      preLoaderRoute: typeof JournalRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/payments-made': {
@@ -676,6 +694,48 @@ declare module '@tanstack/react-router' {
       path: '/suppliers'
       fullPath: '/suppliers'
       preLoaderRoute: typeof SuppliersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cash-bank/': {
+      id: '/cash-bank/'
+      path: '/cash-bank'
+      fullPath: '/cash-bank/'
+      preLoaderRoute: typeof CashBankIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cash-bank/$accountId': {
+      id: '/cash-bank/$accountId'
+      path: '/cash-bank/$accountId'
+      fullPath: '/cash-bank/$accountId'
+      preLoaderRoute: typeof CashBankAccountIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/expenses/': {
+      id: '/expenses/'
+      path: '/expenses'
+      fullPath: '/expenses/'
+      preLoaderRoute: typeof ExpensesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/expenses/$expenseId': {
+      id: '/expenses/$expenseId'
+      path: '/expenses/$expenseId'
+      fullPath: '/expenses/$expenseId'
+      preLoaderRoute: typeof ExpensesExpenseIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/journal/': {
+      id: '/journal/'
+      path: '/journal'
+      fullPath: '/journal/'
+      preLoaderRoute: typeof JournalIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/journal/$entryId': {
+      id: '/journal/$entryId'
+      path: '/journal/$entryId'
+      fullPath: '/journal/$entryId'
+      preLoaderRoute: typeof JournalEntryIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/projects/': {
@@ -846,18 +906,15 @@ const rootRouteChildren: RootRouteChildren = {
   ProjectsRouteRoute: ProjectsRouteRouteWithChildren,
   AccountsRoute: AccountsRoute,
   BillsRoute: BillsRoute,
-  CashBankRoute: CashBankRoute,
   ChatRoute: ChatRoute,
   CodesRoute: CodesRoute,
   CustomersRoute: CustomersRoute,
   DeliveryOrdersRoute: DeliveryOrdersRoute,
-  ExpensesRoute: ExpensesRoute,
   ExportsRoute: ExportsRoute,
   GoodsReceiptsRoute: GoodsReceiptsRoute,
   HelpRoute: HelpRoute,
   InventoryRoute: InventoryRoute,
   InvoicesRoute: InvoicesRoute,
-  JournalRoute: JournalRoute,
   PaymentsMadeRoute: PaymentsMadeRoute,
   PaymentsReceivedRoute: PaymentsReceivedRoute,
   PurchaseOrdersRoute: PurchaseOrdersRoute,
@@ -865,12 +922,18 @@ const rootRouteChildren: RootRouteChildren = {
   SalesOrdersRoute: SalesOrdersRoute,
   SettingsRoute: SettingsRoute,
   SuppliersRoute: SuppliersRoute,
+  CashBankAccountIdRoute: CashBankAccountIdRoute,
+  ExpensesExpenseIdRoute: ExpensesExpenseIdRoute,
+  JournalEntryIdRoute: JournalEntryIdRoute,
   ReportsBalanceSheetRoute: ReportsBalanceSheetRoute,
   ReportsProfitLossRoute: ReportsProfitLossRoute,
   ReportsPurchasingRoute: ReportsPurchasingRoute,
   ReportsSalesRoute: ReportsSalesRoute,
   ReportsStockRoute: ReportsStockRoute,
   StockOpnameOpnameIdRoute: StockOpnameOpnameIdRoute,
+  CashBankIndexRoute: CashBankIndexRoute,
+  ExpensesIndexRoute: ExpensesIndexRoute,
+  JournalIndexRoute: JournalIndexRoute,
   StockOpnameIndexRoute: StockOpnameIndexRoute,
 }
 export const routeTree = rootRouteImport

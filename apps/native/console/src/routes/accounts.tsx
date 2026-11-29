@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { IconListTree } from "@tabler/icons-react"
 
-import { SoonPage } from "@/components/soon-page"
+import { AccountsPage } from "@/features/finance/accounts-page"
+import { accountsQuery } from "@/features/finance/queries"
 
 export const Route = createFileRoute("/accounts")({
-  component: () => <SoonPage titleKey="nav.account" icon={<IconListTree />} />,
+  loader: ({ context }) => context.queryClient.ensureQueryData(accountsQuery),
+  component: AccountsPage,
 })
