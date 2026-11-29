@@ -13,7 +13,8 @@
     "tauri": "pnpm --filter console tauri",
     "rust:lint": "cargo clippy --workspace --all-targets -- -D warnings && cargo fmt --all --check",
     "check": "turbo run typecheck lint build && pnpm format:check && pnpm rust:lint",
-    "bindings": "pnpm --filter console bindings"
+    "bindings": "pnpm --filter console bindings",
+    "portal:types": "cargo run -q -p kemxtri-portal-core --example typescript"
   },
   "devDependencies": {
     "prettier": "catalog:",

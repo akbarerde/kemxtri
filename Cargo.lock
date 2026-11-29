@@ -2535,6 +2535,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "kemxtri-portal-core"
+version = "0.1.0"
+dependencies = [
+ "kemxtri-kernel",
+ "serde",
+ "specta",
+ "specta-serde",
+ "specta-typescript",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "kemxtri-projects"
 version = "0.1.0"
 dependencies = [

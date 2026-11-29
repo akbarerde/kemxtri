@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "crates/kernel",
     "crates/engine",
+    "crates/portal-core",
     "crates/modules/artwork",
     "crates/modules/dataset",
     "crates/modules/finance",
@@ -32,6 +33,7 @@ all = { level = "warn", priority = -1 }
 # Workspace crates
 kemxtri-kernel = { path = "crates/kernel" }
 kemxtri-engine = { path = "crates/engine" }
+kemxtri-portal-core = { path = "crates/portal-core" }
 kemxtri-artwork = { path = "crates/modules/artwork" }
 kemxtri-dataset = { path = "crates/modules/dataset" }
 kemxtri-export = { path = "crates/modules/export" }
@@ -55,6 +57,7 @@ serde_json = "1"
 specta = { version = "=2.0.0-rc.28", features = ["derive"] }
 tauri-specta = { version = "=2.0.0-rc.29", features = ["typescript"] }
 specta-typescript = "=0.0.15"
+specta-serde = "=0.0.15"
 pdf-writer = "0.15"
 hayro-write = "0.7"
 hayro = "=0.7.1"
