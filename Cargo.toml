@@ -37,6 +37,7 @@ kemxtri-inventory = { path = "crates/modules/inventory" }
 kemxtri-merge = { path = "crates/modules/merge" }
 kemxtri-partners = { path = "crates/modules/partners" }
 kemxtri-projects = { path = "crates/modules/projects" }
+kemxtri-purchasing = { path = "crates/modules/purchasing" }
 
 # External crates
 thiserror = "2"

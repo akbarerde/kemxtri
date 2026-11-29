@@ -7,6 +7,7 @@ use crate::PurchasingError;
 use crate::application::dto::{BillPaymentStatus, PurchaseAmountsDto};
 
 const MAX_SEN: i64 = 1_000_000_000_000_000;
+const MAX_QUANTITY: u32 = 1_000_000;
 pub(crate) const SCALE_QTY: i64 = 1_000;
 const SCALE_RATE: i64 = 10_000;
 
@@ -86,17 +87,16 @@ pub(crate) fn quantity(value: f64, uom: &str) -> Result<i64, PurchasingError> {
     let decimals = matches!(uom, "m" | "l" | "kg");
     let units = scaled_integer(value, if decimals { 1000.0 } else { 1.0 });
     units
-        .filter(|_| (0.0..=1_000_000.0).contains(&value))
+        .filter(|_| (0.0..=f64::from(MAX_QUANTITY)).contains(&value))
         .map(|n| if decimals { n } else { n * SCALE_QTY })
-        .ok_or_else(|| {
-            PurchasingError::invalid(
-                "quantity",
-                if decimals {
-                    "error.purchasing.decimalQuantity"
-                } else {
-                    "error.purchasing.wholeQuantity"
-                },
-            )
+        .ok_or_else(|| PurchasingError::Invalid {
+            field: "quantity",
+            message: Message::new(if decimals {
+                "error.purchasing.decimalQuantity"
+            } else {
+                "error.purchasing.wholeQuantity"
+            })
+            .with("max", MAX_QUANTITY),
         })
 }
 

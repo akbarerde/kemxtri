@@ -11,6 +11,7 @@ use kemxtri_kernel::message::{Message, Param};
 use kemxtri_merge::LayoutsError;
 use kemxtri_partners::PartnersError;
 use kemxtri_projects::ProjectsError;
+use kemxtri_purchasing::PurchasingError;
 use serde::Serialize;
 
 use crate::db::DbError;
@@ -316,6 +317,26 @@ impl From<PartnersError> for CommandError {
             },
             PartnersError::NotFound { .. } => Self::NotFound { message, text },
             PartnersError::Storage(_) => Self::Database { message, text },
+        }
+    }
+}
+
+impl From<PurchasingError> for CommandError {
+    fn from(error: PurchasingError) -> Self {
+        let (message, text) = described!(error);
+        match error {
+            PurchasingError::Invalid { field, .. } => Self::Validation {
+                field: field.into(),
+                message,
+                text,
+            },
+            PurchasingError::Conflict { field, .. } => Self::Conflict {
+                field: field.into(),
+                message,
+                text,
+            },
+            PurchasingError::NotFound => Self::NotFound { message, text },
+            PurchasingError::Storage(_) => Self::Database { message, text },
         }
     }
 }

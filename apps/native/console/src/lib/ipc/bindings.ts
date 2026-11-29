@@ -69,6 +69,27 @@ export const commands = {
 	updatePartner: (id: string, input: PartnerInput, options?: InvokeOptions) => __TAURI_INVOKE<PartnerDto>("update_partner", { id, input }, options),
 	setPartnerActive: (id: string, active: boolean, options?: InvokeOptions) => __TAURI_INVOKE<PartnerDto>("set_partner_active", { id, active }, options),
 	deletePartners: (ids: string[], options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_partners", { ids }, options),
+	listPurchasingDocuments: (kind: PurchaseKind, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<PurchaseSummaryDto_Serialize[]>("list_purchasing_documents", { kind, utcOffsetMinutes }, options),
+	relatedPurchasingDocuments: (kind: PurchaseKind, id: string, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<PurchaseSummaryDto_Serialize[]>("related_purchasing_documents", { kind, id, utcOffsetMinutes }, options),
+	deletePurchasingDraft: (kind: PurchaseKind, id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_purchasing_draft", { kind, id }, options),
+	getPurchaseOrder: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<PurchaseOrderDto_Serialize>("get_purchase_order", { id }, options),
+	createPurchaseOrder: (input: PurchaseOrderInput_Deserialize, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<PurchaseOrderDto_Serialize>("create_purchase_order", { input, utcOffsetMinutes }, options),
+	savePurchaseOrder: (id: string, input: PurchaseOrderInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("save_purchase_order", { id, input }, options),
+	sendPurchaseOrder: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("send_purchase_order", { id }, options),
+	cancelPurchaseOrder: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("cancel_purchase_order", { id }, options),
+	getGoodsReceipt: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<GoodsReceiptDto_Serialize>("get_goods_receipt", { id }, options),
+	createGoodsReceipt: (orderId: string, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<GoodsReceiptDto_Serialize>("create_goods_receipt", { orderId, utcOffsetMinutes }, options),
+	saveGoodsReceipt: (id: string, input: GoodsReceiptInput, options?: InvokeOptions) => __TAURI_INVOKE<null>("save_goods_receipt", { id, input }, options),
+	receiveGoodsReceipt: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("receive_goods_receipt", { id }, options),
+	voidGoodsReceipt: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("void_goods_receipt", { id }, options),
+	getPurchaseBill: (id: string, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<PurchaseBillDto_Serialize>("get_purchase_bill", { id, utcOffsetMinutes }, options),
+	createPurchaseBill: (orderId: string, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<PurchaseBillDto_Serialize>("create_purchase_bill", { orderId, utcOffsetMinutes }, options),
+	savePurchaseBill: (id: string, input: PurchaseBillInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("save_purchase_bill", { id, input }, options),
+	postPurchaseBill: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("post_purchase_bill", { id }, options),
+	voidPurchaseBill: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("void_purchase_bill", { id }, options),
+	getPaymentMade: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<PaymentMadeDto_Serialize>("get_payment_made", { id }, options),
+	recordPaymentMade: (billId: string, input: PaymentMadeInput, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<PaymentMadeDto_Serialize>("record_payment_made", { billId, input, utcOffsetMinutes }, options),
+	voidPaymentMade: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("void_payment_made", { id }, options),
 	dashboardOverview: (utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<DashboardOverview>("dashboard_overview", { utcOffsetMinutes }, options),
 	/**  Every Generate run, newest first, with project and wristband names. */
 	exportHistory: (options?: InvokeOptions) => __TAURI_INVOKE<HistoryRunDto[]>("export_history", undefined, options),
@@ -306,6 +327,8 @@ export type BackupSummaryDto = {
 	/**  The KEMXTRI Console version that made it. */
 	version: string,
 };
+
+export type BillPaymentStatus = "unpaid" | "partlyPaid" | "paid" | "overdue";
 
 /**  Category details displayed in Inventory and supplied when creating one. */
 export type CategoryDto = CategoryDto_Serialize | CategoryDto_Deserialize;
@@ -686,6 +709,28 @@ export type GenerateResultDto_Serialize = {
 	lastSheet: number,
 };
 
+export type GoodsReceiptDto = GoodsReceiptDto_Serialize | GoodsReceiptDto_Deserialize;
+
+export type GoodsReceiptDto_Deserialize = {
+	summary: PurchaseSummaryDto_Deserialize,
+	orderId: string,
+	notes: string,
+	lines: PurchaseQuantityDto[],
+};
+
+export type GoodsReceiptDto_Serialize = {
+	summary: PurchaseSummaryDto_Serialize,
+	orderId: string,
+	notes: string,
+	lines: PurchaseQuantityDto[],
+};
+
+export type GoodsReceiptInput = {
+	date: string,
+	notes: string,
+	lines: PurchaseQuantityInput[],
+};
+
 /**  A run with its names. */
 export type HistoryRunDto = {
 	id: string,
@@ -965,6 +1010,32 @@ export type PartnerInput = {
 
 export type PartnerKind = "customer" | "supplier";
 
+export type PaymentMadeDto = PaymentMadeDto_Serialize | PaymentMadeDto_Deserialize;
+
+export type PaymentMadeDto_Deserialize = {
+	summary: PurchaseSummaryDto_Deserialize,
+	billId: string,
+	method: PurchasePaymentMethod,
+	reference: string,
+	notes: string,
+};
+
+export type PaymentMadeDto_Serialize = {
+	summary: PurchaseSummaryDto_Serialize,
+	billId: string,
+	method: PurchasePaymentMethod,
+	reference: string,
+	notes: string,
+};
+
+export type PaymentMadeInput = {
+	date: string,
+	amount: number | null,
+	method: PurchasePaymentMethod,
+	reference: string,
+	notes: string,
+};
+
 /**  Rows of one element with one kind of problem. */
 export type PreflightIssueDto = {
 	/**  The element's number, from 1. */
@@ -1046,6 +1117,179 @@ export type ProjectFileSummaryDto_Serialize = {
 export type ProjectInput = {
 	name: string,
 	description: string,
+};
+
+export type PurchaseAmountsDto = PurchaseAmountsDto_Serialize | PurchaseAmountsDto_Deserialize;
+
+export type PurchaseAmountsDto_Deserialize = {
+	subtotal: number | null,
+	taxRateBp?: number | null,
+	tax: number | null,
+	total: number | null,
+};
+
+export type PurchaseAmountsDto_Serialize = {
+	subtotal: number | null,
+	taxRateBp: number | null,
+	tax: number | null,
+	total: number | null,
+};
+
+export type PurchaseBillDto = PurchaseBillDto_Serialize | PurchaseBillDto_Deserialize;
+
+export type PurchaseBillDto_Deserialize = {
+	summary: PurchaseSummaryDto_Deserialize,
+	orderId: string,
+	dueDate: string,
+	invoiceNumber: string,
+	notes: string,
+	amounts: PurchaseAmountsDto_Deserialize,
+	paid: number | null,
+	outstanding: number | null,
+	lines: PurchaseQuantityDto[],
+};
+
+export type PurchaseBillDto_Serialize = {
+	summary: PurchaseSummaryDto_Serialize,
+	orderId: string,
+	dueDate: string,
+	invoiceNumber: string,
+	notes: string,
+	amounts: PurchaseAmountsDto_Serialize,
+	paid: number | null,
+	outstanding: number | null,
+	lines: PurchaseQuantityDto[],
+};
+
+export type PurchaseBillInput = PurchaseBillInput_Serialize | PurchaseBillInput_Deserialize;
+
+export type PurchaseBillInput_Deserialize = {
+	date: string,
+	dueDate?: string | null,
+	invoiceNumber: string,
+	notes: string,
+	lines: PurchaseQuantityInput[],
+};
+
+export type PurchaseBillInput_Serialize = {
+	date: string,
+	dueDate: string | null,
+	invoiceNumber: string,
+	notes: string,
+	lines: PurchaseQuantityInput[],
+};
+
+export type PurchaseItemSnapshot = {
+	id: string,
+	code: string,
+	name: string,
+	uom: string,
+};
+
+export type PurchaseKind = "order" | "receipt" | "bill" | "payment";
+
+export type PurchaseOrderDto = PurchaseOrderDto_Serialize | PurchaseOrderDto_Deserialize;
+
+export type PurchaseOrderDto_Deserialize = {
+	summary: PurchaseSummaryDto_Deserialize,
+	notes: string,
+	expectedDate?: string | null,
+	amounts: PurchaseAmountsDto_Deserialize,
+	lines: PurchaseOrderLineDto[],
+};
+
+export type PurchaseOrderDto_Serialize = {
+	summary: PurchaseSummaryDto_Serialize,
+	notes: string,
+	expectedDate: string | null,
+	amounts: PurchaseAmountsDto_Serialize,
+	lines: PurchaseOrderLineDto[],
+};
+
+export type PurchaseOrderInput = PurchaseOrderInput_Serialize | PurchaseOrderInput_Deserialize;
+
+export type PurchaseOrderInput_Deserialize = {
+	supplierId: string,
+	date: string,
+	expectedDate?: string | null,
+	notes: string,
+	/**  None means PPN is off, Some(0) is a zero rate. */
+	taxRateBp?: number | null,
+	lines: PurchaseOrderLineInput[],
+};
+
+export type PurchaseOrderInput_Serialize = {
+	supplierId: string,
+	date: string,
+	expectedDate: string | null,
+	notes: string,
+	/**  None means PPN is off, Some(0) is a zero rate. */
+	taxRateBp: number | null,
+	lines: PurchaseOrderLineInput[],
+};
+
+export type PurchaseOrderLineDto = {
+	id: string,
+	item: PurchaseItemSnapshot,
+	description: string,
+	quantity: number | null,
+	unitPrice: number | null,
+	discountBp: number,
+	amount: number | null,
+	received: number | null,
+	billed: number | null,
+};
+
+export type PurchaseOrderLineInput = {
+	itemId: string,
+	description: string,
+	quantity: number | null,
+	unitPrice: number | null,
+	discountBp: number,
+};
+
+export type PurchasePaymentMethod = "cash" | "transfer" | "other";
+
+export type PurchaseQuantityDto = {
+	orderLineId: string,
+	item: PurchaseItemSnapshot,
+	description: string,
+	quantity: number | null,
+	available: number | null,
+	unitPrice: number | null,
+	discountBp: number,
+	amount: number | null,
+};
+
+export type PurchaseQuantityInput = {
+	orderLineId: string,
+	quantity: number | null,
+};
+
+export type PurchaseStatus = "draft" | "sent" | "closed" | "cancelled" | "received" | "posted" | "recorded" | "void";
+
+export type PurchaseSummaryDto = PurchaseSummaryDto_Serialize | PurchaseSummaryDto_Deserialize;
+
+export type PurchaseSummaryDto_Deserialize = {
+	kind: PurchaseKind,
+	id: string,
+	number: string,
+	status: PurchaseStatus,
+	date: string,
+	supplier: SupplierSnapshot,
+	total?: number | null,
+	paymentStatus?: BillPaymentStatus | null,
+};
+
+export type PurchaseSummaryDto_Serialize = {
+	kind: PurchaseKind,
+	id: string,
+	number: string,
+	status: PurchaseStatus,
+	date: string,
+	supplier: SupplierSnapshot,
+	total: number | null,
+	paymentStatus: BillPaymentStatus | null,
 };
 
 /**  Caption positions, dimensions and point size per millimetre of QR symbol width. */
@@ -1145,6 +1389,16 @@ export type StockMovementInput = {
 	unitCost: number | null,
 	reference: string,
 	note: string,
+};
+
+export type SupplierSnapshot = {
+	id: string,
+	code: string,
+	name: string,
+	address: string,
+	city: string,
+	taxId: string,
+	paymentTermsDays: number,
 };
 
 /**  A data file as the import dialog shows it. */

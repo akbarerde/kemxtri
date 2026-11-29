@@ -65,6 +65,13 @@ impl<'a> Inventory<'a> {
         Ok(self.repo.all()?.into_iter().map(to_dto).collect())
     }
 
+    pub fn get_item(&self, id: &str) -> Result<ItemDto, InventoryError> {
+        self.repo
+            .find(item_id(id)?)?
+            .map(to_dto)
+            .ok_or_else(|| not_found(id))
+    }
+
     pub fn list_categories(&self) -> Result<Vec<CategoryDto>, InventoryError> {
         Ok(self.repo.categories()?)
     }

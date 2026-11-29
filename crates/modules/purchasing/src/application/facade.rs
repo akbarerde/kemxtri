@@ -198,6 +198,10 @@ impl<'a> Purchasing<'a> {
         Ok(self.repo.supplier_references(id)?)
     }
 
+    pub fn supplier_id(&self, kind: PurchaseKind, id: &str) -> Result<String, PurchasingError> {
+        Ok(self.repo.get(kind, id)?.supplier.id)
+    }
+
     pub fn item_references(&self, id: &str) -> Result<u32, PurchasingError> {
         Ok(self.repo.item_references(id)?)
     }

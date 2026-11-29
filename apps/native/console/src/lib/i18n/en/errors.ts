@@ -239,4 +239,54 @@ export const errors = {
   "error.backup.newer": "This backup is from a newer KEMXTRI Console.",
   "error.backup.whileGenerating": "Wait for Generate to finish, then restore.",
   "error.backup.cantOpen": "Couldn't open the file: {detail}",
+
+  // Purchasing
+  "error.label.purchasing.invoiceNumber": "Supplier invoice number",
+  "error.purchasing.notFound": "Purchasing document not found.",
+  "error.purchasing.activeSupplier": "Choose an active supplier.",
+  "error.purchasing.itemRequired": "Choose an Inventory item.",
+  "error.purchasing.itemUnitChanged":
+    "The unit of measure for “{name}” has changed since it was added to the purchase order.",
+  "error.purchasing.amountOverflow":
+    "The document amount exceeds the supported limit.",
+  "error.purchasing.invalidDate": "Enter a valid calendar date.",
+  "error.purchasing.invalidMoney":
+    "Enter a non-negative Rupiah amount with up to two decimal places.",
+  "error.purchasing.invalidRate":
+    "Enter a percentage from 0 to 100 with up to two decimal places.",
+  "error.purchasing.decimalQuantity":
+    "Enter a quantity up to {max} with up to three decimal places.",
+  "error.purchasing.wholeQuantity":
+    "Enter a whole quantity up to {max} for this unit.",
+  "error.purchasing.invalidLine":
+    "Choose each line once from the source purchase order.",
+  "error.purchasing.linesRequired":
+    "Add at least one line with a positive quantity.",
+  "error.purchasing.draftRequired":
+    "Only draft documents can be changed or deleted.",
+  "error.purchasing.orderHasActivity":
+    "Void the active receipts and bills before cancelling this purchase order.",
+  "error.purchasing.orderNotSent":
+    "This action requires a sent purchase order.",
+  "error.purchasing.nothingToReceive":
+    "All quantities on this purchase order have been received.",
+  "error.purchasing.nothingToBill":
+    "All quantities on this purchase order have been billed.",
+  "error.purchasing.receiptNotReceived":
+    "Only received goods receipts can be voided.",
+  "error.purchasing.billNotPosted": "This action requires a posted bill.",
+  "error.purchasing.billHasPayments":
+    "Void the recorded payments before voiding this bill.",
+  "error.purchasing.paymentNotRecorded":
+    "Only recorded payments can be voided.",
+  "error.purchasing.paymentLimit":
+    "Enter an amount above zero and up to the outstanding balance of Rp {outstanding}.",
+  "error.purchasing.quantityLimit":
+    "This line has a remaining quantity of {available}.",
+  "error.purchasing.stockUsed":
+    "This receipt cannot be voided because only {available} remains in stock.",
+  "error.purchasing.supplierInUse":
+    "This supplier is used by {count} purchasing documents.",
+  "error.purchasing.itemInUse":
+    "This item is used by {count} purchasing documents.",
 } as const

@@ -223,10 +223,11 @@ pub fn update_category(
     Ok(())
 }
 
-/// Deletes items no wristband names.
+/// Deletes items that are unused by wristbands and purchasing documents.
 pub fn delete_items(state: &AppState, ids: &[String]) -> Result<(), CommandError> {
     let conn = state.lock_db()?;
     let tx = conn.unchecked_transaction()?;
+    super::purchasing::ensure_items_unused(&tx, ids)?;
     let inventory = Inventory::new(&conn, &SystemClock);
     for item in inventory
         .list_items()?

@@ -80,6 +80,10 @@ pub fn all_migrations() -> Vec<ModuleMigrations> {
             module: kemxtri_partners::MODULE,
             steps: kemxtri_partners::migrations(),
         },
+        ModuleMigrations {
+            module: kemxtri_purchasing::MODULE,
+            steps: kemxtri_purchasing::migrations(),
+        },
     ]
 }
 

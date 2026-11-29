@@ -227,4 +227,55 @@ export const errors: Messages<typeof en> = {
     "Cadangan ini dari KEMXTRI Console versi yang lebih baru.",
   "error.backup.whileGenerating":
     "Tunggu proses hasilkan selesai, lalu pulihkan.",
+
+  // Purchasing
+  "error.label.purchasing.invoiceNumber": "Nomor faktur pemasok",
+  "error.purchasing.notFound": "Dokumen pembelian tidak ditemukan.",
+  "error.purchasing.activeSupplier": "Pilih pemasok yang aktif.",
+  "error.purchasing.itemRequired": "Pilih barang dari Inventaris.",
+  "error.purchasing.itemUnitChanged":
+    "Satuan “{name}” telah berubah sejak barang ditambahkan ke pesanan pembelian.",
+  "error.purchasing.amountOverflow":
+    "Nilai dokumen melebihi batas yang didukung.",
+  "error.purchasing.invalidDate": "Masukkan tanggal yang valid.",
+  "error.purchasing.invalidMoney":
+    "Masukkan nilai rupiah nol atau lebih dengan maksimal dua angka desimal.",
+  "error.purchasing.invalidRate":
+    "Masukkan persentase antara 0 dan 100 dengan maksimal dua angka desimal.",
+  "error.purchasing.decimalQuantity":
+    "Masukkan jumlah hingga {max} dengan maksimal tiga angka desimal.",
+  "error.purchasing.wholeQuantity":
+    "Masukkan jumlah bulat hingga {max} untuk satuan ini.",
+  "error.purchasing.invalidLine":
+    "Pilih setiap baris dari pesanan pembelian asal paling banyak satu kali.",
+  "error.purchasing.linesRequired":
+    "Tambahkan setidaknya satu baris dengan jumlah lebih dari nol.",
+  "error.purchasing.draftRequired":
+    "Hanya draf yang dapat diubah atau dihapus.",
+  "error.purchasing.orderHasActivity":
+    "Batalkan penerimaan dan tagihan yang masih berlaku sebelum membatalkan pesanan pembelian ini.",
+  "error.purchasing.orderNotSent":
+    "Tindakan ini memerlukan pesanan pembelian berstatus Terkirim.",
+  "error.purchasing.nothingToReceive":
+    "Semua barang pada pesanan pembelian ini sudah diterima.",
+  "error.purchasing.nothingToBill":
+    "Semua barang pada pesanan pembelian ini sudah ditagih.",
+  "error.purchasing.receiptNotReceived":
+    "Hanya penerimaan berstatus Diterima yang dapat dibatalkan.",
+  "error.purchasing.billNotPosted":
+    "Tindakan ini memerlukan tagihan berstatus Dibukukan.",
+  "error.purchasing.billHasPayments":
+    "Batalkan pembayaran yang tercatat sebelum membatalkan tagihan ini.",
+  "error.purchasing.paymentNotRecorded":
+    "Hanya pembayaran berstatus Tercatat yang dapat dibatalkan.",
+  "error.purchasing.paymentLimit":
+    "Masukkan nilai lebih dari nol hingga sebesar sisa tagihan Rp {outstanding}.",
+  "error.purchasing.quantityLimit":
+    "Sisa jumlah pada baris ini adalah {available}.",
+  "error.purchasing.stockUsed":
+    "Penerimaan ini tidak dapat dibatalkan karena stok tersisa hanya {available}.",
+  "error.purchasing.supplierInUse":
+    "Pemasok ini digunakan oleh {count} dokumen pembelian.",
+  "error.purchasing.itemInUse":
+    "Barang ini digunakan oleh {count} dokumen pembelian.",
 }
