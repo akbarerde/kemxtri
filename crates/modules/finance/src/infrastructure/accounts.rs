@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
-use crate::{AccountDto, AccountInput, AccountRole, domain::signed_balance};
+use crate::{AccountDto, AccountInput, AccountRole, AccountTotal, domain::signed_balance};
 
 const SELECT: &str = "SELECT a.id, a.code, a.name, a.account_type, a.normal_balance,
     a.parent_id, a.cash_bank, a.active, a.role,
@@ -27,11 +27,13 @@ fn read(row: &Row<'_>) -> rusqlite::Result<AccountDto> {
     })
 }
 
-pub(crate) fn list(conn: &Connection) -> rusqlite::Result<Vec<AccountDto>> {
+fn chart(conn: &Connection) -> rusqlite::Result<Vec<AccountDto>> {
     let mut stmt = conn.prepare(&format!("{SELECT} ORDER BY a.code_key"))?;
-    let mut accounts = stmt
-        .query_map([], read)?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
+    stmt.query_map([], read)?.collect()
+}
+
+pub(crate) fn list(conn: &Connection) -> rusqlite::Result<Vec<AccountDto>> {
+    let mut accounts = chart(conn)?;
     let mut stmt =
         conn.prepare("SELECT account_id, debit_sen, credit_sen FROM finance_posted_lines")?;
     let mut rows = stmt.query([])?;
@@ -49,6 +51,39 @@ pub(crate) fn list(conn: &Connection) -> rusqlite::Result<Vec<AccountDto>> {
         .to_string();
     }
     Ok(accounts)
+}
+
+pub(crate) fn totals(
+    conn: &Connection,
+    from: Option<&str>,
+    to: &str,
+) -> rusqlite::Result<Vec<AccountTotal>> {
+    let mut stmt = conn.prepare(
+        "SELECT account_id, SUM(debit_sen), SUM(credit_sen)
+         FROM finance_posted_lines WHERE (?1 IS NULL OR date >= ?1) AND date <= ?2
+         GROUP BY account_id",
+    )?;
+    let by_account = stmt
+        .query_map(params![from, to], |row| {
+            Ok((row.get::<_, String>(0)?, (row.get(1)?, row.get(2)?)))
+        })?
+        .collect::<rusqlite::Result<HashMap<_, _>>>()?;
+    Ok(chart(conn)?
+        .into_iter()
+        .map(|mut account| {
+            let (debit_sen, credit_sen) = by_account.get(&account.id).copied().unwrap_or_default();
+            account.balance_sen = signed_balance(
+                i128::from(debit_sen) - i128::from(credit_sen),
+                account.normal_balance,
+            )
+            .to_string();
+            AccountTotal {
+                account,
+                debit_sen,
+                credit_sen,
+            }
+        })
+        .collect())
 }
 
 pub(crate) fn find(conn: &Connection, id: &str) -> rusqlite::Result<Option<AccountDto>> {

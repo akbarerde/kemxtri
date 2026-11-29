@@ -1,4 +1,4 @@
-use rusqlite::{Connection, OptionalExtension, Row, params};
+use rusqlite::{Connection, OptionalExtension, Row, params, params_from_iter};
 
 use crate::{EntryStatus, EntrySummaryDto, JournalFilter, PostingLine};
 
@@ -88,6 +88,29 @@ pub(crate) fn source_entry(
         read_entry,
     )
     .optional()
+}
+
+pub(crate) fn sources_balance(
+    conn: &Connection,
+    account_id: &str,
+    sources: &[&str],
+    source_id_prefix: &str,
+) -> rusqlite::Result<i64> {
+    let placeholders = vec!["?"; sources.len()].join(", ");
+    conn.query_row(
+        &format!(
+            "SELECT COALESCE(SUM(l.debit_sen - l.credit_sen), 0)
+             FROM finance_posted_lines l JOIN finance_entries e ON e.id = l.entry_id
+             WHERE l.account_id = ?1 AND substr(e.source_id, 1, length(?2)) = ?2
+               AND e.source IN ({placeholders})"
+        ),
+        params_from_iter(
+            [account_id, source_id_prefix]
+                .into_iter()
+                .chain(sources.iter().copied()),
+        ),
+        |row| row.get(0),
+    )
 }
 
 pub(crate) fn insert(conn: &Connection, entry: &EntrySummaryDto) -> rusqlite::Result<()> {

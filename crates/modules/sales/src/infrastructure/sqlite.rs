@@ -3,8 +3,8 @@
 use rusqlite::{Connection, OptionalExtension, Row, ToSql, params, params_from_iter, types::Type};
 
 use crate::{
-    CustomerSnapshot, PaymentMethod, ProjectSnapshot, SalesCompany, SalesKind, SalesLinkDto,
-    SalesStatus, WristbandSnapshot,
+    CustomerSnapshot, InvoiceReportRow, PaymentMethod, ProjectSnapshot, SalesCompany, SalesKind,
+    SalesLinkDto, SalesStatus, WristbandSnapshot,
     domain::{Amounts, next_number},
 };
 
@@ -122,6 +122,50 @@ impl SalesKind {
 }
 
 impl SqliteSales<'_> {
+    pub(crate) fn invoice_report_rows(
+        &self,
+        from: Option<&str>,
+        to: &str,
+        as_of: &str,
+    ) -> rusqlite::Result<Vec<InvoiceReportRow>> {
+        let mut stmt = self.0.prepare(
+            "SELECT i.id, i.number, i.date, i.due_date, i.customer_id, i.customer_code,
+                    i.customer_name, o.project_id, o.project_name, i.subtotal_sen, i.tax_sen,
+                    i.total_sen,
+                    COALESCE((SELECT SUM(p.amount_sen) FROM sales_payments p
+                              WHERE p.invoice_id = i.id AND p.status = 'recorded'
+                                AND p.date <= ?3), 0)
+             FROM sales_invoices i JOIN sales_orders o ON o.id = i.order_id
+             WHERE i.status = 'issued' AND (?1 IS NULL OR i.date >= ?1) AND i.date <= ?2
+             ORDER BY i.date, i.number",
+        )?;
+        stmt.query_map(params![from, to, as_of], |row| {
+            let project = match row.get::<_, Option<String>>(7)? {
+                Some(id) => Some(ProjectSnapshot {
+                    id,
+                    name: row.get(8)?,
+                }),
+                None => None,
+            };
+            Ok(InvoiceReportRow {
+                id: row.get(0)?,
+                number: row.get(1)?,
+                date: row.get(2)?,
+                due_date: row.get(3)?,
+                customer_id: row.get(4)?,
+                customer_code: row.get(5)?,
+                customer_name: row.get(6)?,
+                project,
+                subtotal_sen: row.get(9)?,
+                tax_sen: row.get(10)?,
+                total_sen: row.get(11)?,
+                paid_sen: row.get(12)?,
+                status: SalesStatus::Issued,
+            })
+        })?
+        .collect()
+    }
+
     pub(crate) fn atomically<T, E: From<rusqlite::Error>>(
         &self,
         f: impl FnOnce() -> Result<T, E>,

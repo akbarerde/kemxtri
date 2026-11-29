@@ -5,7 +5,15 @@ mod application;
 mod domain;
 mod infrastructure;
 
-pub use application::{dto::*, error::PurchasingError, facade::Purchasing};
+pub use application::{
+    dto::*,
+    error::PurchasingError,
+    facade::Purchasing,
+    reports::{
+        BillPosting, BillReportHeader, BillReportLine, BillReportRow, PaymentMadePosting,
+        ReceiptPosting,
+    },
+};
 
 pub const MODULE: &str = "purchasing";
 

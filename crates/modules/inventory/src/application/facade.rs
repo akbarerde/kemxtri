@@ -37,10 +37,33 @@ pub(super) enum Pricing {
 /// appear (see [`Inventory::return_sheets`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SheetsTaken {
-    material: String,
+    item_id: ItemId,
+    movement_id: String,
     sheets: u32,
     value: Money,
     reference: String,
+}
+
+impl SheetsTaken {
+    pub fn movement_id(&self) -> &str {
+        &self.movement_id
+    }
+
+    pub fn value_sen(&self) -> i64 {
+        self.value.0
+    }
+}
+
+pub(super) struct Moved {
+    pub(super) id: String,
+    pub(super) value: Money,
+}
+
+pub struct MovementPosted {
+    pub id: String,
+    pub kind: MovementKindDto,
+    /// Positive for additions and negative for issues.
+    pub value_sen: i64,
 }
 
 /// Where a movement comes from, besides its kind.
@@ -312,7 +335,7 @@ impl<'a> Inventory<'a> {
         &self,
         id: &str,
         input: StockMovementInput,
-    ) -> Result<(), InventoryError> {
+    ) -> Result<MovementPosted, InventoryError> {
         let item_id = item_id(id)?;
         let note = optional_text(&input.note, "note", STOCK_NOTE_MAX)?;
         let reference = optional_text(&input.reference, "reference", STOCK_REFERENCE_MAX)?;
@@ -328,28 +351,20 @@ impl<'a> Inventory<'a> {
                 ref_id: None,
                 note: &note,
             };
-            match input.direction {
-                StockDirection::In => {
-                    let cost = Money::from_rupiah(input.unit_cost, "unitCost")?;
-                    self.move_stock(
-                        &item,
-                        MovementKind::In,
-                        qty.0,
-                        Pricing::AtCost(cost),
-                        &source,
-                    )
-                    .map(drop)
-                }
-                StockDirection::Out => self
-                    .move_stock(
-                        &item,
-                        MovementKind::Out,
-                        -qty.0,
-                        Pricing::AtAverage,
-                        &source,
-                    )
-                    .map(drop),
-            }
+            let (kind, delta, pricing) = match input.direction {
+                StockDirection::In => (
+                    MovementKind::In,
+                    qty.0,
+                    Pricing::AtCost(Money::from_rupiah(input.unit_cost, "unitCost")?),
+                ),
+                StockDirection::Out => (MovementKind::Out, -qty.0, Pricing::AtAverage),
+            };
+            let moved = self.move_stock(&item, kind, delta, pricing, &source)?;
+            Ok(MovementPosted {
+                id: moved.id,
+                kind: dto_kind(kind),
+                value_sen: moved.value.0,
+            })
         })
     }
 
@@ -439,7 +454,7 @@ impl<'a> Inventory<'a> {
         delta: i64,
         pricing: Pricing,
         source: &Source<'_>,
-    ) -> Result<Money, InventoryError> {
+    ) -> Result<Moved, InventoryError> {
         let on_hand = item.on_hand.0;
         let balance = on_hand + delta;
         if balance < 0 {
@@ -483,14 +498,15 @@ impl<'a> Inventory<'a> {
             .checked_add(value_delta)
             .ok_or(InventoryError::StockOverflow)?
             .max(0);
-        self.repo.insert_movement(
+        let value = Money(value_after - value);
+        let id = self.repo.insert_movement(
             item,
             &NewMovement {
                 kind,
                 qty: Qty(delta),
                 balance_after: Qty(balance),
                 unit_cost: cost,
-                value: Money(value_after - value),
+                value,
                 value_after: Money(value_after),
                 reference: source.reference,
                 ref_kind: source.ref_kind,
@@ -499,17 +515,37 @@ impl<'a> Inventory<'a> {
                 recorded_at_ms: self.clock.now_unix_ms(),
             },
         )?;
-        Ok(Money(value_after - value))
+        Ok(Moved {
+            id: id.to_string(),
+            value,
+        })
     }
 
     /// Every stock movement, in reverse recording order.
     pub fn list_stock_movements(&self) -> Result<Vec<StockMovementDto>, InventoryError> {
         Ok(self
             .repo
-            .movements()?
+            .movements(None)?
             .into_iter()
             .map(movement_dto)
             .collect())
+    }
+
+    pub fn movements_between(
+        &self,
+        from_ms: i64,
+        to_ms: i64,
+    ) -> Result<Vec<StockMovementDto>, InventoryError> {
+        Ok(self
+            .repo
+            .movements(Some((from_ms, to_ms)))?
+            .into_iter()
+            .map(movement_dto)
+            .collect())
+    }
+
+    pub fn stock_value_sen(&self) -> Result<i64, InventoryError> {
+        Ok(self.repo.stock_value_sen()?)
     }
 
     // --- Wristband materials (sheets) -------------------------------------
@@ -606,7 +642,7 @@ impl<'a> Inventory<'a> {
             }
             short_stock(&item, sheets)?;
             let reference: String = reference.chars().take(STOCK_REFERENCE_MAX).collect();
-            let value = self.move_stock(
+            let moved = self.move_stock(
                 &item,
                 MovementKind::Production,
                 -Qty::sheets(sheets).0,
@@ -619,9 +655,10 @@ impl<'a> Inventory<'a> {
                 },
             )?;
             Ok(Some(SheetsTaken {
-                material: material.to_owned(),
+                item_id: item.id,
+                movement_id: moved.id,
                 sheets,
-                value: Money(-value.0),
+                value: Money(-moved.value.0),
                 reference,
             }))
         })
@@ -635,9 +672,10 @@ impl<'a> Inventory<'a> {
         wristband_id: &str,
     ) -> Result<(), InventoryError> {
         self.repo.atomically(|| {
-            let Some(item) = self.sheet_material(&taken.material)? else {
-                return Ok(());
-            };
+            let item = self
+                .repo
+                .find(taken.item_id)?
+                .ok_or_else(|| not_found(&taken.item_id.to_string()))?;
             self.move_stock(
                 &item,
                 MovementKind::Production,
@@ -761,18 +799,22 @@ fn to_dto(item: Item) -> ItemDto {
     }
 }
 
+fn dto_kind(kind: MovementKind) -> MovementKindDto {
+    match kind {
+        MovementKind::In => MovementKindDto::In,
+        MovementKind::Out => MovementKindDto::Out,
+        MovementKind::Opname => MovementKindDto::Opname,
+        MovementKind::Production => MovementKindDto::Production,
+    }
+}
+
 fn movement_dto(movement: StockMovement) -> StockMovementDto {
     StockMovementDto {
         id: movement.id.to_string(),
         item_code: movement.item_code,
         item_name: movement.item_name,
         item_category: movement.item_category,
-        kind: match movement.kind {
-            MovementKind::In => MovementKindDto::In,
-            MovementKind::Out => MovementKindDto::Out,
-            MovementKind::Opname => MovementKindDto::Opname,
-            MovementKind::Production => MovementKindDto::Production,
-        },
+        kind: dto_kind(movement.kind),
         quantity: movement.qty.units(),
         balance_after: movement.balance_after.units(),
         unit_cost: movement.unit_cost.rupiah(),

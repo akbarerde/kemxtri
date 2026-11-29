@@ -4,7 +4,7 @@ mod application;
 mod domain;
 mod infrastructure;
 
-pub use application::{Finance, dto::*, error::FinanceError};
+pub use application::{Finance, accounts::AccountTotal, dto::*, error::FinanceError};
 pub use domain::PostingLine;
 
 pub const MODULE: &str = "finance";

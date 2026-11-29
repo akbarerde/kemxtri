@@ -19,7 +19,8 @@ pub use application::dto::{
 };
 pub use application::{
     error::InventoryError,
-    facade::{Inventory, SheetsTaken},
+    facade::{Inventory, MovementPosted, SheetsTaken},
+    opname::OpnamePosted,
 };
 pub use domain::MATERIAL_CATEGORY;
 

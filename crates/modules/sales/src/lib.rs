@@ -4,7 +4,11 @@ mod application;
 mod domain;
 mod infrastructure;
 
-pub use application::{dto::*, error::SalesError, facade::Sales};
+pub use application::{
+    dto::*,
+    error::SalesError,
+    facade::{InvoiceAmounts, InvoiceReportRow, PaymentPosting, Sales},
+};
 pub use domain::local_date;
 
 pub const MODULE: &str = "sales";

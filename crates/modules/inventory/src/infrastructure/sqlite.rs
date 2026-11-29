@@ -225,6 +225,16 @@ impl<'a> SqliteItems<'a> {
         stmt.query_map([], read)?.collect()
     }
 
+    pub(crate) fn stock_value_sen(&self) -> rusqlite::Result<i64> {
+        self.0.query_row(
+            "SELECT COALESCE(SUM((SELECT value_after_sen FROM inventory_stock_movements
+                    WHERE item_id = inventory_items.id ORDER BY id DESC LIMIT 1)), 0)
+             FROM inventory_items",
+            [],
+            |row| row.get(0),
+        )
+    }
+
     pub(crate) fn find(&self, id: ItemId) -> rusqlite::Result<Option<Item>> {
         self.0
             .query_row(
@@ -326,7 +336,11 @@ impl<'a> SqliteItems<'a> {
 
     // --- Movements --------------------------------------------------------
 
-    pub(crate) fn insert_movement(&self, item: &Item, m: &NewMovement<'_>) -> rusqlite::Result<()> {
+    pub(crate) fn insert_movement(
+        &self,
+        item: &Item,
+        m: &NewMovement<'_>,
+    ) -> rusqlite::Result<i64> {
         self.0.execute(
             "INSERT INTO inventory_stock_movements
                 (item_id, item_code, item_name, item_category, kind, qty_milli,
@@ -351,16 +365,21 @@ impl<'a> SqliteItems<'a> {
                 m.recorded_at_ms,
             ],
         )?;
-        Ok(())
+        Ok(self.0.last_insert_rowid())
     }
 
-    pub(crate) fn movements(&self) -> rusqlite::Result<Vec<StockMovement>> {
+    pub(crate) fn movements(
+        &self,
+        dates: Option<(i64, i64)>,
+    ) -> rusqlite::Result<Vec<StockMovement>> {
         let mut stmt = self.0.prepare(
             "SELECT id, item_code, item_name, item_category, kind, qty_milli,
                 balance_after_milli, unit_cost_sen, value_sen, reference, note, recorded_at_ms
-             FROM inventory_stock_movements ORDER BY id DESC",
+             FROM inventory_stock_movements
+             WHERE (?1 IS NULL OR recorded_at_ms BETWEEN ?1 AND ?2) ORDER BY id DESC",
         )?;
-        stmt.query_map([], |row| {
+        let (from, to) = dates.unzip();
+        stmt.query_map(params![from, to], |row| {
             Ok(StockMovement {
                 id: row.get(0)?,
                 item_code: row.get(1)?,

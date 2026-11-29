@@ -155,9 +155,9 @@ fn checked_amount(amount: i128) -> Result<i64, PurchasingError> {
 }
 
 pub(crate) struct Amounts {
-    subtotal: i64,
+    pub(crate) subtotal: i64,
     tax_rate_bp: Option<u32>,
-    tax: i64,
+    pub(crate) tax: i64,
     pub(crate) total: i64,
 }
 

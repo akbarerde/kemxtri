@@ -5,9 +5,24 @@ use crate::{
     infrastructure::accounts,
 };
 
+pub struct AccountTotal {
+    pub account: AccountDto,
+    pub debit_sen: i64,
+    pub credit_sen: i64,
+}
+
 impl Finance<'_> {
     pub fn list_accounts(&self) -> Result<Vec<AccountDto>, FinanceError> {
         Ok(accounts::list(self.conn)?)
+    }
+
+    /// Totals through an inclusive date, optionally starting at an inclusive date.
+    pub fn account_totals(
+        &self,
+        from: Option<&str>,
+        to: &str,
+    ) -> Result<Vec<AccountTotal>, FinanceError> {
+        Ok(accounts::totals(self.conn, from, to)?)
     }
 
     pub fn add_account(&self, input: AccountInput) -> Result<AccountDto, FinanceError> {
@@ -95,6 +110,10 @@ impl Finance<'_> {
             return Err(invalid("accountId", "error.finance.cashAccountRequired"));
         }
         Ok(account)
+    }
+
+    pub fn postable_cash_account(&self, id: &str) -> Result<String, FinanceError> {
+        Ok(self.cash_account(id)?.id)
     }
 
     fn write_account(

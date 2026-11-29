@@ -7,6 +7,11 @@ use super::facade::{Inventory, Pricing, Source, item_id, optional_text};
 use crate::domain::{MovementKind, OpnameId, Qty, STOCK_NOTE_MAX, local_year, uom_allows_decimals};
 use crate::infrastructure::opnames::{self, OpnameRow};
 
+pub struct OpnamePosted {
+    pub number: String,
+    pub net_value_sen: i64,
+}
+
 impl Inventory<'_> {
     /// Every opname, newest first.
     pub fn list_opnames(&self) -> Result<Vec<OpnameSummaryDto>, InventoryError> {
@@ -137,11 +142,12 @@ impl Inventory<'_> {
     /// Posts a draft: each counted item whose count differs from its stock
     /// gets an Opname movement (valued at its average cost); the lines keep
     /// the stock as it was, and the opname can no longer change.
-    pub fn post_opname(&self, id: &str) -> Result<(), InventoryError> {
+    pub fn post_opname(&self, id: &str) -> Result<OpnamePosted, InventoryError> {
         self.repo.atomically(|| {
             let conn = self.repo.conn();
             let row = self.draft(id)?;
             let opname_id = row.id.to_string();
+            let mut net_value = 0i128;
             for line in opnames::lines(conn, row.id)? {
                 let item = match line.item_id.parse() {
                     Ok(item_id) => self.repo.find(item_id)?,
@@ -154,7 +160,7 @@ impl Inventory<'_> {
                 opnames::snapshot_line(conn, row.id, &item)?;
                 let delta = line.counted.0 - item.on_hand.0;
                 if delta != 0 {
-                    self.move_stock(
+                    let moved = self.move_stock(
                         &item,
                         MovementKind::Opname,
                         delta,
@@ -166,13 +172,16 @@ impl Inventory<'_> {
                             note: "",
                         },
                     )?;
+                    net_value += i128::from(moved.value.0);
                 }
             }
-            Ok(opnames::mark_posted(
-                conn,
-                row.id,
-                self.clock.now_unix_ms(),
-            )?)
+            let net_value_sen =
+                i64::try_from(net_value).map_err(|_| InventoryError::StockOverflow)?;
+            opnames::mark_posted(conn, row.id, self.clock.now_unix_ms())?;
+            Ok(OpnamePosted {
+                number: row.number,
+                net_value_sen,
+            })
         })
     }
 

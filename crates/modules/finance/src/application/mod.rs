@@ -1,4 +1,4 @@
-mod accounts;
+pub(crate) mod accounts;
 mod cash_bank;
 pub(crate) mod dto;
 pub(crate) mod error;

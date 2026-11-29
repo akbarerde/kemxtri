@@ -179,7 +179,7 @@ impl Documents<'_> {
             PurchaseKind::Payment => "doc.bill_id",
             PurchaseKind::Order => "NULL",
         };
-        let select = header_select(kind);
+        let select = header_select(kind, false);
         let mut stmt = self.0.prepare(&format!(
             "{select} WHERE doc.deleted = 0 AND (?1 IS NULL OR {parent_column} = ?1)
              ORDER BY doc.date DESC, doc.year DESC, doc.sequence DESC"
@@ -188,7 +188,7 @@ impl Documents<'_> {
     }
 
     pub(crate) fn get(&self, kind: PurchaseKind, id: &str) -> Result<Header, PurchasingError> {
-        let select = header_select(kind);
+        let select = header_select(kind, false);
         self.0
             .query_row(
                 &format!("{select} WHERE doc.id = ?1 AND doc.deleted = 0"),
@@ -197,6 +197,19 @@ impl Documents<'_> {
             )
             .optional()?
             .ok_or(PurchasingError::NotFound)
+    }
+
+    pub(crate) fn bill_report_headers(
+        &self,
+        from: Option<&str>,
+        to: &str,
+    ) -> rusqlite::Result<Vec<Header>> {
+        let select = header_select(PurchaseKind::Bill, true);
+        let mut stmt = self.0.prepare(&format!(
+            "{select} WHERE doc.status = 'posted' AND doc.date <= ?1
+             AND (?2 IS NULL OR doc.date >= ?2) ORDER BY doc.date, doc.number"
+        ))?;
+        stmt.query_map(params![to, from], read_header)?.collect()
     }
 
     pub(crate) fn update_header(
@@ -371,21 +384,24 @@ impl Documents<'_> {
     }
 }
 
-fn header_select(kind: PurchaseKind) -> String {
+fn header_select(kind: PurchaseKind, cutoff_paid: bool) -> String {
     let table = kind.table();
     let total = if kind == PurchaseKind::Receipt {
         "0"
     } else {
         "doc.total_sen"
     };
+    let cutoff = if cutoff_paid { "AND date <= ?1" } else { "" };
     let (paid, due) = if kind == PurchaseKind::Bill {
         (
-            "COALESCE((SELECT SUM(total_sen) FROM purchasing_payments
-                  WHERE bill_id = doc.id AND status = 'recorded'), 0)",
+            format!(
+                "COALESCE((SELECT SUM(total_sen) FROM purchasing_payments
+                  WHERE bill_id = doc.id AND status = 'recorded' {cutoff}), 0)"
+            ),
             "doc.due_date",
         )
     } else {
-        ("0", "NULL")
+        ("0".into(), "NULL")
     };
     format!(
         "SELECT doc.id, doc.number, doc.date, doc.status, doc.supplier_id, doc.supplier_code,

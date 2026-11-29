@@ -32,6 +32,34 @@ impl Finance<'_> {
         Ok(EntryDto { entry, lines })
     }
 
+    pub fn has_source_entry(&self, source: &str, source_id: &str) -> Result<bool, FinanceError> {
+        Ok(self.entry_for_source(source, source_id)?.is_some())
+    }
+
+    /// Finds the original entry, including one that has been reversed.
+    pub fn entry_for_source(
+        &self,
+        source: &str,
+        source_id: &str,
+    ) -> Result<Option<EntrySummaryDto>, FinanceError> {
+        Ok(journal::source_entry(self.conn, source, source_id)?)
+    }
+
+    /// Net debit less credit, including both the original entries and reversals.
+    pub fn sources_balance(
+        &self,
+        account_id: &str,
+        sources: &[&str],
+        source_id_prefix: &str,
+    ) -> Result<i64, FinanceError> {
+        Ok(journal::sources_balance(
+            self.conn,
+            account_id,
+            sources,
+            source_id_prefix,
+        )?)
+    }
+
     pub fn create_entry(&self, on_date: &str) -> Result<EntrySummaryDto, FinanceError> {
         date(on_date)?;
         self.atomically(|| {

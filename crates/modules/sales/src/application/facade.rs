@@ -2,6 +2,9 @@
 
 mod fulfillment;
 mod payment;
+mod reports;
+
+pub use reports::{InvoiceAmounts, InvoiceReportRow, PaymentPosting};
 
 use kemxtri_kernel::clock::Clock;
 use rusqlite::Connection;
