@@ -6,6 +6,7 @@ use kemxtri_artwork::ArtworksError;
 use kemxtri_dataset::DatasetsError;
 use kemxtri_engine::EngineError;
 use kemxtri_export::ExportsError;
+use kemxtri_finance::FinanceError;
 use kemxtri_inventory::InventoryError;
 use kemxtri_kernel::message::{Message, Param};
 use kemxtri_merge::LayoutsError;
@@ -316,6 +317,31 @@ impl From<PartnersError> for CommandError {
             },
             PartnersError::NotFound { .. } => Self::NotFound { message, text },
             PartnersError::Storage(_) => Self::Database { message, text },
+        }
+    }
+}
+
+impl From<FinanceError> for CommandError {
+    fn from(error: FinanceError) -> Self {
+        let (message, text) = described!(error);
+        match error {
+            FinanceError::Invalid { field, .. } => Self::Validation {
+                field: field.into(),
+                message,
+                text,
+            },
+            FinanceError::DuplicateCode(_) => Self::Conflict {
+                field: "code".into(),
+                message,
+                text,
+            },
+            FinanceError::Rule(_) => Self::Conflict {
+                field: "finance".into(),
+                message,
+                text,
+            },
+            FinanceError::NotFound(_) => Self::NotFound { message, text },
+            FinanceError::Storage(_) => Self::Database { message, text },
         }
     }
 }

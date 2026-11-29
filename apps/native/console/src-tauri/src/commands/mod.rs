@@ -5,6 +5,7 @@ pub mod backup;
 pub mod canvas;
 pub mod dashboard;
 pub mod dataset;
+pub mod finance;
 pub mod generate;
 pub mod history;
 pub mod inventory;

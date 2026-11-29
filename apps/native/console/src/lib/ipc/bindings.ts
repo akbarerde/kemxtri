@@ -69,6 +69,32 @@ export const commands = {
 	updatePartner: (id: string, input: PartnerInput, options?: InvokeOptions) => __TAURI_INVOKE<PartnerDto>("update_partner", { id, input }, options),
 	setPartnerActive: (id: string, active: boolean, options?: InvokeOptions) => __TAURI_INVOKE<PartnerDto>("set_partner_active", { id, active }, options),
 	deletePartners: (ids: string[], options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_partners", { ids }, options),
+	listFinanceAccounts: (options?: InvokeOptions) => __TAURI_INVOKE<AccountDto_Serialize[]>("list_finance_accounts", undefined, options),
+	addFinanceAccount: (input: AccountInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<AccountDto_Serialize>("add_finance_account", { input }, options),
+	updateFinanceAccount: (id: string, input: AccountInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<AccountDto_Serialize>("update_finance_account", { id, input }, options),
+	setFinanceAccountActive: (id: string, active: boolean, options?: InvokeOptions) => __TAURI_INVOKE<AccountDto_Serialize>("set_finance_account_active", { id, active }, options),
+	deleteFinanceAccount: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_finance_account", { id }, options),
+	addFinanceBankAccount: (name: string, options?: InvokeOptions) => __TAURI_INVOKE<AccountDto_Serialize>("add_finance_bank_account", { name }, options),
+	listFinanceEntries: (filter: JournalFilter_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<EntrySummaryDto_Serialize[]>("list_finance_entries", { filter }, options),
+	getFinanceEntry: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<EntryDto_Serialize>("get_finance_entry", { id }, options),
+	createFinanceEntry: (date: string, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<EntrySummaryDto_Serialize>("create_finance_entry", { date, utcOffsetMinutes }, options),
+	saveFinanceEntry: (id: string, input: JournalInput, options?: InvokeOptions) => __TAURI_INVOKE<null>("save_finance_entry", { id, input }, options),
+	deleteFinanceEntry: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_finance_entry", { id }, options),
+	postFinanceEntry: (id: string, input: JournalInput, options?: InvokeOptions) => __TAURI_INVOKE<null>("post_finance_entry", { id, input }, options),
+	reverseFinanceEntry: (id: string, date: string, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<string>("reverse_finance_entry", { id, date, utcOffsetMinutes }, options),
+	listFinanceCashBankAccounts: (options?: InvokeOptions) => __TAURI_INVOKE<CashBankAccountDto_Serialize[]>("list_finance_cash_bank_accounts", undefined, options),
+	setFinanceOpeningBalance: (id: string, date: string, amountSen: string, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<string>("set_finance_opening_balance", { id, date, amountSen, utcOffsetMinutes }, options),
+	listFinanceTransfers: (options?: InvokeOptions) => __TAURI_INVOKE<TransferDto[]>("list_finance_transfers", undefined, options),
+	createFinanceTransfer: (input: TransferInput, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<TransferDto>("create_finance_transfer", { input, utcOffsetMinutes }, options),
+	voidFinanceTransfer: (id: string, date: string, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("void_finance_transfer", { id, date, utcOffsetMinutes }, options),
+	getFinanceStatement: (accountId: string, dates: DateRange_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<StatementDto_Serialize>("get_finance_statement", { accountId, dates }, options),
+	listFinanceExpenses: (options?: InvokeOptions) => __TAURI_INVOKE<ExpenseDto_Serialize[]>("list_finance_expenses", undefined, options),
+	getFinanceExpense: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<ExpenseDto_Serialize>("get_finance_expense", { id }, options),
+	createFinanceExpense: (date: string, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<ExpenseDto_Serialize>("create_finance_expense", { date, utcOffsetMinutes }, options),
+	saveFinanceExpense: (id: string, input: ExpenseInput_Deserialize, supplierId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("save_finance_expense", { id, input, supplierId }, options),
+	deleteFinanceExpense: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_finance_expense", { id }, options),
+	postFinanceExpense: (id: string, input: ExpenseInput_Deserialize, supplierId: string | null, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<string>("post_finance_expense", { id, input, supplierId, utcOffsetMinutes }, options),
+	voidFinanceExpense: (id: string, date: string, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("void_finance_expense", { id, date, utcOffsetMinutes }, options),
 	dashboardOverview: (utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<DashboardOverview>("dashboard_overview", { utcOffsetMinutes }, options),
 	/**  Every Generate run, newest first, with project and wristband names. */
 	exportHistory: (options?: InvokeOptions) => __TAURI_INVOKE<HistoryRunDto[]>("export_history", undefined, options),
@@ -162,6 +188,62 @@ export const commands = {
 export const CANVAS_LIMITS = {"height":[1.0,40.0],"maxElements":20,"panelHeight":[0.1,42.0],"panelInsetMm":1.0,"panelOffset":[-225.0,225.0],"panelWidth":[0.1,227.0],"qr":[8.0,20.0],"sizePt":[3.0,72.0],"width":[1.0,225.0],"x":[-225.0,450.0],"y":[-20.0,40.0]} as const;
 
 /* Types */
+export type AccountDto = AccountDto_Serialize | AccountDto_Deserialize;
+
+export type AccountDto_Deserialize = {
+	id: string,
+	code: string,
+	name: string,
+	accountType: AccountType,
+	normalBalance: NormalBalance,
+	parentId?: string | null,
+	cashBank: boolean,
+	active: boolean,
+	role?: AccountRole | null,
+	hasChildren: boolean,
+	hasPostings: boolean,
+	balanceSen: string,
+};
+
+export type AccountDto_Serialize = {
+	id: string,
+	code: string,
+	name: string,
+	accountType: AccountType,
+	normalBalance: NormalBalance,
+	parentId: string | null,
+	cashBank: boolean,
+	active: boolean,
+	role: AccountRole | null,
+	hasChildren: boolean,
+	hasPostings: boolean,
+	balanceSen: string,
+};
+
+export type AccountInput = AccountInput_Serialize | AccountInput_Deserialize;
+
+export type AccountInput_Deserialize = {
+	code: string,
+	name: string,
+	accountType: AccountType,
+	normalBalance?: NormalBalance | null,
+	parentId?: string | null,
+	cashBank: boolean,
+};
+
+export type AccountInput_Serialize = {
+	code: string,
+	name: string,
+	accountType: AccountType,
+	normalBalance: NormalBalance | null,
+	parentId: string | null,
+	cashBank: boolean,
+};
+
+export type AccountRole = "cash" | "bank" | "receivable" | "inventory" | "vat_in" | "payable" | "unbilled_payable" | "vat_out" | "owner_equity" | "retained_earnings" | "opening_balance" | "sales" | "cogs";
+
+export type AccountType = "asset" | "liability" | "equity" | "revenue" | "expense";
+
 export type AlignDto = "left" | "center" | "right";
 
 /**  What the app reports about itself. */
@@ -305,6 +387,18 @@ export type BackupSummaryDto = {
 	createdAtMs: number | null,
 	/**  The KEMXTRI Console version that made it. */
 	version: string,
+};
+
+export type CashBankAccountDto = CashBankAccountDto_Serialize | CashBankAccountDto_Deserialize;
+
+export type CashBankAccountDto_Deserialize = {
+	account: AccountDto_Deserialize,
+	opening?: OpeningBalanceDto | null,
+};
+
+export type CashBankAccountDto_Serialize = {
+	account: AccountDto_Serialize,
+	opening: OpeningBalanceDto | null,
 };
 
 /**  Category details displayed in Inventory and supplied when creating one. */
@@ -503,6 +597,18 @@ export type DataDto_Serialize = {
 /**  Where a wristband's data came from. */
 export type DataSourceDto = "imported" | "created";
 
+export type DateRange = DateRange_Serialize | DateRange_Deserialize;
+
+export type DateRange_Deserialize = {
+	from?: string | null,
+	to?: string | null,
+};
+
+export type DateRange_Serialize = {
+	from: string | null,
+	to: string | null,
+};
+
 /**  The columns at dialog open and each submitted column's original index. */
 export type EditColumnsInput = {
 	before: ColumnInput[],
@@ -605,6 +711,120 @@ export type ElementShapeDto_Serialize = {
 	/**  What is wrong with the value, as a sentence. */
 	problem: MessageDto | null,
 };
+
+export type EntryDto = EntryDto_Serialize | EntryDto_Deserialize;
+
+export type EntryDto_Deserialize = {
+	entry: EntrySummaryDto_Deserialize,
+	lines: EntryLineDto_Deserialize[],
+};
+
+export type EntryDto_Serialize = {
+	entry: EntrySummaryDto_Serialize,
+	lines: EntryLineDto_Serialize[],
+};
+
+export type EntryLineDto = EntryLineDto_Serialize | EntryLineDto_Deserialize;
+
+export type EntryLineDto_Deserialize = {
+	accountId?: string | null,
+	debitSen: string,
+	creditSen: string,
+	memo: string,
+};
+
+export type EntryLineDto_Serialize = {
+	accountId: string | null,
+	debitSen: string,
+	creditSen: string,
+	memo: string,
+};
+
+export type EntryStatus = "draft" | "posted" | "reversed";
+
+export type EntrySummaryDto = EntrySummaryDto_Serialize | EntrySummaryDto_Deserialize;
+
+export type EntrySummaryDto_Deserialize = {
+	id: string,
+	number: string,
+	date: string,
+	memo: string,
+	source: string,
+	sourceId?: string | null,
+	status: EntryStatus,
+	reversalOf?: string | null,
+};
+
+export type EntrySummaryDto_Serialize = {
+	id: string,
+	number: string,
+	date: string,
+	memo: string,
+	source: string,
+	sourceId: string | null,
+	status: EntryStatus,
+	reversalOf: string | null,
+};
+
+export type ExpenseDto = ExpenseDto_Serialize | ExpenseDto_Deserialize;
+
+export type ExpenseDto_Deserialize = {
+	id: string,
+	number: string,
+	status: ExpenseStatus,
+	date: string,
+	expenseAccountId?: string | null,
+	paidFromId?: string | null,
+	amountSen: string,
+	vatBp?: number | null,
+	taxSen: string,
+	totalSen: string,
+	supplier?: SupplierSnapshot | null,
+	reference: string,
+	notes: string,
+	entryId?: string | null,
+};
+
+export type ExpenseDto_Serialize = {
+	id: string,
+	number: string,
+	status: ExpenseStatus,
+	date: string,
+	expenseAccountId: string | null,
+	paidFromId: string | null,
+	amountSen: string,
+	vatBp: number | null,
+	taxSen: string,
+	totalSen: string,
+	supplier: SupplierSnapshot | null,
+	reference: string,
+	notes: string,
+	entryId: string | null,
+};
+
+export type ExpenseInput = ExpenseInput_Serialize | ExpenseInput_Deserialize;
+
+export type ExpenseInput_Deserialize = {
+	date: string,
+	expenseAccountId?: string | null,
+	paidFromId?: string | null,
+	amountSen: string,
+	vatBp?: number | null,
+	reference: string,
+	notes: string,
+};
+
+export type ExpenseInput_Serialize = {
+	date: string,
+	expenseAccountId: string | null,
+	paidFromId: string | null,
+	amountSen: string,
+	vatBp: number | null,
+	reference: string,
+	notes: string,
+};
+
+export type ExpenseStatus = "draft" | "posted" | "void";
 
 export type FontDto = "geistMonoBold" | "geistBold";
 
@@ -739,6 +959,33 @@ export type ItemInput = {
 	minStock: number | null,
 };
 
+export type JournalFilter = JournalFilter_Serialize | JournalFilter_Deserialize;
+
+export type JournalFilter_Deserialize = {
+	dates: DateRange_Deserialize,
+	status?: EntryStatus | null,
+	source?: string | null,
+};
+
+export type JournalFilter_Serialize = {
+	dates: DateRange_Serialize,
+	status: EntryStatus | null,
+	source: string | null,
+};
+
+export type JournalInput = {
+	date: string,
+	memo: string,
+	lines: JournalLineInput[],
+};
+
+export type JournalLineInput = {
+	accountId: string,
+	debitSen: string,
+	creditSen: string,
+	memo: string,
+};
+
 /**  A wristband's canvas layout. */
 export type LayoutDto = LayoutDto_Serialize | LayoutDto_Deserialize;
 
@@ -774,6 +1021,13 @@ export type NewRowsDto = {
 	firstRow: number,
 	lastRow: number,
 	firstSheet: number,
+};
+
+export type NormalBalance = "debit" | "credit";
+
+export type OpeningBalanceDto = {
+	date: string,
+	amountSen: string,
 };
 
 /**  A Stock Opname with its lines. */
@@ -1113,6 +1367,32 @@ export type SheetRangeDto = {
 	last: number,
 };
 
+export type StatementDto = StatementDto_Serialize | StatementDto_Deserialize;
+
+export type StatementDto_Deserialize = {
+	account: AccountDto_Deserialize,
+	broughtForwardSen: string,
+	closingSen: string,
+	lines: StatementLineDto[],
+};
+
+export type StatementDto_Serialize = {
+	account: AccountDto_Serialize,
+	broughtForwardSen: string,
+	closingSen: string,
+	lines: StatementLineDto[],
+};
+
+export type StatementLineDto = {
+	entryId: string,
+	number: string,
+	date: string,
+	memo: string,
+	debitSen: string,
+	creditSen: string,
+	balanceSen: string,
+};
+
 /**  A manual movement's direction. */
 export type StockDirection = "in" | "out";
 
@@ -1147,6 +1427,12 @@ export type StockMovementInput = {
 	note: string,
 };
 
+export type SupplierSnapshot = {
+	id: string,
+	code: string,
+	name: string,
+};
+
 /**  A data file as the import dialog shows it. */
 export type TablePreviewDto = {
 	/**
@@ -1179,6 +1465,28 @@ export type TextMetricsDto = {
 	inkWidthPerPtMm: number | null,
 	inkHeightPerPtMm: number | null,
 };
+
+export type TransferDto = {
+	id: string,
+	number: string,
+	date: string,
+	fromAccountId: string,
+	toAccountId: string,
+	amountSen: string,
+	memo: string,
+	entryId: string,
+	status: TransferStatus,
+};
+
+export type TransferInput = {
+	date: string,
+	fromAccountId: string,
+	toAccountId: string,
+	amountSen: string,
+	memo: string,
+};
+
+export type TransferStatus = "posted" | "void";
 
 /**  A wristband with the name of its project. */
 export type WristbandDto = {

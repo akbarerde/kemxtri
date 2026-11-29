@@ -6,6 +6,7 @@ pub mod canvas;
 pub mod cascade;
 pub mod dashboard;
 pub mod dataset;
+pub mod finance;
 pub mod generate;
 pub mod history;
 pub mod preview;

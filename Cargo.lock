@@ -2411,6 +2411,7 @@ dependencies = [
  "kemxtri-dataset",
  "kemxtri-engine",
  "kemxtri-export",
+ "kemxtri-finance",
  "kemxtri-inventory",
  "kemxtri-kernel",
  "kemxtri-merge",

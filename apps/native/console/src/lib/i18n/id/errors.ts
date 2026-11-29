@@ -2,6 +2,73 @@ import type { errors as en } from "../en/errors"
 import type { Messages } from "../translator"
 
 export const errors: Messages<typeof en> = {
+  "error.finance.required": "Isi {field}.",
+  "error.finance.invalidText":
+    "Masukkan maksimal {max} karakter untuk {field}.",
+  "error.finance.label.memo": "memo",
+  "error.finance.label.lineMemo": "memo baris",
+  "error.finance.invalidDate":
+    "Masukkan tanggal yang valid dengan format YYYY-MM-DD.",
+  "error.finance.invalidRange":
+    "Tanggal awal harus sama dengan atau sebelum tanggal akhir.",
+  "error.finance.invalidOffset": "Selisih waktu lokal tidak valid.",
+  "error.finance.invalidMoney":
+    "Masukkan jumlah rupiah yang valid dengan maksimal dua angka desimal.",
+  "error.finance.positiveAmount": "Masukkan jumlah yang lebih besar dari nol.",
+  "error.finance.moneyOverflow": "Jumlah melebihi batas yang didukung.",
+  "error.finance.oneSide":
+    "Isi debit atau kredit yang lebih besar dari nol pada setiap baris.",
+  "error.finance.unbalanced":
+    "Posting memerlukan minimal dua baris dengan total debit dan kredit yang sama dan lebih besar dari nol.",
+  "error.finance.invalidVat":
+    "Masukkan tarif PPN dari 0% hingga 100% dengan maksimal dua angka desimal.",
+  "error.finance.duplicateCode": "Kode “{code}” sudah dipakai akun lain.",
+  "error.finance.roleAccount":
+    "Akun sistem harus tetap aktif dan tidak dapat dihapus.",
+  "error.finance.roleMissing": "Akun sistem yang diperlukan tidak ditemukan.",
+  "error.finance.accountMissing": "Akun tidak ditemukan.",
+  "error.finance.accountInUse":
+    "Akun yang memiliki posting jurnal atau subakun tidak dapat dihapus.",
+  "error.finance.accountNotPostable": "Pilih akun aktif tanpa subakun.",
+  "error.finance.cashAccountRequired":
+    "Pilih akun kas atau bank yang aktif dan tidak memiliki subakun.",
+  "error.finance.cashAssetOnly":
+    "Hanya akun aset yang dapat ditandai sebagai kas atau bank.",
+  "error.finance.typeInUse":
+    "Jenis akun yang memiliki posting jurnal atau subakun tidak dapat diubah.",
+  "error.finance.invalidParent":
+    "Pilih akun tingkat atas dengan jenis yang sama sebagai akun induk.",
+  "error.finance.bankCodesExhausted":
+    "Semua kode akun bank dari 1-1201 sampai 1-1299 sudah dipakai.",
+  "error.finance.chooseAccount": "Pilih akun untuk setiap baris jurnal.",
+  "error.finance.sourcePosted": "Dokumen ini sudah memiliki entri jurnal.",
+  "error.finance.invalidSource":
+    "Sumber entri jurnal atau ID dokumen tidak valid.",
+  "error.finance.entryMissing": "Entri jurnal tidak ditemukan.",
+  "error.finance.entryLocked":
+    "Hanya draf entri manual yang dapat diubah, diposting, atau dihapus di sini.",
+  "error.finance.entryCannotReverse":
+    "Hanya entri yang sudah diposting dan belum dibalik yang dapat dibalik.",
+  "error.finance.reverseAtSource": "Balik entri ini dari dokumen asalnya.",
+  "error.finance.openingCounterpart":
+    "Saldo awal memerlukan akun ekuitas saldo awal yang terpisah.",
+  "error.finance.sameTransferAccount":
+    "Pilih akun asal dan tujuan yang berbeda.",
+  "error.finance.transferMissing": "Transfer tidak ditemukan.",
+  "error.finance.transferNotPosted":
+    "Hanya transfer yang sudah diposting yang dapat dibatalkan.",
+  "error.finance.expenseMissing": "Biaya tidak ditemukan.",
+  "error.finance.expenseLocked":
+    "Hanya draf biaya yang dapat diubah, diposting, atau dihapus.",
+  "error.finance.expenseNotPosted":
+    "Hanya biaya yang sudah diposting yang dapat dibatalkan.",
+  "error.finance.expenseAccountRequired":
+    "Pilih akun beban yang aktif dan tidak memiliki subakun.",
+  "error.finance.supplierRequired": "Pilih pemasok yang aktif.",
+  "error.finance.supplierInUse":
+    "Pemasok ini digunakan di {count} catatan biaya.",
+  "error.finance.storage":
+    "Data keuangan tidak dapat dibaca atau disimpan ({detail}).",
   "error.label.name": "Nama",
   "error.label.description": "Deskripsi",
   "error.label.category": "Kategori",

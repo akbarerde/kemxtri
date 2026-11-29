@@ -20,6 +20,7 @@ kemxtri-engine.workspace = true
 kemxtri-kernel.workspace = true
 kemxtri-merge.workspace = true
 kemxtri-export.workspace = true
+kemxtri-finance.workspace = true
 kemxtri-inventory.workspace = true
 kemxtri-partners.workspace = true
 kemxtri-projects.workspace = true

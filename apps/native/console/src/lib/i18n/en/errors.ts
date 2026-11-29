@@ -6,6 +6,73 @@
  * Rust's own English text is only for logs.
  */
 export const errors = {
+  "error.finance.required": "Enter {field}.",
+  "error.finance.invalidText": "Enter up to {max} characters for {field}.",
+  "error.finance.label.memo": "memo",
+  "error.finance.label.lineMemo": "line memo",
+  "error.finance.invalidDate": "Enter a valid date in YYYY-MM-DD format.",
+  "error.finance.invalidRange":
+    "The start date must be on or before the end date.",
+  "error.finance.invalidOffset": "The local time offset is invalid.",
+  "error.finance.invalidMoney":
+    "Enter a valid rupiah amount with up to two decimal places.",
+  "error.finance.positiveAmount": "Enter an amount greater than zero.",
+  "error.finance.moneyOverflow":
+    "The amount exceeds the maximum supported value.",
+  "error.finance.oneSide":
+    "Enter a positive debit or a positive credit on each line.",
+  "error.finance.unbalanced":
+    "Posting requires at least two lines with equal debit and credit totals greater than zero.",
+  "error.finance.invalidVat":
+    "Enter a VAT rate from 0% to 100% with up to two decimal places.",
+  "error.finance.duplicateCode":
+    "Code “{code}” is already used by another account.",
+  "error.finance.roleAccount":
+    "System accounts must stay active and cannot be deleted.",
+  "error.finance.roleMissing": "The required system account is missing.",
+  "error.finance.accountMissing": "Account not found.",
+  "error.finance.accountInUse":
+    "Accounts with journal postings or subaccounts cannot be deleted.",
+  "error.finance.accountNotPostable":
+    "Choose an active account without subaccounts.",
+  "error.finance.cashAccountRequired":
+    "Choose an active cash or bank account without subaccounts.",
+  "error.finance.cashAssetOnly":
+    "Only asset accounts can be marked as cash or bank.",
+  "error.finance.typeInUse":
+    "The type of an account with journal postings or subaccounts cannot change.",
+  "error.finance.invalidParent":
+    "Choose a top-level account of the same type as the parent.",
+  "error.finance.bankCodesExhausted":
+    "All bank account codes from 1-1201 to 1-1299 are in use.",
+  "error.finance.chooseAccount": "Choose an account for each journal line.",
+  "error.finance.sourcePosted": "This document already has a journal entry.",
+  "error.finance.invalidSource":
+    "The journal entry source or document ID is invalid.",
+  "error.finance.entryMissing": "Journal entry not found.",
+  "error.finance.entryLocked":
+    "Only draft manual entries can be edited, posted, or deleted here.",
+  "error.finance.entryCannotReverse":
+    "Only a posted entry that has not been reversed can be reversed.",
+  "error.finance.reverseAtSource":
+    "Reverse this entry from its source document.",
+  "error.finance.openingCounterpart":
+    "The opening balance requires a separate opening equity account.",
+  "error.finance.sameTransferAccount":
+    "Choose different accounts for the transfer.",
+  "error.finance.transferMissing": "Transfer not found.",
+  "error.finance.transferNotPosted": "Only a posted transfer can be voided.",
+  "error.finance.expenseMissing": "Expense not found.",
+  "error.finance.expenseLocked":
+    "Only draft expenses can be edited, posted, or deleted.",
+  "error.finance.expenseNotPosted": "Only a posted expense can be voided.",
+  "error.finance.expenseAccountRequired":
+    "Choose an active expense account without subaccounts.",
+  "error.finance.supplierRequired": "Choose an active supplier.",
+  "error.finance.supplierInUse":
+    "This supplier is used by {count} expense records.",
+  "error.finance.storage":
+    "Finance data could not be read or saved ({detail}).",
   // Labels Rust puts into the messages below.
   "error.label.name": "Name",
   "error.label.description": "Description",
