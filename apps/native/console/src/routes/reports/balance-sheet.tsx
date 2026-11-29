@@ -1,10 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { IconScale } from "@tabler/icons-react"
-
-import { SoonPage } from "@/components/soon-page"
+import { BalanceSheetPage } from "@/features/reports/financial-reports"
 
 export const Route = createFileRoute("/reports/balance-sheet")({
-  component: () => (
-    <SoonPage titleKey="nav.report.balanceSheet" icon={<IconScale />} />
-  ),
+  component: BalanceSheetPage,
 })

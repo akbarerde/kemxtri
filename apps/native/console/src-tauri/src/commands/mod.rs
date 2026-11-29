@@ -14,6 +14,7 @@ pub mod preview;
 pub mod project_file;
 pub mod projects;
 pub mod purchasing;
+pub mod reports;
 pub mod sales;
 pub mod system;
 

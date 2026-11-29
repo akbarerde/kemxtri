@@ -23,6 +23,7 @@ import { partners } from "./en/partners"
 import { finance } from "./en/finance"
 import { purchasing } from "./en/purchasing"
 import { sales } from "./en/sales"
+import { reports } from "./en/reports"
 
 export const en = {
   ...shell,
@@ -45,6 +46,7 @@ export const en = {
   ...finance,
   ...purchasing,
   ...sales,
+  ...reports,
 } as const
 
 export type MessageKey = keyof typeof en

@@ -138,6 +138,11 @@ export const commands = {
 	salesVoidPayment: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("sales_void_payment", { id }, options),
 	salesGetCompany: (options?: InvokeOptions) => __TAURI_INVOKE<SalesCompany>("sales_get_company", undefined, options),
 	salesSaveCompany: (input: SalesCompany, options?: InvokeOptions) => __TAURI_INVOKE<null>("sales_save_company", { input }, options),
+	salesReport: (from: string, to: string, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<SalesReportDto_Serialize>("sales_report", { from, to, utcOffsetMinutes }, options),
+	purchasingReport: (from: string, to: string, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<PurchasingReportDto_Serialize>("purchasing_report", { from, to, utcOffsetMinutes }, options),
+	stockReport: (from: string, to: string, utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<StockReportDto>("stock_report", { from, to, utcOffsetMinutes }, options),
+	profitLossReport: (from: string, to: string, options?: InvokeOptions) => __TAURI_INVOKE<ProfitLossReportDto_Serialize>("profit_loss_report", { from, to }, options),
+	balanceSheetReport: (asOf: string, options?: InvokeOptions) => __TAURI_INVOKE<BalanceSheetReportDto_Serialize>("balance_sheet_report", { asOf }, options),
 	dashboardOverview: (utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<DashboardOverview>("dashboard_overview", { utcOffsetMinutes }, options),
 	/**  Every Generate run, newest first, with project and wristband names. */
 	exportHistory: (options?: InvokeOptions) => __TAURI_INVOKE<HistoryRunDto[]>("export_history", undefined, options),
@@ -430,6 +435,32 @@ export type BackupSummaryDto = {
 	createdAtMs: number | null,
 	/**  The KEMXTRI Console version that made it. */
 	version: string,
+};
+
+export type BalanceSheetReportDto = BalanceSheetReportDto_Serialize | BalanceSheetReportDto_Deserialize;
+
+export type BalanceSheetReportDto_Deserialize = {
+	assets: FinancialReportSection_Deserialize,
+	liabilities: FinancialReportSection_Deserialize,
+	equity: FinancialReportSection_Deserialize,
+	priorYearsProfitSen: string,
+	currentYearProfitSen: string,
+	totalAssetsSen: string,
+	totalLiabilitiesEquitySen: string,
+	differenceSen: string,
+	balanced: boolean,
+};
+
+export type BalanceSheetReportDto_Serialize = {
+	assets: FinancialReportSection_Serialize,
+	liabilities: FinancialReportSection_Serialize,
+	equity: FinancialReportSection_Serialize,
+	priorYearsProfitSen: string,
+	currentYearProfitSen: string,
+	totalAssetsSen: string,
+	totalLiabilitiesEquitySen: string,
+	differenceSen: string,
+	balanced: boolean,
 };
 
 export type BillPaymentStatus = "unpaid" | "partlyPaid" | "paid" | "overdue";
@@ -884,6 +915,36 @@ export type ExpenseSupplier = {
 	id: string,
 	code: string,
 	name: string,
+};
+
+export type FinancialReportAccount = FinancialReportAccount_Serialize | FinancialReportAccount_Deserialize;
+
+export type FinancialReportAccount_Deserialize = {
+	id: string,
+	code: string,
+	name: string,
+	role?: AccountRole | null,
+	balanceSen: string,
+};
+
+export type FinancialReportAccount_Serialize = {
+	id: string,
+	code: string,
+	name: string,
+	role: AccountRole | null,
+	balanceSen: string,
+};
+
+export type FinancialReportSection = FinancialReportSection_Serialize | FinancialReportSection_Deserialize;
+
+export type FinancialReportSection_Deserialize = {
+	accounts: FinancialReportAccount_Deserialize[],
+	totalSen: string,
+};
+
+export type FinancialReportSection_Serialize = {
+	accounts: FinancialReportAccount_Serialize[],
+	totalSen: string,
 };
 
 export type FontDto = "geistMonoBold" | "geistBold";
@@ -1364,6 +1425,24 @@ export type PreviewImage = {
 	heightPx: number,
 };
 
+export type ProfitLossReportDto = ProfitLossReportDto_Serialize | ProfitLossReportDto_Deserialize;
+
+export type ProfitLossReportDto_Deserialize = {
+	revenue: FinancialReportSection_Deserialize,
+	costOfGoods: FinancialReportSection_Deserialize,
+	grossProfitSen: string,
+	expenses: FinancialReportSection_Deserialize,
+	netProfitSen: string,
+};
+
+export type ProfitLossReportDto_Serialize = {
+	revenue: FinancialReportSection_Serialize,
+	costOfGoods: FinancialReportSection_Serialize,
+	grossProfitSen: string,
+	expenses: FinancialReportSection_Serialize,
+	netProfitSen: string,
+};
+
 /**  A project with its wristband count. */
 export type ProjectDto = {
 	id: string,
@@ -1597,6 +1676,30 @@ export type PurchaseSummaryDto_Serialize = {
 	paymentStatus: BillPaymentStatus | null,
 };
 
+export type PurchasingItemReportRow = {
+	item: PurchaseItemSnapshot,
+	quantity: number | null,
+	amountSen: string,
+};
+
+export type PurchasingReportDto = PurchasingReportDto_Serialize | PurchasingReportDto_Deserialize;
+
+export type PurchasingReportDto_Deserialize = {
+	totals: TradeReportTotals,
+	bills: TradeReportDocument[],
+	suppliers: TradeReportGroup_Deserialize[],
+	items: PurchasingItemReportRow[],
+	payables: TradeAgingReport,
+};
+
+export type PurchasingReportDto_Serialize = {
+	totals: TradeReportTotals,
+	bills: TradeReportDocument[],
+	suppliers: TradeReportGroup_Serialize[],
+	items: PurchasingItemReportRow[],
+	payables: TradeAgingReport,
+};
+
 /**  Caption positions, dimensions and point size per millimetre of QR symbol width. */
 export type QrCaptionDto = {
 	x: number | null,
@@ -1804,6 +1907,24 @@ export type SalesPaymentInput = {
 	notes: string,
 };
 
+export type SalesReportDto = SalesReportDto_Serialize | SalesReportDto_Deserialize;
+
+export type SalesReportDto_Deserialize = {
+	totals: TradeReportTotals,
+	invoices: TradeReportDocument[],
+	customers: TradeReportGroup_Deserialize[],
+	projects: TradeReportGroup_Deserialize[],
+	receivables: TradeAgingReport,
+};
+
+export type SalesReportDto_Serialize = {
+	totals: TradeReportTotals,
+	invoices: TradeReportDocument[],
+	customers: TradeReportGroup_Serialize[],
+	projects: TradeReportGroup_Serialize[],
+	receivables: TradeAgingReport,
+};
+
 export type SalesStatus = "draft" | "sent" | "accepted" | "rejected" | "confirmed" | "closed" | "cancelled" | "delivered" | "issued" | "recorded" | "void";
 
 export type SalesSummaryDto = SalesSummaryDto_Serialize | SalesSummaryDto_Deserialize;
@@ -1915,6 +2036,14 @@ export type StockMovementInput = {
 	note: string,
 };
 
+export type StockReportDto = {
+	items: ItemDto[],
+	movements: StockMovementDto[],
+	stockValueSen: string,
+	inventoryBooksSen: string,
+	differenceSen: string,
+};
+
 export type SupplierSnapshot = {
 	id: string,
 	code: string,
@@ -1956,6 +2085,64 @@ export type TextMetricsDto = {
 	/**  The largest outline width and height over all values, in mm. */
 	inkWidthPerPtMm: number | null,
 	inkHeightPerPtMm: number | null,
+};
+
+export type TradeAgingDocument = {
+	id: string,
+	number: string,
+	partyCode: string,
+	partyName: string,
+	dueDate: string,
+	daysPastDue: number,
+	outstandingSen: string,
+};
+
+export type TradeAgingReport = {
+	notDue: string,
+	d1to30: string,
+	d31to60: string,
+	d61to90: string,
+	over90: string,
+	totalSen: string,
+	documents: TradeAgingDocument[],
+};
+
+export type TradeReportAmounts = {
+	subtotalSen: string,
+	taxSen: string,
+	totalSen: string,
+	paidSen: string,
+	outstandingSen: string,
+};
+
+export type TradeReportDocument = {
+	id: string,
+	number: string,
+	date: string,
+	partyCode: string,
+	partyName: string,
+	amounts: TradeReportAmounts,
+};
+
+export type TradeReportGroup = TradeReportGroup_Serialize | TradeReportGroup_Deserialize;
+
+export type TradeReportGroup_Deserialize = {
+	id?: string | null,
+	code?: string | null,
+	name?: string | null,
+	totals: TradeReportTotals,
+};
+
+export type TradeReportGroup_Serialize = {
+	id: string | null,
+	code: string | null,
+	name: string | null,
+	totals: TradeReportTotals,
+};
+
+export type TradeReportTotals = {
+	count: number,
+	amounts: TradeReportAmounts,
 };
 
 export type TransferDto = {

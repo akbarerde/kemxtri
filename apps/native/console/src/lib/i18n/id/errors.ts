@@ -2,6 +2,10 @@ import type { errors as en } from "../en/errors"
 import type { Messages } from "../translator"
 
 export const errors: Messages<typeof en> = {
+  "error.reports.invalidDate":
+    "Masukkan tanggal yang valid dengan format YYYY-MM-DD.",
+  "error.reports.invalidRange":
+    "Tanggal awal harus sama dengan atau sebelum tanggal akhir.",
   "error.finance.required": "Isi {field}.",
   "error.finance.invalidText":
     "Masukkan maksimal {max} karakter untuk {field}.",

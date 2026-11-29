@@ -6,6 +6,9 @@
  * Rust's own English text is only for logs.
  */
 export const errors = {
+  "error.reports.invalidDate": "Enter a valid date in YYYY-MM-DD format.",
+  "error.reports.invalidRange":
+    "The start date must be on or before the end date.",
   "error.finance.required": "Enter {field}.",
   "error.finance.invalidText": "Enter up to {max} characters for {field}.",
   "error.finance.label.memo": "memo",

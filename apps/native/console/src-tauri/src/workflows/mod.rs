@@ -14,6 +14,7 @@ pub mod partners;
 pub mod preview;
 pub mod project_file;
 pub mod purchasing;
+pub mod reports;
 pub mod sales;
 pub mod status;
 pub mod stock;
