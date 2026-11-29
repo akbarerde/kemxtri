@@ -32,10 +32,10 @@ function HomePage() {
           {t("home.description")}
         </p>
         <div className="flex flex-wrap items-center gap-3">
-          <a href="/sign-up" className={buttonVariants({ size: "lg" })}>
+          <Link to="/sign-up" className={buttonVariants({ size: "lg" })}>
             {t("site.signUp")}{" "}
             <IconArrowRight data-icon="inline-end" aria-hidden="true" />
-          </a>
+          </Link>
           <Link
             to="/products"
             className={buttonVariants({ variant: "outline", size: "lg" })}

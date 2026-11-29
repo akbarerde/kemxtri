@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router"
+import { Link, useLoaderData } from "@tanstack/react-router"
 import { KemxtriLogo } from "@workspace/ui/brand/kemxtri"
 import { buttonVariants } from "@workspace/ui/components/button"
 import { useT } from "@/lib/i18n"
@@ -6,6 +6,7 @@ import { LanguageSwitch } from "./language-switch"
 
 export function SiteHeader() {
   const t = useT()
+  const { signedIn } = useLoaderData({ from: "__root__" })
   return (
     <header className="border-b border-border">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-3 px-5 py-3 sm:px-8">
@@ -40,9 +41,12 @@ export function SiteHeader() {
         </nav>
         <div className="flex flex-wrap items-center gap-2">
           <LanguageSwitch />
-          <a href="/sign-in" className={buttonVariants({ variant: "outline" })}>
-            {t("site.signIn")}
-          </a>
+          <Link
+            to={signedIn ? "/account" : "/sign-in"}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            {t(signedIn ? "account.title" : "site.signIn")}
+          </Link>
         </div>
       </div>
     </header>

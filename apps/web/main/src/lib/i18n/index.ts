@@ -1,18 +1,8 @@
 import { useLoaderData } from "@tanstack/react-router"
-import { makeTranslator } from "@workspace/ui/lib/translator"
-import type { Language } from "@workspace/ui/lib/translator"
-import { en } from "./en"
-import { id } from "./id"
-
-const translators = {
-  en: makeTranslator("en", en),
-  id: makeTranslator("id", id),
-}
-
-export function getTranslator(language: Language = "id") {
-  return translators[language]
-}
+import { getTranslator } from "./translators"
 
 export function useT() {
-  return getTranslator(useLoaderData({ from: "__root__" }))
+  return getTranslator(
+    useLoaderData({ from: "__root__", select: (data) => data.language })
+  )
 }

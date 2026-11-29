@@ -8,13 +8,18 @@ import type { ReactNode } from "react"
 import appCss from "@workspace/ui/globals.css?url"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
-import { getTranslator, useT } from "@/lib/i18n"
+import { useT } from "@/lib/i18n"
 import { getLanguage } from "@/lib/i18n/language"
+import { getTranslator } from "@/lib/i18n/translators"
+import { getSession } from "@/server/session"
 
 export const Route = createRootRoute({
-  loader: () => getLanguage(),
+  loader: async () => {
+    const [language, session] = await Promise.all([getLanguage(), getSession()])
+    return { language, signedIn: !!session }
+  },
   head: ({ loaderData }) => {
-    const t = getTranslator(loaderData ?? "id")
+    const t = getTranslator(loaderData?.language)
     return {
       meta: [
         { charSet: "utf-8" },
