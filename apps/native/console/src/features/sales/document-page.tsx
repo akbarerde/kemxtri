@@ -40,6 +40,7 @@ import {
 import type { Draft } from "./draft-data"
 import { LinesEditor, ReadOnlyLines } from "./lines-editor"
 import { PaymentDialog } from "./payment-dialog"
+import { DocumentJournal } from "@/features/finance/document-journal"
 import { SalesPrint, canPrint } from "./print/sales-print"
 import { salesDocumentQuery, useSalesMutation } from "./queries"
 import { RelatedDocuments } from "./related-documents"
@@ -391,12 +392,21 @@ function DocumentEditor({ document }: { document: SalesDocumentDto }) {
             "xl:grid-cols-[minmax(0,1fr)_minmax(16rem,21rem)]"
         )}
       >
-        <DocumentDetails
-          document={document}
-          draft={editing ? draft : null}
-          busy={busy}
-          onChange={update}
-        />
+        <div className="flex min-w-0 flex-col gap-3">
+          <DocumentDetails
+            document={document}
+            draft={editing ? draft : null}
+            busy={busy}
+            onChange={update}
+          />
+          {!editing && (kind === "invoice" || kind === "payment") && (
+            <DocumentJournal
+              source={kind === "invoice" ? "sales_invoice" : "sales_payment"}
+              sourceId={id}
+              cashSide={kind === "payment" ? "debit" : undefined}
+            />
+          )}
+        </div>
         <RelatedDocuments related={document.related} />
       </div>
       {kind !== "payment" &&

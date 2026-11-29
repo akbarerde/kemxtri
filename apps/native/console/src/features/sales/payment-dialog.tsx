@@ -14,6 +14,10 @@ import { Input } from "@workspace/ui/components/input"
 import { Spinner } from "@workspace/ui/components/spinner"
 import { Textarea } from "@workspace/ui/components/textarea"
 
+import {
+  PaymentAccountField,
+  usePaymentAccounts,
+} from "@/features/finance/payment-account"
 import { formatMoney, inputNumber } from "@/features/inventory/format"
 import { useT } from "@/lib/i18n"
 import { commands } from "@/lib/ipc/bindings"
@@ -46,6 +50,8 @@ export function PaymentDialog({
   const [method, setMethod] = useState<PaymentMethod>("transfer")
   const [reference, setReference] = useState("")
   const [notes, setNotes] = useState("")
+  const [selectedAccount, setSelectedAccount] = useState<string | null>(null)
+  const picker = usePaymentAccounts(selectedAccount)
   const record = useSalesMutation<string>()
   const value = parsePrice(amount, t)
   const invalid =
@@ -121,6 +127,12 @@ export function PaymentDialog({
               onChange={(event) => setReference(event.target.value)}
             />
           </Field>
+          <PaymentAccountField
+            label={t("finance.receivedInto")}
+            picker={picker}
+            disabled={record.isPending}
+            onChange={setSelectedAccount}
+          />
           <Field className="sm:col-span-2">
             <FieldLabel htmlFor="payment-notes">{t("sales.notes")}</FieldLabel>
             <Textarea
@@ -141,14 +153,16 @@ export function PaymentDialog({
             {t("common.cancel")}
           </Button>
           <Button
-            disabled={record.isPending || invalid || !date}
+            disabled={record.isPending || invalid || !date || !picker.accountId}
             onClick={() => {
-              if (!invalid)
+              const { accountId } = picker
+              if (!invalid && accountId)
                 record.mutate(
                   () =>
                     commands.salesRecordPayment(
                       invoice.summary.id,
                       { date, amount: value, method, reference, notes },
+                      accountId,
                       utcOffsetMinutes()
                     ),
                   {

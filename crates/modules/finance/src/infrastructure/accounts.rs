@@ -92,16 +92,20 @@ pub(crate) fn find(conn: &Connection, id: &str) -> rusqlite::Result<Option<Accou
 }
 
 pub(crate) fn balance(conn: &Connection, account: &AccountDto) -> rusqlite::Result<String> {
+    Ok(signed_balance(net_debits(conn, &account.id)?, account.normal_balance).to_string())
+}
+
+pub(crate) fn net_debits(conn: &Connection, id: &str) -> rusqlite::Result<i128> {
     let mut stmt = conn
         .prepare("SELECT debit_sen, credit_sen FROM finance_posted_lines WHERE account_id = ?1")?;
-    let mut rows = stmt.query([&account.id])?;
+    let mut rows = stmt.query([id])?;
     let mut balance = 0i128;
     while let Some(row) = rows.next()? {
         let debit: i64 = row.get(0)?;
         let credit: i64 = row.get(1)?;
         balance += i128::from(debit) - i128::from(credit);
     }
-    Ok(signed_balance(balance, account.normal_balance).to_string())
+    Ok(balance)
 }
 
 pub(crate) fn for_role(conn: &Connection, role: AccountRole) -> rusqlite::Result<Option<String>> {

@@ -41,6 +41,10 @@ export const journalQuery = (filter: JournalFilter) =>
   financeQuery(["journal", filter], () => commands.listFinanceEntries(filter))
 export const entryQuery = (id: string) =>
   financeQuery(["entry", id], () => commands.getFinanceEntry(id))
+export const sourceEntryQuery = (source: string, id: string) =>
+  financeQuery(["source-entry", source, id], () =>
+    commands.financeEntryForSource(source, id)
+  )
 export const expenseQuery = (id: string) =>
   financeQuery(["expense", id], () => commands.getFinanceExpense(id))
 export const statementQuery = (id: string, dates: DateRange) =>

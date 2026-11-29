@@ -25,6 +25,7 @@ import type {
   PartnerDto,
 } from "@/lib/ipc/bindings"
 import { commandErrorMessage } from "@/lib/ipc/errors"
+import { DocumentJournal } from "./document-journal"
 import {
   MAX_SEN,
   accountName,
@@ -610,18 +611,10 @@ function RecordedExpense({
           </div>
         )}
         {expense.entryId && (
-          <div className="flex flex-col gap-1">
-            <dt className="text-muted-foreground">
-              {t("finance.journalEntry")}
-            </dt>
+          <div className="sm:col-span-2">
+            <dt className="sr-only">{t("finance.journalEntry")}</dt>
             <dd>
-              <Link
-                to="/journal/$entryId"
-                params={{ entryId: expense.entryId }}
-                className="font-medium underline underline-offset-4"
-              >
-                {t("common.open")}
-              </Link>
+              <DocumentJournal source="expense" sourceId={expense.id} />
             </dd>
           </div>
         )}

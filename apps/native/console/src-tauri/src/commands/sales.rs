@@ -138,9 +138,10 @@ pub async fn sales_record_payment(
     state: State<'_, AppState>,
     invoice_id: String,
     input: SalesPaymentInput,
+    account_id: String,
     utc_offset_minutes: i32,
 ) -> Result<String, CommandError> {
-    workflow::record_payment(&state, &invoice_id, input, utc_offset_minutes)
+    workflow::record_payment(&state, &invoice_id, input, &account_id, utc_offset_minutes)
 }
 
 #[tauri::command]
@@ -185,7 +186,7 @@ pub async fn sales_void_invoice(
     state: State<'_, AppState>,
     id: String,
 ) -> Result<(), CommandError> {
-    with_sales(&state, |sales| sales.void_invoice(&id))
+    workflow::void_invoice(&state, &id)
 }
 
 #[tauri::command]
@@ -194,7 +195,7 @@ pub async fn sales_void_payment(
     state: State<'_, AppState>,
     id: String,
 ) -> Result<(), CommandError> {
-    with_sales(&state, |sales| sales.void_payment(&id))
+    workflow::void_payment(&state, &id)
 }
 
 #[tauri::command]

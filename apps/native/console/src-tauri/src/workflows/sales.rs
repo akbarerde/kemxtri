@@ -14,6 +14,7 @@ use kemxtri_sales::{
 };
 use rusqlite::Connection;
 
+use super::ledger;
 use crate::{error::CommandError, state::AppState};
 
 pub fn today(utc_offset_minutes: i32) -> Result<String, CommandError> {
@@ -307,7 +308,10 @@ pub fn finalize(state: &AppState, kind: SalesKind, id: &str) -> Result<(), Comma
             SalesKind::Quotation => sales.send_quotation(id, customer)?,
             SalesKind::Order => sales.confirm_order(id, customer)?,
             SalesKind::Delivery => sales.deliver(id, customer)?,
-            SalesKind::Invoice => sales.issue_invoice(id, customer)?,
+            SalesKind::Invoice => {
+                sales.issue_invoice(id, customer)?;
+                ledger::invoice_issued(conn, id)?;
+            }
             SalesKind::Payment => {
                 return Err(CommandError::validation(
                     "kind",
@@ -323,6 +327,7 @@ pub fn record_payment(
     state: &AppState,
     invoice_id: &str,
     input: SalesPaymentInput,
+    account_id: &str,
     utc_offset_minutes: i32,
 ) -> Result<String, CommandError> {
     with_transaction(state, |conn, sales| {
@@ -330,7 +335,23 @@ pub fn record_payment(
             conn,
             &sales.customer_id(SalesKind::Invoice, invoice_id)?,
         )?);
-        Ok(sales.record_payment(invoice_id, customer, input, utc_offset_minutes)?)
+        let id = sales.record_payment(invoice_id, customer, input, utc_offset_minutes)?;
+        ledger::payment_received(conn, &id, account_id, utc_offset_minutes)?;
+        Ok(id)
+    })
+}
+
+pub fn void_invoice(state: &AppState, id: &str) -> Result<(), CommandError> {
+    with_transaction(state, |conn, sales| {
+        sales.void_invoice(id)?;
+        ledger::invoice_voided(conn, id)
+    })
+}
+
+pub fn void_payment(state: &AppState, id: &str) -> Result<(), CommandError> {
+    with_transaction(state, |conn, sales| {
+        sales.void_payment(id)?;
+        ledger::payment_received_voided(conn, id)
     })
 }
 

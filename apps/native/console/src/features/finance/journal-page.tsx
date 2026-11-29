@@ -54,7 +54,22 @@ import {
   StatusBadge,
 } from "./ui"
 
-const sources = ["manual", "opening", "transfer", "expense"] as const
+const sources = [
+  "manual",
+  "opening",
+  "transfer",
+  "expense",
+  "sales_invoice",
+  "sales_payment",
+  "goods_receipt",
+  "purchase_bill",
+  "purchase_close",
+  "purchase_payment",
+  "production",
+  "stock_movement",
+  "stock_opname",
+  "inventory_opening",
+] as const
 const statuses: Array<EntryStatus> = ["draft", "posted", "reversed"]
 
 function useSourceLabel() {

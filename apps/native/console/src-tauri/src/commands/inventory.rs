@@ -102,7 +102,7 @@ pub async fn record_inventory_stock_movement(
     id: String,
     input: StockMovementInput,
 ) -> Result<(), CommandError> {
-    with_inventory(&state, |i| i.record_stock_movement(&id, input).map(drop))
+    stock::record_movement(&state, &id, input)
 }
 
 #[tauri::command]
@@ -177,7 +177,7 @@ pub async fn post_inventory_opname(
     state: State<'_, AppState>,
     id: String,
 ) -> Result<(), CommandError> {
-    with_inventory(&state, |i| i.post_opname(&id).map(drop))
+    stock::post_opname(&state, &id)
 }
 
 #[tauri::command]

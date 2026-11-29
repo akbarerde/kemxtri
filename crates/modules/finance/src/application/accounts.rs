@@ -92,6 +92,11 @@ impl Finance<'_> {
             .ok_or(FinanceError::NotFound("error.finance.roleMissing"))
     }
 
+    pub fn account_net_debits(&self, id: &str) -> Result<i128, FinanceError> {
+        self.account(id)?;
+        Ok(accounts::net_debits(self.conn, id)?)
+    }
+
     pub(super) fn account(&self, id: &str) -> Result<AccountDto, FinanceError> {
         accounts::find(self.conn, id)?.ok_or(FinanceError::NotFound("error.finance.accountMissing"))
     }

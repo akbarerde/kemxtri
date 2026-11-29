@@ -40,6 +40,7 @@ import {
 } from "@workspace/ui/components/table"
 import { cn } from "@workspace/ui/lib/utils"
 
+import { DocumentJournal } from "@/features/finance/document-journal"
 import {
   allowsDecimals,
   formatQty,
@@ -201,6 +202,8 @@ function OpnameEditor({ opname }: { opname: OpnameDto }) {
           </div>
         )}
       </div>
+
+      {posted && <DocumentJournal source="stock_opname" sourceId={opname.id} />}
 
       {(!posted || note) && (
         <Field className="max-w-xl">

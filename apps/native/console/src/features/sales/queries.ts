@@ -42,6 +42,7 @@ export function useSalesMutation<T>() {
     mutationFn: (run: () => Promise<T>) => run(),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["sales"] })
+      void queryClient.invalidateQueries({ queryKey: ["finance"] })
     },
     onError: (error) => toast.error(commandErrorMessage(error)),
   })

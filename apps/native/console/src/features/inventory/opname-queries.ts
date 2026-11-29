@@ -46,12 +46,17 @@ export function useSaveOpname() {
 /** Saves the counts, then posts them: stock moves by each difference. */
 export function usePostOpname() {
   const onSuccess = useInvalidateInventory()
+  const client = useQueryClient()
   return useMutation({
     mutationFn: async ({ id, input }: { id: string; input: OpnameInput }) => {
       await commands.saveInventoryOpname(id, input)
       await commands.postInventoryOpname(id)
     },
-    onSuccess,
+    onSuccess: () =>
+      Promise.all([
+        onSuccess(),
+        client.invalidateQueries({ queryKey: ["finance"] }),
+      ]),
   })
 }
 

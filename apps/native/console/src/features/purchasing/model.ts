@@ -143,6 +143,7 @@ export function usePurchaseMutation() {
         ])
       }
     },
+    onSuccess: () => client.invalidateQueries({ queryKey: ["finance"] }),
     onError: (error) => toast.error(commandErrorMessage(error)),
   })
 }

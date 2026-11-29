@@ -194,7 +194,7 @@ pub async fn void_purchase_bill(
     state: State<'_, AppState>,
     id: String,
 ) -> Result<(), CommandError> {
-    with_purchasing(&state, |p| p.void_bill(&id))
+    purchasing::void_bill(&state, &id)
 }
 
 #[tauri::command]
@@ -212,13 +212,14 @@ pub async fn record_payment_made(
     state: State<'_, AppState>,
     bill_id: String,
     input: PaymentMadeInput,
+    account_id: String,
     utc_offset_minutes: i32,
 ) -> Result<PaymentMadeDto, CommandError> {
-    purchasing::record_payment(&state, &bill_id, input, utc_offset_minutes)
+    purchasing::record_payment(&state, &bill_id, input, &account_id, utc_offset_minutes)
 }
 
 #[tauri::command]
 #[specta::specta]
 pub async fn void_payment_made(state: State<'_, AppState>, id: String) -> Result<(), CommandError> {
-    with_purchasing(&state, |p| p.void_payment(&id))
+    purchasing::void_payment(&state, &id)
 }

@@ -163,6 +163,7 @@ function BatchForm({
       ["projects"],
       ["dashboard"],
       ["inventory"],
+      ["finance"],
     ]) {
       void queryClient.invalidateQueries({ queryKey })
     }

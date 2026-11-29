@@ -6,6 +6,7 @@ use kemxtri_dataset::Datasets;
 use kemxtri_export::Exports;
 use kemxtri_inventory::{
     CategoryDto, Inventory, ItemDto, ItemInput, MATERIAL_CATEGORY, MaterialStockDto,
+    StockMovementInput,
 };
 use kemxtri_kernel::clock::SystemClock;
 use kemxtri_kernel::message::Message;
@@ -17,6 +18,33 @@ use specta::Type;
 
 use crate::error::CommandError;
 use crate::state::AppState;
+
+use super::ledger;
+
+pub fn record_movement(
+    state: &AppState,
+    id: &str,
+    input: StockMovementInput,
+) -> Result<(), CommandError> {
+    let conn = state.lock_db()?;
+    let tx = conn.unchecked_transaction()?;
+    let inventory = Inventory::new(&tx, &SystemClock);
+    let item = inventory.get_item(id)?;
+    let memo = format!("{} · {}", item.code, item.name);
+    let moved = inventory.record_stock_movement(id, input)?;
+    ledger::stock_moved(&tx, &moved, &memo)?;
+    tx.commit()?;
+    Ok(())
+}
+
+pub fn post_opname(state: &AppState, id: &str) -> Result<(), CommandError> {
+    let conn = state.lock_db()?;
+    let tx = conn.unchecked_transaction()?;
+    let posted = Inventory::new(&tx, &SystemClock).post_opname(id)?;
+    ledger::opname_posted(&tx, id, &posted)?;
+    tx.commit()?;
+    Ok(())
+}
 
 /// The sheets still to print for `quantity` wristbands. `printed_last_row`
 /// is the last row of the printed output while the wristband stays locked

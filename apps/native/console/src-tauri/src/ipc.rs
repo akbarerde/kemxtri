@@ -64,6 +64,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::finance::add_finance_bank_account,
             commands::finance::list_finance_entries,
             commands::finance::get_finance_entry,
+            commands::finance::finance_entry_for_source,
+            commands::finance::post_inventory_opening,
             commands::finance::create_finance_entry,
             commands::finance::save_finance_entry,
             commands::finance::delete_finance_entry,

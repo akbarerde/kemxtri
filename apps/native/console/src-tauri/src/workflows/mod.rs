@@ -9,6 +9,7 @@ pub mod dataset;
 pub mod finance;
 pub mod generate;
 pub mod history;
+pub mod ledger;
 pub mod partners;
 pub mod preview;
 pub mod project_file;

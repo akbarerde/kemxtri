@@ -94,6 +94,32 @@ pub async fn get_finance_entry(
 
 #[tauri::command]
 #[specta::specta]
+pub async fn finance_entry_for_source(
+    state: State<'_, AppState>,
+    source: String,
+    source_id: String,
+) -> Result<Option<EntrySummaryDto>, CommandError> {
+    with_finance(&state, 0, |finance| {
+        finance.entry_for_source(&source, &source_id)
+    })
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn post_inventory_opening(
+    state: State<'_, AppState>,
+    utc_offset_minutes: i32,
+) -> Result<Option<String>, CommandError> {
+    let date = workflows::sales::today(utc_offset_minutes)?;
+    let conn = state.lock_db()?;
+    let tx = conn.unchecked_transaction()?;
+    let entry = workflows::ledger::inventory_opening(&tx, &date, utc_offset_minutes)?;
+    tx.commit()?;
+    Ok(entry)
+}
+
+#[tauri::command]
+#[specta::specta]
 pub async fn create_finance_entry(
     state: State<'_, AppState>,
     date: String,

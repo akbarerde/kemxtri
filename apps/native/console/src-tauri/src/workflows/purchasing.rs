@@ -11,6 +11,7 @@ use kemxtri_purchasing::{
 };
 use rusqlite::Connection;
 
+use super::ledger;
 use crate::{error::CommandError, state::AppState};
 
 fn write<T>(
@@ -153,7 +154,7 @@ pub fn receive(state: &AppState, id: &str) -> Result<(), CommandError> {
         let supplier = known_supplier(conn, &purchasing.supplier_id(PurchaseKind::Receipt, id)?)?;
         let moves = purchasing.receive(id, supplier)?;
         let inventory = Inventory::new(conn, &SystemClock);
-        for line in moves.lines {
+        for line in &moves.lines {
             check_unit(&inventory, &line.item_id, &line.uom)?;
             inventory.receive_stock(
                 &line.item_id,
@@ -163,7 +164,7 @@ pub fn receive(state: &AppState, id: &str) -> Result<(), CommandError> {
                 id,
             )?;
         }
-        Ok(())
+        ledger::receipt_received(conn, id, &moves)
     })
 }
 
@@ -189,7 +190,7 @@ pub fn void_receipt(state: &AppState, id: &str) -> Result<(), CommandError> {
                     other => other.into(),
                 })?;
         }
-        Ok(())
+        ledger::receipt_voided(conn, id)
     })
 }
 
@@ -207,7 +208,15 @@ pub fn bill_from_order(
 pub fn post_bill(state: &AppState, id: &str) -> Result<(), CommandError> {
     write(state, |conn, purchasing| {
         let supplier = known_supplier(conn, &purchasing.supplier_id(PurchaseKind::Bill, id)?)?;
-        Ok(purchasing.post_bill(id, supplier)?)
+        purchasing.post_bill(id, supplier)?;
+        ledger::bill_posted(conn, id)
+    })
+}
+
+pub fn void_bill(state: &AppState, id: &str) -> Result<(), CommandError> {
+    write(state, |conn, purchasing| {
+        purchasing.void_bill(id)?;
+        ledger::bill_voided(conn, id)
     })
 }
 
@@ -215,11 +224,21 @@ pub fn record_payment(
     state: &AppState,
     bill_id: &str,
     input: PaymentMadeInput,
+    account_id: &str,
     utc_offset_minutes: i32,
 ) -> Result<PaymentMadeDto, CommandError> {
     write(state, |conn, purchasing| {
         let supplier = known_supplier(conn, &purchasing.supplier_id(PurchaseKind::Bill, bill_id)?)?;
-        Ok(purchasing.record_payment(bill_id, input, supplier, utc_offset_minutes)?)
+        let payment = purchasing.record_payment(bill_id, input, supplier, utc_offset_minutes)?;
+        ledger::payment_made(conn, &payment.summary.id, account_id, utc_offset_minutes)?;
+        Ok(payment)
+    })
+}
+
+pub fn void_payment(state: &AppState, id: &str) -> Result<(), CommandError> {
+    write(state, |conn, purchasing| {
+        purchasing.void_payment(id)?;
+        ledger::payment_made_voided(conn, id)
     })
 }
 

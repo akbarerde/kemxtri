@@ -144,6 +144,7 @@ export function useRecordStockMovement() {
       Promise.all([
         invalidateItems(),
         queryClient.invalidateQueries({ queryKey: stockHistoryQuery.queryKey }),
+        queryClient.invalidateQueries({ queryKey: ["finance"] }),
       ]),
   })
 }

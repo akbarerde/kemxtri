@@ -28,7 +28,7 @@ use crate::startup;
 use crate::state::AppState;
 use crate::workflows::canvas::{RecordPreviewDto, column_index, drawable, preflight, row_values};
 use crate::workflows::preview::{ArtworkFile, load_artwork, png_image};
-use crate::workflows::{status, stock};
+use crate::workflows::{ledger, status, stock};
 
 /// Rows read per query.
 const PAGE: u32 = 1000;
@@ -400,10 +400,17 @@ pub async fn generate(
     let last_row = job.first_row + job.rows.len() as u32 - 1;
     let first_sheet = job.pages.first().map_or(1, |p| p.no);
     let last_sheet = job.pages.last().map_or(1, |p| p.no);
+    // Keep the stock locked until publishing succeeds or the sheets are returned.
+    let conn = match state.lock_db() {
+        Ok(conn) => conn,
+        Err(error) => {
+            remove_parts();
+            return Err(error);
+        }
+    };
     let recorded = (|| -> Result<Option<SheetsTaken>, CommandError> {
-        let conn = state.lock_db()?;
         let tx = conn.unchecked_transaction()?;
-        Exports::new(&conn, &SystemClock).record(RunInput {
+        Exports::new(&tx, &SystemClock).record(RunInput {
             wristband_id: id.to_owned(),
             project_id: job.wristband.project_id.clone(),
             scope,
@@ -414,24 +421,28 @@ pub async fn generate(
         })?;
         // A reprint prints nothing new: the lock and the status stay.
         if scope != ScopeDto::Reprint {
-            Datasets::new(&conn, &SystemClock).lock(id)?;
-            status::sync(&conn, &state.assets_dir, id)?;
+            Datasets::new(&tx, &SystemClock).lock(id)?;
+            status::sync(&tx, &state.assets_dir, id)?;
         }
         // Reprints use sheets too. The sheets are named as they are
         // printed on them ("PAGE. n"), the same in every UI language.
-        let project = Projects::new(&conn, &SystemClock).get_project(&job.wristband.project_id)?;
+        let project = Projects::new(&tx, &SystemClock).get_project(&job.wristband.project_id)?;
         let pages = if first_sheet == last_sheet {
             format!("PAGE. {first_sheet}")
         } else {
             format!("PAGE. {first_sheet}–{last_sheet}")
         };
-        let taken = Inventory::new(&conn, &SystemClock).consume_sheets(
+        let reference = stock_reference(&project.name, &job.wristband.name, &pages);
+        let taken = Inventory::new(&tx, &SystemClock).consume_sheets(
             &job.wristband.material,
             job.pages.len() as u32,
-            &stock_reference(&project.name, &job.wristband.name, &pages),
+            &reference,
             id,
         )?;
-        stock::sync_reservation(&conn, id)?;
+        if let Some(taken) = &taken {
+            ledger::production(&tx, taken, &reference)?;
+        }
+        stock::sync_reservation(&tx, id)?;
         tx.commit()?;
         Ok(taken)
     })();
@@ -442,20 +453,24 @@ pub async fn generate(
             return Err(error);
         }
     };
-    let moved = commit_part(&pdf_part, &job.pdf_path).and_then(|()| match &data_part {
+    // Publish the printable file last, so failed data output never leaves a PDF behind.
+    let moved = match &data_part {
         Some((part, path)) => commit_part(part, path),
         None => Ok(()),
-    });
+    }
+    .and_then(|()| commit_part(&pdf_part, &job.pdf_path));
     if let Err(error) = moved {
         remove_parts();
         // Nothing was printed: the sheets go back (the run stays, so
         // generating again writes the same output and takes them again).
         if let Some(taken) = &taken {
-            let returned = state.lock_db().and_then(|conn| {
-                Inventory::new(&conn, &SystemClock)
-                    .return_sheets(taken, id)
-                    .map_err(CommandError::from)
-            });
+            let returned = (|| -> Result<(), CommandError> {
+                let tx = conn.unchecked_transaction()?;
+                Inventory::new(&tx, &SystemClock).return_sheets(taken, id)?;
+                ledger::production_returned(&tx, taken)?;
+                tx.commit()?;
+                Ok(())
+            })();
             if let Err(stock_error) = returned {
                 startup::log(&format!(
                     "Generate couldn't return the sheets of {id} after its files failed: {stock_error}"

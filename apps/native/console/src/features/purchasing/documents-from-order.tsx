@@ -14,6 +14,7 @@ import {
   TableRow,
 } from "@workspace/ui/components/table"
 
+import { DocumentJournal } from "@/features/finance/document-journal"
 import {
   allowsDecimals,
   formatMoney,
@@ -360,6 +361,10 @@ function ReadChild(props: OrderChildProps) {
             </Detail>
           )}
         </dl>
+        <DocumentJournal
+          source={bill ? "purchase_bill" : "goods_receipt"}
+          sourceId={`${doc.orderId}:${id}`}
+        />
       </DetailsSection>
       <ChildLines lines={doc.lines} bill={Boolean(bill)} />
       {bill && (

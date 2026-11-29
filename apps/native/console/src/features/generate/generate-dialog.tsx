@@ -189,17 +189,6 @@ function GenerateForm({
         toast.success(
           translate("generate.savedToast", { file: baseName(result.pdfPath) })
         )
-        for (const queryKey of [
-          ["generate-plan", wristbandId],
-          ["data", wristbandId],
-          ["wristbands"],
-          ["projects"],
-          ["dashboard"],
-          // Printed sheets left the material's stock.
-          ["inventory"],
-        ]) {
-          void queryClient.invalidateQueries({ queryKey })
-        }
       })
       .catch((error: unknown) => {
         const exists = fieldError(error, "files")
@@ -212,6 +201,19 @@ function GenerateForm({
                 shortStock: isShortStock(error),
               }
         )
+      })
+      .finally(() => {
+        for (const queryKey of [
+          ["generate-plan", wristbandId],
+          ["data", wristbandId],
+          ["wristbands"],
+          ["projects"],
+          ["dashboard"],
+          ["inventory"],
+          ["finance"],
+        ]) {
+          void queryClient.invalidateQueries({ queryKey })
+        }
       })
   }
 

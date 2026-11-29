@@ -23,6 +23,11 @@ import {
 } from "@workspace/ui/components/select"
 import { Spinner } from "@workspace/ui/components/spinner"
 
+import { DocumentJournal } from "@/features/finance/document-journal"
+import {
+  PaymentAccountField,
+  usePaymentAccounts,
+} from "@/features/finance/payment-account"
 import { formatMoney, inputNumber } from "@/features/inventory/format"
 import { useT } from "@/lib/i18n"
 import { commands } from "@/lib/ipc/bindings"
@@ -98,6 +103,11 @@ export function PaymentMadePage({ id }: { id: string }) {
             </Detail>
           )}
         </dl>
+        <DocumentJournal
+          source="purchase_payment"
+          sourceId={id}
+          cashSide="credit"
+        />
       </DetailsSection>
     </DocumentFrame>
   )
@@ -120,12 +130,15 @@ export function PaymentDialog({
   const [method, setMethod] = useState<PurchasePaymentMethod>("transfer")
   const [reference, setReference] = useState("")
   const [notes, setNotes] = useState("")
+  const [selectedAccount, setSelectedAccount] = useState<string | null>(null)
+  const picker = usePaymentAccounts(selectedAccount, open)
+  const { accountId } = picker
   const amountField = useId()
   const methodField = useId()
   const referenceField = useId()
   const outstanding = bill.outstanding ?? 0
   const sen = scaledInput(amount, t, 2, outstanding)
-  const valid = Boolean(date) && sen !== null && sen > 0
+  const valid = Boolean(date) && sen !== null && sen > 0 && accountId !== null
   const options = methods.map((value) => ({
     value,
     label: t(`purchasing.method.${value}`),
@@ -143,13 +156,14 @@ export function PaymentDialog({
           setMethod("transfer")
           setReference("")
           setNotes("")
+          setSelectedAccount(null)
         }
       }}
     >
       <DialogTrigger render={<Button />} disabled={disabled}>
         {t("purchasing.recordPayment")}
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t("purchasing.recordPayment")}</DialogTitle>
           <DialogDescription>
@@ -173,6 +187,7 @@ export function PaymentDialog({
                     reference,
                     notes,
                   },
+                  accountId,
                   offsetMinutes()
                 )
                 setOpen(false)
@@ -240,6 +255,12 @@ export function PaymentDialog({
                 onChange={(event) => setReference(event.target.value)}
               />
             </Field>
+            <PaymentAccountField
+              label={t("finance.paidFrom")}
+              picker={picker}
+              disabled={pending}
+              onChange={setSelectedAccount}
+            />
           </FieldGroup>
           <NotesField value={notes} onChange={setNotes} disabled={pending} />
           <DialogFooter>
