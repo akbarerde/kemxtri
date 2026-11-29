@@ -15,6 +15,7 @@ members = [
     "crates/modules/purchasing",
     "crates/modules/sales",
     "apps/native/console/src-tauri",
+    "apps/web/engine",
 ]
 
 [workspace.package]
@@ -46,6 +47,9 @@ kemxtri-purchasing = { path = "crates/modules/purchasing" }
 kemxtri-sales = { path = "crates/modules/sales" }
 
 # External crates
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal"] }
+tower = { version = "0.5", features = ["timeout"] }
 thiserror = "2"
 uuid = { version = "1", features = ["v7"] }
 rusqlite = { version = "0.43", features = ["bundled", "backup"] }
