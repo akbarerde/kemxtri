@@ -1226,12 +1226,10 @@ version = "0.1.0"
 dependencies = [
  "kemxtri-kernel",
  "kemxtri-organizer-core",
- "rusqlite",
- "serde",
+ "kemxtri-postgres",
+ "postgres",
  "serde_json",
- "specta",
  "thiserror",
- "url",
 ]
 
 [[package]]
@@ -1326,6 +1324,7 @@ dependencies = [
  "kemxtri-finance",
  "kemxtri-inventory",
  "kemxtri-kernel",
+ "kemxtri-organizer",
  "kemxtri-organizer-core",
  "kemxtri-partners",
  "kemxtri-postgres",

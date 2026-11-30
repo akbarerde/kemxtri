@@ -1,16 +1,16 @@
 use kemxtri_kernel::message::Message;
 use kemxtri_organizer_core::price::PriceError;
+use kemxtri_postgres::error::{CommandError, MessageDto};
 
 #[derive(Debug, thiserror::Error)]
 pub enum OrganizerError {
-    #[error("enter an HTTPS server URL or http://localhost")]
-    ServerUrl,
-    #[error("enter a device token")]
-    Token,
     #[error("save a price draft before publishing")]
     NoDraft,
     #[error(transparent)]
     Price(#[from] PriceError),
+    /// Someone else saved the draft since it was loaded.
+    #[error("Someone else changed this price draft.")]
+    VersionConflict,
     #[error("organizer storage error: {0}")]
     Storage(String),
 }
@@ -18,17 +18,16 @@ pub enum OrganizerError {
 impl OrganizerError {
     pub fn message(&self) -> Message {
         match self {
-            Self::ServerUrl => Message::new("error.organizer.serverUrl"),
-            Self::Token => Message::new("error.organizer.token"),
             Self::NoDraft => Message::new("error.organizer.noDraft"),
             Self::Price(error) => error.message(),
+            Self::VersionConflict => Message::new("error.conflict"),
             Self::Storage(detail) => Message::new("error.storage").with("detail", detail.as_str()),
         }
     }
 }
 
-impl From<rusqlite::Error> for OrganizerError {
-    fn from(error: rusqlite::Error) -> Self {
+impl From<postgres::Error> for OrganizerError {
+    fn from(error: postgres::Error) -> Self {
         Self::Storage(error.to_string())
     }
 }
@@ -36,5 +35,24 @@ impl From<rusqlite::Error> for OrganizerError {
 impl From<serde_json::Error> for OrganizerError {
     fn from(error: serde_json::Error) -> Self {
         Self::Storage(error.to_string())
+    }
+}
+
+impl From<OrganizerError> for CommandError {
+    fn from(error: OrganizerError) -> Self {
+        let (message, text) = (error.to_string(), MessageDto::from(error.message()));
+        match error {
+            OrganizerError::NoDraft | OrganizerError::Price(_) => CommandError::Validation {
+                field: "table".to_owned(),
+                message,
+                text,
+            },
+            OrganizerError::VersionConflict => CommandError::Conflict {
+                field: "version".to_owned(),
+                message,
+                text,
+            },
+            OrganizerError::Storage(_) => CommandError::Database { message, text },
+        }
     }
 }

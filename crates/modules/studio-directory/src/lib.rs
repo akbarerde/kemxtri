@@ -40,7 +40,23 @@ const STEPS: &[(u32, &str)] = &[(
         changed_by TEXT NOT NULL,
         changed_at_ms BIGINT NOT NULL
     );
-    CREATE INDEX studio_wristbands_by_project ON studio.wristbands (project_id);",
+    CREATE INDEX studio_wristbands_by_project ON studio.wristbands (project_id);
+
+    -- What each Generate run printed: the dashboard's sheet and row totals.
+    CREATE TABLE studio.export_runs (
+        id TEXT PRIMARY KEY,
+        wristband_id TEXT NOT NULL,
+        project_id TEXT NOT NULL,
+        scope TEXT NOT NULL CHECK (scope IN ('all', 'new_rows', 'reprint')),
+        first_row BIGINT NOT NULL CHECK (first_row >= 1),
+        last_row BIGINT NOT NULL CHECK (last_row >= first_row),
+        first_sheet BIGINT NOT NULL CHECK (first_sheet >= 1),
+        last_sheet BIGINT NOT NULL CHECK (last_sheet >= first_sheet),
+        generated_at_ms BIGINT NOT NULL,
+        changed_by TEXT NOT NULL,
+        changed_at_ms BIGINT NOT NULL
+    );
+    CREATE INDEX studio_export_runs_by_time ON studio.export_runs (generated_at_ms);",
 )];
 
 pub fn migrations() -> ModuleMigrations {
@@ -77,8 +93,34 @@ pub struct WristbandRow {
     pub printed_last_row: Option<u32>,
     pub export_locked: bool,
     pub status: String,
+    /// Codes in use (active in the registry).
     pub issued_codes: u32,
     pub updated_at_ms: i64,
+}
+
+/// One Generate run: the sheets and rows it printed and when.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportRunRow {
+    pub id: String,
+    pub wristband_id: String,
+    pub project_id: String,
+    pub scope: String,
+    pub first_row: u32,
+    pub last_row: u32,
+    pub first_sheet: u32,
+    pub last_sheet: u32,
+    pub generated_at_ms: i64,
+}
+
+impl ExportRunRow {
+    pub fn sheets(&self) -> u32 {
+        self.last_sheet - self.first_sheet + 1
+    }
+
+    pub fn rows(&self) -> u32 {
+        self.last_row - self.first_row + 1
+    }
 }
 
 const PROJECT_COLUMNS: &str = "id, name, customer_id, sales_order_id, status, updated_at_ms";
@@ -145,6 +187,80 @@ impl<'a, 'b> StudioDirectory<'a, 'b> {
             .iter()
             .map(read_wristband)
             .collect()
+    }
+
+    /// Projects that still hold a wristband that is not exported, wristbands
+    /// in progress, and the codes in use across all wristbands.
+    pub fn overview_counts(&self) -> Result<(u32, u32, u32), postgres::Error> {
+        let row = self.tx.query_one(
+            "SELECT
+                (SELECT COUNT(*) FROM studio.projects p
+                 WHERE EXISTS (SELECT 1 FROM studio.wristbands w
+                               WHERE w.project_id = p.id AND w.status <> 'exported')),
+                (SELECT COUNT(*) FROM studio.wristbands WHERE status = 'in_progress'),
+                (SELECT COALESCE(SUM(issued_codes), 0)::BIGINT FROM studio.wristbands)",
+            &[],
+        )?;
+        Ok((
+            row.try_get::<_, i64>(0)? as u32,
+            row.try_get::<_, i64>(1)? as u32,
+            row.try_get::<_, i64>(2)? as u32,
+        ))
+    }
+
+    /// Runs generated at or after `since_ms`, oldest first.
+    pub fn export_runs_since(&self, since_ms: i64) -> Result<Vec<ExportRunRow>, postgres::Error> {
+        self.tx
+            .query(
+                "SELECT id, wristband_id, project_id, scope, first_row, last_row, first_sheet,
+                    last_sheet, generated_at_ms
+                 FROM studio.export_runs WHERE generated_at_ms >= $1
+                 ORDER BY generated_at_ms, id COLLATE \"C\"",
+                &[&since_ms],
+            )?
+            .iter()
+            .map(|row| {
+                Ok(ExportRunRow {
+                    id: row.try_get(0)?,
+                    wristband_id: row.try_get(1)?,
+                    project_id: row.try_get(2)?,
+                    scope: row.try_get(3)?,
+                    first_row: row.try_get::<_, i64>(4)? as u32,
+                    last_row: row.try_get::<_, i64>(5)? as u32,
+                    first_sheet: row.try_get::<_, i64>(6)? as u32,
+                    last_sheet: row.try_get::<_, i64>(7)? as u32,
+                    generated_at_ms: row.try_get(8)?,
+                })
+            })
+            .collect()
+    }
+
+    pub fn upsert_export_run(&self, run: &ExportRunRow) -> Result<(), postgres::Error> {
+        self.tx.execute(
+            "INSERT INTO studio.export_runs (id, wristband_id, project_id, scope, first_row,
+                 last_row, first_sheet, last_sheet, generated_at_ms, changed_by, changed_at_ms)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+             ON CONFLICT (id) DO UPDATE SET wristband_id = EXCLUDED.wristband_id,
+                project_id = EXCLUDED.project_id, scope = EXCLUDED.scope,
+                first_row = EXCLUDED.first_row, last_row = EXCLUDED.last_row,
+                first_sheet = EXCLUDED.first_sheet, last_sheet = EXCLUDED.last_sheet,
+                generated_at_ms = EXCLUDED.generated_at_ms, changed_by = EXCLUDED.changed_by,
+                changed_at_ms = EXCLUDED.changed_at_ms",
+            &[
+                &run.id,
+                &run.wristband_id,
+                &run.project_id,
+                &run.scope,
+                &i64::from(run.first_row),
+                &i64::from(run.last_row),
+                &i64::from(run.first_sheet),
+                &i64::from(run.last_sheet),
+                &run.generated_at_ms,
+                &self.audit.user_id,
+                &self.audit.at_ms,
+            ],
+        )?;
+        Ok(())
     }
 
     pub fn upsert_project(&self, project: &ProjectRow) -> Result<(), postgres::Error> {

@@ -1,10 +1,13 @@
 #[cfg(feature = "client-types")]
 mod client;
+mod dashboard;
 mod finance;
 mod http;
 mod inventory;
+mod organizer;
 mod partners;
 mod purchasing;
+mod reports;
 mod sales;
 mod system;
 
@@ -886,5 +889,77 @@ commands![
         &[Topic::Finance],
         VoidFinanceExpenseArgs { id: String, date: String, utc_offset_minutes: i32 },
         ()
+    ),
+    (
+        sales_report,
+        Internal,
+        reports::sales_report,
+        &[],
+        SalesReportArgs { from: String, to: String, utc_offset_minutes: i32 },
+        crate::services::reports::sales::SalesReportDto
+    ),
+    (
+        purchasing_report,
+        Internal,
+        reports::purchasing_report,
+        &[],
+        PurchasingReportArgs { from: String, to: String, utc_offset_minutes: i32 },
+        crate::services::reports::purchasing::PurchasingReportDto
+    ),
+    (
+        stock_report,
+        Internal,
+        reports::stock_report,
+        &[],
+        StockReportArgs { from: String, to: String, utc_offset_minutes: i32 },
+        crate::services::reports::stock::StockReportDto
+    ),
+    (
+        profit_loss_report,
+        Internal,
+        reports::profit_loss_report,
+        &[],
+        ProfitLossReportArgs { from: String, to: String },
+        crate::services::reports::financial::ProfitLossReportDto
+    ),
+    (
+        balance_sheet_report,
+        Internal,
+        reports::balance_sheet_report,
+        &[],
+        BalanceSheetReportArgs { as_of: String },
+        crate::services::reports::financial::BalanceSheetReportDto
+    ),
+    (
+        dashboard_overview,
+        Internal,
+        dashboard::dashboard_overview,
+        &[],
+        DashboardOverviewArgs { utc_offset_minutes: i32 },
+        crate::services::dashboard::DashboardOverview
+    ),
+    (
+        organizer_price_draft,
+        Internal,
+        organizer::organizer_price_draft,
+        &[],
+        OrganizerPriceDraftArgs {},
+        crate::services::organizer::OrganizerPriceDraftDto
+    ),
+    (
+        save_organizer_price_draft,
+        Internal,
+        organizer::save_organizer_price_draft,
+        &[Topic::Organizer],
+        SaveOrganizerPriceDraftArgs { table: kemxtri_organizer_core::price::PriceTable, expected_revision: Option<f64> },
+        ()
+    ),
+    (
+        publish_organizer_prices,
+        Owner,
+        organizer::publish_organizer_prices,
+        &[Topic::Organizer],
+        PublishOrganizerPricesArgs { table: kemxtri_organizer_core::price::PriceTable, expected_revision: Option<f64> },
+        u32
     ),
 ];

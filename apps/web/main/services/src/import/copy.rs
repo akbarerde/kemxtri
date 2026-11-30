@@ -14,6 +14,8 @@ pub(super) enum Kind {
     Int,
     /// `INTEGER 0/1` to `BOOLEAN`.
     Bool,
+    /// JSON in `TEXT` to `JSONB`.
+    Json,
 }
 
 /// A column present in both tables, with the same name.
@@ -80,6 +82,10 @@ fn param(kind: Kind, value: ValueRef<'_>, column: &str) -> Result<Param, ImportE
         (Kind::Text, ValueRef::Null) => Box::new(None::<String>),
         (Kind::Int, ValueRef::Null) => Box::new(None::<i64>),
         (Kind::Bool, ValueRef::Null) => Box::new(None::<bool>),
+        (Kind::Json, ValueRef::Null) => Box::new(None::<serde_json::Value>),
+        (Kind::Json, ValueRef::Text(bytes)) => Box::new(
+            serde_json::from_slice::<serde_json::Value>(bytes).map_err(|_| bad("invalid JSON"))?,
+        ),
         (Kind::Text, ValueRef::Text(bytes)) => {
             Box::new(String::from_utf8(bytes.to_vec()).map_err(|_| bad("text that is not UTF-8"))?)
         }

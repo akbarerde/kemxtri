@@ -9,6 +9,7 @@
 mod copy;
 mod finance;
 mod inventory;
+mod organizer;
 mod partners;
 mod purchasing;
 mod sales;
@@ -87,9 +88,14 @@ const MODULES: &[Module] = &[
         tables: finance::TABLES,
         import: finance::import_finance,
     },
+    Module {
+        name: "organizer",
+        tables: organizer::TABLES,
+        import: organizer::import_organizer,
+    },
 ];
 
-const USAGE: &str = "Usage: kemxtri-server import --sqlite <copy.db> [--modules partners,studio,inventory,sales,purchasing,finance]";
+const USAGE: &str = "Usage: kemxtri-server import --sqlite <copy.db> [--modules partners,studio,inventory,sales,purchasing,finance,organizer]";
 
 pub struct Args {
     sqlite: PathBuf,

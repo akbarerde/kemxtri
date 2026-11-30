@@ -3,13 +3,16 @@
 use kemxtri_export::Exports;
 use kemxtri_kernel::clock::SystemClock;
 use kemxtri_postgres::{Audit, Tx};
-use kemxtri_studio_directory::{ProjectRow, StudioDirectory, WristbandRow};
+use kemxtri_studio_directory::{ExportRunRow, ProjectRow, StudioDirectory, WristbandRow};
 use rusqlite::Connection;
 
 use super::{ImportCount, ImportError};
 
-pub(super) const TABLES: &[(&str, &str)] =
-    &[("studio.projects", "TRUE"), ("studio.wristbands", "TRUE")];
+pub(super) const TABLES: &[(&str, &str)] = &[
+    ("studio.projects", "TRUE"),
+    ("studio.wristbands", "TRUE"),
+    ("studio.export_runs", "TRUE"),
+];
 
 pub(super) fn import_studio(
     src: &Connection,
@@ -42,7 +45,7 @@ pub(super) fn import_studio(
             EXISTS (SELECT 1 FROM dataset_locks
                     WHERE wristband_id = projects_wristbands.id AND exported = 1),
             (SELECT COUNT(*) FROM dataset_issued_codes
-             WHERE wristband_id = projects_wristbands.id)
+             WHERE wristband_id = projects_wristbands.id AND status = 'active')
          FROM projects_wristbands ORDER BY created_at_ms, id",
     )?;
     let mut rows = statement.query([])?;
@@ -73,8 +76,33 @@ pub(super) fn import_studio(
         })?;
         wristbands += 1;
     }
+
+    let mut runs = 0;
+    let mut statement = src.prepare(
+        "SELECT id, wristband_id, project_id, scope, first_row, last_row, first_sheet,
+            last_sheet, generated_at_ms FROM export_runs ORDER BY generated_at_ms, id",
+    )?;
+    let mut rows = statement.query([])?;
+    while let Some(row) = rows.next()? {
+        directory.upsert_export_run(&ExportRunRow {
+            id: row.get(0)?,
+            wristband_id: row.get(1)?,
+            project_id: row.get(2)?,
+            scope: row.get(3)?,
+            first_row: row.get(4)?,
+            last_row: row.get(5)?,
+            first_sheet: row.get(6)?,
+            last_sheet: row.get(7)?,
+            generated_at_ms: row.get(8)?,
+        })?;
+        runs += 1;
+    }
     Ok(ImportCount {
         module: "studio",
-        tables: vec![("projects", projects), ("wristbands", wristbands)],
+        tables: vec![
+            ("projects", projects),
+            ("wristbands", wristbands),
+            ("export_runs", runs),
+        ],
     })
 }
