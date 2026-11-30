@@ -9,8 +9,8 @@ import {
 } from "@workspace/ui/components/table"
 import { PriceCalculator } from "@/components/price-calculator"
 import { useT } from "@/lib/i18n"
-import { getPriceTable } from "@/server/quotes"
-import type { MaterialPrice } from "@/server/protocol.gen"
+import { getPriceTable } from "@/lib/portal"
+import type { MaterialPrice } from "@/lib/protocol.gen"
 
 export const Route = createFileRoute("/products")({
   loader: () => getPriceTable(),

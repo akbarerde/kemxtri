@@ -22,7 +22,7 @@ import { useT } from "@/lib/i18n"
 import { languages } from "@/lib/i18n/language"
 import { profileLimits, profileSchema } from "@/lib/profile"
 import type { ProfileField } from "@/lib/profile"
-import { getProfile, saveProfile } from "@/server/profile"
+import { getProfile, saveProfile } from "@/lib/portal"
 
 export const Route = createFileRoute("/_account/account")({
   loader: () => getProfile(),

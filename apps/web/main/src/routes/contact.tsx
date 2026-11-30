@@ -1,20 +1,13 @@
 // Draft for the user's review.
 import { createFileRoute } from "@tanstack/react-router"
-import { createServerFn } from "@tanstack/react-start"
 import { useT } from "@/lib/i18n"
-import { env } from "@/server/env"
-
-const getContact = createServerFn().handler(() => {
-  const { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_ADDRESS } = env()
-  return {
-    email: CONTACT_EMAIL,
-    phone: CONTACT_PHONE,
-    address: CONTACT_ADDRESS,
-  }
-})
+import { api } from "@/lib/portal"
 
 export const Route = createFileRoute("/contact")({
-  loader: () => getContact(),
+  loader: () =>
+    api<{ email: string | null; phone: string | null; address: string | null }>(
+      "/api/portal/contact"
+    ),
   component: Contact,
 })
 

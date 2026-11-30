@@ -140,12 +140,7 @@ export function AuthForm({
     setBusy(true)
     setError(undefined)
     try {
-      const result = await authClient.signIn.social({
-        provider: "google",
-        callbackURL: to,
-        errorCallbackURL: "/sign-in?error=google",
-      })
-      if (result.error) setError(errorKey(result.error))
+      authClient.signIn.social()
     } catch {
       setError("auth.googleError")
     } finally {

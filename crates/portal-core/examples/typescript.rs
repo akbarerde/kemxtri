@@ -8,8 +8,8 @@ use specta::Types;
 use specta_typescript::Typescript;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../apps/web/main/src/server/protocol.gen.ts");
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/web/main/src/lib/protocol.gen.ts");
     let types = Types::default()
         .register::<PriceTable>()
         .register::<PriceItem>()

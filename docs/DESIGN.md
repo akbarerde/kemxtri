@@ -75,7 +75,7 @@ Project settings that are **not** encoded in the preset but apply to this repo:
 | RTL              | `false`                                                                                       |
 | Pointer cursor   | enabled: `button` & `[role="button"]` get `cursor: pointer`                                   |
 | Heading font     | Bricolage Grotesque Variable (`shadcn preset resolve` reports it as a `fontHeading` fallback) |
-| Framework        | TanStack Start (Vite), pnpm + Turborepo monorepo                                              |
+| Framework        | TanStack Router (Vite SPA), pnpm + Turborepo monorepo                                         |
 | Content language | English (UI copy and documentation)                                                           |
 
 ### Styling stack
@@ -689,7 +689,7 @@ In the Console the sidebar is a panel like the page (`background`, `rounded-xl`,
 
 ### 11.17 Toast (Sonner)
 
-Status icons: `IconCircleCheck`, `IconInfoCircle`, `IconAlertTriangle`, `IconAlertOctagon`, `IconLoader` (`size-4`). The registry template uses `next-themes`. In this TanStack Start project, pass the theme from the app's dark mode state to the `<Toaster />` `theme` prop instead.
+Status icons: `IconCircleCheck`, `IconInfoCircle`, `IconAlertTriangle`, `IconAlertOctagon`, `IconLoader` (`size-4`). The registry template uses `next-themes`. In this TanStack Router project, pass the theme from the app's dark mode state to the `<Toaster />` `theme` prop instead.
 
 ---
 

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { AuthForm, AuthPage } from "@/components/auth-form"
 import { useT } from "@/lib/i18n"
-import { getAuthOptions } from "@/server/session"
+import { getAuthOptions } from "@/lib/portal"
 
 export const Route = createFileRoute("/sign-up")({
   loader: () => getAuthOptions(),

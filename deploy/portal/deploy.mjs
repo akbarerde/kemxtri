@@ -34,7 +34,7 @@ rm -rf -- src.old
 if [ -d src ]; then mv src src.old; fi
 mv src.new src
 cd src
-docker compose --env-file "$root/.env" -f deploy/portal/compose.yaml up -d --build --force-recreate
+docker compose --env-file "$root/.env" -f deploy/portal/compose.yaml up -d --build --force-recreate --remove-orphans
 `
 
 async function deploy() {

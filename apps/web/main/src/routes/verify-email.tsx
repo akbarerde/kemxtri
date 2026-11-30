@@ -3,10 +3,13 @@ import { z } from "zod"
 import { buttonVariants } from "@workspace/ui/components/button"
 import { AuthForm, AuthPage } from "@/components/auth-form"
 import { useT } from "@/lib/i18n"
-import { getSession } from "@/server/session"
+import { getSession } from "@/lib/portal"
 
 export const Route = createFileRoute("/verify-email")({
-  validateSearch: z.object({ error: z.string().optional().catch(undefined) }),
+  validateSearch: z.object({
+    error: z.string().optional().catch(undefined),
+    verified: z.boolean().optional().catch(undefined),
+  }),
   loader: async () => ({ signedIn: !!(await getSession()) }),
   component: VerifyEmail,
 })
@@ -14,13 +17,19 @@ export const Route = createFileRoute("/verify-email")({
 function VerifyEmail() {
   const t = useT()
   const { signedIn } = Route.useLoaderData()
-  const { error } = Route.useSearch()
-  if (signedIn && !error) {
+  const { error, verified } = Route.useSearch()
+  if ((signedIn || verified) && !error) {
     return (
       <AuthPage title="auth.verify" description="auth.verified">
-        <Link to="/account" className={buttonVariants()}>
-          {t("account.title")}
-        </Link>
+        {signedIn ? (
+          <Link to="/account" className={buttonVariants()}>
+            {t("account.title")}
+          </Link>
+        ) : (
+          <Link to="/sign-in" className={buttonVariants()}>
+            {t("site.signIn")}
+          </Link>
+        )}
       </AuthPage>
     )
   }

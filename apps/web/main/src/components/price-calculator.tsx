@@ -24,8 +24,8 @@ import {
 import { useT } from "@/lib/i18n"
 import { en } from "@/lib/i18n/en"
 import type { MessageKey } from "@/lib/i18n/en"
-import type { PriceItem, PriceTable, Quote } from "@/server/protocol.gen"
-import { quote } from "@/server/quotes"
+import type { PriceItem, PriceTable, Quote } from "@/lib/protocol.gen"
+import { quote } from "@/lib/portal"
 
 export function PriceCalculator({ table }: { table: PriceTable }) {
   const t = useT()

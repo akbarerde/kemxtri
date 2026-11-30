@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router"
-import { requireSession } from "@/server/session"
+import { requireSession } from "@/lib/portal"
 
 export const Route = createFileRoute("/_account")({
   beforeLoad: async ({ location }) => {

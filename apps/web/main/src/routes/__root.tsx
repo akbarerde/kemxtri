@@ -1,19 +1,17 @@
 import {
   HeadContent,
   Link,
-  Scripts,
+  Outlet,
   createRootRoute,
 } from "@tanstack/react-router"
-import type { ReactNode } from "react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import appCss from "@workspace/ui/globals.css?url"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { useT } from "@/lib/i18n"
 import { getLanguage } from "@/lib/i18n/language"
 import { getTranslator } from "@/lib/i18n/translators"
-import { getSession } from "@/server/session"
+import { getSession } from "@/lib/portal"
 
 export const Route = createRootRoute({
   loader: async () => {
@@ -30,7 +28,6 @@ export const Route = createRootRoute({
         { title: t("site.title") },
       ],
       links: [
-        { rel: "stylesheet", href: appCss },
         { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
         { rel: "icon", href: "/favicon.ico", sizes: "any" },
         { rel: "manifest", href: "/manifest.json" },
@@ -39,7 +36,7 @@ export const Route = createRootRoute({
   },
   errorComponent: PageError,
   notFoundComponent: NotFound,
-  shellComponent: RootDocument,
+  component: RootDocument,
 })
 
 function NotFound() {
@@ -61,34 +58,31 @@ function PageError() {
   return <p role="alert">{t("site.error")}</p>
 }
 
-function RootDocument({ children }: { children: ReactNode }) {
+function RootDocument() {
   const t = useT()
   const [queryClient] = useState(() => new QueryClient())
+  useEffect(() => {
+    document.documentElement.lang = t.language
+  }, [t.language])
   return (
-    <html lang={t.language} suppressHydrationWarning>
-      <head>
-        <HeadContent />
-        <script src="/theme-init.js" />
-      </head>
-      <body className="flex min-h-svh flex-col">
-        <a
-          href="#content"
-          className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-background focus:p-3"
-        >
-          {t("site.skip")}
-        </a>
-        <SiteHeader />
-        <main
-          id="content"
-          className="mx-auto w-full max-w-6xl flex-1 px-5 py-10 sm:px-8 sm:py-16"
-        >
-          <QueryClientProvider client={queryClient}>
-            {children}
-          </QueryClientProvider>
-        </main>
-        <SiteFooter />
-        <Scripts />
-      </body>
-    </html>
+    <div className="flex min-h-svh flex-col">
+      <HeadContent />
+      <a
+        href="#content"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-background focus:p-3"
+      >
+        {t("site.skip")}
+      </a>
+      <SiteHeader />
+      <main
+        id="content"
+        className="mx-auto w-full max-w-6xl flex-1 px-5 py-10 sm:px-8 sm:py-16"
+      >
+        <QueryClientProvider client={queryClient}>
+          <Outlet />
+        </QueryClientProvider>
+      </main>
+      <SiteFooter />
+    </div>
   )
 }

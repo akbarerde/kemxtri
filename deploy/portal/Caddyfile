@@ -8,14 +8,7 @@
 		Referrer-Policy "no-referrer"
 	}
 
-	@hub path /api/v1/rpc/* /api/v1/events
-	handle @hub {
-		reverse_proxy server:8080
-	}
-
-	handle {
-		reverse_proxy web:3001 {
-			header_up X-Portal-Client-IP {http.request.remote.host}
-		}
+	reverse_proxy web:8080 {
+		header_up X-Portal-Client-IP {http.request.remote.host}
 	}
 }

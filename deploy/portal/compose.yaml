@@ -25,17 +25,13 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      server:
-        condition: service_started
     environment:
       HOST: 0.0.0.0
-      PORT: "3001"
-      NODE_ENV: production
+      PORT: "8080"
+      TRUST_PORTAL_PROXY: "true"
       PORTAL_DATA_DIR: ${PORTAL_DATA_DIR:-/data}
       PORTAL_ORIGIN: ${PORTAL_ORIGIN:?Set PORTAL_ORIGIN}
-      SERVER_URL: ${SERVER_URL:-http://server:8080}
-      DATABASE_URL: ${AUTH_DATABASE_URL:?Set AUTH_DATABASE_URL}
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
@@ -46,39 +42,11 @@ services:
     volumes:
       - portal_data:/data
     healthcheck:
-      test:
-        [
-          "CMD",
-          "node",
-          "-e",
-          "fetch('http://127.0.0.1:3001/api/health').then(async r => { if (!r.ok || !(await r.json()).ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })",
-        ]
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/health"]
       interval: 10s
       timeout: 5s
       retries: 6
       start_period: 15s
-
-  server:
-    build:
-      context: ../..
-      dockerfile: deploy/portal/server.Dockerfile
-    restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
-    environment:
-      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
-      PUBLIC_ORIGIN: ${PORTAL_ORIGIN:?Set PORTAL_ORIGIN}
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET}
-    volumes:
-      - type: volume
-        source: portal_data
-        target: /data
-        read_only: true
-        volume:
-          nocopy: true
-    mem_limit: 1g
-    cpus: 1.5
 
   postgres:
     image: postgres:17
@@ -88,7 +56,6 @@ services:
       POSTGRES_DB: kemxtri
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       POSTGRES_SERVER_PASSWORD: ${POSTGRES_SERVER_PASSWORD:?Set POSTGRES_SERVER_PASSWORD}
-      POSTGRES_AUTH_PASSWORD: ${POSTGRES_AUTH_PASSWORD:?Set POSTGRES_AUTH_PASSWORD}
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ../postgres/roles.sql:/docker-entrypoint-initdb.d/roles.sql:ro

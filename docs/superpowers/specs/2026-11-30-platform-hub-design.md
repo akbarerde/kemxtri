@@ -164,7 +164,11 @@ Owner (no public sign-up).
 
 # Part B — project 1: the hub
 
-**Status** — Hub stage 1 built.
+**Status** — Hub stage 1 built. Design change after the build: the web app
+and the server are one application in `apps/web/main` (React frontend in `src/`,
+the Rust `kemxtri-server` in `services/`), and accounts are implemented in Rust
+on the `accounts` schema instead of Better Auth. Later stage plans that mention
+`apps/server`, Better Auth or the `web` TypeScript server apply to this layout.
 
 ## Goals
 

@@ -11,7 +11,7 @@ pnpm-lock.yaml
 target/
 apps/native/console/src/routeTree.gen.ts
 apps/web/main/src/routeTree.gen.ts
-apps/web/main/src/server/protocol.gen.ts
+apps/web/main/src/lib/protocol.gen.ts
 packages/api-client/src/commands.gen.ts
 apps/native/console/src/lib/ipc/bindings.ts
 apps/native/console/src-tauri/gen/

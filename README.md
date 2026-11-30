@@ -2,7 +2,7 @@
 
 **KEMXTRI Console** (`apps/native/console`) is a Windows native app for wristband variable data merge and imposition: import artwork, generate or import QR codes and sequential numbers, and export print-ready PDF sheets. It is built with [Tauri 2](https://tauri.app), a [TanStack Router](https://tanstack.com/router) frontend, and a Rust backend organized as a modular monolith, in a pnpm + Turborepo monorepo.
 
-The monorepo also holds **KEMXTRI for Organizers** (`apps/web/main`), a [TanStack Start](https://tanstack.com/start) portal for event organizers. Stage 1 includes bilingual public pages, verified organizer accounts with billing profiles, and a price list and calculator. Pair Console under **Settings → Portal**, then publish prices from **Sales → Portal Prices**. Ordering comes in stage 2. [Portal setup and deployment](deploy/portal/README.md)
+The monorepo also holds **KEMXTRI for Organizers** (`apps/web/main`), a portal for event organizers: a React ([TanStack Router](https://tanstack.com/router)) frontend served by the Rust `kemxtri-server` as one application. Stage 1 includes bilingual public pages, verified organizer accounts with billing profiles, and a price list and calculator. Pair Console under **Settings → Portal**, then publish prices from **Sales → Portal Prices**. Ordering comes in stage 2. [Portal setup and deployment](deploy/portal/README.md)
 
 ![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?logo=tauri&logoColor=white)
 ![Rust](https://img.shields.io/badge/Rust-2024-000000?logo=rust&logoColor=white)
@@ -47,10 +47,10 @@ pnpm tauri dev
 
 ## KEMXTRI Hub
 
-Hub stage 1 provides the Axum server, PostgreSQL migrations, shared Better Auth
-accounts, authenticated commands, live change events and a generated TypeScript
+Hub stage 1 provides the Axum server, PostgreSQL migrations, shared accounts
+(Rust sign-in, no separate auth service), authenticated commands, live change events and a generated TypeScript
 client. Start the local PostgreSQL service with `pnpm hub:db` and regenerate the
-client with `pnpm api:client`. [Hub local setup and API](apps/server/README.md)
+client with `pnpm api:client`. [Hub local setup and API](apps/web/main/services/README.md)
 
 ### Build the installer
 
@@ -149,8 +149,8 @@ kemxtri/
 ├── Cargo.toml                    # Rust workspace
 ├── apps/
 │   ├── web/
-│   │   └── main/                 # Package "main": organizer web app (TanStack Start, port 3001)
-│   ├── server/                   # Axum Hub API and internal pricing service (port 8080)
+│   │   └── main/                 # Package "main": one app. React frontend in src/ (Vite, port 3001),
+│   │       └── services/         #   Rust service (kemxtri-server, port 8080): API, sign-in, serves the build
 │   └── native/
 │       └── console/              # Package "console": KEMXTRI Console (Tauri)
 │           ├── src/              # React frontend (TanStack Router SPA, port 3000)
