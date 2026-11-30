@@ -163,13 +163,11 @@ attendee). Internal users are created by an Owner (no public sign-up).
 
 # Part B — project 1: the hub
 
-**Status** — Hub stages 1 and 2 are built and merged into `feat/hub`
-(stage 2: the ERP crates run on PostgreSQL and the server serves their
-commands). Hub stage 3 is built on `feat/hub-3-clients`, not merged yet: Console
-is a client of the server (sign-in, live updates, offline view, users) and
-Studio is its own app (`apps/native/studio`) that sends wristband facts and takes
-sheets through `server_link`; Console and Studio are back in the Cargo workspace
-and in `pnpm check`.
+**Status** — Hub stages 1–3 are merged into `feat/hub`. The ERP runs on
+PostgreSQL, Console uses the Hub API, and Studio runs as its own app.
+Hub stage 4 is implemented on `feat/hub-4-studio` and awaits integration
+review. It adds versioned project bundles, check-out, offline production
+within reserved stock, and a server-wide code registry.
 
 **Revision after stage 1 (user decisions, 2026-11-30).** This part and the
 hub plans 2–6 were updated to match:
@@ -418,8 +416,8 @@ module crates keep their domain code; each ERP crate's
     fact; the server frees the reservation.
 - **Codes are unique across all of KEMXTRI.** The code registry (today's
   `dataset_issued_codes`, including retired codes) moves to the server.
-  Drawing new random codes or a new number range **needs the server**
-  (`POST /api/v1/codes/draw`), so two PCs can never issue the same code.
+  Drawing new random codes or reserving a new number range **needs the
+  server**, through the `codes_register` and `codes_reserve_range` RPCs.
   Studio offline can edit, lay out and print data whose codes are already
   drawn, and can import uploaded codes; the import is checked against the
   server registry at check-in, and a clash blocks that wristband's Generate

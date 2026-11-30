@@ -2,6 +2,19 @@ import type { help as en } from "../en/help"
 import type { Messages } from "../translator"
 
 export const help: Messages<typeof en> = {
+  "help.sharing.title": "Berbagi proyek dan bekerja offline",
+  "help.sharing.projects": "Ambil proyek untuk diedit",
+  "help.sharing.projectsText":
+    "Buka proyek bersama untuk melihat versi terbaru. Saat online, pilih Edit untuk mengambil proyek ke PC ini. Studio mengirim perubahan secara berkala saat online. Pilih Selesai mengedit untuk membagikan versi terbaru dan melepas kunci.",
+  "help.sharing.offline": "Cetak saat offline",
+  "help.sharing.offlineText":
+    "Lanjutkan pekerjaan pada proyek yang sudah diambil untuk diedit. Setiap gelang bisa mencetak sesuai jumlah lembar yang dicadangkan saat sinkronisasi terakhir, dikurangi lembar yang sudah dicetak secara offline. Sambungkan kembali untuk mengirim riwayat cetak dan memperbarui jatah lembar.",
+  "help.sharing.locks": "Pulihkan kunci proyek",
+  "help.sharing.locksText":
+    "Pemilik dapat membuka paksa kunci di Console melalui Pengaturan → Kunci Studio. Saat proyek dikirim kembali, Studio menyimpan perubahan yang belum tersinkron dari PC sebelumnya sebagai salinan konflik. Riwayat cetak yang sudah selesai tetap disinkronkan.",
+  "help.sharing.codes": "Gunakan registri kode",
+  "help.sharing.codesText":
+    "Sambungkan ke server untuk membuat UID baru atau mencadangkan rentang nomor urut. Kirim perubahan proyek untuk memeriksa kode impor atau manual. Jika halaman Data menampilkan kode yang bentrok, ganti kode tersebut sebelum membuat file cetak. Saat offline, pencarian registri menggunakan catatan lokal.",
   "help.description":
     "Cara KEMXTRI Studio mengubah desain dan data menjadi lembar gelang siap cetak.",
   "help.flow.title": "Dari proyek sampai cetak",

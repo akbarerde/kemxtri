@@ -7,6 +7,7 @@ import {
   DataHelpSection,
   FlowSection,
   PrintedSheetSection,
+  SharingHelpSection,
 } from "@/features/help/help-sections"
 import { useT } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n"
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/help")({
 
 const SECTIONS: ReadonlyArray<{ id: string; labelKey: MessageKey }> = [
   { id: "flow", labelKey: "help.flow.title" },
+  { id: "sharing", labelKey: "help.sharing.title" },
   { id: "after-printing", labelKey: "help.after.title" },
   { id: "printed-sheet", labelKey: "help.sheet.title" },
   { id: "canvas-keys", labelKey: "help.keys.title" },
@@ -45,6 +47,7 @@ function HelpPage() {
         />
         <div className="flex min-w-0 flex-col gap-10">
           <FlowSection />
+          <SharingHelpSection />
           <AfterPrintingSection />
           <PrintedSheetSection />
           <CanvasKeysSection />

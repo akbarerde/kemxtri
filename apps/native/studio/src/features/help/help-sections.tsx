@@ -72,6 +72,32 @@ export function FlowSection() {
   )
 }
 
+/** Shared projects, offline printing, and the central code registry. */
+export function SharingHelpSection() {
+  const t = useT()
+
+  return (
+    <SettingsSection id="sharing" title={t("help.sharing.title")}>
+      <SettingRow
+        label={t("help.sharing.projects")}
+        description={t("help.sharing.projectsText")}
+      />
+      <SettingRow
+        label={t("help.sharing.offline")}
+        description={t("help.sharing.offlineText")}
+      />
+      <SettingRow
+        label={t("help.sharing.locks")}
+        description={t("help.sharing.locksText")}
+      />
+      <SettingRow
+        label={t("help.sharing.codes")}
+        description={t("help.sharing.codesText")}
+      />
+    </SettingsSection>
+  )
+}
+
 /** What can happen to a wristband once it has printed. */
 export function AfterPrintingSection() {
   const t = useT()

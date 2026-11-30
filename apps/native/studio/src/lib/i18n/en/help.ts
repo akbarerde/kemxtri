@@ -1,5 +1,18 @@
 /** The Help page. */
 export const help = {
+  "help.sharing.title": "Sharing and offline work",
+  "help.sharing.projects": "Check out a project",
+  "help.sharing.projectsText":
+    "Open a shared project to view the latest version. Select Edit while online to check it out to this PC. Studio checks in changes periodically while online. Select Done editing to share the latest version and release the lock.",
+  "help.sharing.offline": "Print while offline",
+  "help.sharing.offlineText":
+    "Keep working in checked-out projects. Each wristband can print up to the sheets reserved at its last sync, minus any sheets you already printed offline. Reconnect to send completed runs and refresh the allowance.",
+  "help.sharing.locks": "Recover a project lock",
+  "help.sharing.locksText":
+    "An Owner can break a lock in Console under Settings → Studio locks. If the previous PC has unsynced edits, Studio saves them as a conflict copy on check-in. Completed print runs still sync.",
+  "help.sharing.codes": "Use the code registry",
+  "help.sharing.codesText":
+    "Connect to draw new UIDs or reserve a new sequential number range. Check in imported or manually entered codes to verify them. If the Data page lists clashing codes, replace them before generating print files. Registry search uses the local records while offline.",
   "help.description":
     "How KEMXTRI Studio turns artwork and data into print-ready wristband sheets.",
   "help.flow.title": "From project to print",

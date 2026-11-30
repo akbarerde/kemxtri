@@ -54,7 +54,10 @@ client with `pnpm api:client`. Hub stage 2 moved the ERP modules (partners,
 inventory, sales, purchasing, finance, reports, the ERP dashboard and the
 organizer price tables) onto the server and PostgreSQL, with one command per
 former Console command. Hub stage 3 made Console a client of that server and moved Studio out of it
-into its own app. [Hub local setup and API](apps/web/main/services/README.md)
+into its own app. Hub stage 4 adds shared Studio projects with check-out, offline
+printing within reserved stock, and a central code registry. Check out a shared
+project while online and select **Done editing** to publish your changes and
+release its lock. Studio Help covers offline work and code clashes. [Hub local setup and API](apps/web/main/services/README.md)
 
 ### Sign-in and roles
 
@@ -74,8 +77,9 @@ Users. Owners add people in **Settings → Users** (an invitation email carries 
 set-password link; without a mail service the link is printed in the server log
 on a local origin). Organizer, organizer staff and attendee accounts are refused
 by both apps. Console shows the last data it loaded when the server can't be
-reached and pauses every change until it can; Studio asks the server for stock
-when it prints, so printing needs a connection until hub stage 4.
+reached and pauses changes until it reconnects. Studio can edit checked-out
+projects offline and print within each wristband's last synced sheet allowance.
+Reconnect to generate new UIDs, reserve a new number range, or take more stock.
 
 
 ### Build the installer

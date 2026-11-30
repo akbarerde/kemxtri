@@ -65,7 +65,7 @@ with the same label.
 ### Importing Console data
 
 ```powershell
-cargo run --locked -p kemxtri-server -- import --sqlite <copy.db> [--modules partners,studio,inventory,sales,purchasing,finance,organizer]
+cargo run --locked -p kemxtri-server -- import --sqlite <copy.db> [--modules partners,studio,codes,inventory,sales,purchasing,finance,organizer]
 ```
 
 `import` copies each ERP module's tables from a SQLite copy of Console's
@@ -74,10 +74,11 @@ nothing), and prints `module: table rows` per table. Take the copy with SQLite's
 backup API (`sqlite3 kemxtri.db ".backup copy.db"`), never by copying the file of
 a running app. The command refuses a path inside `%APPDATA%\KEMXTRI` and a target
 database that already holds rows of a requested module. Imported rows record
-`import` as `changed_by`. The `studio` module fills the studio directory from
-Studio's projects, wristbands, locks, issued codes and export runs; `inventory`
-then rebuilds the sheet reservations from it. The `organizer` module copies the
-price tables only (not Console's settings or outbox).
+`import` as `changed_by` where the destination has that column. The `studio`
+module fills the directory from Studio's projects, wristbands and export runs.
+The `codes` module populates the central registry from `dataset_issued_codes`,
+including retired entries. The `inventory` module rebuilds sheet reservations
+from the directory. The `organizer` module copies the price tables.
 
 ### Accounts
 
