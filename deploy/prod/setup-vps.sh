@@ -54,6 +54,21 @@ if ! grep -Fqx -- "$public_key" "$authorized"; then
 fi
 install -d -o kemxtri -g kemxtri -m 0750 /opt/kemxtri /opt/kemxtri/src /opt/kemxtri/deploy
 
+# Building the server image and running PostgreSQL next to it needs about
+# 4 GB: a smaller VPS gets a 2 GB swap file so a build is not killed.
+mem_kb=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
+if (( mem_kb < 4000000 )) && ! swapon --show=NAME --noheadings | grep -q .; then
+    fallocate -l 2G /swapfile
+    chmod 0600 /swapfile
+    mkswap /swapfile >/dev/null
+    swapon /swapfile
+    grep -q '^/swapfile ' /etc/fstab || printf '/swapfile none swap sw 0 0
+' >> /etc/fstab
+    printf 'Added a 2 GB swap file (RAM is %s MB).
+' "$((mem_kb / 1024))"
+fi
+
+
 cat > /etc/ssh/sshd_config.d/00-kemxtri.conf <<'EOF'
 PubkeyAuthentication yes
 PasswordAuthentication no

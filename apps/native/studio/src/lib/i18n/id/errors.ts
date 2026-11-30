@@ -152,6 +152,7 @@ export const errors: Messages<typeof en> = {
   "error.users.invalidName": "Masukkan nama hingga 80 karakter.",
   "error.users.notFound": "Pengguna ini sudah tidak ada.",
   "error.studio.connect": "Server tidak menjawab. Coba lagi.",
+  "error.studio.updateRequired": "Perbarui KEMXTRI Studio agar tetap dapat bekerja dengan server.",
   "error.generate.offlineShort":
     "Hubungkan ke server untuk mengambil stok lebih banyak",
   "error.studio.projectUnknown": "Server belum mengenal proyek ini.",

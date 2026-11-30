@@ -11,6 +11,7 @@
 //! sheets already reserved for its wristband (see `workflows::generate`).
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use kemxtri_desktop_session as session;
@@ -30,6 +31,12 @@ use crate::sync::outbox::{
     self, CODES_RETIRE, DELETE_FACTS, PRODUCTION_EVENT, PRODUCTION_RETURN, PROJECT_FACTS,
     WRISTBAND_FACTS,
 };
+
+/// The API version this app speaks (`@workspace/session` has the same).
+const API_VERSION: u64 = 1;
+/// Whether the server's API version was found right since the connection
+/// last failed. A server updated beyond this build is never written to.
+static VERSION_OK: AtomicBool = AtomicBool::new(false);
 
 const TIMEOUT: Duration = Duration::from_secs(30);
 const PING_TIMEOUT: Duration = Duration::from_secs(4);
@@ -60,6 +67,33 @@ impl Link {
 
     pub(crate) fn device_id(&self) -> &str {
         &self.device_id
+    }
+
+    /// Asks the server for its API version (once after each lost
+    /// connection) and refuses to go on when it is not the one this build
+    /// speaks: nothing is sent to a server that needs a newer Studio. The
+    /// refusal can be retried, so queued work waits for the update.
+    fn ensure_current(&self) -> Result<(), Failure> {
+        if VERSION_OK.load(Ordering::Relaxed) {
+            return Ok(());
+        }
+        let agent: ureq::Agent = ureq::Agent::config_builder()
+            .timeout_global(Some(TIMEOUT))
+            .http_status_as_error(false)
+            .build()
+            .into();
+        let mut response = agent
+            .post(format!("{}/api/v1/rpc/app_info", self.base_url))
+            .content_type("application/json")
+            .send("{}")
+            .map_err(|_| offline())?;
+        let body: Value = response.body_mut().read_json().map_err(|_| offline())?;
+        if body["apiVersion"].as_u64() == Some(API_VERSION) {
+            VERSION_OK.store(true, Ordering::Relaxed);
+            Ok(())
+        } else {
+            Err(Failure::Retry(update_required()))
+        }
     }
 
     /// Whether the server answers at all (it needs no sign-in to).
@@ -96,6 +130,7 @@ impl Link {
         args: Value,
         key: Option<&str>,
     ) -> Result<Value, Failure> {
+        self.ensure_current()?;
         let agent: ureq::Agent = ureq::Agent::config_builder()
             .timeout_global(Some(TIMEOUT))
             .http_status_as_error(false)
@@ -111,12 +146,12 @@ impl Link {
         let mut response = request
             .content_type("application/json")
             .send(args.to_string())
-            .map_err(|_| Failure::Retry(connect_error()))?;
+            .map_err(|_| offline())?;
         let status = response.status().as_u16();
         let body: Value = response
             .body_mut()
             .read_json()
-            .map_err(|_| Failure::Retry(connect_error()))?;
+            .map_err(|_| offline())?;
         classify(status, &body)
     }
 }
@@ -132,6 +167,7 @@ impl Link {
         file: &std::fs::File,
         deadline: Option<std::time::Instant>,
     ) -> Result<Value, Failure> {
+        self.ensure_current()?;
         let timeout = deadline.map_or(TRANSFER_TIMEOUT, |deadline| {
             deadline
                 .saturating_duration_since(std::time::Instant::now())
@@ -155,12 +191,12 @@ impl Link {
         }
         let mut response = request
             .send(file)
-            .map_err(|_| Failure::Retry(connect_error()))?;
+            .map_err(|_| offline())?;
         let status = response.status().as_u16();
         let body: Value = response
             .body_mut()
             .read_json()
-            .map_err(|_| Failure::Retry(connect_error()))?;
+            .map_err(|_| offline())?;
         classify(status, &body)
     }
 
@@ -175,6 +211,7 @@ impl Link {
         use sha2::{Digest, Sha256};
         use std::io::{Read, Write};
 
+        self.ensure_current()?;
         let agent: ureq::Agent = ureq::Agent::config_builder()
             .timeout_global(Some(TRANSFER_TIMEOUT))
             .http_status_as_error(false)
@@ -189,7 +226,7 @@ impl Link {
             .header("authorization", format!("Bearer {}", self.token))
             .header("x-device-id", &self.device_id)
             .call()
-            .map_err(|_| Failure::Retry(connect_error()))?;
+            .map_err(|_| offline())?;
         let status = response.status().as_u16();
         if !(200..300).contains(&status) {
             let body: Value = response.body_mut().read_json().unwrap_or(Value::Null);
@@ -207,7 +244,7 @@ impl Link {
             .and_then(|value| value.to_str().ok())
             .and_then(|value| value.parse().ok())
             .unwrap_or(0);
-        let broken = |_| Failure::Retry(connect_error());
+        let broken = |_| offline();
         let mut file = std::fs::File::create(to).map_err(broken)?;
         let mut hash = Sha256::new();
         let mut reader = response.body_mut().as_reader();
@@ -224,7 +261,7 @@ impl Link {
         let sha: String = hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
         if sha != announced {
             let _ = std::fs::remove_file(to);
-            return Err(Failure::Retry(connect_error()));
+            return Err(offline());
         }
         Ok((got_version, sha))
     }
@@ -260,6 +297,21 @@ pub(crate) fn error_key(error: &CommandError) -> String {
         .ok()
         .and_then(|value| value["text"]["key"].as_str().map(str::to_owned))
         .unwrap_or_else(|| error.to_string())
+}
+
+/// A connection failure: the server's version is looked at again next time.
+fn offline() -> Failure {
+    VERSION_OK.store(false, Ordering::Relaxed);
+    Failure::Retry(connect_error())
+}
+
+/// The server speaks a newer API than this build: Studio must be updated.
+pub(crate) fn update_required() -> CommandError {
+    SharedCommandError::Database {
+        message: "Update KEMXTRI Studio to keep working with the server.".into(),
+        text: Message::new("error.studio.updateRequired").into(),
+    }
+    .into()
 }
 
 pub(crate) fn connect_error() -> CommandError {

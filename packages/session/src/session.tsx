@@ -342,6 +342,12 @@ export function SessionProvider({
   const refresh = useCallback(async () => {
     if (latest.current.status !== "signedIn") return
     try {
+      // The server may have been updated while this app stayed open.
+      const info = await api.appInfo()
+      if (info.apiVersion !== API_VERSION) {
+        setPhase({ status: "outdated" })
+        return
+      }
       const me = await api.whoami()
       if (me.kind !== "internal" || !me.role) {
         await dropSession("error.auth.internalOnly")

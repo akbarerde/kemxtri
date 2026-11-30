@@ -1,6 +1,6 @@
 {
   "name": "kemxtri",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
@@ -12,6 +12,8 @@
     "typecheck": "turbo typecheck",
     "tauri": "pnpm --filter console tauri",
     "tauri:studio": "pnpm --filter studio tauri",
+    "console:build": "pnpm --filter console tauri build",
+    "studio:build": "pnpm --filter studio tauri build",
     "rust:lint": "cargo clippy --workspace --all-targets --features kemxtri-server/client-types -- -D warnings && cargo fmt --all --check",
     "check": "turbo run typecheck lint build && pnpm format:check && pnpm rust:lint",
     "bindings": "pnpm --filter console --filter studio bindings",
