@@ -25,17 +25,20 @@ fn sha(value: &str) -> bool {
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
+/// `organizer-YYYY-MM-DD.db`
 fn backup_name(value: &str) -> bool {
-    let b = value.as_bytes();
-    b.len() == 20
-        && value.starts_with("organizer-")
-        && value.ends_with(".db")
-        && b[7..17].iter().enumerate().all(|(i, b)| {
-            if i == 4 || i == 7 {
-                *b == b'-'
-            } else {
-                b.is_ascii_digit()
-            }
+    value
+        .strip_prefix("organizer-")
+        .and_then(|rest| rest.strip_suffix(".db"))
+        .is_some_and(|date| {
+            date.len() == 10
+                && date.bytes().enumerate().all(|(i, b)| {
+                    if i == 4 || i == 7 {
+                        b == b'-'
+                    } else {
+                        b.is_ascii_digit()
+                    }
+                })
         })
 }
 

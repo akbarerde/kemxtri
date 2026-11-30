@@ -24,6 +24,7 @@ use super::{Access, Command, registry};
 use crate::{auth, events::Events};
 
 const RPC_TIMEOUT: Duration = Duration::from_secs(30);
+const SESSION_RECHECK: Duration = Duration::from_secs(60);
 
 #[derive(Clone)]
 struct Rpc {
@@ -122,16 +123,38 @@ async fn dispatch(
     }
 }
 
+/// Change events carry internal topics, so only internal accounts may listen.
+fn may_listen(tx: &Tx<'_>, headers: &HeaderMap) -> Result<(), CommandError> {
+    let actor = authenticate_rpc(tx, headers)?;
+    Access::Internal.authorize(Some(&actor))
+}
+
 async fn subscribe(State(rpc): State<Rpc>, headers: HeaderMap) -> Response {
+    let check = headers.clone();
     let result = tokio::time::timeout(
         RPC_TIMEOUT,
-        run(&rpc.pool, move |tx| {
-            authenticate_rpc(tx, &headers).map(|_| ())
-        }),
+        run(&rpc.pool, move |tx| may_listen(tx, &check)),
     )
     .await;
     match result {
-        Ok(Ok(())) => rpc.events.stream().into_response(),
+        Ok(Ok(())) => {
+            // Ends the stream once the session is revoked, expired or disabled.
+            let pool = rpc.pool.clone();
+            let revoked = async move {
+                loop {
+                    tokio::time::sleep(SESSION_RECHECK).await;
+                    let headers = headers.clone();
+                    match run(&pool, move |tx| may_listen(tx, &headers)).await {
+                        Ok(()) => {}
+                        Err(CommandError::Unauthorized { .. } | CommandError::Forbidden { .. }) => {
+                            return;
+                        }
+                        Err(_) => {}
+                    }
+                }
+            };
+            rpc.events.stream(revoked).into_response()
+        }
         Ok(Err(error)) => rpc_error(error),
         Err(_) => timed_out(),
     }

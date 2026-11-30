@@ -324,7 +324,7 @@ async fn sign_up(
         if inserted == 0 { return Ok(None); }
         issue_link(tx,&id,"verify").map(Some)
     }).await.map_err(internal)?;
-    deliver(&state, site, &headers, email, "verify", link).await;
+    deliver(&state, site, &headers, email, "verify", link);
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
@@ -394,7 +394,7 @@ async fn request_link(
         let row = tx.query_opt("SELECT id FROM accounts.users WHERE email=$1 AND NOT disabled AND ($2='reset' OR NOT verified) FOR UPDATE", &[&address,&purpose])?;
         row.map(|row| issue_link(tx,row.try_get(0)?,purpose)).transpose()
     }).await.map_err(internal)?;
-    deliver(&state, site, &headers, email, purpose, link).await;
+    deliver(&state, site, &headers, email, purpose, link);
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
@@ -472,7 +472,7 @@ async fn reset_password(
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
-async fn deliver(
+fn deliver(
     state: &AccountState,
     site: &Site,
     headers: &HeaderMap,
@@ -509,18 +509,23 @@ async fn deliver(
     let link = format!("{}{path}?token={value}", site.origin);
     let mail = state.mail.clone();
     let local = site.is_local();
-    let result = tokio::task::spawn_blocking(move || {
-        if let Some((key,from)) = mail {
+    // Detached, so the response time doesn't reveal whether an email was sent.
+    let delivery = tokio::task::spawn_blocking(move || {
+        if let Some((key, from)) = mail {
             google::agent().post("https://api.resend.com/emails")
                 .header("Authorization", format!("Bearer {key}"))
                 .send_json(json!({ "from": from.as_ref(), "to": email, "subject": subject, "text": format!("{body}\n\n{link}") }))
                 .map_err(|_| "Resend request failed")?;
         } else if local {
             println!("[mail] To: {email}\n{subject}\n{link}");
-        } else { return Err("Email delivery is not configured"); }
+        } else {
+            return Err("Email delivery is not configured");
+        }
         Ok(())
-    }).await;
-    if !matches!(result, Ok(Ok(()))) {
-        eprintln!("KEMXTRI account email delivery failed");
-    }
+    });
+    tokio::spawn(async move {
+        if !matches!(delivery.await, Ok(Ok(()))) {
+            eprintln!("KEMXTRI account email delivery failed");
+        }
+    });
 }

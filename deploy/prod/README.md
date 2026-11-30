@@ -23,7 +23,7 @@ Run this from the deployment checkout after the web service is ready.
 
 ```sh
 docker compose --env-file /opt/kemxtri/.env -f deploy/prod/compose.yaml exec web \
-  node dist/cli.js create-owner --email owner@example.com --name "Shop Owner"
+  kemxtri-server create-owner --email owner@example.com --name "Shop Owner"
 ```
 
 The command creates a verified internal Owner and prints the generated password once. Save it securely before closing the terminal.

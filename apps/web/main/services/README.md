@@ -35,7 +35,7 @@ origin (for example `localhost` and `organizer.localhost`) in
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `DATABASE_URL` | required | PostgreSQL connection for the server login |
+| `DATABASE_URL` | required | PostgreSQL 17 or newer (RPC uses `transaction_timeout`), connection for the server login |
 | `ORGANIZER_DATA_DIR` | required | Organizer SQLite data, daily backups and uploaded files |
 | `ORGANIZER_ORIGIN` | `http://localhost:3001` | Dashboard origin; sets cookie names, link targets and the allowed `Origin` |
 | `MARKETPLACE_ORIGIN` | `http://localhost:3002` | Marketplace origin, same use; must differ from the dashboard origin |

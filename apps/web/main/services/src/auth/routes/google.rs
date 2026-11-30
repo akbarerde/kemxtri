@@ -129,6 +129,18 @@ pub(super) async fn callback(
     let kind = kind_for(site);
     let value = run(&state.pool,move |tx| {
         let name: String = info.name.unwrap_or_else(|| email.clone()).chars().take(80).collect();
+        // Google has verified the address, so it links to an existing account of the
+        // same kind. An unverified account loses its password and pending links: whoever
+        // registered it never proved they own the address.
+        let linked = tx.query_opt("UPDATE accounts.users SET google_subject=$1, verified=true,
+            password=CASE WHEN verified THEN password ELSE NULL END
+            WHERE email=$2 AND kind=$3 AND google_subject IS NULL
+            RETURNING id",
+            &[&info.sub,&email,&kind])?;
+        if let Some(row) = linked {
+            let id: String = row.try_get(0)?;
+            tx.execute("DELETE FROM accounts.links WHERE user_id=$1", &[&id])?;
+        }
         tx.execute("INSERT INTO accounts.users (id,email,name,verified,google_subject,kind)
             VALUES ($1,$2,$3,true,$4,$5) ON CONFLICT DO NOTHING",
             &[&Uuid::now_v7().to_string(),&email,&name,&info.sub,&kind])?;

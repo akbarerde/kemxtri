@@ -65,7 +65,14 @@ impl Events {
         )
     }
 
-    pub(crate) fn stream(&self) -> Sse<impl Stream<Item = Result<Event, Infallible>> + use<>> {
+    /// Streams change events until the server closes or `until` completes.
+    pub(crate) fn stream<F>(
+        &self,
+        until: F,
+    ) -> Sse<impl Stream<Item = Result<Event, Infallible>> + use<F>>
+    where
+        F: Future<Output = ()> + Send + 'static,
+    {
         let initial = stream::once(async { Ok(Event::default().retry(Duration::from_secs(3))) });
         let topics = stream::unfold(
             (self.topics.subscribe(), self.closing.subscribe()),
@@ -82,7 +89,7 @@ impl Events {
                 Some((Ok(event), (topics, closing)))
             },
         );
-        Sse::new(initial.chain(topics)).keep_alive(
+        Sse::new(initial.chain(topics).take_until(until)).keep_alive(
             KeepAlive::new()
                 .interval(Duration::from_secs(25))
                 .text("heartbeat"),
