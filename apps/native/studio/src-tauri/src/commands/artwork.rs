@@ -71,6 +71,7 @@ pub async fn import_artwork(
     let (file_name, bytes) = read_file(&path)?;
     let conn = state.lock_db()?;
     Projects::new(&conn, &SystemClock).get_wristband(&wristband_id)?;
+    crate::sync::projects::edit_wristband(&conn, &wristband_id)?;
     ensure_unlocked(&conn, &wristband_id)?;
     let artwork = Artworks::new(&conn, &SystemClock, &state.assets_dir).import(
         &wristband_id,
@@ -91,6 +92,7 @@ pub async fn set_artwork_fit(
     fit: ArtworkFitDto,
 ) -> Result<ArtworkDto, CommandError> {
     let conn = state.lock_db()?;
+    crate::sync::projects::edit_wristband(&conn, &wristband_id)?;
     ensure_unlocked(&conn, &wristband_id)?;
     Artworks::new(&conn, &SystemClock, &state.assets_dir)
         .set_fit(&wristband_id, fit)
@@ -113,6 +115,7 @@ pub async fn remove_artwork(
     wristband_id: String,
 ) -> Result<(), CommandError> {
     let conn = state.lock_db()?;
+    crate::sync::projects::edit_wristband(&conn, &wristband_id)?;
     ensure_unlocked(&conn, &wristband_id)?;
     Artworks::new(&conn, &SystemClock, &state.assets_dir).remove(&wristband_id)?;
     status::sync(&conn, &state.assets_dir, &wristband_id)

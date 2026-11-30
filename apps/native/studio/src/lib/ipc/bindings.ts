@@ -20,6 +20,18 @@ export const commands = {
 	serverUrlGet: (options?: InvokeOptions) => __TAURI_INVOKE<string>("server_url_get", undefined, options),
 	/**  IPC: saves the server URL setting (empty goes back to the default). */
 	serverUrlSet: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("server_url_set", { url }, options),
+	/**  IPC: every project, the server's and this PC's, with its lock. */
+	sharedProjects: (options?: InvokeOptions) => __TAURI_INVOKE<SharedProjectsDto_Serialize>("shared_projects", undefined, options),
+	/**  IPC: brings the server's latest version of a project to this PC to read. */
+	openSharedProject: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_shared_project", { projectId }, options),
+	/**  IPC: checks a project out so it can be edited here. */
+	editProject: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("edit_project", { projectId }, options),
+	/**  IPC: Done editing: checks the project in and lets go of it. */
+	doneEditing: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<CheckInDto_Serialize>("done_editing", { projectId }, options),
+	/**  IPC: checks the project in now, keeping it checked out. */
+	checkInProject: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<CheckInDto_Serialize>("check_in_project", { projectId }, options),
+	/**  IPC: whether the project can be edited on this PC. */
+	projectAccess: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectAccessDto_Serialize>("project_access", { projectId }, options),
 	/**  IPC: online or offline, the items waiting, and the failed ones. */
 	syncStatus: (options?: InvokeOptions) => __TAURI_INVOKE<SyncStatusDto_Serialize>("sync_status", undefined, options),
 	/**  IPC: looks for the server and sends what waits, now. */
@@ -294,6 +306,38 @@ export type BackupSummaryDto = {
 	createdAtMs: number | null,
 	/**  The KEMXTRI Console version that made it. */
 	version: string,
+};
+
+export type CheckInDto = CheckInDto_Serialize | CheckInDto_Deserialize;
+
+export type CheckInDto_Deserialize = {
+	/**
+	 *  The server version after the check-in (the latest one when nothing
+	 *  had changed).
+	 */
+	version: number,
+	/**
+	 *  The project's lock was broken meanwhile: what this PC changed was kept
+	 *  as this new project, and the project itself is the server's now.
+	 */
+	conflictCopy?: string | null,
+	/**  That project's name. */
+	conflictCopyName?: string | null,
+};
+
+export type CheckInDto_Serialize = {
+	/**
+	 *  The server version after the check-in (the latest one when nothing
+	 *  had changed).
+	 */
+	version: number,
+	/**
+	 *  The project's lock was broken meanwhile: what this PC changed was kept
+	 *  as this new project, and the project itself is the server's now.
+	 */
+	conflictCopy: string | null,
+	/**  That project's name. */
+	conflictCopyName: string | null,
 };
 
 /**  An issued code with its names. */
@@ -717,6 +761,14 @@ export type LayoutDto_Serialize = {
 	savedAtMs: number | null,
 };
 
+export type LockDto = {
+	/**  The holder's name. */
+	name: string,
+	deviceName: string,
+	deviceId: string,
+	sinceMs: number | null,
+};
+
 /**  A [`Message`] for the UI: a catalog key and the values of its slots. */
 export type MessageDto = {
 	key: string,
@@ -798,6 +850,22 @@ export type PreviewImage = {
 	pngBase64: string,
 	widthPx: number,
 	heightPx: number,
+};
+
+export type ProjectAccessDto = ProjectAccessDto_Serialize | ProjectAccessDto_Deserialize;
+
+export type ProjectAccessDto_Deserialize = {
+	/**  Editing is allowed here. */
+	editable: boolean,
+	dirty: boolean,
+	conflictOf?: string | null,
+};
+
+export type ProjectAccessDto_Serialize = {
+	/**  Editing is allowed here. */
+	editable: boolean,
+	dirty: boolean,
+	conflictOf: string | null,
 };
 
 /**  A project with its wristband count. */
@@ -913,6 +981,60 @@ export type ScopeDto = "all" | "newRows" | "reprint";
 
 /**  Which end of the artwork carries the security-cut closure tab. */
 export type SecurityCutDto = "left" | "right";
+
+export type SharedProjectDto = SharedProjectDto_Serialize | SharedProjectDto_Deserialize;
+
+export type SharedProjectDto_Deserialize = {
+	id: string,
+	name: string,
+	/**  The project is on this PC (a read-only view or held). */
+	local: boolean,
+	/**  This PC checked it out and may edit it. */
+	held: boolean,
+	/**  Changed here since the last check-in. */
+	dirty: boolean,
+	/**  Another PC holds it. */
+	lock?: LockDto | null,
+	/**  The newest bundle version on the server. */
+	latestVersion?: number | null,
+	/**  The server version this PC's copy is, when it is on the server. */
+	localVersion?: number | null,
+	/**  The project this one was split from (a conflict copy). */
+	conflictOf?: string | null,
+};
+
+export type SharedProjectDto_Serialize = {
+	id: string,
+	name: string,
+	/**  The project is on this PC (a read-only view or held). */
+	local: boolean,
+	/**  This PC checked it out and may edit it. */
+	held: boolean,
+	/**  Changed here since the last check-in. */
+	dirty: boolean,
+	/**  Another PC holds it. */
+	lock: LockDto | null,
+	/**  The newest bundle version on the server. */
+	latestVersion: number | null,
+	/**  The server version this PC's copy is, when it is on the server. */
+	localVersion: number | null,
+	/**  The project this one was split from (a conflict copy). */
+	conflictOf: string | null,
+};
+
+export type SharedProjectsDto = SharedProjectsDto_Serialize | SharedProjectsDto_Deserialize;
+
+export type SharedProjectsDto_Deserialize = {
+	/**  The server answered; otherwise only what is on this PC is listed. */
+	online: boolean,
+	projects: SharedProjectDto_Deserialize[],
+};
+
+export type SharedProjectsDto_Serialize = {
+	/**  The server answered; otherwise only what is on this PC is listed. */
+	online: boolean,
+	projects: SharedProjectDto_Serialize[],
+};
 
 /**  Sheets "PAGE. first" to "PAGE. last" (both included). */
 export type SheetRangeDto = {

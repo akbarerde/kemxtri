@@ -30,6 +30,8 @@ use crate::sync::outbox::{self, DELETE_FACTS, PRODUCTION_RETURN, PROJECT_FACTS, 
 
 const TIMEOUT: Duration = Duration::from_secs(30);
 const PING_TIMEOUT: Duration = Duration::from_secs(4);
+/// A bundle can be big and the line slow.
+const TRANSFER_TIMEOUT: Duration = Duration::from_secs(900);
 
 /// Reaching the server, signed in as the person using this PC.
 pub(crate) struct Link {
@@ -51,6 +53,10 @@ impl Link {
             token,
             device_id: session::device_id(&state.data_dir),
         })
+    }
+
+    pub(crate) fn device_id(&self) -> &str {
+        &self.device_id
     }
 
     /// Whether the server answers at all (it needs no sign-in to).
@@ -112,6 +118,108 @@ impl Link {
     }
 }
 
+impl Link {
+    /// Uploads a project's bundle (the file's bytes are the body). `query`
+    /// carries what the server checks: the base version, the hash, the name.
+    pub(crate) fn upload_bundle(
+        &self,
+        project_id: &str,
+        query: &[(&str, String)],
+        file: &std::fs::File,
+    ) -> Result<Value, Failure> {
+        let agent: ureq::Agent = ureq::Agent::config_builder()
+            .timeout_global(Some(TRANSFER_TIMEOUT))
+            .http_status_as_error(false)
+            .build()
+            .into();
+        let mut request = agent
+            .put(format!(
+                "{}/api/v1/studio/bundles/{project_id}",
+                self.base_url
+            ))
+            .header("authorization", format!("Bearer {}", self.token))
+            .header("x-device-id", &self.device_id)
+            .content_type("application/octet-stream");
+        for (name, value) in query {
+            request = request.query(*name, value.as_str());
+        }
+        let mut response = request
+            .send(file)
+            .map_err(|_| Failure::Retry(connect_error()))?;
+        let status = response.status().as_u16();
+        let body: Value = response
+            .body_mut()
+            .read_json()
+            .map_err(|_| Failure::Retry(connect_error()))?;
+        classify(status, &body)
+    }
+
+    /// Downloads a bundle into `to`; returns its version and SHA-256 (hex),
+    /// checked against what the server announced.
+    pub(crate) fn download_bundle(
+        &self,
+        project_id: &str,
+        version: Option<u32>,
+        to: &std::path::Path,
+    ) -> Result<(u32, String), Failure> {
+        use sha2::{Digest, Sha256};
+        use std::io::{Read, Write};
+
+        let agent: ureq::Agent = ureq::Agent::config_builder()
+            .timeout_global(Some(TRANSFER_TIMEOUT))
+            .http_status_as_error(false)
+            .build()
+            .into();
+        let which = version.map_or_else(|| "latest".to_owned(), |version| version.to_string());
+        let mut response = agent
+            .get(format!(
+                "{}/api/v1/studio/bundles/{project_id}/{which}",
+                self.base_url
+            ))
+            .header("authorization", format!("Bearer {}", self.token))
+            .header("x-device-id", &self.device_id)
+            .call()
+            .map_err(|_| Failure::Retry(connect_error()))?;
+        let status = response.status().as_u16();
+        if !(200..300).contains(&status) {
+            let body: Value = response.body_mut().read_json().unwrap_or(Value::Null);
+            return classify(status, &body).map(|_| (0, String::new()));
+        }
+        let announced = response
+            .headers()
+            .get("x-bundle-sha256")
+            .and_then(|value| value.to_str().ok())
+            .unwrap_or_default()
+            .to_owned();
+        let got_version = response
+            .headers()
+            .get("x-bundle-version")
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| value.parse().ok())
+            .unwrap_or(0);
+        let broken = |_| Failure::Retry(connect_error());
+        let mut file = std::fs::File::create(to).map_err(broken)?;
+        let mut hash = Sha256::new();
+        let mut reader = response.body_mut().as_reader();
+        let mut buffer = vec![0_u8; 64 * 1024];
+        loop {
+            let n = reader.read(&mut buffer).map_err(broken)?;
+            if n == 0 {
+                break;
+            }
+            hash.update(&buffer[..n]);
+            file.write_all(&buffer[..n]).map_err(broken)?;
+        }
+        file.sync_all().map_err(broken)?;
+        let sha: String = hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
+        if sha != announced {
+            let _ = std::fs::remove_file(to);
+            return Err(Failure::Retry(connect_error()));
+        }
+        Ok((got_version, sha))
+    }
+}
+
 /// How a reply is told apart: done, worth retrying, or a refusal.
 pub(crate) fn classify(status: u16, body: &Value) -> Result<Value, Failure> {
     match status {
@@ -134,6 +242,14 @@ pub(crate) enum Failure {
     Refused(CommandError),
     /// Another PC holds the project: wait until it lets go.
     Locked(CommandError),
+}
+
+/// The key of the message an error carries (what the footer translates).
+pub(crate) fn error_key(error: &CommandError) -> String {
+    serde_json::to_value(error)
+        .ok()
+        .and_then(|value| value["text"]["key"].as_str().map(str::to_owned))
+        .unwrap_or_else(|| error.to_string())
 }
 
 pub(crate) fn connect_error() -> CommandError {

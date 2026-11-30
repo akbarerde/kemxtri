@@ -106,8 +106,12 @@ export const api = {
   setUserDisabled: (id: SetUserDisabledArgs["id"], disabled: SetUserDisabledArgs["disabled"], _options?: CallOptions) => call<UserDto>("set_user_disabled", { id, disabled }, _options),
   setUserRole: (id: SetUserRoleArgs["id"], role: SetUserRoleArgs["role"], _options?: CallOptions) => call<UserDto>("set_user_role", { id, role }, _options),
   stockReport: (from: StockReportArgs["from"], to: StockReportArgs["to"], utcOffsetMinutes: StockReportArgs["utcOffsetMinutes"], _options?: CallOptions) => call<StockReportDto>("stock_report", { from, to, utcOffsetMinutes }, _options),
+  studioBreakLock: (projectId: StudioBreakLockArgs["projectId"], _options?: CallOptions) => call<null>("studio_break_lock", { projectId }, _options),
+  studioCheckout: (projectId: StudioCheckoutArgs["projectId"], deviceName: StudioCheckoutArgs["deviceName"], _options?: CallOptions) => call<StudioCheckoutDto>("studio_checkout", { projectId, deviceName }, _options),
   studioDeleteFacts: (wristbandId: StudioDeleteFactsArgs["wristbandId"], projectId: StudioDeleteFactsArgs["projectId"], _options?: CallOptions) => call<null>("studio_delete_facts", { wristbandId, projectId }, _options),
+  studioListProjects: (_options?: CallOptions) => call<StudioSharedProjectDto[]>("studio_list_projects", {}, _options),
   studioProjectFacts: (id: StudioProjectFactsArgs["id"], name: StudioProjectFactsArgs["name"], customerId: StudioProjectFactsArgs["customerId"], salesOrderId: StudioProjectFactsArgs["salesOrderId"], status: StudioProjectFactsArgs["status"], _options?: CallOptions) => call<null>("studio_project_facts", { id, name, customerId, salesOrderId, status }, _options),
+  studioRelease: (projectId: StudioReleaseArgs["projectId"], _options?: CallOptions) => call<null>("studio_release", { projectId }, _options),
   studioWristbandFacts: (id: StudioWristbandFactsArgs["id"], projectId: StudioWristbandFactsArgs["projectId"], name: StudioWristbandFactsArgs["name"], material: StudioWristbandFactsArgs["material"], quantity: StudioWristbandFactsArgs["quantity"], printedLastRow: StudioWristbandFactsArgs["printedLastRow"], exportLocked: StudioWristbandFactsArgs["exportLocked"], status: StudioWristbandFactsArgs["status"], issuedCodes: StudioWristbandFactsArgs["issuedCodes"], exportRuns: StudioWristbandFactsArgs["exportRuns"], _options?: CallOptions) => call<null>("studio_wristband_facts", { id, projectId, name, material, quantity, printedLastRow, exportLocked, status, issuedCodes, exportRuns }, _options),
   updateFinanceAccount: (id: UpdateFinanceAccountArgs["id"], input: UpdateFinanceAccountArgs["input"], _options?: CallOptions) => call<AccountDto>("update_finance_account", { id, input }, _options),
   updateInventoryCategory: (name: UpdateInventoryCategoryArgs["name"], input: UpdateInventoryCategoryArgs["input"], expectedVersion: UpdateInventoryCategoryArgs["expectedVersion"], _options?: CallOptions) => call<null>("update_inventory_category", { name, input, expectedVersion }, _options),
@@ -186,8 +190,11 @@ export const writeCommands: ReadonlySet<string> = new Set([
   "set_partner_active",
   "set_user_disabled",
   "set_user_role",
+  "studio_break_lock",
+  "studio_checkout",
   "studio_delete_facts",
   "studio_project_facts",
+  "studio_release",
   "studio_wristband_facts",
   "update_finance_account",
   "update_inventory_category",
@@ -1433,9 +1440,35 @@ export type StockReportDto = {
 	differenceSen: string,
 };
 
+export type StudioBreakLockArgs = {
+	projectId: string,
+};
+
+export type StudioCheckoutArgs = {
+	projectId: string,
+	deviceName: string,
+};
+
+export type StudioCheckoutDto = {
+	/**  The bundle version to download. */
+	version: number,
+};
+
 export type StudioDeleteFactsArgs = {
 	wristbandId: string | null,
 	projectId: string | null,
+};
+
+export type StudioListProjectsArgs = Record<string, never>;
+
+export type StudioLockDto = {
+	userId: string,
+	/**  The holder's name. */
+	name: string,
+	deviceId: string,
+	deviceName: string,
+	sinceMs: number | null,
+	baseVersion: number,
 };
 
 export type StudioProjectDto = {
@@ -1452,6 +1485,22 @@ export type StudioProjectFactsArgs = {
 	customerId: string | null,
 	salesOrderId: string | null,
 	status: string,
+};
+
+export type StudioReleaseArgs = {
+	projectId: string,
+};
+
+export type StudioSharedProjectDto = {
+	id: string,
+	name: string,
+	customerId: string | null,
+	salesOrderId: string | null,
+	status: string,
+	/**  The newest checked-in bundle; `None` until the first check-in. */
+	latestVersion: number | null,
+	latestAtMs: number | null,
+	lock: StudioLockDto | null,
 };
 
 export type StudioWristbandDto = {

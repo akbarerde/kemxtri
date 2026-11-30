@@ -57,6 +57,21 @@ export const settings: Messages<typeof en> = {
   "settings.logFileText":
     "Masalah dicatat di sini; kirimkan file ini saat meminta bantuan.",
   "settings.unavailable": "Tidak tersedia",
+  "studioLocks.title": "Kunci Studio",
+  "studioLocks.description":
+    "Proyek yang di-check-out oleh PC Studio. Buka kunci paksa hanya bila PC itu hilang untuk selamanya: perubahannya yang belum terkirim menjadi salinan konflik dan hasil cetaknya tetap dihitung.",
+  "studioLocks.none": "Tidak ada proyek yang di-check-out.",
+  "studioLocks.heldBy": "Sedang diedit oleh {name} di {device} sejak {since}",
+  "studioLocks.version": "Versi {version}",
+  "studioLocks.break": "Buka kunci paksa",
+  "studioLocks.broken": "Kunci dibuka paksa",
+  "studioLocks.breakTitle": "Buka paksa kunci “{name}”?",
+  "studioLocks.breakQuestion":
+    "{holder} sedang mengedit proyek ini. Jika PC itu kembali, perubahannya disimpan sebagai salinan konflik, bukan menggantikan versi yang lebih baru.",
+  "studioLocks.unknownDevice": "PC tak dikenal",
+  "error.studio.locked": "Sedang diedit oleh {name} di {device}.",
+  "error.studio.notHolder": "PC ini tidak lagi memegang proyek ini.",
+  "error.studio.noBundle": "Proyek ini belum di-check-in.",
   "app.notFound": "Halaman yang diminta tidak ditemukan.",
   "app.loading": "Memuat…",
 }

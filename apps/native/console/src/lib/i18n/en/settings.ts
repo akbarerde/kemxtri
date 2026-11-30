@@ -55,6 +55,21 @@ export const settings = {
   "settings.logFileText":
     "Problems are written here; send it along when asking for help.",
   "settings.unavailable": "Unavailable",
+  "studioLocks.title": "Studio locks",
+  "studioLocks.description":
+    "Projects that a Studio PC has checked out. Break a lock only when that PC is gone for good: its unsent changes become a conflict copy and its printing still counts.",
+  "studioLocks.none": "No project is checked out.",
+  "studioLocks.heldBy": "Being edited by {name} on {device} since {since}",
+  "studioLocks.version": "Version {version}",
+  "studioLocks.break": "Break lock",
+  "studioLocks.broken": "Lock broken",
+  "studioLocks.breakTitle": "Break the lock on “{name}”?",
+  "studioLocks.breakQuestion":
+    "{holder} is editing this project. If that PC comes back, its changes are kept as a conflict copy instead of replacing the newer version.",
+  "studioLocks.unknownDevice": "an unknown PC",
+  "error.studio.locked": "Being edited by {name} on {device}.",
+  "error.studio.notHolder": "This PC doesn't hold this project any more.",
+  "error.studio.noBundle": "This project hasn't been checked in yet.",
   "app.notFound": "The requested page could not be found.",
   "app.loading": "Loading…",
 } as const

@@ -110,6 +110,7 @@ pub fn save(
 ) -> Result<LayoutDto, CommandError> {
     let conn = state.lock_db()?;
     Projects::new(&conn, &SystemClock).get_wristband(id)?;
+    crate::sync::projects::edit_wristband(&conn, id)?;
     if Datasets::new(&conn, &SystemClock).is_locked(id)? {
         return Err(DatasetsError::Locked {
             what: Locked::Canvas,

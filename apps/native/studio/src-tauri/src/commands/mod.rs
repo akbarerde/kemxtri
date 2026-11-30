@@ -11,6 +11,7 @@ pub mod preview;
 pub mod project_file;
 pub mod projects;
 pub mod session;
+pub mod shared;
 pub mod sync;
 pub mod system;
 

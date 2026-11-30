@@ -24,6 +24,7 @@ pub fn delete_wristband(state: &AppState, id: &str) -> Result<(), CommandError> 
     let tx = conn.unchecked_transaction()?;
     let projects = Projects::new(&conn, &SystemClock);
     projects.get_wristband(id)?;
+    crate::sync::projects::edit_wristband(&conn, id)?;
     release_reservation(&conn, id)?;
     projects.delete_wristband(id)?;
     Artworks::new(&conn, &SystemClock, &state.assets_dir).remove(id)?;
@@ -40,6 +41,8 @@ pub fn delete_project(state: &AppState, id: &str) -> Result<(), CommandError> {
     let conn = state.lock_db()?;
     let tx = conn.unchecked_transaction()?;
     let projects = Projects::new(&conn, &SystemClock);
+    projects.get_project(id)?;
+    crate::sync::projects::edit(&conn, id)?;
     let wristbands = projects.list_wristbands(Some(id))?;
     for wristband in &wristbands {
         release_reservation(&conn, &wristband.id)?;
@@ -55,6 +58,7 @@ pub fn delete_project(state: &AppState, id: &str) -> Result<(), CommandError> {
     }
     Exports::new(&conn, &SystemClock).remove_project(id)?;
     crate::server_link::delete_project(&conn, id)?;
+    crate::sync::projects::forget(&conn, id)?;
     tx.commit()?;
     Ok(())
 }

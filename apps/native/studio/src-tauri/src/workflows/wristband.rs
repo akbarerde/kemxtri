@@ -17,6 +17,7 @@ pub fn create(
 ) -> Result<WristbandDto, CommandError> {
     let conn = state.lock_db()?;
     let tx = conn.unchecked_transaction()?;
+    crate::sync::projects::edit(&conn, project_id)?;
     let wristband = Projects::new(&conn, &SystemClock).add_wristband(project_id, input)?;
     stock::sync_reservation(&tx, &wristband.id)?;
     tx.commit()?;
@@ -36,6 +37,7 @@ pub fn update(
 ) -> Result<WristbandDto, CommandError> {
     let conn = state.lock_db()?;
     let tx = conn.unchecked_transaction()?;
+    crate::sync::projects::edit_wristband(&conn, id)?;
     let projects = Projects::new(&conn, &SystemClock);
     let datasets = Datasets::new(&conn, &SystemClock);
     let current = projects.get_wristband(id)?;

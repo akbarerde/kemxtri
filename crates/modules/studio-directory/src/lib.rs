@@ -77,6 +77,30 @@ const STEPS: &[(u32, &str)] = &[
             changed_at_ms BIGINT NOT NULL
         );",
     ),
+    (
+        3,
+        // Hub stage 4: shared projects. Each check-in adds a bundle version
+        // (the project's `.kemxtri` file in the file store); one PC at a
+        // time holds a project's lock.
+        "CREATE TABLE studio.bundles (
+            project_id TEXT NOT NULL,
+            version BIGINT NOT NULL CHECK (version >= 1),
+            sha256 TEXT NOT NULL,
+            size BIGINT NOT NULL CHECK (size >= 0),
+            created_by TEXT NOT NULL,
+            created_at_ms BIGINT NOT NULL,
+            PRIMARY KEY (project_id, version)
+        );
+        CREATE INDEX studio_bundles_by_sha ON studio.bundles (sha256);
+        CREATE TABLE studio.locks (
+            project_id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            device_id TEXT NOT NULL,
+            device_name TEXT NOT NULL DEFAULT '',
+            since_ms BIGINT NOT NULL,
+            base_version BIGINT NOT NULL DEFAULT 0
+        );",
+    ),
 ];
 
 pub fn migrations() -> ModuleMigrations {
@@ -426,8 +450,215 @@ impl StudioDirectory<'_, '_> {
             &[&id],
         )?;
         self.tx
+            .execute("DELETE FROM studio.locks WHERE project_id = $1", &[&id])?;
+        self.tx
+            .execute("DELETE FROM studio.bundles WHERE project_id = $1", &[&id])?;
+        self.tx
             .execute("DELETE FROM studio.projects WHERE id = $1", &[&id])?;
         Ok(())
+    }
+}
+
+/// The PC that holds a project (checked out) and the version it started from.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LockRow {
+    pub project_id: String,
+    pub user_id: String,
+    pub device_id: String,
+    pub device_name: String,
+    pub since_ms: i64,
+    pub base_version: i64,
+}
+
+/// One checked-in version of a project's bundle.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BundleRow {
+    pub project_id: String,
+    pub version: i64,
+    pub sha256: String,
+    pub size: i64,
+    pub created_by: String,
+    pub created_at_ms: i64,
+}
+
+/// Bundle versions kept per project.
+pub const BUNDLES_KEPT: i64 = 10;
+
+const LOCK_COLUMNS: &str = "project_id, user_id, device_id, device_name, since_ms, base_version";
+const BUNDLE_COLUMNS: &str = "project_id, version, sha256, size, created_by, created_at_ms";
+
+fn read_lock(row: &Row) -> Result<LockRow, postgres::Error> {
+    Ok(LockRow {
+        project_id: row.try_get(0)?,
+        user_id: row.try_get(1)?,
+        device_id: row.try_get(2)?,
+        device_name: row.try_get(3)?,
+        since_ms: row.try_get(4)?,
+        base_version: row.try_get(5)?,
+    })
+}
+
+fn read_bundle(row: &Row) -> Result<BundleRow, postgres::Error> {
+    Ok(BundleRow {
+        project_id: row.try_get(0)?,
+        version: row.try_get(1)?,
+        sha256: row.try_get(2)?,
+        size: row.try_get(3)?,
+        created_by: row.try_get(4)?,
+        created_at_ms: row.try_get(5)?,
+    })
+}
+
+impl StudioDirectory<'_, '_> {
+    /// Serializes check-ins, check-outs and breaks of one project until the
+    /// transaction ends (the lock row may not exist yet).
+    pub fn guard_project(&self, project_id: &str) -> Result<(), postgres::Error> {
+        self.tx.execute(
+            "SELECT pg_advisory_xact_lock(hashtext('studio.project:' || $1))",
+            &[&project_id],
+        )?;
+        Ok(())
+    }
+
+    pub fn lock(&self, project_id: &str) -> Result<Option<LockRow>, postgres::Error> {
+        self.tx
+            .query_opt(
+                &format!("SELECT {LOCK_COLUMNS} FROM studio.locks WHERE project_id = $1"),
+                &[&project_id],
+            )?
+            .as_ref()
+            .map(read_lock)
+            .transpose()
+    }
+
+    pub fn locks(&self) -> Result<Vec<LockRow>, postgres::Error> {
+        self.tx
+            .query(&format!("SELECT {LOCK_COLUMNS} FROM studio.locks"), &[])?
+            .iter()
+            .map(read_lock)
+            .collect()
+    }
+
+    pub fn put_lock(&self, lock: &LockRow) -> Result<(), postgres::Error> {
+        self.tx.execute(
+            "INSERT INTO studio.locks (project_id, user_id, device_id, device_name, since_ms, base_version)
+             VALUES ($1, $2, $3, $4, $5, $6)
+             ON CONFLICT (project_id) DO UPDATE SET user_id = EXCLUDED.user_id,
+                device_id = EXCLUDED.device_id, device_name = EXCLUDED.device_name,
+                since_ms = EXCLUDED.since_ms, base_version = EXCLUDED.base_version",
+            &[
+                &lock.project_id,
+                &lock.user_id,
+                &lock.device_id,
+                &lock.device_name,
+                &lock.since_ms,
+                &lock.base_version,
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Releases the project; whether a lock was there.
+    pub fn delete_lock(&self, project_id: &str) -> Result<bool, postgres::Error> {
+        Ok(self.tx.execute(
+            "DELETE FROM studio.locks WHERE project_id = $1",
+            &[&project_id],
+        )? > 0)
+    }
+
+    /// The newest version of the project's bundle.
+    pub fn latest_bundle(&self, project_id: &str) -> Result<Option<BundleRow>, postgres::Error> {
+        self.tx
+            .query_opt(
+                &format!(
+                    "SELECT {BUNDLE_COLUMNS} FROM studio.bundles WHERE project_id = $1
+                     ORDER BY version DESC LIMIT 1"
+                ),
+                &[&project_id],
+            )?
+            .as_ref()
+            .map(read_bundle)
+            .transpose()
+    }
+
+    pub fn bundle(
+        &self,
+        project_id: &str,
+        version: i64,
+    ) -> Result<Option<BundleRow>, postgres::Error> {
+        self.tx
+            .query_opt(
+                &format!(
+                    "SELECT {BUNDLE_COLUMNS} FROM studio.bundles
+                     WHERE project_id = $1 AND version = $2"
+                ),
+                &[&project_id, &version],
+            )?
+            .as_ref()
+            .map(read_bundle)
+            .transpose()
+    }
+
+    /// The newest bundle of every project that has one.
+    pub fn latest_bundles(&self) -> Result<Vec<BundleRow>, postgres::Error> {
+        self.tx
+            .query(
+                &format!(
+                    "SELECT DISTINCT ON (project_id) {BUNDLE_COLUMNS} FROM studio.bundles
+                     ORDER BY project_id, version DESC"
+                ),
+                &[],
+            )?
+            .iter()
+            .map(read_bundle)
+            .collect()
+    }
+
+    pub fn insert_bundle(&self, bundle: &BundleRow) -> Result<(), postgres::Error> {
+        self.tx.execute(
+            "INSERT INTO studio.bundles (project_id, version, sha256, size, created_by, created_at_ms)
+             VALUES ($1, $2, $3, $4, $5, $6)",
+            &[
+                &bundle.project_id,
+                &bundle.version,
+                &bundle.sha256,
+                &bundle.size,
+                &bundle.created_by,
+                &bundle.created_at_ms,
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Forgets all but the newest [`BUNDLES_KEPT`] versions of the project;
+    /// returns the files (by hash) no version refers to any more.
+    pub fn prune_bundles(&self, project_id: &str) -> Result<Vec<String>, postgres::Error> {
+        let dropped: Vec<String> = self
+            .tx
+            .query(
+                "DELETE FROM studio.bundles
+                 WHERE project_id = $1 AND version <= (
+                    SELECT COALESCE(MAX(version), 0) FROM studio.bundles WHERE project_id = $1
+                 ) - $2
+                 RETURNING sha256",
+                &[&project_id, &BUNDLES_KEPT],
+            )?
+            .iter()
+            .map(|row| row.try_get(0))
+            .collect::<Result<_, _>>()?;
+        let mut orphans = Vec::new();
+        for sha in dropped {
+            let used = self.tx.query_opt(
+                "SELECT 1 FROM studio.bundles WHERE sha256 = $1 LIMIT 1",
+                &[&sha],
+            )?;
+            if used.is_none() && !orphans.contains(&sha) {
+                orphans.push(sha);
+            }
+        }
+        Ok(orphans)
     }
 }
 

@@ -269,6 +269,7 @@ pub async fn generate(
         let plan = plan_on(&conn, id)?;
         let projects = Projects::new(&conn, &SystemClock);
         let wristband = projects.get_wristband(id)?;
+        crate::sync::projects::edit_wristband(&conn, id)?;
         let datasets = Datasets::new(&conn, &SystemClock);
         let data = datasets.data(id)?;
         let artwork = Artworks::new(&conn, &SystemClock, &state.assets_dir).bytes(id)?;

@@ -1,3 +1,4 @@
+mod bundles;
 #[cfg(feature = "client-types")]
 mod client;
 mod dashboard;
@@ -29,6 +30,7 @@ use kemxtri_sales::{SalesCompany, SalesDocumentDto, SalesOrderProgressDto, Sales
 
 use crate::events::Topic;
 
+pub use bundles::router as bundles_router;
 #[cfg(feature = "client-types")]
 pub use client::export_client;
 pub use http::router;
@@ -1076,6 +1078,38 @@ commands![
         studio::production_return,
         &[Topic::Studio, Topic::Inventory, Topic::Finance],
         ProductionReturnArgs { run_key: String },
+        ()
+    ),
+    (
+        studio_list_projects,
+        Internal,
+        studio::studio_list_projects,
+        &[],
+        StudioListProjectsArgs {},
+        Vec<studio::StudioSharedProjectDto>
+    ),
+    (
+        studio_checkout,
+        Internal,
+        studio::studio_checkout,
+        &[Topic::Studio],
+        StudioCheckoutArgs { project_id: String, device_name: String },
+        studio::StudioCheckoutDto
+    ),
+    (
+        studio_release,
+        Internal,
+        studio::studio_release,
+        &[Topic::Studio],
+        StudioReleaseArgs { project_id: String },
+        ()
+    ),
+    (
+        studio_break_lock,
+        Owner,
+        studio::studio_break_lock,
+        &[Topic::Studio],
+        StudioBreakLockArgs { project_id: String },
         ()
     ),
 ];

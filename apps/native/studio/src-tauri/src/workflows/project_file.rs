@@ -216,6 +216,22 @@ pub fn import(
     path: &Path,
     replace: bool,
 ) -> Result<ImportedProjectDto, CommandError> {
+    let imported = import_with(state, path, replace, true)?;
+    // A project file makes (or remakes) a project of this PC's own.
+    let conn = state.lock_db()?;
+    crate::sync::projects::mark_own(&conn, &imported.project_id)?;
+    Ok(imported)
+}
+
+/// [`import`]. `facts` is whether the server hears about the project's
+/// wristbands: a read-only view of someone else's project must not tell it
+/// anything.
+pub fn import_with(
+    state: &AppState,
+    path: &Path,
+    replace: bool,
+    facts: bool,
+) -> Result<ImportedProjectDto, CommandError> {
     let _slot = claim_generation(state, Message::new("error.importWhileGenerating"))?;
     let mut opened = open_file(state, path)?;
     let project_id = opened.manifest.project.id.clone();
@@ -271,8 +287,10 @@ pub fn import(
         let tx = conn.unchecked_transaction().map_err(DbError::from)?;
         // Replacing counts as deleting those wristbands here: their
         // reservations end, and the file's wristbands reserve below.
-        for id in &cleared {
-            release_reservation(&conn, id)?;
+        if facts {
+            for id in &cleared {
+                release_reservation(&conn, id)?;
+            }
         }
         // Codes issued here stay registered: retired first, then the
         // file's entries (merged) bring back the ones it holds.
@@ -299,8 +317,10 @@ pub fn import(
             copy_rows(&conn, "src", "main", table, keys)?;
         }
         // The file's wristbands reserve what they still need to print here.
-        for id in &opened.wristbands {
-            sync_reservation(&conn, id)?;
+        if facts {
+            for id in &opened.wristbands {
+                sync_reservation(&conn, id)?;
+            }
         }
         tx.commit().map_err(DbError::from)?;
         Ok(())
@@ -329,6 +349,82 @@ pub fn import(
         project_id,
         shared_codes,
     })
+}
+
+/// Copies the project's rows under new IDs (its artwork files are shared, not
+/// copied) as a project called `name`; returns the new project's ID. Run it in
+/// a transaction.
+pub fn duplicate(conn: &Connection, project_id: &str, name: &str) -> Result<String, CommandError> {
+    let projects = Projects::new(conn, &SystemClock);
+    projects.get_project(project_id)?;
+    let wristbands: Vec<String> = projects
+        .list_wristbands(Some(project_id))?
+        .into_iter()
+        .map(|w| w.id)
+        .collect();
+    let new_project = uuid::Uuid::now_v7().to_string();
+    conn.execute_batch(
+        "CREATE TEMP TABLE IF NOT EXISTS idmap (old TEXT PRIMARY KEY NOT NULL, new TEXT NOT NULL);
+         DELETE FROM idmap;",
+    )
+    .map_err(DbError::from)?;
+    let mut insert = conn
+        .prepare("INSERT INTO idmap (old, new) VALUES (?1, ?2)")
+        .map_err(DbError::from)?;
+    insert
+        .execute([project_id, new_project.as_str()])
+        .map_err(DbError::from)?;
+    for id in &wristbands {
+        insert
+            .execute([id.as_str(), uuid::Uuid::now_v7().to_string().as_str()])
+            .map_err(DbError::from)?;
+    }
+    drop(insert);
+    for table in tables() {
+        let keys = match table.owner {
+            Owner::Project => vec![project_id.to_owned()],
+            Owner::Wristband => wristbands.clone(),
+        };
+        if keys.is_empty() {
+            continue;
+        }
+        let columns = columns(conn, "main", table.table)?;
+        let select: Vec<String> = columns
+            .iter()
+            .map(|column| {
+                let mapped = format!("(SELECT new FROM idmap WHERE old = src.\"{column}\")");
+                match (table.table, column.as_str()) {
+                    (_, "wristband_id" | "project_id") => mapped,
+                    ("projects_projects" | "projects_wristbands", "id") => mapped,
+                    ("projects_projects", "name") => "?".to_owned(),
+                    ("export_runs", "id") => "lower(hex(randomblob(16)))".to_owned(),
+                    _ => format!("src.\"{column}\""),
+                }
+            })
+            .collect();
+        let list = columns
+            .iter()
+            .map(|c| format!("\"{c}\""))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let sql = format!(
+            "INSERT INTO \"{t}\" ({list}) SELECT {select} FROM \"{t}\" AS src WHERE src.\"{k}\" IN ({p})",
+            t = table.table,
+            select = select.join(", "),
+            k = table.key,
+            p = placeholders(keys.len()),
+        );
+        let mut values: Vec<String> = Vec::new();
+        if table.table == "projects_projects" {
+            values.push(name.to_owned());
+        }
+        values.extend(keys);
+        conn.execute(&sql, rusqlite::params_from_iter(values))
+            .map_err(DbError::from)?;
+    }
+    conn.execute("DELETE FROM idmap", [])
+        .map_err(DbError::from)?;
+    Ok(new_project)
 }
 
 /// A project file opened and checked, its database extracted and migrated.

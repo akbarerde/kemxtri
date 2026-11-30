@@ -48,6 +48,7 @@ pub fn create(
     let conn = state.lock_db()?;
     let tx = conn.unchecked_transaction()?;
     let wristband = wristband(&conn, id)?;
+    crate::sync::projects::edit_wristband(&conn, id)?;
     let datasets = Datasets::new(&conn, &SystemClock);
     if let Some(edit) = edit {
         datasets.edit_created(id, columns, edit)?;
@@ -87,6 +88,7 @@ pub fn import_file(
     let projects = Projects::new(&conn, &SystemClock);
     let datasets = Datasets::new(&conn, &SystemClock);
     let current = projects.get_wristband(id)?;
+    crate::sync::projects::edit_wristband(&conn, id)?;
     let count = rows.len() as u32;
     datasets.import(id, &current.project_id, &file_name, &header, rows)?;
     if count != current.quantity {
@@ -145,6 +147,7 @@ pub fn append_file(
     let projects = Projects::new(&conn, &SystemClock);
     let datasets = Datasets::new(&conn, &SystemClock);
     let current = projects.get_wristband(id)?;
+    crate::sync::projects::edit_wristband(&conn, id)?;
     datasets.append(id, header.as_deref(), rows)?;
     let data = datasets.data(id)?;
     let updated = projects.update_wristband(
@@ -185,6 +188,7 @@ pub fn set_locked(state: &AppState, id: &str, locked: bool) -> Result<DataDto, C
     let conn = state.lock_db()?;
     let tx = conn.unchecked_transaction()?;
     wristband(&conn, id)?;
+    crate::sync::projects::edit_wristband(&conn, id)?;
     let datasets = Datasets::new(&conn, &SystemClock);
     if locked {
         datasets.lock_manually(id)?;

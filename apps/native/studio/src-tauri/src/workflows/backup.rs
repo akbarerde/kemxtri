@@ -191,6 +191,7 @@ pub fn restore(state: &AppState, path: &Path) -> Result<(), CommandError> {
     // Only now, on the restored data: what it lacks is deleted on the
     // server, the rest is sent again (the reservations follow).
     crate::sync::put_back(&conn, own)?;
+    crate::sync::projects::adopt_local(&conn)?;
     let told = server_link::local_ids(&conn).and_then(|after| {
         let tx = conn.unchecked_transaction()?;
         server_link::replaced(&tx, &before, &after)?;

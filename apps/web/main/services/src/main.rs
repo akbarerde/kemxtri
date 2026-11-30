@@ -102,6 +102,11 @@ async fn serve(
             ],
             events.clone(),
         ))
+        .merge(rpc::bundles_router(
+            pool.clone(),
+            events.clone(),
+            &config.files_dir,
+        ))
         .merge(auth::router(pool.clone(), &config))
         .merge(organizer::router(pool.clone(), &config))
         .route(

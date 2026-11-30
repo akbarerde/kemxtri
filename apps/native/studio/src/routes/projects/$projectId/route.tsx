@@ -11,6 +11,7 @@ import {
 } from "@workspace/ui/components/empty"
 
 import { projectQuery } from "@/features/projects/queries"
+import { AccessBanner } from "@/features/sharing/access-banner"
 import { isNotFound } from "@/lib/ipc/errors"
 import { useT } from "@/lib/i18n"
 
@@ -24,8 +25,18 @@ export const Route = createFileRoute("/projects/$projectId")({
     }
   },
   notFoundComponent: ProjectNotFound,
-  component: Outlet,
+  component: ProjectLayout,
 })
+
+function ProjectLayout() {
+  const { projectId } = Route.useParams()
+  return (
+    <>
+      <AccessBanner projectId={projectId} />
+      <Outlet />
+    </>
+  )
+}
 
 function ProjectNotFound() {
   const t = useT()

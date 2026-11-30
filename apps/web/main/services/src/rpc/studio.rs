@@ -8,11 +8,13 @@ use serde::Serialize;
 
 use super::{
     Actor, ListStudioProjectsArgs, ListStudioWristbandsArgs, ProductionReturnArgs,
-    ProductionTakeArgs, StudioDeleteFactsArgs, StudioProjectFactsArgs, StudioWristbandFactsArgs,
+    ProductionTakeArgs, StudioBreakLockArgs, StudioCheckoutArgs, StudioDeleteFactsArgs,
+    StudioListProjectsArgs, StudioProjectFactsArgs, StudioReleaseArgs, StudioWristbandFactsArgs,
 };
 use crate::services::{
     audit,
     production::{self, WristbandFacts},
+    studio_projects,
 };
 
 #[derive(Serialize)]
@@ -196,4 +198,114 @@ pub(super) fn production_return(
 ) -> Result<(), CommandError> {
     let audit = audit(actor, clock)?;
     production::give_back(tx, clock, &audit, &args.run_key)
+}
+
+// ---- shared projects ------------------------------------------------------
+
+#[derive(Serialize)]
+#[cfg_attr(feature = "client-types", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub(super) struct StudioLockDto {
+    pub user_id: String,
+    /// The holder's name.
+    pub name: String,
+    pub device_id: String,
+    pub device_name: String,
+    pub since_ms: f64,
+    pub base_version: u32,
+}
+
+#[derive(Serialize)]
+#[cfg_attr(feature = "client-types", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub(super) struct StudioSharedProjectDto {
+    pub id: String,
+    pub name: String,
+    pub customer_id: Option<String>,
+    pub sales_order_id: Option<String>,
+    pub status: String,
+    /// The newest checked-in bundle; `None` until the first check-in.
+    pub latest_version: Option<u32>,
+    pub latest_at_ms: Option<f64>,
+    pub lock: Option<StudioLockDto>,
+}
+
+#[derive(Serialize)]
+#[cfg_attr(feature = "client-types", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub(super) struct StudioCheckoutDto {
+    /// The bundle version to download.
+    pub version: u32,
+}
+
+pub(super) fn studio_list_projects(
+    actor: Option<&Actor>,
+    tx: &Tx<'_>,
+    _: StudioListProjectsArgs,
+    clock: &dyn Clock,
+) -> Result<Vec<StudioSharedProjectDto>, CommandError> {
+    let audit = audit(actor, clock)?;
+    Ok(studio_projects::list(tx, &audit)?
+        .into_iter()
+        .map(|shared| StudioSharedProjectDto {
+            id: shared.project.id,
+            name: shared.project.name,
+            customer_id: shared.project.customer_id,
+            sales_order_id: shared.project.sales_order_id,
+            status: shared.project.status,
+            latest_version: shared.latest.as_ref().map(|bundle| bundle.version as u32),
+            latest_at_ms: shared.latest.map(|bundle| bundle.created_at_ms as f64),
+            lock: shared.lock.map(|(lock, name)| StudioLockDto {
+                user_id: lock.user_id,
+                name,
+                device_id: lock.device_id,
+                device_name: lock.device_name,
+                since_ms: lock.since_ms as f64,
+                base_version: lock.base_version as u32,
+            }),
+        })
+        .collect())
+}
+
+pub(super) fn studio_checkout(
+    actor: Option<&Actor>,
+    tx: &Tx<'_>,
+    args: StudioCheckoutArgs,
+    clock: &dyn Clock,
+) -> Result<StudioCheckoutDto, CommandError> {
+    let audit = audit(actor, clock)?;
+    let actor = actor.ok_or_else(CommandError::signed_out)?;
+    let version = studio_projects::checkout(
+        tx,
+        clock,
+        &audit,
+        actor,
+        &args.project_id,
+        &args.device_name,
+    )?;
+    Ok(StudioCheckoutDto {
+        version: version as u32,
+    })
+}
+
+pub(super) fn studio_release(
+    actor: Option<&Actor>,
+    tx: &Tx<'_>,
+    args: StudioReleaseArgs,
+    clock: &dyn Clock,
+) -> Result<(), CommandError> {
+    let audit = audit(actor, clock)?;
+    let actor = actor.ok_or_else(CommandError::signed_out)?;
+    studio_projects::release(tx, &audit, actor, &args.project_id)
+}
+
+pub(super) fn studio_break_lock(
+    actor: Option<&Actor>,
+    tx: &Tx<'_>,
+    args: StudioBreakLockArgs,
+    clock: &dyn Clock,
+) -> Result<(), CommandError> {
+    let audit = audit(actor, clock)?;
+    let actor = actor.ok_or_else(CommandError::signed_out)?;
+    studio_projects::break_lock(tx, &audit, actor, &args.project_id)
 }

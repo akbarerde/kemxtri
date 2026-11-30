@@ -13,6 +13,7 @@
 //! stops the whole pass and is tried again after the backoff.
 
 pub mod outbox;
+pub mod projects;
 
 use std::sync::{Condvar, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
@@ -57,6 +58,8 @@ static STATUS: Mutex<Status> = Mutex::new(Status {
     last_sync_ms: None,
 });
 static STARTED: OnceLock<()> = OnceLock::new();
+/// When held projects were last checked in by the loop.
+static LAST_CHECK_IN: Mutex<Option<Instant>> = Mutex::new(None);
 
 #[derive(Clone, Copy)]
 struct Status {
@@ -130,6 +133,7 @@ pub fn start(app: AppHandle) {
         server_link::return_unfinished_runs(&state);
         let queued = state.lock_db().and_then(|conn| {
             let tx = conn.unchecked_transaction().map_err(CommandError::from)?;
+            projects::adopt_local(&tx)?;
             server_link::sync_everything(&tx)?;
             tx.commit().map_err(CommandError::from)?;
             Ok(())
@@ -193,6 +197,19 @@ pub fn pass(app: &AppHandle) -> bool {
     match drain(&state, &link) {
         Ok(()) => {
             status().last_sync_ms = Some(SystemClock.now_unix_ms());
+            // Every few minutes, what changed in the projects held here goes
+            // to the server too.
+            let due = {
+                let mut last = LAST_CHECK_IN.lock().unwrap_or_else(|e| e.into_inner());
+                let due = last.is_none_or(|at| at.elapsed() >= projects::AUTO_CHECK_IN);
+                if due {
+                    *last = Some(Instant::now());
+                }
+                due
+            };
+            if due {
+                projects::check_in_all(&state, None);
+            }
             true
         }
         Err(error) => {
@@ -201,14 +218,6 @@ pub fn pass(app: &AppHandle) -> bool {
             false
         }
     }
-}
-
-/// The key of the message an error carries (what the footer translates).
-fn describe(error: &CommandError) -> String {
-    serde_json::to_value(error)
-        .ok()
-        .and_then(|value| value["text"]["key"].as_str().map(str::to_owned))
-        .unwrap_or_else(|| error.to_string())
 }
 
 /// Sends every pending item in order. A refusal fails that item only; a
@@ -238,17 +247,17 @@ fn drain(state: &AppState, link: &Link) -> Result<(), CommandError> {
             Err(Failure::Refused(error)) => {
                 startup::log(&format!("The server refused {command}: {error}"));
                 let conn = state.lock_db()?;
-                outbox::refused(&conn, item.id, &describe(&error))?;
+                outbox::refused(&conn, item.id, &server_link::error_key(&error))?;
                 blocked.insert(item.scope);
             }
             Err(Failure::Locked(error)) => {
                 let conn = state.lock_db()?;
-                outbox::attempted(&conn, item.id, &describe(&error))?;
+                outbox::attempted(&conn, item.id, &server_link::error_key(&error))?;
                 blocked.insert(item.scope);
             }
             Err(Failure::Retry(error)) => {
                 let conn = state.lock_db()?;
-                outbox::attempted(&conn, item.id, &describe(&error))?;
+                outbox::attempted(&conn, item.id, &server_link::error_key(&error))?;
                 return Err(error);
             }
         }

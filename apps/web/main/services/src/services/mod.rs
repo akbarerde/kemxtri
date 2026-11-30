@@ -13,6 +13,7 @@ pub mod reports;
 pub mod sales;
 pub mod stock;
 pub mod studio_directory;
+pub mod studio_projects;
 pub mod users;
 
 use kemxtri_kernel::clock::Clock;

@@ -95,6 +95,26 @@ pub fn run() {
         // What the webview signs in through: it sends no `Origin`.
         .plugin(tauri_plugin_http::init())
         .invoke_handler(builder.invoke_handler())
+        // Closing the window first checks in the projects held here (within
+        // a short time), so the next PC sees the latest bundle.
+        .on_window_event(|window, event| {
+            static CLOSING: std::sync::atomic::AtomicBool =
+                std::sync::atomic::AtomicBool::new(false);
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event
+                && window.label() == "main"
+            {
+                api.prevent_close();
+                if CLOSING.swap(true, std::sync::atomic::Ordering::SeqCst) {
+                    return;
+                }
+                let _ = window.hide();
+                let app = window.app_handle().clone();
+                std::thread::spawn(move || {
+                    sync::projects::check_in_on_close(&app.state::<AppState>());
+                    app.exit(0);
+                });
+            }
+        })
         .setup(move |app| {
             builder.mount_events(app);
             startup::log(&format!(
