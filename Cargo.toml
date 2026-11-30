@@ -21,6 +21,7 @@ members = [
     "crates/modules/studio-directory",
     "apps/web/main/services",
     "apps/native/console/src-tauri",
+    "apps/native/studio/src-tauri",
 ]
 
 [workspace.package]

@@ -5,7 +5,6 @@ import { IconDashboard, IconMessages } from "@tabler/icons-react"
 import { NavErp } from "@/components/nav-erp"
 import { NavMain } from "@/components/nav-main"
 import { NavUser } from "@/components/nav-user"
-import { NavStudio } from "@/components/nav-studio"
 import { SidebarTabs, useSidebarTab } from "@/components/sidebar-tabs"
 import { useT } from "@/lib/i18n"
 import {
@@ -20,10 +19,6 @@ import {
 } from "@workspace/ui/components/sidebar"
 import { KemxtriLogo, KemxtriMark } from "@workspace/ui/brand/kemxtri"
 import { cn } from "@workspace/ui/lib/utils"
-
-const navMain = [
-  { titleKey: "nav.dashboard", to: "/", icon: <IconDashboard /> },
-] as const
 
 const navErp = [
   { titleKey: "nav.dashboard", to: "/erp", icon: <IconDashboard /> },
@@ -48,8 +43,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         className={cn(
           "flex min-h-0 flex-1 flex-col rounded-xl bg-background shadow-sm",
           isMobile && "m-2 mb-0",
-          // The active Studio tab hangs from this corner.
-          tab === "studio" && !collapsed && "rounded-bl-none"
+          // The active first tab hangs from this corner.
+          tab === "erp" && !collapsed && "rounded-bl-none"
         )}
       >
         {/* Drags the window too (the logo, mark and toggle stay clickable).
@@ -71,7 +66,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   <KemxtriMark aria-hidden className="h-4! w-auto!" />
                 </SidebarMenuButton>
               ) : (
-                <SidebarMenuButton className="w-fit" render={<Link to="/" />}>
+                <SidebarMenuButton
+                  className="w-fit"
+                  render={<Link to="/erp" />}
+                >
                   <KemxtriLogo className="h-4! w-auto!" />
                 </SidebarMenuButton>
               )}
@@ -80,12 +78,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           {!collapsed && <SidebarTrigger className="size-8 cursor-pointer" />}
         </SidebarHeader>
         <SidebarContent>
-          {tab === "studio" && (
-            <>
-              <NavMain items={navMain} />
-              <NavStudio />
-            </>
-          )}
           {tab === "erp" && (
             <>
               <NavMain items={navErp} />

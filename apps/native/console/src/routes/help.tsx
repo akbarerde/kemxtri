@@ -2,12 +2,9 @@ import { createFileRoute } from "@tanstack/react-router"
 
 import { SectionNav } from "@/components/section-nav"
 import {
-  AfterPrintingSection,
-  CanvasKeysSection,
-  DataHelpSection,
-  FlowSection,
-  PrintedSheetSection,
-} from "@/features/help/help-sections"
+  SettingRow,
+  SettingsSection,
+} from "@/features/settings/settings-section"
 import { useT } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n"
 
@@ -16,11 +13,21 @@ export const Route = createFileRoute("/help")({
 })
 
 const SECTIONS: ReadonlyArray<{ id: string; labelKey: MessageKey }> = [
-  { id: "flow", labelKey: "help.flow.title" },
-  { id: "after-printing", labelKey: "help.after.title" },
-  { id: "printed-sheet", labelKey: "help.sheet.title" },
-  { id: "canvas-keys", labelKey: "help.keys.title" },
-  { id: "data", labelKey: "help.data.title" },
+  { id: "team", labelKey: "help.team.title" },
+  { id: "roles", labelKey: "help.roles.title" },
+]
+
+const TEAM: ReadonlyArray<{ title: MessageKey; text: MessageKey }> = [
+  { title: "help.team.signIn", text: "help.team.signInText" },
+  { title: "help.team.live", text: "help.team.liveText" },
+  { title: "help.team.conflict", text: "help.team.conflictText" },
+  { title: "help.team.offline", text: "help.team.offlineText" },
+]
+
+const ROLES: ReadonlyArray<{ title: MessageKey; text: MessageKey }> = [
+  { title: "help.roles.owner", text: "help.roles.ownerText" },
+  { title: "help.roles.staff", text: "help.roles.staffText" },
+  { title: "help.roles.users", text: "help.roles.usersText" },
 ]
 
 function HelpPage() {
@@ -44,11 +51,32 @@ function HelpPage() {
           className="flex-row flex-wrap items-center self-start lg:sticky lg:top-6 lg:flex-col lg:items-stretch"
         />
         <div className="flex min-w-0 flex-col gap-10">
-          <FlowSection />
-          <AfterPrintingSection />
-          <PrintedSheetSection />
-          <CanvasKeysSection />
-          <DataHelpSection />
+          <SettingsSection
+            id="team"
+            title={t("help.team.title")}
+            description={t("help.team.description")}
+          >
+            {TEAM.map((row) => (
+              <SettingRow
+                key={row.title}
+                label={t(row.title)}
+                description={t(row.text)}
+              />
+            ))}
+          </SettingsSection>
+          <SettingsSection
+            id="roles"
+            title={t("help.roles.title")}
+            description={t("help.roles.description")}
+          >
+            {ROLES.map((row) => (
+              <SettingRow
+                key={row.title}
+                label={t(row.title)}
+                description={t(row.text)}
+              />
+            ))}
+          </SettingsSection>
         </div>
       </div>
     </div>

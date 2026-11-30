@@ -5,7 +5,7 @@
 //! Jakarta (UTC+7); Console used the PC's local zone for the same purpose.
 
 use kemxtri_finance::{AccountRole, Finance, FinanceError, PostingLine};
-use kemxtri_inventory::{Inventory, MovementPosted, OpnamePosted};
+use kemxtri_inventory::{Inventory, MovementPosted, OpnamePosted, SheetsTaken};
 use kemxtri_kernel::{clock::Clock, message::Message};
 use kemxtri_postgres::{Audit, Tx, error::CommandError};
 use kemxtri_purchasing::{PurchaseKind, PurchaseStatus, Purchasing, ReceiptStockMoves};
@@ -19,6 +19,7 @@ const PURCHASE_BILL: &str = "purchase_bill";
 const PURCHASE_CLOSE: &str = "purchase_close";
 const PURCHASE_PAYMENT: &str = "purchase_payment";
 const STOCK_MOVEMENT: &str = "stock_movement";
+const PRODUCTION: &str = "production";
 const STOCK_OPNAME: &str = "stock_opname";
 const INVENTORY_OPENING: &str = "inventory_opening";
 
@@ -305,6 +306,23 @@ pub fn payment_made(
 
 pub fn payment_made_voided(ctx: &Ctx<'_, '_>, payment_id: &str) -> Result<(), CommandError> {
     ctx.reverse(PURCHASE_PAYMENT, payment_id)
+}
+
+/// The sheets a Generate run took become a cost of goods.
+pub fn production(ctx: &Ctx<'_, '_>, taken: &SheetsTaken, memo: &str) -> Result<(), CommandError> {
+    stock_adjustment(
+        ctx,
+        PRODUCTION,
+        taken.movement_id(),
+        -taken.value_sen(),
+        memo,
+        AccountRole::Cogs,
+    )
+}
+
+/// The sheets came back (the run's files never appeared).
+pub fn production_returned(ctx: &Ctx<'_, '_>, taken: &SheetsTaken) -> Result<(), CommandError> {
+    ctx.reverse(PRODUCTION, taken.movement_id())
 }
 
 pub fn stock_moved(

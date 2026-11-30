@@ -15,5 +15,8 @@ apps/web/organizer/src/lib/protocol.gen.ts
 packages/api-client/src/commands.gen.ts
 apps/native/console/src/lib/ipc/bindings.ts
 apps/native/console/src-tauri/gen/
+apps/native/studio/src/routeTree.gen.ts
+apps/native/studio/src/lib/ipc/bindings.ts
+apps/native/studio/src-tauri/gen/
 # shadcn/ui primitives are kept identical to the registry
 packages/ui/src/components/

@@ -14,9 +14,10 @@ pub const MODULE: &str = "studio";
 /// PostgreSQL schema of the module's tables.
 pub const SCHEMA: &str = "studio";
 
-const STEPS: &[(u32, &str)] = &[(
-    1,
-    "CREATE TABLE studio.projects (
+const STEPS: &[(u32, &str)] = &[
+    (
+        1,
+        "CREATE TABLE studio.projects (
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
         customer_id TEXT,
@@ -57,7 +58,26 @@ const STEPS: &[(u32, &str)] = &[(
         changed_at_ms BIGINT NOT NULL
     );
     CREATE INDEX studio_export_runs_by_time ON studio.export_runs (generated_at_ms);",
-)];
+    ),
+    (
+        2,
+        // The sheets each Generate run took (idempotent on the run key), so
+        // an offline or retried call takes them once and can give them back.
+        "CREATE TABLE studio.production_runs (
+            run_key TEXT PRIMARY KEY,
+            wristband_id TEXT NOT NULL,
+            material TEXT NOT NULL,
+            sheets BIGINT NOT NULL CHECK (sheets >= 0),
+            reference TEXT NOT NULL,
+            item_id TEXT,
+            movement_id TEXT,
+            value_sen BIGINT NOT NULL DEFAULT 0,
+            state TEXT NOT NULL CHECK (state IN ('taken', 'returned')),
+            changed_by TEXT NOT NULL,
+            changed_at_ms BIGINT NOT NULL
+        );",
+    ),
+];
 
 pub fn migrations() -> ModuleMigrations {
     ModuleMigrations {
@@ -313,6 +333,100 @@ impl<'a, 'b> StudioDirectory<'a, 'b> {
                 &self.audit.at_ms,
             ],
         )?;
+        Ok(())
+    }
+}
+
+/// One Generate run's sheets taken from stock (idempotent on `run_key`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ProductionRun {
+    pub run_key: String,
+    pub wristband_id: String,
+    pub material: String,
+    pub sheets: u32,
+    pub reference: String,
+    /// Absent when the material is not stocked in sheets: nothing was taken.
+    pub item_id: Option<String>,
+    pub movement_id: Option<String>,
+    pub value_sen: i64,
+    pub returned: bool,
+}
+
+impl StudioDirectory<'_, '_> {
+    /// The run with `run_key`, locked for the rest of the transaction.
+    pub fn production_run(&self, run_key: &str) -> Result<Option<ProductionRun>, postgres::Error> {
+        self.tx
+            .query_opt(
+                "SELECT run_key, wristband_id, material, sheets, reference, item_id,
+                        movement_id, value_sen, state
+                 FROM studio.production_runs WHERE run_key = $1 FOR UPDATE",
+                &[&run_key],
+            )?
+            .map(|row| {
+                Ok(ProductionRun {
+                    run_key: row.try_get(0)?,
+                    wristband_id: row.try_get(1)?,
+                    material: row.try_get(2)?,
+                    sheets: u32::try_from(row.try_get::<_, i64>(3)?).unwrap_or(0),
+                    reference: row.try_get(4)?,
+                    item_id: row.try_get(5)?,
+                    movement_id: row.try_get(6)?,
+                    value_sen: row.try_get(7)?,
+                    returned: row.try_get::<_, String>(8)? == "returned",
+                })
+            })
+            .transpose()
+    }
+
+    pub fn insert_production_run(&self, run: &ProductionRun) -> Result<(), postgres::Error> {
+        self.tx.execute(
+            "INSERT INTO studio.production_runs (run_key, wristband_id, material, sheets, reference,
+                 item_id, movement_id, value_sen, state, changed_by, changed_at_ms)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'taken', $9, $10)",
+            &[
+                &run.run_key,
+                &run.wristband_id,
+                &run.material,
+                &i64::from(run.sheets),
+                &run.reference,
+                &run.item_id,
+                &run.movement_id,
+                &run.value_sen,
+                &self.audit.user_id,
+                &self.audit.at_ms,
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn mark_production_returned(&self, run_key: &str) -> Result<(), postgres::Error> {
+        self.tx.execute(
+            "UPDATE studio.production_runs SET state = 'returned', changed_by = $2, changed_at_ms = $3
+             WHERE run_key = $1",
+            &[&run_key, &self.audit.user_id, &self.audit.at_ms],
+        )?;
+        Ok(())
+    }
+
+    /// Forgets a wristband (and what it printed). Its reservation is the caller's to release.
+    pub fn delete_wristband(&self, id: &str) -> Result<(), postgres::Error> {
+        self.tx.execute(
+            "DELETE FROM studio.export_runs WHERE wristband_id = $1",
+            &[&id],
+        )?;
+        self.tx
+            .execute("DELETE FROM studio.wristbands WHERE id = $1", &[&id])?;
+        Ok(())
+    }
+
+    /// Forgets a project, its wristbands and their runs.
+    pub fn delete_project(&self, id: &str) -> Result<(), postgres::Error> {
+        self.tx.execute(
+            "DELETE FROM studio.export_runs WHERE project_id = $1",
+            &[&id],
+        )?;
+        self.tx
+            .execute("DELETE FROM studio.projects WHERE id = $1", &[&id])?;
         Ok(())
     }
 }

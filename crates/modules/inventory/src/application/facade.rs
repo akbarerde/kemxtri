@@ -52,6 +52,36 @@ impl SheetsTaken {
     pub fn value_sen(&self) -> i64 {
         self.value.0
     }
+
+    pub fn item_id(&self) -> String {
+        self.item_id.to_string()
+    }
+
+    pub fn sheets(&self) -> u32 {
+        self.sheets
+    }
+
+    pub fn reference(&self) -> &str {
+        &self.reference
+    }
+
+    /// Rebuilds what a stored run took (see [`Inventory::return_sheets`]);
+    /// `None` when `item_id` is not an item id.
+    pub fn from_parts(
+        item_id: &str,
+        movement_id: String,
+        sheets: u32,
+        value_sen: i64,
+        reference: String,
+    ) -> Option<Self> {
+        Some(Self {
+            item_id: item_id.parse().ok()?,
+            movement_id,
+            sheets,
+            value: Money(value_sen),
+            reference,
+        })
+    }
 }
 
 pub(super) struct Moved {

@@ -12,17 +12,14 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountsRouteImport } from './routes/accounts'
 import { Route as ChatRouteImport } from './routes/chat'
-import { Route as CodesRouteImport } from './routes/codes'
 import { Route as CustomersRouteImport } from './routes/customers'
 import { Route as DeliveryOrdersRouteImport } from './routes/delivery-orders'
 import { Route as ErpRouteImport } from './routes/erp'
-import { Route as ExportsRouteImport } from './routes/exports'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as InventoryRouteImport } from './routes/inventory'
 import { Route as InvoicesRouteImport } from './routes/invoices'
 import { Route as OrganizerPricesRouteImport } from './routes/organizer-prices'
 import { Route as PaymentsReceivedRouteImport } from './routes/payments-received'
-import { Route as ProjectsRouteRouteImport } from './routes/projects/route'
 import { Route as QuotationsRouteImport } from './routes/quotations'
 import { Route as SalesOrdersRouteImport } from './routes/sales-orders'
 import { Route as SettingsRouteImport } from './routes/settings'
@@ -46,8 +43,6 @@ import { Route as PaymentsMadeIndexRouteImport } from './routes/payments-made/in
 import { Route as PaymentsMadeIdRouteImport } from './routes/payments-made/$id'
 import { Route as PaymentsReceivedIndexRouteImport } from './routes/payments-received/index'
 import { Route as PaymentsReceivedPaymentIdRouteImport } from './routes/payments-received/$paymentId'
-import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
-import { Route as ProjectsProjectIdRouteRouteImport } from './routes/projects/$projectId/route'
 import { Route as PurchaseOrdersIndexRouteImport } from './routes/purchase-orders/index'
 import { Route as PurchaseOrdersIdRouteImport } from './routes/purchase-orders/$id'
 import { Route as QuotationsIndexRouteImport } from './routes/quotations/index'
@@ -61,12 +56,6 @@ import { Route as SalesOrdersIndexRouteImport } from './routes/sales-orders/inde
 import { Route as SalesOrdersOrderIdRouteImport } from './routes/sales-orders/$orderId'
 import { Route as StockOpnameIndexRouteImport } from './routes/stock-opname/index'
 import { Route as StockOpnameOpnameIdRouteImport } from './routes/stock-opname/$opnameId'
-import { Route as ProjectsProjectIdIndexRouteImport } from './routes/projects/$projectId/index'
-import { Route as ProjectsProjectIdWristbandsWristbandIdRouteRouteImport } from './routes/projects/$projectId/wristbands/$wristbandId/route'
-import { Route as ProjectsProjectIdWristbandsWristbandIdIndexRouteImport } from './routes/projects/$projectId/wristbands/$wristbandId/index'
-import { Route as ProjectsProjectIdWristbandsWristbandIdArtworkRouteImport } from './routes/projects/$projectId/wristbands/$wristbandId/artwork'
-import { Route as ProjectsProjectIdWristbandsWristbandIdCanvasRouteImport } from './routes/projects/$projectId/wristbands/$wristbandId/canvas'
-import { Route as ProjectsProjectIdWristbandsWristbandIdDataRouteImport } from './routes/projects/$projectId/wristbands/$wristbandId/data'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -83,11 +72,6 @@ const ChatRoute = ChatRouteImport.update({
   path: '/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CodesRoute = CodesRouteImport.update({
-  id: '/codes',
-  path: '/codes',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const CustomersRoute = CustomersRouteImport.update({
   id: '/customers',
   path: '/customers',
@@ -101,11 +85,6 @@ const DeliveryOrdersRoute = DeliveryOrdersRouteImport.update({
 const ErpRoute = ErpRouteImport.update({
   id: '/erp',
   path: '/erp',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ExportsRoute = ExportsRouteImport.update({
-  id: '/exports',
-  path: '/exports',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HelpRoute = HelpRouteImport.update({
@@ -131,11 +110,6 @@ const OrganizerPricesRoute = OrganizerPricesRouteImport.update({
 const PaymentsReceivedRoute = PaymentsReceivedRouteImport.update({
   id: '/payments-received',
   path: '/payments-received',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProjectsRouteRoute = ProjectsRouteRouteImport.update({
-  id: '/projects',
-  path: '/projects',
   getParentRoute: () => rootRouteImport,
 } as any)
 const QuotationsRoute = QuotationsRouteImport.update({
@@ -255,16 +229,6 @@ const PaymentsReceivedPaymentIdRoute =
     path: '/$paymentId',
     getParentRoute: () => PaymentsReceivedRoute,
   } as any)
-const ProjectsIndexRoute = ProjectsIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => ProjectsRouteRoute,
-} as any)
-const ProjectsProjectIdRouteRoute = ProjectsProjectIdRouteRouteImport.update({
-  id: '/$projectId',
-  path: '/$projectId',
-  getParentRoute: () => ProjectsRouteRoute,
-} as any)
 const PurchaseOrdersIndexRoute = PurchaseOrdersIndexRouteImport.update({
   id: '/purchase-orders/',
   path: '/purchase-orders/',
@@ -330,52 +294,14 @@ const StockOpnameOpnameIdRoute = StockOpnameOpnameIdRouteImport.update({
   path: '/stock-opname/$opnameId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ProjectsProjectIdIndexRoute = ProjectsProjectIdIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => ProjectsProjectIdRouteRoute,
-} as any)
-const ProjectsProjectIdWristbandsWristbandIdRouteRoute =
-  ProjectsProjectIdWristbandsWristbandIdRouteRouteImport.update({
-    id: '/wristbands/$wristbandId',
-    path: '/wristbands/$wristbandId',
-    getParentRoute: () => ProjectsProjectIdRouteRoute,
-  } as any)
-const ProjectsProjectIdWristbandsWristbandIdIndexRoute =
-  ProjectsProjectIdWristbandsWristbandIdIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => ProjectsProjectIdWristbandsWristbandIdRouteRoute,
-  } as any)
-const ProjectsProjectIdWristbandsWristbandIdArtworkRoute =
-  ProjectsProjectIdWristbandsWristbandIdArtworkRouteImport.update({
-    id: '/artwork',
-    path: '/artwork',
-    getParentRoute: () => ProjectsProjectIdWristbandsWristbandIdRouteRoute,
-  } as any)
-const ProjectsProjectIdWristbandsWristbandIdCanvasRoute =
-  ProjectsProjectIdWristbandsWristbandIdCanvasRouteImport.update({
-    id: '/canvas',
-    path: '/canvas',
-    getParentRoute: () => ProjectsProjectIdWristbandsWristbandIdRouteRoute,
-  } as any)
-const ProjectsProjectIdWristbandsWristbandIdDataRoute =
-  ProjectsProjectIdWristbandsWristbandIdDataRouteImport.update({
-    id: '/data',
-    path: '/data',
-    getParentRoute: () => ProjectsProjectIdWristbandsWristbandIdRouteRoute,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/projects': typeof ProjectsRouteRouteWithChildren
   '/accounts': typeof AccountsRoute
   '/chat': typeof ChatRoute
-  '/codes': typeof CodesRoute
   '/customers': typeof CustomersRoute
   '/delivery-orders': typeof DeliveryOrdersRouteWithChildren
   '/erp': typeof ErpRoute
-  '/exports': typeof ExportsRoute
   '/help': typeof HelpRoute
   '/inventory': typeof InventoryRoute
   '/invoices': typeof InvoicesRouteWithChildren
@@ -386,7 +312,6 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/sign-in': typeof SignInRoute
   '/suppliers': typeof SuppliersRoute
-  '/projects/$projectId': typeof ProjectsProjectIdRouteRouteWithChildren
   '/bills/$id': typeof BillsIdRoute
   '/cash-bank/$accountId': typeof CashBankAccountIdRoute
   '/delivery-orders/$deliveryId': typeof DeliveryOrdersDeliveryIdRoute
@@ -414,26 +339,17 @@ export interface FileRoutesByFullPath {
   '/journal/': typeof JournalIndexRoute
   '/payments-made/': typeof PaymentsMadeIndexRoute
   '/payments-received/': typeof PaymentsReceivedIndexRoute
-  '/projects/': typeof ProjectsIndexRoute
   '/purchase-orders/': typeof PurchaseOrdersIndexRoute
   '/quotations/': typeof QuotationsIndexRoute
   '/sales-orders/': typeof SalesOrdersIndexRoute
   '/stock-opname/': typeof StockOpnameIndexRoute
-  '/projects/$projectId/': typeof ProjectsProjectIdIndexRoute
-  '/projects/$projectId/wristbands/$wristbandId': typeof ProjectsProjectIdWristbandsWristbandIdRouteRouteWithChildren
-  '/projects/$projectId/wristbands/$wristbandId/artwork': typeof ProjectsProjectIdWristbandsWristbandIdArtworkRoute
-  '/projects/$projectId/wristbands/$wristbandId/canvas': typeof ProjectsProjectIdWristbandsWristbandIdCanvasRoute
-  '/projects/$projectId/wristbands/$wristbandId/data': typeof ProjectsProjectIdWristbandsWristbandIdDataRoute
-  '/projects/$projectId/wristbands/$wristbandId/': typeof ProjectsProjectIdWristbandsWristbandIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/accounts': typeof AccountsRoute
   '/chat': typeof ChatRoute
-  '/codes': typeof CodesRoute
   '/customers': typeof CustomersRoute
   '/erp': typeof ErpRoute
-  '/exports': typeof ExportsRoute
   '/help': typeof HelpRoute
   '/inventory': typeof InventoryRoute
   '/organizer-prices': typeof OrganizerPricesRoute
@@ -467,28 +383,19 @@ export interface FileRoutesByTo {
   '/journal': typeof JournalIndexRoute
   '/payments-made': typeof PaymentsMadeIndexRoute
   '/payments-received': typeof PaymentsReceivedIndexRoute
-  '/projects': typeof ProjectsIndexRoute
   '/purchase-orders': typeof PurchaseOrdersIndexRoute
   '/quotations': typeof QuotationsIndexRoute
   '/sales-orders': typeof SalesOrdersIndexRoute
   '/stock-opname': typeof StockOpnameIndexRoute
-  '/projects/$projectId': typeof ProjectsProjectIdIndexRoute
-  '/projects/$projectId/wristbands/$wristbandId/artwork': typeof ProjectsProjectIdWristbandsWristbandIdArtworkRoute
-  '/projects/$projectId/wristbands/$wristbandId/canvas': typeof ProjectsProjectIdWristbandsWristbandIdCanvasRoute
-  '/projects/$projectId/wristbands/$wristbandId/data': typeof ProjectsProjectIdWristbandsWristbandIdDataRoute
-  '/projects/$projectId/wristbands/$wristbandId': typeof ProjectsProjectIdWristbandsWristbandIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/projects': typeof ProjectsRouteRouteWithChildren
   '/accounts': typeof AccountsRoute
   '/chat': typeof ChatRoute
-  '/codes': typeof CodesRoute
   '/customers': typeof CustomersRoute
   '/delivery-orders': typeof DeliveryOrdersRouteWithChildren
   '/erp': typeof ErpRoute
-  '/exports': typeof ExportsRoute
   '/help': typeof HelpRoute
   '/inventory': typeof InventoryRoute
   '/invoices': typeof InvoicesRouteWithChildren
@@ -499,7 +406,6 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/sign-in': typeof SignInRoute
   '/suppliers': typeof SuppliersRoute
-  '/projects/$projectId': typeof ProjectsProjectIdRouteRouteWithChildren
   '/bills/$id': typeof BillsIdRoute
   '/cash-bank/$accountId': typeof CashBankAccountIdRoute
   '/delivery-orders/$deliveryId': typeof DeliveryOrdersDeliveryIdRoute
@@ -527,30 +433,20 @@ export interface FileRoutesById {
   '/journal/': typeof JournalIndexRoute
   '/payments-made/': typeof PaymentsMadeIndexRoute
   '/payments-received/': typeof PaymentsReceivedIndexRoute
-  '/projects/': typeof ProjectsIndexRoute
   '/purchase-orders/': typeof PurchaseOrdersIndexRoute
   '/quotations/': typeof QuotationsIndexRoute
   '/sales-orders/': typeof SalesOrdersIndexRoute
   '/stock-opname/': typeof StockOpnameIndexRoute
-  '/projects/$projectId/': typeof ProjectsProjectIdIndexRoute
-  '/projects/$projectId/wristbands/$wristbandId': typeof ProjectsProjectIdWristbandsWristbandIdRouteRouteWithChildren
-  '/projects/$projectId/wristbands/$wristbandId/artwork': typeof ProjectsProjectIdWristbandsWristbandIdArtworkRoute
-  '/projects/$projectId/wristbands/$wristbandId/canvas': typeof ProjectsProjectIdWristbandsWristbandIdCanvasRoute
-  '/projects/$projectId/wristbands/$wristbandId/data': typeof ProjectsProjectIdWristbandsWristbandIdDataRoute
-  '/projects/$projectId/wristbands/$wristbandId/': typeof ProjectsProjectIdWristbandsWristbandIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/projects'
     | '/accounts'
     | '/chat'
-    | '/codes'
     | '/customers'
     | '/delivery-orders'
     | '/erp'
-    | '/exports'
     | '/help'
     | '/inventory'
     | '/invoices'
@@ -561,7 +457,6 @@ export interface FileRouteTypes {
     | '/settings'
     | '/sign-in'
     | '/suppliers'
-    | '/projects/$projectId'
     | '/bills/$id'
     | '/cash-bank/$accountId'
     | '/delivery-orders/$deliveryId'
@@ -589,26 +484,17 @@ export interface FileRouteTypes {
     | '/journal/'
     | '/payments-made/'
     | '/payments-received/'
-    | '/projects/'
     | '/purchase-orders/'
     | '/quotations/'
     | '/sales-orders/'
     | '/stock-opname/'
-    | '/projects/$projectId/'
-    | '/projects/$projectId/wristbands/$wristbandId'
-    | '/projects/$projectId/wristbands/$wristbandId/artwork'
-    | '/projects/$projectId/wristbands/$wristbandId/canvas'
-    | '/projects/$projectId/wristbands/$wristbandId/data'
-    | '/projects/$projectId/wristbands/$wristbandId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/accounts'
     | '/chat'
-    | '/codes'
     | '/customers'
     | '/erp'
-    | '/exports'
     | '/help'
     | '/inventory'
     | '/organizer-prices'
@@ -642,27 +528,18 @@ export interface FileRouteTypes {
     | '/journal'
     | '/payments-made'
     | '/payments-received'
-    | '/projects'
     | '/purchase-orders'
     | '/quotations'
     | '/sales-orders'
     | '/stock-opname'
-    | '/projects/$projectId'
-    | '/projects/$projectId/wristbands/$wristbandId/artwork'
-    | '/projects/$projectId/wristbands/$wristbandId/canvas'
-    | '/projects/$projectId/wristbands/$wristbandId/data'
-    | '/projects/$projectId/wristbands/$wristbandId'
   id:
     | '__root__'
     | '/'
-    | '/projects'
     | '/accounts'
     | '/chat'
-    | '/codes'
     | '/customers'
     | '/delivery-orders'
     | '/erp'
-    | '/exports'
     | '/help'
     | '/inventory'
     | '/invoices'
@@ -673,7 +550,6 @@ export interface FileRouteTypes {
     | '/settings'
     | '/sign-in'
     | '/suppliers'
-    | '/projects/$projectId'
     | '/bills/$id'
     | '/cash-bank/$accountId'
     | '/delivery-orders/$deliveryId'
@@ -701,29 +577,19 @@ export interface FileRouteTypes {
     | '/journal/'
     | '/payments-made/'
     | '/payments-received/'
-    | '/projects/'
     | '/purchase-orders/'
     | '/quotations/'
     | '/sales-orders/'
     | '/stock-opname/'
-    | '/projects/$projectId/'
-    | '/projects/$projectId/wristbands/$wristbandId'
-    | '/projects/$projectId/wristbands/$wristbandId/artwork'
-    | '/projects/$projectId/wristbands/$wristbandId/canvas'
-    | '/projects/$projectId/wristbands/$wristbandId/data'
-    | '/projects/$projectId/wristbands/$wristbandId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ProjectsRouteRoute: typeof ProjectsRouteRouteWithChildren
   AccountsRoute: typeof AccountsRoute
   ChatRoute: typeof ChatRoute
-  CodesRoute: typeof CodesRoute
   CustomersRoute: typeof CustomersRoute
   DeliveryOrdersRoute: typeof DeliveryOrdersRouteWithChildren
   ErpRoute: typeof ErpRoute
-  ExportsRoute: typeof ExportsRoute
   HelpRoute: typeof HelpRoute
   InventoryRoute: typeof InventoryRoute
   InvoicesRoute: typeof InvoicesRouteWithChildren
@@ -780,13 +646,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/codes': {
-      id: '/codes'
-      path: '/codes'
-      fullPath: '/codes'
-      preLoaderRoute: typeof CodesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/customers': {
       id: '/customers'
       path: '/customers'
@@ -806,13 +665,6 @@ declare module '@tanstack/react-router' {
       path: '/erp'
       fullPath: '/erp'
       preLoaderRoute: typeof ErpRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/exports': {
-      id: '/exports'
-      path: '/exports'
-      fullPath: '/exports'
-      preLoaderRoute: typeof ExportsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/help': {
@@ -848,13 +700,6 @@ declare module '@tanstack/react-router' {
       path: '/payments-received'
       fullPath: '/payments-received'
       preLoaderRoute: typeof PaymentsReceivedRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/projects': {
-      id: '/projects'
-      path: '/projects'
-      fullPath: '/projects'
-      preLoaderRoute: typeof ProjectsRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/quotations': {
@@ -1018,20 +863,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PaymentsReceivedPaymentIdRouteImport
       parentRoute: typeof PaymentsReceivedRoute
     }
-    '/projects/': {
-      id: '/projects/'
-      path: '/'
-      fullPath: '/projects/'
-      preLoaderRoute: typeof ProjectsIndexRouteImport
-      parentRoute: typeof ProjectsRouteRoute
-    }
-    '/projects/$projectId': {
-      id: '/projects/$projectId'
-      path: '/$projectId'
-      fullPath: '/projects/$projectId'
-      preLoaderRoute: typeof ProjectsProjectIdRouteRouteImport
-      parentRoute: typeof ProjectsRouteRoute
-    }
     '/purchase-orders/': {
       id: '/purchase-orders/'
       path: '/purchase-orders'
@@ -1123,105 +954,8 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StockOpnameOpnameIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/projects/$projectId/': {
-      id: '/projects/$projectId/'
-      path: '/'
-      fullPath: '/projects/$projectId/'
-      preLoaderRoute: typeof ProjectsProjectIdIndexRouteImport
-      parentRoute: typeof ProjectsProjectIdRouteRoute
-    }
-    '/projects/$projectId/wristbands/$wristbandId': {
-      id: '/projects/$projectId/wristbands/$wristbandId'
-      path: '/wristbands/$wristbandId'
-      fullPath: '/projects/$projectId/wristbands/$wristbandId'
-      preLoaderRoute: typeof ProjectsProjectIdWristbandsWristbandIdRouteRouteImport
-      parentRoute: typeof ProjectsProjectIdRouteRoute
-    }
-    '/projects/$projectId/wristbands/$wristbandId/': {
-      id: '/projects/$projectId/wristbands/$wristbandId/'
-      path: '/'
-      fullPath: '/projects/$projectId/wristbands/$wristbandId/'
-      preLoaderRoute: typeof ProjectsProjectIdWristbandsWristbandIdIndexRouteImport
-      parentRoute: typeof ProjectsProjectIdWristbandsWristbandIdRouteRoute
-    }
-    '/projects/$projectId/wristbands/$wristbandId/artwork': {
-      id: '/projects/$projectId/wristbands/$wristbandId/artwork'
-      path: '/artwork'
-      fullPath: '/projects/$projectId/wristbands/$wristbandId/artwork'
-      preLoaderRoute: typeof ProjectsProjectIdWristbandsWristbandIdArtworkRouteImport
-      parentRoute: typeof ProjectsProjectIdWristbandsWristbandIdRouteRoute
-    }
-    '/projects/$projectId/wristbands/$wristbandId/canvas': {
-      id: '/projects/$projectId/wristbands/$wristbandId/canvas'
-      path: '/canvas'
-      fullPath: '/projects/$projectId/wristbands/$wristbandId/canvas'
-      preLoaderRoute: typeof ProjectsProjectIdWristbandsWristbandIdCanvasRouteImport
-      parentRoute: typeof ProjectsProjectIdWristbandsWristbandIdRouteRoute
-    }
-    '/projects/$projectId/wristbands/$wristbandId/data': {
-      id: '/projects/$projectId/wristbands/$wristbandId/data'
-      path: '/data'
-      fullPath: '/projects/$projectId/wristbands/$wristbandId/data'
-      preLoaderRoute: typeof ProjectsProjectIdWristbandsWristbandIdDataRouteImport
-      parentRoute: typeof ProjectsProjectIdWristbandsWristbandIdRouteRoute
-    }
   }
 }
-
-interface ProjectsProjectIdWristbandsWristbandIdRouteRouteChildren {
-  ProjectsProjectIdWristbandsWristbandIdArtworkRoute: typeof ProjectsProjectIdWristbandsWristbandIdArtworkRoute
-  ProjectsProjectIdWristbandsWristbandIdCanvasRoute: typeof ProjectsProjectIdWristbandsWristbandIdCanvasRoute
-  ProjectsProjectIdWristbandsWristbandIdDataRoute: typeof ProjectsProjectIdWristbandsWristbandIdDataRoute
-  ProjectsProjectIdWristbandsWristbandIdIndexRoute: typeof ProjectsProjectIdWristbandsWristbandIdIndexRoute
-}
-
-const ProjectsProjectIdWristbandsWristbandIdRouteRouteChildren: ProjectsProjectIdWristbandsWristbandIdRouteRouteChildren =
-  {
-    ProjectsProjectIdWristbandsWristbandIdArtworkRoute:
-      ProjectsProjectIdWristbandsWristbandIdArtworkRoute,
-    ProjectsProjectIdWristbandsWristbandIdCanvasRoute:
-      ProjectsProjectIdWristbandsWristbandIdCanvasRoute,
-    ProjectsProjectIdWristbandsWristbandIdDataRoute:
-      ProjectsProjectIdWristbandsWristbandIdDataRoute,
-    ProjectsProjectIdWristbandsWristbandIdIndexRoute:
-      ProjectsProjectIdWristbandsWristbandIdIndexRoute,
-  }
-
-const ProjectsProjectIdWristbandsWristbandIdRouteRouteWithChildren =
-  ProjectsProjectIdWristbandsWristbandIdRouteRoute._addFileChildren(
-    ProjectsProjectIdWristbandsWristbandIdRouteRouteChildren,
-  )
-
-interface ProjectsProjectIdRouteRouteChildren {
-  ProjectsProjectIdIndexRoute: typeof ProjectsProjectIdIndexRoute
-  ProjectsProjectIdWristbandsWristbandIdRouteRoute: typeof ProjectsProjectIdWristbandsWristbandIdRouteRouteWithChildren
-}
-
-const ProjectsProjectIdRouteRouteChildren: ProjectsProjectIdRouteRouteChildren =
-  {
-    ProjectsProjectIdIndexRoute: ProjectsProjectIdIndexRoute,
-    ProjectsProjectIdWristbandsWristbandIdRouteRoute:
-      ProjectsProjectIdWristbandsWristbandIdRouteRouteWithChildren,
-  }
-
-const ProjectsProjectIdRouteRouteWithChildren =
-  ProjectsProjectIdRouteRoute._addFileChildren(
-    ProjectsProjectIdRouteRouteChildren,
-  )
-
-interface ProjectsRouteRouteChildren {
-  ProjectsProjectIdRouteRoute: typeof ProjectsProjectIdRouteRouteWithChildren
-  ProjectsIndexRoute: typeof ProjectsIndexRoute
-}
-
-const ProjectsRouteRouteChildren: ProjectsRouteRouteChildren = {
-  ProjectsProjectIdRouteRoute: ProjectsProjectIdRouteRouteWithChildren,
-  ProjectsIndexRoute: ProjectsIndexRoute,
-}
-
-const ProjectsRouteRouteWithChildren = ProjectsRouteRoute._addFileChildren(
-  ProjectsRouteRouteChildren,
-)
 
 interface DeliveryOrdersRouteChildren {
   DeliveryOrdersDeliveryIdRoute: typeof DeliveryOrdersDeliveryIdRoute
@@ -1294,14 +1028,11 @@ const SalesOrdersRouteWithChildren = SalesOrdersRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ProjectsRouteRoute: ProjectsRouteRouteWithChildren,
   AccountsRoute: AccountsRoute,
   ChatRoute: ChatRoute,
-  CodesRoute: CodesRoute,
   CustomersRoute: CustomersRoute,
   DeliveryOrdersRoute: DeliveryOrdersRouteWithChildren,
   ErpRoute: ErpRoute,
-  ExportsRoute: ExportsRoute,
   HelpRoute: HelpRoute,
   InventoryRoute: InventoryRoute,
   InvoicesRoute: InvoicesRouteWithChildren,

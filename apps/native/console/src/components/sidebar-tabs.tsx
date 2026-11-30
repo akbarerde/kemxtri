@@ -5,7 +5,6 @@ import {
   IconCheck,
   IconHelp,
   IconMessageCircle,
-  IconPalette,
   IconSettings,
 } from "@tabler/icons-react"
 import { buttonVariants } from "@workspace/ui/components/button"
@@ -29,17 +28,12 @@ import { sidebarTabs, tabForPath, tabHome } from "@/lib/sidebar-tabs"
 import type { SidebarTab } from "@/lib/sidebar-tabs"
 
 interface BarLink {
-  to: "/" | "/erp" | "/chat" | "/help" | "/settings"
+  to: "/erp" | "/chat" | "/help" | "/settings"
   labelKey: MessageKey
   icon: React.ReactNode
 }
 
 const tabLinks: Record<SidebarTab, BarLink> = {
-  studio: {
-    to: tabHome.studio,
-    labelKey: "nav.tab.studio",
-    icon: <IconPalette />,
-  },
   erp: {
     to: tabHome.erp,
     labelKey: "nav.tab.erp",
@@ -66,12 +60,12 @@ const actionLinks: ReadonlyArray<BarLink> = [
 
 /**
  * The tab of the current page. Pages that belong to no tab (Help,
- * Settings) keep the tab you came from, Studio at first.
+ * Settings) keep the tab you came from, ERP at first.
  */
 export function useSidebarTab(): SidebarTab {
   const pathname = useLocation({ select: (location) => location.pathname })
   const routeTab = tabForPath(pathname)
-  const [lastTab, setLastTab] = useState<SidebarTab>(routeTab ?? "studio")
+  const [lastTab, setLastTab] = useState<SidebarTab>(routeTab ?? "erp")
   if (routeTab && routeTab !== lastTab) setLastTab(routeTab)
   return routeTab ?? lastTab
 }

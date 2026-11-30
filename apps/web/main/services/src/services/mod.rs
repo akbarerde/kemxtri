@@ -7,6 +7,7 @@ pub mod finance;
 pub mod ledger;
 pub mod organizer;
 pub mod partners;
+pub mod production;
 pub mod purchasing;
 pub mod reports;
 pub mod sales;

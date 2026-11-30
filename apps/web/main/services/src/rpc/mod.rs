@@ -88,6 +88,21 @@ impl Access {
     }
 }
 
+/// A Generate run the facts of a wristband carry.
+#[derive(serde::Deserialize)]
+#[cfg_attr(feature = "client-types", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct ExportRunFactsInput {
+    id: String,
+    scope: String,
+    first_row: u32,
+    last_row: u32,
+    first_sheet: u32,
+    last_sheet: u32,
+    #[cfg_attr(feature = "client-types", specta(type = specta_typescript::Number))]
+    generated_at_ms: i64,
+}
+
 type Handler = fn(Option<&Actor>, &Tx<'_>, Value, &dyn Clock) -> Result<Value, CommandError>;
 
 #[derive(Clone, Copy)]
@@ -1011,5 +1026,56 @@ commands![
         &[Topic::Users],
         SetUserDisabledArgs { id: String, disabled: bool },
         crate::services::users::UserDto
+    ),
+    (
+        studio_project_facts,
+        Internal,
+        studio::studio_project_facts,
+        &[Topic::Studio],
+        StudioProjectFactsArgs { id: String, name: String, customer_id: Option<String>, sales_order_id: Option<String>, status: String },
+        ()
+    ),
+    (
+        studio_wristband_facts,
+        Internal,
+        studio::studio_wristband_facts,
+        &[Topic::Studio, Topic::Inventory],
+        StudioWristbandFactsArgs {
+            id: String,
+            project_id: String,
+            name: String,
+            material: String,
+            quantity: u32,
+            printed_last_row: Option<u32>,
+            export_locked: bool,
+            status: String,
+            issued_codes: u32,
+            export_run: Option<ExportRunFactsInput>
+        },
+        ()
+    ),
+    (
+        studio_delete_facts,
+        Internal,
+        studio::studio_delete_facts,
+        &[Topic::Studio, Topic::Inventory],
+        StudioDeleteFactsArgs { wristband_id: Option<String>, project_id: Option<String> },
+        ()
+    ),
+    (
+        production_take,
+        Internal,
+        studio::production_take,
+        &[Topic::Studio, Topic::Inventory, Topic::Finance],
+        ProductionTakeArgs { wristband_id: String, material: String, sheets: u32, reference: String, run_key: String },
+        studio::ProductionTakenDto
+    ),
+    (
+        production_return,
+        Internal,
+        studio::production_return,
+        &[Topic::Studio, Topic::Inventory, Topic::Finance],
+        ProductionReturnArgs { run_key: String },
+        ()
     ),
 ];

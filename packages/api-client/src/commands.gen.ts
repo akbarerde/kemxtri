@@ -61,6 +61,8 @@ export const api = {
   postInventoryOpening: (utcOffsetMinutes: PostInventoryOpeningArgs["utcOffsetMinutes"], _options?: CallOptions) => call<string | null>("post_inventory_opening", { utcOffsetMinutes }, _options),
   postInventoryOpname: (id: PostInventoryOpnameArgs["id"], _options?: CallOptions) => call<null>("post_inventory_opname", { id }, _options),
   postPurchaseBill: (id: PostPurchaseBillArgs["id"], _options?: CallOptions) => call<null>("post_purchase_bill", { id }, _options),
+  productionReturn: (runKey: ProductionReturnArgs["runKey"], _options?: CallOptions) => call<null>("production_return", { runKey }, _options),
+  productionTake: (wristbandId: ProductionTakeArgs["wristbandId"], material: ProductionTakeArgs["material"], sheets: ProductionTakeArgs["sheets"], reference: ProductionTakeArgs["reference"], runKey: ProductionTakeArgs["runKey"], _options?: CallOptions) => call<ProductionTakenDto>("production_take", { wristbandId, material, sheets, reference, runKey }, _options),
   profitLossReport: (from: ProfitLossReportArgs["from"], to: ProfitLossReportArgs["to"], _options?: CallOptions) => call<ProfitLossReportDto>("profit_loss_report", { from, to }, _options),
   publishOrganizerPrices: (table: PublishOrganizerPricesArgs["table"], expectedRevision: PublishOrganizerPricesArgs["expectedRevision"], _options?: CallOptions) => call<number>("publish_organizer_prices", { table, expectedRevision }, _options),
   purchasingReport: (from: PurchasingReportArgs["from"], to: PurchasingReportArgs["to"], utcOffsetMinutes: PurchasingReportArgs["utcOffsetMinutes"], _options?: CallOptions) => call<PurchasingReportDto>("purchasing_report", { from, to, utcOffsetMinutes }, _options),
@@ -104,6 +106,9 @@ export const api = {
   setUserDisabled: (id: SetUserDisabledArgs["id"], disabled: SetUserDisabledArgs["disabled"], _options?: CallOptions) => call<UserDto>("set_user_disabled", { id, disabled }, _options),
   setUserRole: (id: SetUserRoleArgs["id"], role: SetUserRoleArgs["role"], _options?: CallOptions) => call<UserDto>("set_user_role", { id, role }, _options),
   stockReport: (from: StockReportArgs["from"], to: StockReportArgs["to"], utcOffsetMinutes: StockReportArgs["utcOffsetMinutes"], _options?: CallOptions) => call<StockReportDto>("stock_report", { from, to, utcOffsetMinutes }, _options),
+  studioDeleteFacts: (wristbandId: StudioDeleteFactsArgs["wristbandId"], projectId: StudioDeleteFactsArgs["projectId"], _options?: CallOptions) => call<null>("studio_delete_facts", { wristbandId, projectId }, _options),
+  studioProjectFacts: (id: StudioProjectFactsArgs["id"], name: StudioProjectFactsArgs["name"], customerId: StudioProjectFactsArgs["customerId"], salesOrderId: StudioProjectFactsArgs["salesOrderId"], status: StudioProjectFactsArgs["status"], _options?: CallOptions) => call<null>("studio_project_facts", { id, name, customerId, salesOrderId, status }, _options),
+  studioWristbandFacts: (id: StudioWristbandFactsArgs["id"], projectId: StudioWristbandFactsArgs["projectId"], name: StudioWristbandFactsArgs["name"], material: StudioWristbandFactsArgs["material"], quantity: StudioWristbandFactsArgs["quantity"], printedLastRow: StudioWristbandFactsArgs["printedLastRow"], exportLocked: StudioWristbandFactsArgs["exportLocked"], status: StudioWristbandFactsArgs["status"], issuedCodes: StudioWristbandFactsArgs["issuedCodes"], exportRun: StudioWristbandFactsArgs["exportRun"], _options?: CallOptions) => call<null>("studio_wristband_facts", { id, projectId, name, material, quantity, printedLastRow, exportLocked, status, issuedCodes, exportRun }, _options),
   updateFinanceAccount: (id: UpdateFinanceAccountArgs["id"], input: UpdateFinanceAccountArgs["input"], _options?: CallOptions) => call<AccountDto>("update_finance_account", { id, input }, _options),
   updateInventoryCategory: (name: UpdateInventoryCategoryArgs["name"], input: UpdateInventoryCategoryArgs["input"], expectedVersion: UpdateInventoryCategoryArgs["expectedVersion"], _options?: CallOptions) => call<null>("update_inventory_category", { name, input, expectedVersion }, _options),
   updateInventoryItem: (id: UpdateInventoryItemArgs["id"], input: UpdateInventoryItemArgs["input"], _options?: CallOptions) => call<ItemDto>("update_inventory_item", { id, input }, _options),
@@ -145,6 +150,8 @@ export const writeCommands: ReadonlySet<string> = new Set([
   "post_inventory_opening",
   "post_inventory_opname",
   "post_purchase_bill",
+  "production_return",
+  "production_take",
   "publish_organizer_prices",
   "receive_goods_receipt",
   "record_inventory_stock_movement",
@@ -179,6 +186,9 @@ export const writeCommands: ReadonlySet<string> = new Set([
   "set_partner_active",
   "set_user_disabled",
   "set_user_role",
+  "studio_delete_facts",
+  "studio_project_facts",
+  "studio_wristband_facts",
   "update_finance_account",
   "update_inventory_category",
   "update_inventory_item",
@@ -481,6 +491,17 @@ export type ExpenseSupplier = {
 	id: string,
 	code: string,
 	name: string,
+};
+
+/**  A Generate run the facts of a wristband carry. */
+export type ExportRunFactsInput = {
+	id: string,
+	scope: string,
+	firstRow: number,
+	lastRow: number,
+	firstSheet: number,
+	lastSheet: number,
+	generatedAtMs: number,
 };
 
 export type FinanceEntryForSourceArgs = {
@@ -857,6 +878,23 @@ export type PriceTable = {
 	leadDays: number,
 	quoteAbove: number,
 	publishedAtMs: number | null,
+};
+
+export type ProductionReturnArgs = {
+	runKey: string,
+};
+
+export type ProductionTakeArgs = {
+	wristbandId: string,
+	material: string,
+	sheets: number,
+	reference: string,
+	runKey: string,
+};
+
+export type ProductionTakenDto = {
+	/**  Whether sheets were taken (`false`: the material is not stocked in sheets). */
+	taken: boolean,
 };
 
 export type ProfitLossReportArgs = {
@@ -1395,7 +1433,20 @@ export type StockReportDto = {
 	differenceSen: string,
 };
 
+export type StudioDeleteFactsArgs = {
+	wristbandId: string | null,
+	projectId: string | null,
+};
+
 export type StudioProjectDto = {
+	id: string,
+	name: string,
+	customerId: string | null,
+	salesOrderId: string | null,
+	status: string,
+};
+
+export type StudioProjectFactsArgs = {
 	id: string,
 	name: string,
 	customerId: string | null,
@@ -1410,6 +1461,19 @@ export type StudioWristbandDto = {
 	material: string,
 	quantity: number,
 	status: string,
+};
+
+export type StudioWristbandFactsArgs = {
+	id: string,
+	projectId: string,
+	name: string,
+	material: string,
+	quantity: number,
+	printedLastRow: number | null,
+	exportLocked: boolean,
+	status: string,
+	issuedCodes: number,
+	exportRun: ExportRunFactsInput | null,
 };
 
 export type SupplierSnapshot = {

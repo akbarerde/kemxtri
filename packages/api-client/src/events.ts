@@ -30,6 +30,7 @@ export function subscribe({
 }: Subscription): () => void {
   const config = clientConfig()
   const subscription = new AbortController()
+  const stopped = () => subscription.signal.aborted
 
   async function listen() {
     let retryMs = FIRST_RETRY_MS
@@ -74,7 +75,7 @@ export function subscribe({
       } finally {
         clearTimeout(idle)
         connection.abort()
-        if (!subscription.signal.aborted) onStatus?.(false)
+        if (!stopped()) onStatus?.(false)
       }
 
       gap = true
