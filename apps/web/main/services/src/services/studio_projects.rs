@@ -55,6 +55,21 @@ fn not_holder() -> CommandError {
     CommandError::conflict("projectId", Message::new("error.studio.notHolder"))
 }
 
+/// Registering codes can precede the first bundle. After that, only the
+/// current holder can register codes for the project.
+pub(crate) fn guard_code_registration(
+    directory: &StudioDirectory<'_, '_>,
+    actor: &Actor,
+    project_id: &str,
+) -> Result<(), CommandError> {
+    directory.guard_project(project_id)?;
+    match directory.lock(project_id)? {
+        Some(lock) if holds(&lock, actor) => Ok(()),
+        None if directory.latest_bundle(project_id)?.is_none() => Ok(()),
+        _ => Err(not_holder()),
+    }
+}
+
 pub fn list(tx: &Tx<'_>, audit: &Audit) -> Result<Vec<SharedProject>, CommandError> {
     let directory = StudioDirectory::new(tx, audit);
     let mut latest: HashMap<String, BundleRow> = directory

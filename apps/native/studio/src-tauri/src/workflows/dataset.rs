@@ -13,8 +13,9 @@ use kemxtri_projects::{Projects, WristbandDto, WristbandInput};
 use rusqlite::Connection;
 
 use crate::error::CommandError;
+use crate::server_link::ServerRegistry;
 use crate::state::AppState;
-use crate::workflows::{status, stock};
+use crate::workflows::{codes, status, stock};
 
 fn wristband(conn: &Connection, id: &str) -> Result<WristbandDto, CommandError> {
     Ok(Projects::new(conn, &SystemClock).get_wristband(id)?)
@@ -49,7 +50,8 @@ pub fn create(
     let tx = conn.unchecked_transaction()?;
     let wristband = wristband(&conn, id)?;
     crate::sync::projects::edit_wristband(&conn, id)?;
-    let datasets = Datasets::new(&conn, &SystemClock);
+    let registry = ServerRegistry { state, conn: &conn };
+    let datasets = Datasets::with_registry(&conn, &SystemClock, &registry);
     if let Some(edit) = edit {
         datasets.edit_created(id, columns, edit)?;
     } else {
@@ -62,6 +64,7 @@ pub fn create(
         }
         datasets.create(id, &wristband.project_id, columns, wristband.quantity)?;
     }
+    codes::note_entered(&conn, id)?;
     status::sync(&conn, &state.assets_dir, id)?;
     let data = datasets.data(id)?;
     tx.commit()?;
@@ -86,7 +89,8 @@ pub fn import_file(
     let conn = state.lock_db()?;
     let tx = conn.unchecked_transaction()?;
     let projects = Projects::new(&conn, &SystemClock);
-    let datasets = Datasets::new(&conn, &SystemClock);
+    let registry = ServerRegistry { state, conn: &conn };
+    let datasets = Datasets::with_registry(&conn, &SystemClock, &registry);
     let current = projects.get_wristband(id)?;
     crate::sync::projects::edit_wristband(&conn, id)?;
     let count = rows.len() as u32;
@@ -105,6 +109,7 @@ pub fn import_file(
         )?;
         stock::sync_reservation(&tx, &updated.id)?;
     }
+    codes::note_entered(&conn, id)?;
     status::sync(&conn, &state.assets_dir, id)?;
     let data = datasets.data(id)?;
     tx.commit()?;
@@ -149,6 +154,7 @@ pub fn append_file(
     let current = projects.get_wristband(id)?;
     crate::sync::projects::edit_wristband(&conn, id)?;
     datasets.append(id, header.as_deref(), rows)?;
+    codes::note_entered(&conn, id)?;
     let data = datasets.data(id)?;
     let updated = projects.update_wristband(
         id,

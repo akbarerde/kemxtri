@@ -119,6 +119,7 @@ pub fn save(
     }
     let tx = conn.unchecked_transaction()?;
     let layout = Layouts::new(&conn, &SystemClock).save(id, elements)?;
+    super::codes::note_entered(&conn, id)?;
     status::sync(&conn, &state.assets_dir, id)?;
     tx.commit()?;
     Ok(layout)

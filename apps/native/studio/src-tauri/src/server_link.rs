@@ -27,7 +27,8 @@ use crate::startup;
 use crate::state::AppState;
 use crate::sync;
 use crate::sync::outbox::{
-    self, DELETE_FACTS, PRODUCTION_EVENT, PRODUCTION_RETURN, PROJECT_FACTS, WRISTBAND_FACTS,
+    self, CODES_RETIRE, DELETE_FACTS, PRODUCTION_EVENT, PRODUCTION_RETURN, PROJECT_FACTS,
+    WRISTBAND_FACTS,
 };
 
 const TIMEOUT: Duration = Duration::from_secs(30);
@@ -367,6 +368,161 @@ fn return_sheets(state: &AppState, run_key: &str) -> Result<(), CommandError> {
         Some(&format!("return:{run_key}")),
     )?;
     Ok(())
+}
+
+// ---- the code registry --------------------------------------------------
+
+/// Codes in one call to the server.
+pub(crate) const CODES_PER_CALL: usize = 1_000;
+
+/// Registers `codes` of a wristband on the server; returns the ones another
+/// wristband already has. `Unavailable`-style failures come back as the
+/// connection error.
+pub(crate) fn register_codes(
+    link: &Link,
+    wristband_id: &str,
+    project_id: &str,
+    source: &str,
+    codes: &[String],
+) -> Result<Vec<String>, CommandError> {
+    let reply = link.call(
+        "codes_register",
+        json!({
+            "wristbandId": wristband_id,
+            "projectId": project_id,
+            "source": source,
+            "codes": codes,
+        }),
+        None,
+    )?;
+    Ok(reply["taken"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|code| code.as_str().map(str::to_owned))
+        .collect())
+}
+
+/// The wristband's codes are retired in the registry: queued in the same
+/// transaction as the change, sent with the rest. `None`: all of them.
+pub fn retire_codes(
+    conn: &Connection,
+    wristband_id: &str,
+    codes: Option<&[String]>,
+) -> Result<(), CommandError> {
+    match codes {
+        None => outbox::enqueue(
+            conn,
+            CODES_RETIRE,
+            wristband_id,
+            &json!({ "wristbandId": wristband_id, "codes": null }),
+        )
+        .map_err(storage)?,
+        Some(codes) => {
+            for chunk in codes.chunks(CODES_PER_CALL) {
+                outbox::enqueue(
+                    conn,
+                    CODES_RETIRE,
+                    wristband_id,
+                    &json!({ "wristbandId": wristband_id, "codes": chunk }),
+                )
+                .map_err(storage)?;
+            }
+        }
+    }
+    sync::wake();
+    Ok(())
+}
+
+/// The registry as the dataset module sees it: new codes are registered on
+/// the server (so every PC draws unique ones), retirements go through the
+/// outbox.
+pub struct ServerRegistry<'a> {
+    pub state: &'a AppState,
+    pub conn: &'a Connection,
+}
+
+impl kemxtri_dataset::CodeRegistry for ServerRegistry<'_> {
+    fn reserve_range(
+        &self,
+        wristband_id: &str,
+        project_id: &str,
+        codes: &[String],
+    ) -> Result<(), kemxtri_dataset::RegistryError> {
+        use kemxtri_dataset::RegistryError;
+        let link = Link::open(self.state).map_err(|_| RegistryError::Unavailable)?;
+        match link.attempt(
+            "codes_reserve_range",
+            json!({
+                "wristbandId": wristband_id, "projectId": project_id, "codes": codes,
+            }),
+            None,
+        ) {
+            Ok(_) => Ok(()),
+            Err(Failure::Refused(error))
+                if error_key(&error) == "error.dataset.numberRangeTaken" =>
+            {
+                Err(RegistryError::RangeTaken)
+            }
+            Err(Failure::Refused(error)) => Err(RegistryError::Failed(error.to_string())),
+            Err(Failure::Retry(_) | Failure::Locked(_)) => Err(RegistryError::Unavailable),
+        }
+    }
+
+    fn register(
+        &self,
+        wristband_id: &str,
+        project_id: &str,
+        source: &str,
+        codes: &[String],
+    ) -> Result<Vec<String>, kemxtri_dataset::RegistryError> {
+        use kemxtri_dataset::RegistryError;
+        let link = Link::open(self.state).map_err(|_| RegistryError::Unavailable)?;
+        let mut taken = Vec::new();
+        for chunk in codes.chunks(CODES_PER_CALL) {
+            let reply = link
+                .attempt(
+                    "codes_register",
+                    json!({
+                        "wristbandId": wristband_id,
+                        "projectId": project_id,
+                        "source": source,
+                        "codes": chunk,
+                    }),
+                    None,
+                )
+                .map_err(|failure| match failure {
+                    Failure::Refused(error) => RegistryError::Failed(error.to_string()),
+                    Failure::Retry(_) | Failure::Locked(_) => RegistryError::Unavailable,
+                })?;
+            taken.extend(
+                reply["taken"]
+                    .as_array()
+                    .map(Vec::as_slice)
+                    .unwrap_or_default()
+                    .iter()
+                    .filter_map(|code| code.as_str().map(str::to_owned)),
+            );
+        }
+        if !taken.is_empty() {
+            startup::log(&format!(
+                "{} of {} drawn codes were already registered; drawing others",
+                taken.len(),
+                codes.len()
+            ));
+        }
+        Ok(taken)
+    }
+
+    fn retire(
+        &self,
+        wristband_id: &str,
+        codes: Option<&[String]>,
+    ) -> Result<(), kemxtri_dataset::RegistryError> {
+        retire_codes(self.conn, wristband_id, codes)
+            .map_err(|error| kemxtri_dataset::RegistryError::Failed(error.to_string()))
+    }
 }
 
 // ---- offline printing ---------------------------------------------------
@@ -833,6 +989,7 @@ pub(crate) fn request_of(item: &outbox::Item) -> Option<&'static str> {
         DELETE_FACTS => "studio_delete_facts",
         PRODUCTION_RETURN => "production_return",
         PRODUCTION_EVENT => "production_event",
+        CODES_RETIRE => "codes_retire",
         _ => return None,
     })
 }

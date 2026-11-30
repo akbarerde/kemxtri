@@ -1120,6 +1120,46 @@ commands![
         ()
     ),
     (
+        codes_register,
+        Internal,
+        studio::codes_register,
+        &[Topic::Studio],
+        CodesRegisterArgs { wristband_id: String, project_id: String, source: String, codes: Vec<String> },
+        studio::CodesTakenDto
+    ),
+    (
+        codes_reserve_range,
+        Internal,
+        studio::codes_reserve_range,
+        &[Topic::Studio],
+        CodesReserveRangeArgs { wristband_id: String, project_id: String, codes: Vec<String> },
+        ()
+    ),
+    (
+        codes_retire,
+        Internal,
+        studio::codes_retire,
+        &[Topic::Studio],
+        CodesRetireArgs { wristband_id: String, codes: Option<Vec<String>> },
+        ()
+    ),
+    (
+        codes_search,
+        Internal,
+        studio::codes_search,
+        &[],
+        CodesSearchArgs { needle: String, limit: u32 },
+        studio::CodeSearchDto
+    ),
+    (
+        codes_counts,
+        Internal,
+        studio::codes_counts,
+        &[],
+        CodesCountsArgs {},
+        studio::CodeCountsDto
+    ),
+    (
         studio_list_projects,
         Internal,
         studio::studio_list_projects,

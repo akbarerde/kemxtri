@@ -2,6 +2,15 @@ import type { errors as en } from "../en/errors"
 import type { Messages } from "../translator"
 
 export const errors: Messages<typeof en> = {
+  "error.dataset.needServer": "Hubungkan ke server untuk membuat kode baru.",
+  "error.dataset.numberRangeTaken":
+    "Sebagian rentang nomor ini sudah terdaftar. Pilih awalan atau nomor awal lain.",
+  "error.studio.changedDuringCheckIn":
+    "Proyek berubah selama check-in. Lakukan check-in lagi untuk membagikan versi terbaru.",
+  "error.dataset.codesExhausted":
+    "Kode unik tidak mencukupi. Gunakan kode yang lebih panjang atau awalan lain.",
+  "error.generate.codeClash":
+    "Pembuatan file diblokir karena {count} kode sudah terdaftar. Ganti kode tersebut di halaman Data.",
   "error.reports.invalidDate":
     "Masukkan tanggal yang valid dengan format YYYY-MM-DD.",
   "error.reports.invalidRange":

@@ -24,6 +24,15 @@ pub async fn get_data(
     dataset::data(&state, &wristband_id)
 }
 
+#[tauri::command]
+#[specta::specta]
+pub async fn code_clashes(
+    state: State<'_, AppState>,
+    wristband_id: String,
+) -> Result<Vec<String>, CommandError> {
+    crate::workflows::codes::clashes(&*state.lock_db()?, &wristband_id)
+}
+
 /// A CSV or spreadsheet file as the import dialog shows it.
 #[tauri::command]
 #[specta::specta]

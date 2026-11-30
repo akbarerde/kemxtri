@@ -13,6 +13,7 @@ pub use application::dto::{
 };
 pub use application::error::{DatasetsError, Locked};
 pub use application::facade::Datasets;
+pub use application::registry::{CodeRegistry, LocalOnly, RegistryError};
 pub use application::table::{read_table, table_data};
 
 use kemxtri_kernel::portable::PortableTable;
@@ -41,6 +42,7 @@ pub fn portable_tables() -> &'static [PortableTable] {
         PortableTable::by_wristband("dataset_columns"),
         PortableTable::by_wristband("dataset_rows"),
         PortableTable::merged_by_wristband("dataset_issued_codes"),
+        PortableTable::by_wristband("dataset_code_clashes"),
         PortableTable::by_wristband("dataset_locks"),
         PortableTable::by_wristband("dataset_lock_events"),
     ];

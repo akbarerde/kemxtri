@@ -113,6 +113,22 @@ const STEPS: &[(u32, &str)] = &[
         ALTER TABLE studio.production_runs ADD COLUMN printed_at_ms BIGINT;
         ALTER TABLE studio.production_runs ADD COLUMN held_reason TEXT;",
     ),
+    (
+        5,
+        // One code registry for every PC: a code (a QR or number printed on a
+        // wristband) is registered once, globally, for the wristband it was
+        // issued to. Retired codes stay, so they are never issued again.
+        "CREATE TABLE studio.issued_codes (
+            code TEXT PRIMARY KEY,
+            wristband_id TEXT NOT NULL,
+            project_id TEXT NOT NULL,
+            source TEXT NOT NULL CHECK (source IN ('generated', 'imported', 'manual')),
+            status TEXT NOT NULL CHECK (status IN ('active', 'retired')),
+            issued_at_ms BIGINT NOT NULL,
+            retired_at_ms BIGINT
+        );
+        CREATE INDEX studio_issued_codes_by_wristband ON studio.issued_codes (wristband_id, status);",
+    ),
 ];
 
 pub fn migrations() -> ModuleMigrations {
@@ -572,6 +588,19 @@ pub struct BundleRow {
     pub created_at_ms: i64,
 }
 
+/// One registered code.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CodeRow {
+    pub code: String,
+    pub wristband_id: String,
+    pub project_id: String,
+    pub source: String,
+    pub status: String,
+    pub issued_at_ms: i64,
+    pub retired_at_ms: Option<i64>,
+}
+
 /// Bundle versions kept per project.
 pub const BUNDLES_KEPT: i64 = 10;
 
@@ -775,4 +804,117 @@ fn read_wristband(row: &Row) -> Result<WristbandRow, postgres::Error> {
         issued_codes: row.try_get::<_, i64>(8)? as u32,
         updated_at_ms: row.try_get(9)?,
     })
+}
+
+impl StudioDirectory<'_, '_> {
+    /// Registers `codes` for the wristband, the free ones only, in one
+    /// statement (a code already registered to another wristband is left as
+    /// it is). Returns the codes now registered to this wristband and the
+    /// ones that belong to another: the caller draws replacements for those.
+    ///
+    /// A code this wristband has retired may be registered again unless it was
+    /// generated (generated codes are never issued twice).
+    pub fn register_codes(
+        &self,
+        wristband_id: &str,
+        project_id: &str,
+        source: &str,
+        codes: &[String],
+        now_ms: i64,
+    ) -> Result<Vec<String>, postgres::Error> {
+        // Sorted: two PCs registering overlapping sets lock the rows in the
+        // same order, so they wait for each other instead of deadlocking.
+        let mut sorted: Vec<&String> = codes.iter().collect();
+        sorted.sort();
+        sorted.dedup();
+        let sorted: Vec<String> = sorted.into_iter().cloned().collect();
+        self.tx.execute(
+            "INSERT INTO studio.issued_codes
+                (code, wristband_id, project_id, source, status, issued_at_ms)
+             SELECT code, $2, $3, $4, 'active', $5 FROM unnest($1::text[]) AS code ORDER BY code
+             ON CONFLICT (code) DO UPDATE SET status = 'active', retired_at_ms = NULL,
+                issued_at_ms = EXCLUDED.issued_at_ms, source = EXCLUDED.source,
+                project_id = EXCLUDED.project_id
+             WHERE studio.issued_codes.wristband_id = EXCLUDED.wristband_id
+               AND studio.issued_codes.status = 'retired'
+               AND studio.issued_codes.source <> 'generated'
+               AND EXCLUDED.source <> 'generated'",
+            &[&sorted, &wristband_id, &project_id, &source, &now_ms],
+        )?;
+        // What is not this wristband's now belongs to another one.
+        let mine: Vec<String> = self
+            .tx
+            .query(
+                "SELECT code FROM studio.issued_codes
+                 WHERE code = ANY($1::text[]) AND wristband_id = $2 AND status = 'active'",
+                &[&sorted, &wristband_id],
+            )?
+            .iter()
+            .map(|row| row.try_get(0))
+            .collect::<Result<_, _>>()?;
+        let mine: std::collections::HashSet<&String> = mine.iter().collect();
+        Ok(sorted
+            .iter()
+            .filter(|code| !mine.contains(code))
+            .cloned()
+            .collect())
+    }
+
+    /// Retires the wristband's `codes` (all of its active codes when `None`).
+    pub fn retire_codes(
+        &self,
+        wristband_id: &str,
+        codes: Option<&[String]>,
+        now_ms: i64,
+    ) -> Result<u64, postgres::Error> {
+        match codes {
+            Some(codes) => self.tx.execute(
+                "UPDATE studio.issued_codes SET status = 'retired', retired_at_ms = $3
+                 WHERE wristband_id = $1 AND status = 'active' AND code = ANY($2::text[])",
+                &[&wristband_id, &codes.to_vec(), &now_ms],
+            ),
+            None => self.tx.execute(
+                "UPDATE studio.issued_codes SET status = 'retired', retired_at_ms = $2
+                 WHERE wristband_id = $1 AND status = 'active'",
+                &[&wristband_id, &now_ms],
+            ),
+        }
+    }
+
+    /// Codes containing `needle`: an exact match first, then active before
+    /// retired, then by code. At most `limit`.
+    pub fn search_codes(&self, needle: &str, limit: i64) -> Result<Vec<CodeRow>, postgres::Error> {
+        self.tx
+            .query(
+                "SELECT code, wristband_id, project_id, source, status, issued_at_ms, retired_at_ms
+                 FROM studio.issued_codes WHERE position($1 in upper(code)) > 0
+                 ORDER BY code = $1 DESC, status = 'active' DESC, code, issued_at_ms DESC
+                 LIMIT $2",
+                &[&needle, &limit],
+            )?
+            .iter()
+            .map(|row| {
+                Ok(CodeRow {
+                    code: row.try_get(0)?,
+                    wristband_id: row.try_get(1)?,
+                    project_id: row.try_get(2)?,
+                    source: row.try_get(3)?,
+                    status: row.try_get(4)?,
+                    issued_at_ms: row.try_get(5)?,
+                    retired_at_ms: row.try_get(6)?,
+                })
+            })
+            .collect()
+    }
+
+    /// Active and retired codes.
+    pub fn code_counts(&self) -> Result<(i64, i64), postgres::Error> {
+        let row = self.tx.query_one(
+            "SELECT COUNT(*) FILTER (WHERE status = 'active'),
+                    COUNT(*) FILTER (WHERE status = 'retired')
+             FROM studio.issued_codes",
+            &[],
+        )?;
+        Ok((row.try_get(0)?, row.try_get(1)?))
+    }
 }

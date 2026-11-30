@@ -7,7 +7,8 @@ use kemxtri_studio_directory::{ProjectRow, StudioDirectory};
 use serde::Serialize;
 
 use super::{
-    Actor, ListStudioProjectsArgs, ListStudioWristbandsArgs, ProductionEventArgs,
+    Actor, CodesCountsArgs, CodesRegisterArgs, CodesReserveRangeArgs, CodesRetireArgs,
+    CodesSearchArgs, ListStudioProjectsArgs, ListStudioWristbandsArgs, ProductionEventArgs,
     ProductionReturnArgs, ProductionTakeArgs, StudioBookHeldArgs, StudioBreakLockArgs,
     StudioCheckoutArgs, StudioDeleteFactsArgs, StudioHeldProductionArgs, StudioListProjectsArgs,
     StudioProjectFactsArgs, StudioReleaseArgs, StudioReservationsArgs, StudioWristbandFactsArgs,
@@ -432,4 +433,204 @@ pub(super) fn studio_book_held(
 ) -> Result<(), CommandError> {
     let audit = audit(actor, clock)?;
     production::book_held(tx, clock, &audit, &args.run_key)
+}
+
+// ---- the code registry --------------------------------------------------------
+
+/// The most codes one call may carry.
+const MAX_CODES_PER_CALL: usize = 20_000;
+
+fn registry_args(codes: &[String]) -> Result<(), CommandError> {
+    if codes.len() > MAX_CODES_PER_CALL
+        || codes
+            .iter()
+            .any(|code| code.is_empty() || code.len() > 3_000 || code.contains('\0'))
+    {
+        return Err(CommandError::validation(
+            "codes",
+            kemxtri_kernel::message::Message::new("error.rpc.invalidArguments"),
+        ));
+    }
+    Ok(())
+}
+
+#[derive(Serialize)]
+#[cfg_attr(feature = "client-types", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub(super) struct CodesTakenDto {
+    /// Codes that another wristband already has (none of them was registered).
+    pub taken: Vec<String>,
+}
+
+pub(super) fn codes_register(
+    actor: Option<&Actor>,
+    tx: &Tx<'_>,
+    args: CodesRegisterArgs,
+    clock: &dyn Clock,
+) -> Result<CodesTakenDto, CommandError> {
+    let audit = audit(actor, clock)?;
+    if !matches!(args.source.as_str(), "generated" | "imported" | "manual") {
+        return Err(CommandError::validation(
+            "source",
+            kemxtri_kernel::message::Message::new("error.rpc.invalidArguments"),
+        ));
+    }
+    registry_args(&args.codes)?;
+    let directory = StudioDirectory::new(tx, &audit);
+    studio_projects::guard_code_registration(
+        &directory,
+        actor.ok_or_else(CommandError::signed_out)?,
+        &args.project_id,
+    )?;
+    let taken = directory.register_codes(
+        &args.wristband_id,
+        &args.project_id,
+        &args.source,
+        &args.codes,
+        clock.now_unix_ms(),
+    )?;
+    Ok(CodesTakenDto { taken })
+}
+
+pub(super) fn codes_retire(
+    actor: Option<&Actor>,
+    tx: &Tx<'_>,
+    args: CodesRetireArgs,
+    clock: &dyn Clock,
+) -> Result<(), CommandError> {
+    let audit = audit(actor, clock)?;
+    if let Some(codes) = &args.codes {
+        registry_args(codes)?;
+    }
+    StudioDirectory::new(tx, &audit).retire_codes(
+        &args.wristband_id,
+        args.codes.as_deref(),
+        clock.now_unix_ms(),
+    )?;
+    Ok(())
+}
+
+pub(super) fn codes_reserve_range(
+    actor: Option<&Actor>,
+    tx: &Tx<'_>,
+    args: CodesReserveRangeArgs,
+    clock: &dyn Clock,
+) -> Result<(), CommandError> {
+    let audit = audit(actor, clock)?;
+    if args.codes.is_empty()
+        || args.codes.len() > 100_000
+        || args.codes.iter().any(|code| {
+            code.is_empty() || code.len() > 14 || !code.is_ascii() || code.contains('\0')
+        })
+    {
+        return Err(CommandError::validation(
+            "codes",
+            kemxtri_kernel::message::Message::new("error.rpc.invalidArguments"),
+        ));
+    }
+    let directory = StudioDirectory::new(tx, &audit);
+    studio_projects::guard_code_registration(
+        &directory,
+        actor.ok_or_else(CommandError::signed_out)?,
+        &args.project_id,
+    )?;
+    let taken = directory.register_codes(
+        &args.wristband_id,
+        &args.project_id,
+        "manual",
+        &args.codes,
+        clock.now_unix_ms(),
+    )?;
+    if !taken.is_empty() {
+        // The RPC transaction rolls back the entire range.
+        return Err(CommandError::conflict(
+            "codes",
+            kemxtri_kernel::message::Message::new("error.dataset.numberRangeTaken"),
+        ));
+    }
+    Ok(())
+}
+
+#[derive(Serialize)]
+#[cfg_attr(feature = "client-types", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub(super) struct CodeMatchDto {
+    pub code: String,
+    pub wristband_id: String,
+    pub project_id: String,
+    pub wristband_name: Option<String>,
+    pub project_name: Option<String>,
+    pub source: String,
+    pub status: String,
+    pub issued_at_ms: f64,
+    pub retired_at_ms: Option<f64>,
+}
+
+#[derive(Serialize)]
+#[cfg_attr(feature = "client-types", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub(super) struct CodeSearchDto {
+    pub matches: Vec<CodeMatchDto>,
+    /// More codes matched than are shown.
+    pub more: bool,
+}
+
+pub(super) fn codes_search(
+    actor: Option<&Actor>,
+    tx: &Tx<'_>,
+    args: CodesSearchArgs,
+    clock: &dyn Clock,
+) -> Result<CodeSearchDto, CommandError> {
+    let audit = audit(actor, clock)?;
+    let needle = args.needle.trim().to_uppercase();
+    let limit = i64::from(args.limit.clamp(1, 200));
+    if needle.is_empty() {
+        return Ok(CodeSearchDto {
+            matches: Vec::new(),
+            more: false,
+        });
+    }
+    let directory = StudioDirectory::new(tx, &audit);
+    let mut rows = directory.search_codes(&needle, limit + 1)?;
+    let more = rows.len() as i64 > limit;
+    rows.truncate(limit as usize);
+    let mut matches = Vec::with_capacity(rows.len());
+    for row in rows {
+        let wristband = directory.wristband(&row.wristband_id)?;
+        let project = directory.project(&row.project_id)?;
+        matches.push(CodeMatchDto {
+            wristband_name: wristband.map(|wristband| wristband.name),
+            project_name: project.map(|project| project.name),
+            code: row.code,
+            wristband_id: row.wristband_id,
+            project_id: row.project_id,
+            source: row.source,
+            status: row.status,
+            issued_at_ms: row.issued_at_ms as f64,
+            retired_at_ms: row.retired_at_ms.map(|ms| ms as f64),
+        });
+    }
+    Ok(CodeSearchDto { matches, more })
+}
+
+#[derive(Serialize)]
+#[cfg_attr(feature = "client-types", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub(super) struct CodeCountsDto {
+    pub active: u32,
+    pub retired: u32,
+}
+
+pub(super) fn codes_counts(
+    actor: Option<&Actor>,
+    tx: &Tx<'_>,
+    _: CodesCountsArgs,
+    clock: &dyn Clock,
+) -> Result<CodeCountsDto, CommandError> {
+    let audit = audit(actor, clock)?;
+    let (active, retired) = StudioDirectory::new(tx, &audit).code_counts()?;
+    Ok(CodeCountsDto {
+        active: active.try_into().unwrap_or(u32::MAX),
+        retired: retired.try_into().unwrap_or(u32::MAX),
+    })
 }

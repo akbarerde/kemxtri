@@ -565,11 +565,22 @@ pub fn check_in(
     }
 
     // Edits from here on count again: the bundle holds what was saved before.
-    set_dirty(&*state.lock_db()?, project_id, false)?;
     let scratch = Scratch::new(&state.data_dir)?;
     let target = scratch.path().join("bundle.kemxtri");
+    set_dirty(&*state.lock_db()?, project_id, false)?;
     let sent = (|| -> Result<CheckInDto, Failure> {
-        project_file::export(state, project_id, &target).map_err(Failure::Refused)?;
+        crate::workflows::codes::register_project(state, &link, project_id)
+            .map_err(Failure::Refused)?;
+        project_file::export_checked(state, project_id, &target, |conn| {
+            if get(conn, project_id)?.is_none_or(|current| current.dirty || !current.held) {
+                return Err(CommandError::conflict(
+                    "projectId",
+                    Message::new("error.studio.changedDuringCheckIn"),
+                ));
+            }
+            Ok(())
+        })
+        .map_err(Failure::Refused)?;
         let (sha, _size) = sha256_of(&target).map_err(Failure::Refused)?;
         let file = File::open(&target)
             .map_err(CommandError::file_io)
@@ -660,11 +671,19 @@ fn split_off(
         server_link::sync_project(&tx, &copy)?;
         for wristband in Projects::new(&tx, &SystemClock).list_wristbands(Some(&copy))? {
             server_link::sync_wristband(&tx, &wristband.id)?;
+            tx.execute(
+                "INSERT OR IGNORE INTO dataset_code_clashes (wristband_id, code)
+                 SELECT wristband_id, code FROM dataset_issued_codes
+                 WHERE wristband_id = ?1 AND status = 'active'",
+                [&wristband.id],
+            )
+            .map_err(storage)?;
         }
         // What this PC said about the project's own wristbands is out of date
         // now: the server's version of the project is the one that stands.
         for wristband in Projects::new(&tx, &SystemClock).list_wristbands(Some(project_id))? {
             outbox::cancel(&tx, outbox::WRISTBAND_FACTS, &wristband.id).map_err(storage)?;
+            outbox::cancel(&tx, outbox::CODES_RETIRE, &wristband.id).map_err(storage)?;
         }
         outbox::cancel(&tx, outbox::PROJECT_FACTS, project_id).map_err(storage)?;
         tx.commit().map_err(storage)?;

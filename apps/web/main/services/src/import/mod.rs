@@ -6,6 +6,7 @@
 //! refused when its PostgreSQL tables already hold rows. Everything runs in
 //! one transaction, so a failed import changes nothing.
 
+mod codes;
 mod copy;
 mod finance;
 mod inventory;
@@ -69,6 +70,11 @@ const MODULES: &[Module] = &[
         import: studio::import_studio,
     },
     Module {
+        name: "codes",
+        tables: codes::TABLES,
+        import: codes::import_codes,
+    },
+    Module {
         name: "inventory",
         tables: inventory::TABLES,
         import: inventory::import_inventory,
@@ -95,7 +101,7 @@ const MODULES: &[Module] = &[
     },
 ];
 
-const USAGE: &str = "Usage: kemxtri-server import --sqlite <copy.db> [--modules partners,studio,inventory,sales,purchasing,finance,organizer]";
+const USAGE: &str = "Usage: kemxtri-server import --sqlite <copy.db> [--modules partners,studio,codes,inventory,sales,purchasing,finance,organizer]";
 
 pub struct Args {
     sqlite: PathBuf,

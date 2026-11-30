@@ -131,6 +131,7 @@ export const commands = {
 	/**  Sheet `sheet_no` rendered with the supplied canvas elements, `width_px` wide. */
 	sheetPreview: (wristbandId: string, sheetNo: number, widthPx: number, elements: ElementDto_Deserialize[], options?: InvokeOptions) => __TAURI_INVOKE<RecordPreviewDto>("sheet_preview", { wristbandId, sheetNo, widthPx, elements }, options),
 	getData: (wristbandId: string, options?: InvokeOptions) => __TAURI_INVOKE<DataDto_Serialize>("get_data", { wristbandId }, options),
+	codeClashes: (wristbandId: string, options?: InvokeOptions) => __TAURI_INVOKE<string[]>("code_clashes", { wristbandId }, options),
 	/**  A CSV or spreadsheet file as the import dialog shows it. */
 	previewDataFile: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<TablePreviewDto>("preview_data_file", { path }, options),
 	/**

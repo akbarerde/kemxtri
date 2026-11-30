@@ -106,6 +106,15 @@ pub fn export(
     project_id: &str,
     target: &Path,
 ) -> Result<ProjectFileDto, CommandError> {
+    export_checked(state, project_id, target, |_| Ok(()))
+}
+
+pub(crate) fn export_checked(
+    state: &AppState,
+    project_id: &str,
+    target: &Path,
+    check: impl FnOnce(&Connection) -> Result<(), CommandError>,
+) -> Result<ProjectFileDto, CommandError> {
     let scratch = Scratch::new(&state.data_dir)?;
     let file_db = scratch.path().join(DB_ENTRY);
     {
@@ -115,6 +124,7 @@ pub fn export(
 
     let (manifest, assets) = {
         let conn = state.lock_db()?;
+        check(&conn)?;
         let projects = Projects::new(&conn, &SystemClock);
         let project = projects.get_project(project_id)?;
         let wristbands: Vec<String> = projects

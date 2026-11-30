@@ -120,6 +120,7 @@ fn cut_of(wristband: &WristbandDto) -> CutDto {
 
 /// The plan for `id`, read under one lock.
 fn plan_on(conn: &rusqlite::Connection, id: &str) -> Result<GeneratePlanDto, CommandError> {
+    super::codes::ensure_no_clash(conn, id)?;
     let projects = Projects::new(conn, &SystemClock);
     let wristband = projects.get_wristband(id)?;
     let project = projects.get_project(&wristband.project_id)?;

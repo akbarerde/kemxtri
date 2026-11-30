@@ -3,6 +3,8 @@ import type { Messages } from "../translator"
 
 export const data: Messages<typeof en> = {
   "data.title": "Data",
+  "data.codeClashTitle": "Kode sudah terdaftar",
+  "data.codeClashDescription": "Ganti kode berikut sebelum membuat file cetak.",
   "data.format.uid": "UID",
   "data.format.sequential": "Nomor Urut",
   "data.format.static": "Statis",

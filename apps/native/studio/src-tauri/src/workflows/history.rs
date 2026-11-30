@@ -9,9 +9,11 @@ use kemxtri_export::{Exports, ScopeDto};
 use kemxtri_kernel::clock::SystemClock;
 use kemxtri_projects::Projects;
 use rusqlite::Connection;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 
 use crate::error::CommandError;
+use crate::server_link::{Failure, Link};
 use crate::state::AppState;
 
 /// Search results shown at most.
@@ -35,7 +37,7 @@ pub struct HistoryRunDto {
 }
 
 /// An issued code with its names.
-#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct CodeMatchDto {
     pub code: String,
@@ -52,7 +54,7 @@ pub struct CodeMatchDto {
 }
 
 /// Codes found by a search.
-#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct CodeSearchDto {
     pub matches: Vec<CodeMatchDto>,
@@ -108,10 +110,41 @@ pub fn export_history(state: &AppState) -> Result<Vec<HistoryRunDto>, CommandErr
         .collect())
 }
 
+fn online_registry(
+    state: &AppState,
+    command: &str,
+    args: Value,
+) -> Result<Option<Value>, CommandError> {
+    let Ok(link) = Link::open(state) else {
+        return Ok(None);
+    };
+    match link.attempt(command, args, None) {
+        Ok(reply) => Ok(Some(reply)),
+        Err(Failure::Retry(_)) => Ok(None),
+        Err(Failure::Refused(error) | Failure::Locked(error)) => Err(error),
+    }
+}
+
 /// Registry codes containing `query`, at most [`SEARCH_LIMIT`].
 pub fn search_codes(state: &AppState, query: &str) -> Result<CodeSearchDto, CommandError> {
+    let reply = online_registry(
+        state,
+        "codes_search",
+        json!({ "needle": query, "limit": SEARCH_LIMIT }),
+    )?;
     let conn = state.lock_db()?;
-    let found = Datasets::new(&conn, &SystemClock).search_codes(query, SEARCH_LIMIT)?;
+    let datasets = Datasets::new(&conn, &SystemClock);
+    if let Some(reply) = reply {
+        let mut found: CodeSearchDto = serde_json::from_value(reply)
+            .map_err(|error| CommandError::database(error.to_string()))?;
+        for code in &mut found.matches {
+            if code.status == CodeStatusDto::Active {
+                code.row = datasets.code_row(&code.wristband_id, &code.code)?;
+            }
+        }
+        return Ok(found);
+    }
+    let found = datasets.search_codes(query, SEARCH_LIMIT)?;
     let names = names(&conn)?;
     Ok(CodeSearchDto {
         more: found.more,
@@ -136,6 +169,10 @@ pub fn search_codes(state: &AppState, query: &str) -> Result<CodeSearchDto, Comm
 
 /// Active and retired UIDs.
 pub fn code_totals(state: &AppState) -> Result<CodeTotalsDto, CommandError> {
+    if let Some(reply) = online_registry(state, "codes_counts", json!({}))? {
+        return serde_json::from_value(reply)
+            .map_err(|error| CommandError::database(error.to_string()));
+    }
     let conn = state.lock_db()?;
     Ok(Datasets::new(&conn, &SystemClock).code_totals()?)
 }

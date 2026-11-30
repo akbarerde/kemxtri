@@ -22,6 +22,8 @@ pub const DELETE_FACTS: &str = "deleteFacts";
 pub const PRODUCTION_RETURN: &str = "productionReturn";
 /// A run printed offline: the sheets it used leave stock.
 pub const PRODUCTION_EVENT: &str = "productionEvent";
+/// Codes of a wristband are retired in the registry.
+pub const CODES_RETIRE: &str = "codesRetire";
 
 /// One outbox row.
 #[derive(Debug, Clone)]
@@ -118,6 +120,27 @@ pub fn pending(conn: &Connection) -> rusqlite::Result<Vec<Item>> {
         "SELECT {COLUMNS} FROM sync_outbox WHERE state = 'pending' ORDER BY id"
     ))?;
     statement.query_map([], read)?.collect()
+}
+
+/// A code that was re-entered before the queue reached the server is active
+/// again. Drop it from this retirement without blocking other outbox items.
+pub fn retirement_body(conn: &Connection, item: &Item) -> rusqlite::Result<Value> {
+    let Some(codes) = item.body["codes"].as_array() else {
+        return Ok(item.body.clone());
+    };
+    let mut statement = conn.prepare(
+        "SELECT NOT EXISTS (
+            SELECT 1 FROM dataset_issued_codes
+            WHERE wristband_id = ?1 AND code = ?2 AND status = 'active'
+        )",
+    )?;
+    let mut retired = Vec::new();
+    for code in codes.iter().filter_map(Value::as_str) {
+        if statement.query_row(params![item.scope, code], |row| row.get(0))? {
+            retired.push(code);
+        }
+    }
+    Ok(serde_json::json!({ "wristbandId": item.scope, "codes": retired }))
 }
 
 /// Items the server refused for good, oldest first.

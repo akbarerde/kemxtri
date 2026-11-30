@@ -1,6 +1,9 @@
 /** The Data tab: import, Create Data, the data table and the lock. */
 export const data = {
   "data.title": "Data",
+  "data.codeClashTitle": "Codes already issued",
+  "data.codeClashDescription":
+    "Replace these codes before generating print files.",
   "data.format.uid": "UID",
   "data.format.sequential": "Sequential Number",
   "data.format.static": "Static",

@@ -4,6 +4,7 @@
 pub mod backup;
 pub mod canvas;
 pub mod cascade;
+pub mod codes;
 pub mod dashboard;
 pub mod dataset;
 pub mod generate;

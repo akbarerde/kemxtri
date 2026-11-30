@@ -13,6 +13,11 @@ export const api = {
   appInfo: (_options?: CallOptions) => call<AppInfo>("app_info", {}, _options),
   balanceSheetReport: (asOf: BalanceSheetReportArgs["asOf"], _options?: CallOptions) => call<BalanceSheetReportDto>("balance_sheet_report", { asOf }, _options),
   cancelPurchaseOrder: (id: CancelPurchaseOrderArgs["id"], _options?: CallOptions) => call<null>("cancel_purchase_order", { id }, _options),
+  codesCounts: (_options?: CallOptions) => call<CodeCountsDto>("codes_counts", {}, _options),
+  codesRegister: (wristbandId: CodesRegisterArgs["wristbandId"], projectId: CodesRegisterArgs["projectId"], source: CodesRegisterArgs["source"], codes: CodesRegisterArgs["codes"], _options?: CallOptions) => call<CodesTakenDto>("codes_register", { wristbandId, projectId, source, codes }, _options),
+  codesReserveRange: (wristbandId: CodesReserveRangeArgs["wristbandId"], projectId: CodesReserveRangeArgs["projectId"], codes: CodesReserveRangeArgs["codes"], _options?: CallOptions) => call<null>("codes_reserve_range", { wristbandId, projectId, codes }, _options),
+  codesRetire: (wristbandId: CodesRetireArgs["wristbandId"], codes: CodesRetireArgs["codes"], _options?: CallOptions) => call<null>("codes_retire", { wristbandId, codes }, _options),
+  codesSearch: (needle: CodesSearchArgs["needle"], limit: CodesSearchArgs["limit"], _options?: CallOptions) => call<CodeSearchDto>("codes_search", { needle, limit }, _options),
   createFinanceEntry: (date: CreateFinanceEntryArgs["date"], utcOffsetMinutes: CreateFinanceEntryArgs["utcOffsetMinutes"], _options?: CallOptions) => call<EntrySummaryDto>("create_finance_entry", { date, utcOffsetMinutes }, _options),
   createFinanceExpense: (date: CreateFinanceExpenseArgs["date"], utcOffsetMinutes: CreateFinanceExpenseArgs["utcOffsetMinutes"], _options?: CallOptions) => call<ExpenseDto>("create_finance_expense", { date, utcOffsetMinutes }, _options),
   createFinanceTransfer: (input: CreateFinanceTransferArgs["input"], utcOffsetMinutes: CreateFinanceTransferArgs["utcOffsetMinutes"], _options?: CallOptions) => call<TransferDto>("create_finance_transfer", { input, utcOffsetMinutes }, _options),
@@ -137,6 +142,9 @@ export const writeCommands: ReadonlySet<string> = new Set([
   "add_inventory_item",
   "add_partner",
   "cancel_purchase_order",
+  "codes_register",
+  "codes_reserve_range",
+  "codes_retire",
   "create_finance_entry",
   "create_finance_expense",
   "create_finance_transfer",
@@ -306,6 +314,59 @@ export type CategoryDto = {
 	parent: string | null,
 	/**  Ignored when saving: send `expected_version` to `update_category`. */
 	version?: number | null,
+};
+
+export type CodeCountsDto = {
+	active: number,
+	retired: number,
+};
+
+export type CodeMatchDto = {
+	code: string,
+	wristbandId: string,
+	projectId: string,
+	wristbandName: string | null,
+	projectName: string | null,
+	source: string,
+	status: string,
+	issuedAtMs: number | null,
+	retiredAtMs: number | null,
+};
+
+export type CodeSearchDto = {
+	matches: CodeMatchDto[],
+	/**  More codes matched than are shown. */
+	more: boolean,
+};
+
+export type CodesCountsArgs = Record<string, never>;
+
+export type CodesRegisterArgs = {
+	wristbandId: string,
+	projectId: string,
+	source: string,
+	codes: string[],
+};
+
+export type CodesReserveRangeArgs = {
+	wristbandId: string,
+	projectId: string,
+	codes: string[],
+};
+
+export type CodesRetireArgs = {
+	wristbandId: string,
+	codes: string[] | null,
+};
+
+export type CodesSearchArgs = {
+	needle: string,
+	limit: number,
+};
+
+export type CodesTakenDto = {
+	/**  Codes that another wristband already has (none of them was registered). */
+	taken: string[],
 };
 
 /**

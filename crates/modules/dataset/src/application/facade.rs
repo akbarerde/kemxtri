@@ -14,6 +14,7 @@ use super::dto::{
 use super::error::{DatasetsError, Locked};
 use super::files;
 use super::ports::{DatasetRepository, Source, SourceRow};
+use super::registry::{CodeRegistry, LocalOnly, RegistryError};
 use crate::domain::column::{column_name, imported_names};
 use crate::domain::{Column, ColumnKind, DomainError, generate};
 use crate::infrastructure::random::OsRandom;
@@ -38,14 +39,42 @@ const BATCH: u32 = 5_000;
 pub struct Datasets<'a> {
     repo: SqliteDatasetRepository<'a>,
     clock: &'a dyn Clock,
+    registry: &'a dyn CodeRegistry,
+}
+
+/// The most times a batch of drawn codes is redrawn for the codes another PC
+/// already has.
+const MAX_REDRAWS: u32 = 10;
+
+fn registry_error(error: RegistryError) -> DatasetsError {
+    match error {
+        RegistryError::Unavailable => {
+            DatasetsError::invalid("columns", Message::new("error.dataset.needServer"))
+        }
+        RegistryError::RangeTaken => {
+            DatasetsError::invalid("columns", Message::new("error.dataset.numberRangeTaken"))
+        }
+        RegistryError::Failed(detail) => DatasetsError::Storage(detail),
+    }
 }
 
 impl<'a> Datasets<'a> {
     /// The facade over `conn` (schema from [`crate::migrations`]).
     pub fn new(conn: &'a Connection, clock: &'a dyn Clock) -> Self {
+        Self::with_registry(conn, clock, &LocalOnly)
+    }
+
+    /// The facade with the registry the new codes are drawn against (see
+    /// [`CodeRegistry`]): the codes it issues are unique across every PC.
+    pub fn with_registry(
+        conn: &'a Connection,
+        clock: &'a dyn Clock,
+        registry: &'a dyn CodeRegistry,
+    ) -> Self {
         Self {
             repo: SqliteDatasetRepository::new(conn),
             clock,
+            registry,
         }
     }
 
@@ -94,7 +123,7 @@ impl<'a> Datasets<'a> {
             row_count: rows,
         };
         self.repo.atomically(|| {
-            self.repo.retire_all(wristband_id, now)?;
+            self.retire_all_codes(wristband_id, now)?;
             self.repo.replace(wristband_id, &source, &columns, now)?;
             self.fill(wristband_id, project_id, &columns, 1, rows, now)
         })
@@ -201,7 +230,7 @@ impl<'a> Datasets<'a> {
                     updated.push(values);
                     retired.extend(retired_columns.iter().map(|&i| cells[i].clone()));
                 }
-                self.repo.retire(wristband_id, &retired, now)?;
+                self.retire_codes(wristband_id, &retired, now)?;
                 self.repo.insert_rows(wristband_id, batch[0].0, &updated)?;
             }
             Ok(())
@@ -262,7 +291,7 @@ impl<'a> Datasets<'a> {
             row_count: rows.len() as u32,
         };
         self.repo.atomically(|| {
-            self.repo.retire_all(wristband_id, now)?;
+            self.retire_all_codes(wristband_id, now)?;
             self.repo.replace(wristband_id, &source, &columns, now)?;
             self.repo.insert_rows(wristband_id, 1, &rows)?;
             Ok(())
@@ -318,7 +347,7 @@ impl<'a> Datasets<'a> {
             } else {
                 let removed = self.repo.delete_rows_from(wristband_id, rows + 1)?;
                 let uids = uid_cells(&columns, &removed);
-                self.repo.retire(wristband_id, &uids, now)?;
+                self.retire_codes(wristband_id, &uids, now)?;
             }
             self.repo.set_row_count(wristband_id, rows, now)?;
             Ok(())
@@ -606,7 +635,7 @@ impl<'a> Datasets<'a> {
     pub fn remove(&self, wristband_id: &str) -> Result<()> {
         let now = self.clock.now_unix_ms();
         self.repo.atomically(|| {
-            self.repo.retire_all(wristband_id, now)?;
+            self.retire_all_codes(wristband_id, now)?;
             self.repo.forget(wristband_id)?;
             Ok(())
         })
@@ -675,6 +704,35 @@ impl<'a> Datasets<'a> {
         Ok(self.repo.issued_elsewhere(wristband_ids)?)
     }
 
+    /// The wristband's active codes (all of them) are retired here and in
+    /// the registry.
+    fn retire_all_codes(&self, wristband_id: &str, now: i64) -> Result<()> {
+        let codes = self.repo.active_codes(wristband_id)?;
+        self.repo.retire_all(wristband_id, now)?;
+        if !codes.is_empty() {
+            self.registry
+                .retire(wristband_id, Some(&codes))
+                .map_err(registry_error)?;
+        }
+        Ok(())
+    }
+
+    /// The wristband's `codes` are retired here and in the registry.
+    fn retire_codes(&self, wristband_id: &str, codes: &[String], now: i64) -> Result<()> {
+        self.repo.retire(wristband_id, codes, now)?;
+        if codes.is_empty() {
+            return Ok(());
+        }
+        self.registry
+            .retire(wristband_id, Some(codes))
+            .map_err(registry_error)
+    }
+
+    /// A code's row in the wristband's data, while the code is there.
+    pub fn code_row(&self, wristband_id: &str, code: &str) -> Result<Option<u32>> {
+        Ok(self.repo.code_row(wristband_id, code)?)
+    }
+
     /// Adds rows `first..=last` of created columns, in batches: UIDs are
     /// drawn (unique against the registry, including earlier columns of
     /// this batch, which are issued first) and issued.
@@ -727,20 +785,64 @@ impl<'a> Datasets<'a> {
         match kind {
             ColumnKind::Uid { prefix, length } => {
                 let taken = |code: &str| self.repo.ever_issued(code).unwrap_or(true);
-                let codes = generate(
-                    prefix,
-                    *length,
-                    last - first + 1,
-                    &taken,
-                    &mut OsRandom::new(),
-                )
-                .map_err(DatasetsError::domain("columns"))?;
+                let mut rng = OsRandom::new();
+                let mut codes = generate(prefix, *length, last - first + 1, &taken, &mut rng)
+                    .map_err(DatasetsError::domain("columns"))?;
+                // The codes are registered before they are used. The ones
+                // another PC got first are drawn again, so the final data
+                // holds no code a second wristband could print.
+                let mut refused: HashSet<String> = HashSet::new();
+                for round in 0.. {
+                    let taken_by_others: Vec<String> = self
+                        .registry
+                        .register(wristband_id, project_id, "generated", &codes)
+                        .map_err(registry_error)?;
+                    if taken_by_others.is_empty() {
+                        break;
+                    }
+                    if round + 1 >= MAX_REDRAWS {
+                        return Err(DatasetsError::invalid(
+                            "columns",
+                            Message::new("error.dataset.codesExhausted"),
+                        ));
+                    }
+                    refused.extend(taken_by_others.iter().cloned());
+                    let kept: HashSet<&str> = codes
+                        .iter()
+                        .filter(|code| !refused.contains(*code))
+                        .map(String::as_str)
+                        .collect();
+                    let mut fresh = generate(
+                        prefix,
+                        *length,
+                        taken_by_others.len() as u32,
+                        &|code: &str| taken(code) || refused.contains(code) || kept.contains(code),
+                        &mut rng,
+                    )
+                    .map_err(DatasetsError::domain("columns"))?
+                    .into_iter();
+                    for code in &mut codes {
+                        if refused.contains(code)
+                            && let Some(next) = fresh.next()
+                        {
+                            *code = next;
+                        }
+                    }
+                }
                 self.repo.issue(&codes, wristband_id, project_id, now)?;
                 Ok(codes)
             }
-            kind => Ok((first..=last)
-                .map(|no| kind.computed(no).unwrap_or_default())
-                .collect()),
+            kind => {
+                let codes: Vec<_> = (first..=last)
+                    .map(|no| kind.computed(no).unwrap_or_default())
+                    .collect();
+                if matches!(kind, ColumnKind::Sequential { .. }) {
+                    self.registry
+                        .reserve_range(wristband_id, project_id, &codes)
+                        .map_err(registry_error)?;
+                }
+                Ok(codes)
+            }
         }
     }
 }

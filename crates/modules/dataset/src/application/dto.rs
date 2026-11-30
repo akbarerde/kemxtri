@@ -119,7 +119,7 @@ pub struct TablePreviewDto {
 }
 
 /// Where an issued UID came from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub enum CodeSourceDto {
     Generated,
@@ -128,7 +128,7 @@ pub enum CodeSourceDto {
 }
 
 /// Whether an issued UID is still on a wristband's data.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub enum CodeStatusDto {
     Active,
@@ -160,7 +160,7 @@ pub struct CodeSearch {
 }
 
 /// How many UIDs the registry holds.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct CodeTotalsDto {
     pub active: u32,

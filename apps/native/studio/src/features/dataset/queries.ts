@@ -25,6 +25,13 @@ export const dataQuery = (wristbandId: string) =>
     queryFn: () => commands.getData(wristbandId),
   })
 
+export const codeClashesQuery = (wristbandId: string) =>
+  queryOptions({
+    queryKey: ["code-clashes", wristbandId],
+    queryFn: () => commands.codeClashes(wristbandId),
+    refetchInterval: 4000,
+  })
+
 /** One page (0-based) of the data rows. */
 export const rowsPageQuery = (
   wristbandId: string,
@@ -48,6 +55,7 @@ function useOnDataChange() {
     queryClient.setQueryData(dataQuery(data.wristbandId).queryKey, data)
     for (const queryKey of [
       ["rows", data.wristbandId],
+      ["code-clashes", data.wristbandId],
       ["preview", data.wristbandId],
       ["text-metrics", data.wristbandId],
       ["generate-plan", data.wristbandId],

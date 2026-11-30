@@ -70,6 +70,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::generate::cancel_generate,
             commands::generate::sheet_preview,
             commands::dataset::get_data,
+            commands::dataset::code_clashes,
             commands::dataset::preview_data_file,
             commands::dataset::import_data_file,
             commands::dataset::check_data_append,

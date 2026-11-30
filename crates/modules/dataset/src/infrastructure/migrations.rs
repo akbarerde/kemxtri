@@ -92,4 +92,12 @@ pub(crate) const MIGRATIONS: &[(u32, &str)] = &[(
         "ALTER TABLE dataset_locks ADD COLUMN exported INTEGER NOT NULL DEFAULT 1
          CHECK (exported IN (0, 1));",
     ),
+    (
+        4,
+        "CREATE TABLE dataset_code_clashes (
+            wristband_id TEXT NOT NULL,
+            code TEXT NOT NULL,
+            PRIMARY KEY (wristband_id, code)
+        ) STRICT;",
+    ),
 ];

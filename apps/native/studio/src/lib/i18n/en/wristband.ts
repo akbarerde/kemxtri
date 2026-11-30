@@ -17,6 +17,7 @@ export const wristband = {
   "wristband.status.in_progress": "In progress",
   "wristband.status.ready_to_export": "Ready to export",
   "wristband.status.exported": "Exported",
+  "wristband.codeClash": "Code clash",
   "wristband.tab.artwork": "Artwork",
   "wristband.tab.data": "Data",
   "wristband.tab.canvas": "Canvas",

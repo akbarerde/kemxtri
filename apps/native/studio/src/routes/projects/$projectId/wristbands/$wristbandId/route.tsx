@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useSuspenseQuery } from "@tanstack/react-query"
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import {
   Link,
   Outlet,
@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-router"
 import {
   IconArrowLeft,
+  IconAlertTriangle,
   IconCircleCheck,
   IconCircleCheckFilled,
   IconDotsVertical,
@@ -49,7 +50,7 @@ import {
   EmptyTitle,
 } from "@workspace/ui/components/empty"
 
-import { dataQuery } from "@/features/dataset/queries"
+import { codeClashesQuery, dataQuery } from "@/features/dataset/queries"
 import {
   projectQuery,
   useDeleteWristband,
@@ -93,9 +94,13 @@ function WristbandLayout() {
   const { projectId, wristbandId } = Route.useParams()
   const { data: project } = useSuspenseQuery(projectQuery(projectId))
   const { data: wristband } = useSuspenseQuery(wristbandQuery(wristbandId))
+  const { data: clashes } = useQuery(codeClashesQuery(wristbandId))
+  const hasClash = (clashes?.length ?? 0) > 0
   const [editing, setEditing] = useState(false)
   const t = useT()
-  const StatusIcon = STATUS_ICONS[wristband.status]
+  const StatusIcon = hasClash
+    ? IconAlertTriangle
+    : STATUS_ICONS[wristband.status]
   const details = [
     { key: "category", Icon: IconTag, value: wristband.category },
     { key: "material", Icon: IconLayersIntersect, value: wristband.material },
@@ -114,9 +119,13 @@ function WristbandLayout() {
             <h1 className="font-heading text-2xl font-semibold tracking-tight wrap-anywhere">
               {wristband.name}
             </h1>
-            <Badge variant="secondary">
+            <Badge variant={hasClash ? "destructive" : "secondary"}>
               <StatusIcon aria-hidden data-icon="inline-start" />
-              {t(STATUS_LABEL_KEYS[wristband.status])}
+              {t(
+                hasClash
+                  ? "wristband.codeClash"
+                  : STATUS_LABEL_KEYS[wristband.status]
+              )}
             </Badge>
           </div>
           <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground tabular-nums">

@@ -241,8 +241,13 @@ fn drain(state: &AppState, link: &Link) -> Result<(), CommandError> {
             continue;
         };
         let key = item.request_key();
+        let body = if item.kind == outbox::CODES_RETIRE {
+            outbox::retirement_body(&*state.lock_db()?, &item)?
+        } else {
+            item.body.clone()
+        };
         // No database lock is held while the item is on its way.
-        match link.attempt(command, item.body.clone(), Some(&key)) {
+        match link.attempt(command, body, Some(&key)) {
             Ok(_) => {
                 let conn = state.lock_db()?;
                 outbox::sent(&conn, item.id)?;

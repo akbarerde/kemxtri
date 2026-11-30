@@ -29,6 +29,7 @@ pub fn delete_wristband(state: &AppState, id: &str) -> Result<(), CommandError> 
     projects.delete_wristband(id)?;
     Artworks::new(&conn, &SystemClock, &state.assets_dir).remove(id)?;
     Datasets::new(&conn, &SystemClock).remove(id)?;
+    super::codes::delete(&conn, id)?;
     Layouts::new(&conn, &SystemClock).remove(id)?;
     Exports::new(&conn, &SystemClock).remove_wristband(id)?;
     tx.commit()?;
@@ -54,6 +55,7 @@ pub fn delete_project(state: &AppState, id: &str) -> Result<(), CommandError> {
     for wristband in &wristbands {
         artworks.remove(&wristband.id)?;
         datasets.remove(&wristband.id)?;
+        super::codes::delete(&conn, &wristband.id)?;
         layouts.remove(&wristband.id)?;
     }
     Exports::new(&conn, &SystemClock).remove_project(id)?;

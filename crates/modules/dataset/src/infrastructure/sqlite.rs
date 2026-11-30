@@ -343,6 +343,16 @@ impl DatasetRepository for SqliteDatasetRepository<'_> {
             .map_err(text)
     }
 
+    fn active_codes(&self, wristband_id: &str) -> Result<Vec<String>, String> {
+        let mut stmt = self.0.prepare(
+            "SELECT code FROM dataset_issued_codes WHERE wristband_id = ?1 AND status = 'active'",
+        ).map_err(text)?;
+        let rows = stmt
+            .query_map([wristband_id], |row| row.get(0))
+            .map_err(text)?;
+        rows.collect::<Result<_, _>>().map_err(text)
+    }
+
     fn active_count(&self) -> Result<u32, String> {
         self.0
             .query_row(
@@ -358,7 +368,7 @@ impl DatasetRepository for SqliteDatasetRepository<'_> {
             .0
             .prepare(
                 "SELECT code, wristband_id, project_id, source, status, issued_at_ms, retired_at_ms
-                 FROM dataset_issued_codes WHERE instr(code, ?1) > 0
+                 FROM dataset_issued_codes WHERE instr(upper(code), ?1) > 0
                  ORDER BY code = ?1 DESC, status = 'active' DESC, code, issued_at_ms DESC
                  LIMIT ?2",
             )

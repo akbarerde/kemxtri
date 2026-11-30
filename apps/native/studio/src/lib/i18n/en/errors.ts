@@ -6,6 +6,15 @@
  * Rust's own English text is only for logs.
  */
 export const errors = {
+  "error.dataset.needServer": "Connect to the server to make new codes.",
+  "error.dataset.numberRangeTaken":
+    "Part of this number range is already issued. Choose a different prefix or starting number.",
+  "error.studio.changedDuringCheckIn":
+    "The project changed during check-in. Check in again to share the latest version.",
+  "error.dataset.codesExhausted":
+    "Could not draw enough unique codes. Use a longer code or a different prefix.",
+  "error.generate.codeClash":
+    "Generate is blocked because {count} codes are already issued. Replace them on the Data page.",
   "error.reports.invalidDate": "Enter a valid date in YYYY-MM-DD format.",
   "error.reports.invalidRange":
     "The start date must be on or before the end date.",

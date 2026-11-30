@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from "react"
-import { useSuspenseQuery } from "@tanstack/react-query"
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import {
   IconFileSpreadsheet,
   IconTablePlus,
   IconUpload,
 } from "@tabler/icons-react"
 import { toast } from "sonner"
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@workspace/ui/components/alert"
 import { Button } from "@workspace/ui/components/button"
 import {
   Empty,
@@ -22,7 +27,7 @@ import { DataTableView } from "./data-table-view"
 import { ImportDataDialog } from "./import-data-dialog"
 import type { ImportMode } from "./import-data-dialog"
 import { LockBanner } from "./lock-banner"
-import { dataQuery } from "./queries"
+import { codeClashesQuery, dataQuery } from "./queries"
 import { projectQuery, wristbandQuery } from "@/features/projects/queries"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { DATA_EXTENSIONS, onFileDrop, pickDataFile } from "@/lib/ipc/files"
@@ -39,6 +44,7 @@ export function DataStep({ wristbandId }: { wristbandId: string }) {
   const { data: wristband } = useSuspenseQuery(wristbandQuery(wristbandId))
   const { data: project } = useSuspenseQuery(projectQuery(wristband.projectId))
   const { data } = useSuspenseQuery(dataQuery(wristbandId))
+  const { data: clashes = [] } = useQuery(codeClashesQuery(wristbandId))
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const [hover, setHover] = useState(false)
   const t = useT()
@@ -82,6 +88,19 @@ export function DataStep({ wristbandId }: { wristbandId: string }) {
 
   return (
     <div className="flex flex-col gap-6">
+      {clashes.length > 0 && (
+        <Alert variant="destructive">
+          <AlertTitle>{t("data.codeClashTitle")}</AlertTitle>
+          <AlertDescription>
+            <p>{t("data.codeClashDescription")}</p>
+            <ul className="max-h-40 overflow-y-auto font-mono break-all">
+              {clashes.map((code) => (
+                <li key={code}>{code}</li>
+              ))}
+            </ul>
+          </AlertDescription>
+        </Alert>
+      )}
       {locked && <LockBanner wristband={wristband} />}
       {data.source === null ? (
         <Empty

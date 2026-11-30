@@ -19,6 +19,7 @@ export const wristband: Messages<typeof en> = {
   "wristband.status.in_progress": "Dalam proses",
   "wristband.status.ready_to_export": "Siap diekspor",
   "wristband.status.exported": "Sudah diekspor",
+  "wristband.codeClash": "Kode bentrok",
   "wristband.tab.artwork": "Desain",
   "wristband.tab.data": "Data",
   "wristband.tab.canvas": "Kanvas",
