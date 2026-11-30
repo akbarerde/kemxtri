@@ -1,59 +1,50 @@
-//! KEMXTRI composition root: wires modules, storage and IPC together.
+//! KEMXTRI Console: the ERP app. It keeps no business data on the PC; the
+//! Rust side holds the session token (OS keychain), the device id, the
+//! server URL and the window helpers.
 
 pub mod commands;
-pub mod db;
-pub mod error;
 pub mod ipc;
 pub mod startup;
 pub mod state;
-pub mod workflows;
 
-use std::sync::Mutex;
-
-use kemxtri_artwork::Artworks;
-use kemxtri_kernel::clock::SystemClock;
 use tauri::{Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
 
-use crate::db::{all_migrations, migrate, open_database};
 use crate::state::AppState;
+
+/// The server a fresh install talks to. Release builds take it from the
+/// `KEMXTRI_SERVER_URL` set at build time; development uses the local one.
+const DEFAULT_SERVER_URL: &str = if cfg!(debug_assertions) {
+    "http://localhost:8080"
+} else if let Some(url) = option_env!("KEMXTRI_SERVER_URL") {
+    url
+} else {
+    "https://organizer.example.com"
+};
 
 /// Starts the desktop app.
 pub fn run() {
-    let Some(data_dir) = startup::data_dir() else {
+    let Some((data_dir, replaced)) = startup::data_dir() else {
         startup::fail("Windows didn't report the AppData folder.");
     };
+    let mut context = tauri::generate_context!();
+    // A run on a replaced data folder (scratch checks, support) must not
+    // take over the app on the normal folder, nor share its keychain entry.
+    let keychain_id = if replaced {
+        let tag = kemxtri_desktop_session::folder_tag(&data_dir);
+        let identifier = format!("{}.{tag}", context.config().identifier);
+        context.config_mut().identifier = identifier;
+        format!("{} {tag}", startup::APP_ID)
+    } else {
+        startup::APP_ID.to_owned()
+    };
     // Another KEMXTRI Console uses this data: hand over to it without
-    // touching the data (no log rotation, no migration).
-    let context = tauri::generate_context!();
+    // touching anything.
     if !startup::claim_instance(&data_dir) {
         hand_over(context);
         return;
     }
     startup::init_log(&data_dir);
     startup::install_panic_log();
-    // Before Tauri starts: its event loop would close the error dialog.
-    let conn = open_and_migrate(&data_dir.join("kemxtri.db"))
-        .unwrap_or_else(|error| startup::fail(&error.to_string()));
-    // Nothing imports artwork yet, so no file being added can be taken
-    // for an unused one.
-    let assets_dir = data_dir.join("assets");
-    match Artworks::new(&conn, &SystemClock, &assets_dir).remove_unused_files() {
-        Ok(0) => {}
-        Ok(n) => startup::log(&format!("Removed {n} unused artwork files")),
-        Err(error) => startup::log(&format!("Couldn't remove unused artwork files: {error}")),
-    }
-    match workflows::cascade::remove_orphan_runs(&conn) {
-        Ok(0) => {}
-        Ok(n) => startup::log(&format!(
-            "Removed the export runs of {n} deleted wristbands"
-        )),
-        Err(error) => startup::log(&format!("Couldn't remove orphaned export runs: {error}")),
-    }
-    // Reservations follow the wristbands; rebuilding them keeps the two in
-    // step after an update or anything a restore brought back.
-    if let Err(error) = workflows::stock::rebuild_reservations(&conn) {
-        startup::log(&format!("Couldn't rebuild material reservations: {error}"));
-    }
 
     let builder = ipc::specta_builder();
 
@@ -74,6 +65,9 @@ pub fn run() {
             }
         }))
         .plugin(tauri_plugin_dialog::init())
+        // The webview talks to the server through this client: it sends no
+        // `Origin`, which is how the server knows a desktop app is signing in.
+        .plugin(tauri_plugin_http::init())
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app);
@@ -83,15 +77,10 @@ pub fn run() {
                 data_dir.display()
             ));
             app.manage(AppState {
-                db: Mutex::new(conn),
-                assets_dir,
                 data_dir,
-                generation: Default::default(),
-                organizer_sync: Default::default(),
+                keychain_id,
+                default_server_url: DEFAULT_SERVER_URL,
             });
-            workflows::organizer::start(app.handle().clone());
-            let handle = app.handle().clone();
-            std::thread::spawn(move || workflows::backup::daily(&handle.state::<AppState>()));
             // The window starts hidden; the launch screen shows it once it
             // has painted, so it never flashes blank. Should the page fail
             // to load, show the window anyway.
@@ -138,10 +127,4 @@ fn hand_over(mut context: tauri::Context) {
         .plugin(tauri_plugin_single_instance::init(|_, _, _| {}))
         .setup(|_| std::process::exit(0))
         .run(context);
-}
-
-fn open_and_migrate(path: &std::path::Path) -> Result<rusqlite::Connection, db::DbError> {
-    let mut conn = open_database(path)?;
-    migrate(&mut conn, &all_migrations(), &SystemClock)?;
-    Ok(conn)
 }

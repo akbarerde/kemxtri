@@ -28,12 +28,17 @@ static LOG_DIR: OnceLock<PathBuf> = OnceLock::new();
 static INSTANCE: OnceLock<File> = OnceLock::new();
 static LOG_LOCK: Mutex<()> = Mutex::new(());
 
-/// The data folder: `KEMXTRI_DATA_DIR` when set, else `%APPDATA%\KEMXTRI`.
-pub fn data_dir() -> Option<PathBuf> {
+/// The name of this app's keychain entry (`KEMXTRI Console`).
+pub const APP_ID: &str = "Console";
+
+/// The data folder, and whether `KEMXTRI_DATA_DIR` replaced the normal one:
+/// `%APPDATA%\KEMXTRI Console`. (`%APPDATA%\KEMXTRI` belongs to the old
+/// one-PC app, and this app never opens it.)
+pub fn data_dir() -> Option<(PathBuf, bool)> {
     let set = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty());
     set(DATA_DIR_ENV)
-        .map(PathBuf::from)
-        .or_else(|| set("APPDATA").map(|dir| PathBuf::from(dir).join("KEMXTRI")))
+        .map(|dir| (PathBuf::from(dir), true))
+        .or_else(|| set("APPDATA").map(|dir| (PathBuf::from(dir).join("KEMXTRI Console"), false)))
 }
 
 /// Takes the data folder for this process. `false` when another KEMXTRI

@@ -26,6 +26,7 @@ import { sales } from "./id/sales"
 import { reports } from "./id/reports"
 import { erpDashboard } from "./id/erp-dashboard"
 import { organizer } from "./id/organizer"
+import { session } from "./id/session"
 import type { Messages } from "./translator"
 
 export const id: Messages<typeof en> = {
@@ -52,4 +53,5 @@ export const id: Messages<typeof en> = {
   ...reports,
   ...erpDashboard,
   ...organizer,
+  ...session,
 }

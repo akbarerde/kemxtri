@@ -4,6 +4,7 @@ import { IconDashboard, IconMessages } from "@tabler/icons-react"
 
 import { NavErp } from "@/components/nav-erp"
 import { NavMain } from "@/components/nav-main"
+import { NavUser } from "@/components/nav-user"
 import { NavStudio } from "@/components/nav-studio"
 import { SidebarTabs, useSidebarTab } from "@/components/sidebar-tabs"
 import { useT } from "@/lib/i18n"
@@ -93,6 +94,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           )}
           {tab === "chat" && <NavMain items={navChat} />}
         </SidebarContent>
+        <NavUser />
       </div>
       <SidebarTabs active={tab} />
     </Sidebar>

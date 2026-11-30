@@ -5,13 +5,9 @@
   "private": true,
   "license": "UNLICENSED",
   "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    }
+    ".": "./src/index.ts"
   },
   "scripts": {
-    "build": "tsc --noEmit false",
     "lint": "eslint",
     "typecheck": "tsc --noEmit"
   },

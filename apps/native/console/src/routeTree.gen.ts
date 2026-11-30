@@ -26,6 +26,7 @@ import { Route as ProjectsRouteRouteImport } from './routes/projects/route'
 import { Route as QuotationsRouteImport } from './routes/quotations'
 import { Route as SalesOrdersRouteImport } from './routes/sales-orders'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SuppliersRouteImport } from './routes/suppliers'
 import { Route as BillsIndexRouteImport } from './routes/bills/index'
 import { Route as BillsIdRouteImport } from './routes/bills/$id'
@@ -150,6 +151,11 @@ const SalesOrdersRoute = SalesOrdersRouteImport.update({
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignInRoute = SignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SuppliersRoute = SuppliersRouteImport.update({
@@ -378,6 +384,7 @@ export interface FileRoutesByFullPath {
   '/quotations': typeof QuotationsRouteWithChildren
   '/sales-orders': typeof SalesOrdersRouteWithChildren
   '/settings': typeof SettingsRoute
+  '/sign-in': typeof SignInRoute
   '/suppliers': typeof SuppliersRoute
   '/projects/$projectId': typeof ProjectsProjectIdRouteRouteWithChildren
   '/bills/$id': typeof BillsIdRoute
@@ -431,6 +438,7 @@ export interface FileRoutesByTo {
   '/inventory': typeof InventoryRoute
   '/organizer-prices': typeof OrganizerPricesRoute
   '/settings': typeof SettingsRoute
+  '/sign-in': typeof SignInRoute
   '/suppliers': typeof SuppliersRoute
   '/bills/$id': typeof BillsIdRoute
   '/cash-bank/$accountId': typeof CashBankAccountIdRoute
@@ -489,6 +497,7 @@ export interface FileRoutesById {
   '/quotations': typeof QuotationsRouteWithChildren
   '/sales-orders': typeof SalesOrdersRouteWithChildren
   '/settings': typeof SettingsRoute
+  '/sign-in': typeof SignInRoute
   '/suppliers': typeof SuppliersRoute
   '/projects/$projectId': typeof ProjectsProjectIdRouteRouteWithChildren
   '/bills/$id': typeof BillsIdRoute
@@ -550,6 +559,7 @@ export interface FileRouteTypes {
     | '/quotations'
     | '/sales-orders'
     | '/settings'
+    | '/sign-in'
     | '/suppliers'
     | '/projects/$projectId'
     | '/bills/$id'
@@ -603,6 +613,7 @@ export interface FileRouteTypes {
     | '/inventory'
     | '/organizer-prices'
     | '/settings'
+    | '/sign-in'
     | '/suppliers'
     | '/bills/$id'
     | '/cash-bank/$accountId'
@@ -660,6 +671,7 @@ export interface FileRouteTypes {
     | '/quotations'
     | '/sales-orders'
     | '/settings'
+    | '/sign-in'
     | '/suppliers'
     | '/projects/$projectId'
     | '/bills/$id'
@@ -720,6 +732,7 @@ export interface RootRouteChildren {
   QuotationsRoute: typeof QuotationsRouteWithChildren
   SalesOrdersRoute: typeof SalesOrdersRouteWithChildren
   SettingsRoute: typeof SettingsRoute
+  SignInRoute: typeof SignInRoute
   SuppliersRoute: typeof SuppliersRoute
   BillsIdRoute: typeof BillsIdRoute
   CashBankAccountIdRoute: typeof CashBankAccountIdRoute
@@ -863,6 +876,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-in': {
+      id: '/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/suppliers': {
@@ -1290,6 +1310,7 @@ const rootRouteChildren: RootRouteChildren = {
   QuotationsRoute: QuotationsRouteWithChildren,
   SalesOrdersRoute: SalesOrdersRouteWithChildren,
   SettingsRoute: SettingsRoute,
+  SignInRoute: SignInRoute,
   SuppliersRoute: SuppliersRoute,
   BillsIdRoute: BillsIdRoute,
   CashBankAccountIdRoute: CashBankAccountIdRoute,

@@ -13,37 +13,17 @@ name = "kemxtri_console_lib"
 tauri-build.workspace = true
 
 [dependencies]
-base64.workspace = true
-kemxtri-artwork.workspace = true
-kemxtri-dataset.workspace = true
-kemxtri-engine.workspace = true
-kemxtri-kernel.workspace = true
-kemxtri-merge.workspace = true
-kemxtri-export.workspace = true
-kemxtri-finance.workspace = true
-kemxtri-inventory.workspace = true
-kemxtri-partners.workspace = true
-kemxtri-postgres = { workspace = true, features = ["specta"] }
-kemxtri-organizer.workspace = true
-kemxtri-organizer-core = { workspace = true, features = ["specta"] }
-kemxtri-projects.workspace = true
-kemxtri-purchasing.workspace = true
-kemxtri-sales.workspace = true
+kemxtri-desktop-session.workspace = true
 rfd.workspace = true
-rusqlite.workspace = true
 serde.workspace = true
-serde_json.workspace = true
-sha2.workspace = true
 specta.workspace = true
 specta-typescript.workspace = true
 tauri.workspace = true
 tauri-plugin-dialog.workspace = true
+tauri-plugin-http.workspace = true
 tauri-plugin-single-instance.workspace = true
 tauri-specta.workspace = true
-thiserror.workspace = true
 time.workspace = true
-ureq.workspace = true
-zip.workspace = true
 
 [lints]
 workspace = true

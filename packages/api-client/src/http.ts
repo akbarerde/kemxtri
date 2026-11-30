@@ -5,6 +5,8 @@ export interface ClientConfig {
   getToken: () => string | null
   deviceId: string
   onSignedOut: () => void
+  /** Sends the requests. Desktop apps pass the Tauri HTTP client, which sends no `Origin`. */
+  fetch?: typeof fetch
 }
 
 export interface CallOptions {
@@ -44,7 +46,7 @@ export async function call<T>(
 
   let response: Response
   try {
-    response = await fetch(
+    response = await (config.fetch ?? fetch)(
       `${config.baseUrl}/api/v1/rpc/${encodeURIComponent(command)}`,
       {
         method: "POST",

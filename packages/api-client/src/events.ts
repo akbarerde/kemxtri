@@ -37,12 +37,15 @@ export function subscribe({ onTopic, onReconnect }: Subscription): () => void {
       try {
         const headers = requestHeaders(config)
         headers.set("accept", "text/event-stream")
-        const response = await fetch(`${config.baseUrl}/api/v1/events`, {
-          headers,
-          signal,
-          cache: "no-store",
-          redirect: "error",
-        })
+        const response = await (config.fetch ?? fetch)(
+          `${config.baseUrl}/api/v1/events`,
+          {
+            headers,
+            signal,
+            cache: "no-store",
+            redirect: "error",
+          }
+        )
         if (response.status === 401) {
           config.onSignedOut()
           return
