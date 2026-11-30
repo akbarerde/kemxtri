@@ -14,7 +14,7 @@ export const sessionMessages = {
   "session.serverUrl": "Server address",
   "session.serverUrlHint": "Only change this if your team tells you to.",
   "session.serverUrlInvalid":
-    "Enter a full address that starts with http:// or https://.",
+    "Enter a full address that starts with https:// (http:// only for localhost).",
   "session.retry": "Try again",
   "session.unreachable": "Can't reach the server.",
   "session.unreachableHint":

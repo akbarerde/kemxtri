@@ -83,7 +83,8 @@ fn load(tx: &Tx<'_>, id: &str) -> Result<UserDto, CommandError> {
     Ok(read(&row)?)
 }
 
-/// Enabled Owners other than `except`.
+/// Enabled Owners other than `except` who can sign in (a pending invitation
+/// has neither a password nor a Google link yet).
 fn other_owners(tx: &Tx<'_>, except: &str) -> Result<i64, CommandError> {
     // Lock the Owners so two concurrent changes can't both leave none.
     tx.query(
@@ -94,7 +95,8 @@ fn other_owners(tx: &Tx<'_>, except: &str) -> Result<i64, CommandError> {
     Ok(tx
         .query_one(
             "SELECT COUNT(*) FROM accounts.users
-             WHERE kind = 'internal' AND role = 'owner' AND NOT disabled AND id <> $1",
+             WHERE kind = 'internal' AND role = 'owner' AND NOT disabled AND id <> $1
+               AND (password IS NOT NULL OR google_subject IS NOT NULL)",
             &[&except],
         )?
         .try_get(0)?)
@@ -195,7 +197,8 @@ pub fn invite(
         "INSERT INTO accounts.links VALUES ($1, $2, 'reset', now() + make_interval(days => $3::int))",
         &[&digest(&value), &id, &(INVITATION_DAYS as i32)],
     )?;
-    send_invitation(&address, name, &value);
+    let name = name.to_owned();
+    tx.after_commit(move || send_invitation(&address, &name, &value));
     load(tx, &id)
 }
 
@@ -207,7 +210,8 @@ fn env(key: &str) -> Option<String> {
 
 /// Mails the link on the organizer origin's `/reset-password` page. Without a
 /// mail service on a local origin it is printed in the server log, as the
-/// account routes do. Runs detached: the link works once the call commits.
+/// account routes do. Called after the commit, so the link already works;
+/// the sending itself runs detached.
 fn send_invitation(address: &str, name: &str, value: &str) {
     let origin = env("ORGANIZER_ORIGIN").unwrap_or_else(|| "http://localhost:3001".into());
     let link = format!(

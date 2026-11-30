@@ -135,15 +135,19 @@ pub(super) fn studio_wristband_facts(
             export_locked: args.export_locked,
             status: args.status,
             issued_codes: args.issued_codes,
-            export_run: args.export_run.map(|run| production::ExportRunFacts {
-                id: run.id,
-                scope: run.scope,
-                first_row: run.first_row,
-                last_row: run.last_row,
-                first_sheet: run.first_sheet,
-                last_sheet: run.last_sheet,
-                generated_at_ms: run.generated_at_ms,
-            }),
+            export_runs: args
+                .export_runs
+                .into_iter()
+                .map(|run| production::ExportRunFacts {
+                    id: run.id,
+                    scope: run.scope,
+                    first_row: run.first_row,
+                    last_row: run.last_row,
+                    first_sheet: run.first_sheet,
+                    last_sheet: run.last_sheet,
+                    generated_at_ms: run.generated_at_ms,
+                })
+                .collect(),
         },
     )
 }

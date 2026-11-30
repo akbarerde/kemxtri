@@ -108,7 +108,7 @@ export const api = {
   stockReport: (from: StockReportArgs["from"], to: StockReportArgs["to"], utcOffsetMinutes: StockReportArgs["utcOffsetMinutes"], _options?: CallOptions) => call<StockReportDto>("stock_report", { from, to, utcOffsetMinutes }, _options),
   studioDeleteFacts: (wristbandId: StudioDeleteFactsArgs["wristbandId"], projectId: StudioDeleteFactsArgs["projectId"], _options?: CallOptions) => call<null>("studio_delete_facts", { wristbandId, projectId }, _options),
   studioProjectFacts: (id: StudioProjectFactsArgs["id"], name: StudioProjectFactsArgs["name"], customerId: StudioProjectFactsArgs["customerId"], salesOrderId: StudioProjectFactsArgs["salesOrderId"], status: StudioProjectFactsArgs["status"], _options?: CallOptions) => call<null>("studio_project_facts", { id, name, customerId, salesOrderId, status }, _options),
-  studioWristbandFacts: (id: StudioWristbandFactsArgs["id"], projectId: StudioWristbandFactsArgs["projectId"], name: StudioWristbandFactsArgs["name"], material: StudioWristbandFactsArgs["material"], quantity: StudioWristbandFactsArgs["quantity"], printedLastRow: StudioWristbandFactsArgs["printedLastRow"], exportLocked: StudioWristbandFactsArgs["exportLocked"], status: StudioWristbandFactsArgs["status"], issuedCodes: StudioWristbandFactsArgs["issuedCodes"], exportRun: StudioWristbandFactsArgs["exportRun"], _options?: CallOptions) => call<null>("studio_wristband_facts", { id, projectId, name, material, quantity, printedLastRow, exportLocked, status, issuedCodes, exportRun }, _options),
+  studioWristbandFacts: (id: StudioWristbandFactsArgs["id"], projectId: StudioWristbandFactsArgs["projectId"], name: StudioWristbandFactsArgs["name"], material: StudioWristbandFactsArgs["material"], quantity: StudioWristbandFactsArgs["quantity"], printedLastRow: StudioWristbandFactsArgs["printedLastRow"], exportLocked: StudioWristbandFactsArgs["exportLocked"], status: StudioWristbandFactsArgs["status"], issuedCodes: StudioWristbandFactsArgs["issuedCodes"], exportRuns: StudioWristbandFactsArgs["exportRuns"], _options?: CallOptions) => call<null>("studio_wristband_facts", { id, projectId, name, material, quantity, printedLastRow, exportLocked, status, issuedCodes, exportRuns }, _options),
   updateFinanceAccount: (id: UpdateFinanceAccountArgs["id"], input: UpdateFinanceAccountArgs["input"], _options?: CallOptions) => call<AccountDto>("update_finance_account", { id, input }, _options),
   updateInventoryCategory: (name: UpdateInventoryCategoryArgs["name"], input: UpdateInventoryCategoryArgs["input"], expectedVersion: UpdateInventoryCategoryArgs["expectedVersion"], _options?: CallOptions) => call<null>("update_inventory_category", { name, input, expectedVersion }, _options),
   updateInventoryItem: (id: UpdateInventoryItemArgs["id"], input: UpdateInventoryItemArgs["input"], _options?: CallOptions) => call<ItemDto>("update_inventory_item", { id, input }, _options),
@@ -1473,7 +1473,7 @@ export type StudioWristbandFactsArgs = {
 	exportLocked: boolean,
 	status: string,
 	issuedCodes: number,
-	exportRun: ExportRunFactsInput | null,
+	exportRuns: ExportRunFactsInput[],
 };
 
 export type SupplierSnapshot = {

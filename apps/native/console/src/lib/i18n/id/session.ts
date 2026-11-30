@@ -12,7 +12,7 @@ export const session = {
   "session.serverUrl": "Alamat server",
   "session.serverUrlHint": "Ubah hanya jika tim Anda memintanya.",
   "session.serverUrlInvalid":
-    "Masukkan alamat lengkap yang diawali http:// atau https://.",
+    "Masukkan alamat lengkap yang diawali https:// (http:// hanya untuk localhost).",
   "session.retry": "Coba lagi",
   "session.unreachable": "Server tidak dapat dihubungi.",
   "session.unreachableHint":

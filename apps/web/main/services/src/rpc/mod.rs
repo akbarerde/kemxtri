@@ -1050,7 +1050,7 @@ commands![
             export_locked: bool,
             status: String,
             issued_codes: u32,
-            export_run: Option<ExportRunFactsInput>
+            export_runs: Vec<ExportRunFactsInput>
         },
         ()
     ),

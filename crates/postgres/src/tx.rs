@@ -4,9 +4,17 @@ use postgres::{Row, Transaction, types::ToSql};
 
 use crate::{Pool, error::CommandError, quote_identifier};
 
-pub struct Tx<'a>(RefCell<Transaction<'a>>);
+type AfterCommit = Box<dyn FnOnce() + Send>;
+
+pub struct Tx<'a>(RefCell<Transaction<'a>>, RefCell<Vec<AfterCommit>>);
 
 impl Tx<'_> {
+    /// Runs `f` once the whole transaction has committed (never on rollback),
+    /// for side effects such as email that must not outrun the data.
+    pub fn after_commit(&self, f: impl FnOnce() + Send + 'static) {
+        self.1.borrow_mut().push(Box::new(f));
+    }
+
     pub fn execute(
         &self,
         sql: &str,
@@ -70,12 +78,19 @@ pub async fn run<T: Send + 'static>(
     let pool = pool.clone();
     tokio::task::spawn_blocking(move || {
         let mut connection = pool.connections.get().map_err(crate::DbError::from)?;
-        let tx = Tx(RefCell::new(connection.transaction()?));
+        let tx = Tx(
+            RefCell::new(connection.transaction()?),
+            RefCell::new(Vec::new()),
+        );
         let result = f(&tx);
-        let tx = tx.0.into_inner();
+        let Tx(tx, after_commit) = tx;
+        let tx = tx.into_inner();
         match result {
             Ok(value) => {
                 tx.commit()?;
+                for f in after_commit.into_inner() {
+                    f();
+                }
                 Ok(value)
             }
             Err(error) => {

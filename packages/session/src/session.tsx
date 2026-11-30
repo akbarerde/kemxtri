@@ -367,7 +367,12 @@ export function SessionProvider({
         let valid = false
         try {
           const parsed = new URL(trimmed)
-          valid = parsed.protocol === "http:" || parsed.protocol === "https:"
+          // Plain http only reaches this PC: the apps never send a session
+          // token unencrypted over a network (their HTTP scope agrees).
+          valid =
+            parsed.protocol === "https:" ||
+            (parsed.protocol === "http:" &&
+              ["localhost", "127.0.0.1"].includes(parsed.hostname))
         } catch {
           valid = false
         }

@@ -34,7 +34,8 @@ pub struct WristbandFacts {
     pub export_locked: bool,
     pub status: String,
     pub issued_codes: u32,
-    pub export_run: Option<ExportRunFacts>,
+    /// Every export run of the wristband on Studio's PC (upserted by id).
+    pub export_runs: Vec<ExportRunFacts>,
 }
 
 /// Stores a wristband's facts and recomputes its reservation, in one
@@ -75,11 +76,11 @@ pub fn wristband_facts(
         issued_codes: facts.issued_codes,
         updated_at_ms: now,
     })?;
-    if let Some(run) = facts.export_run {
+    for run in facts.export_runs {
         directory.upsert_export_run(&ExportRunRow {
             id: run.id,
             wristband_id: facts.id.clone(),
-            project_id: facts.project_id,
+            project_id: facts.project_id.clone(),
             scope: run.scope,
             first_row: run.first_row,
             last_row: run.last_row,

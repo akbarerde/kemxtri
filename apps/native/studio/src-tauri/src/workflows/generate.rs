@@ -24,7 +24,6 @@ use tauri::ipc::Channel;
 
 use crate::error::{CommandError, MessageDto};
 use crate::server_link;
-use crate::startup;
 use crate::state::AppState;
 use crate::workflows::canvas::{RecordPreviewDto, column_index, drawable, preflight, row_values};
 use crate::workflows::preview::{ArtworkFile, load_artwork, png_image};
@@ -382,22 +381,24 @@ pub async fn generate(
             format!("PAGE. {first_sheet}–{last_sheet}")
         };
         let reference = stock_reference(&project_name, &job.wristband.name, &pages);
-        server_link::take_sheets(
+        // Open until the files are published: should the app close before
+        // that, the sheets go back at the next start.
+        server_link::begin_run(&run_key);
+        if let Err(error) = server_link::take_sheets(
             state,
             id,
             &job.wristband.material,
             job.pages.len() as u32,
             &reference,
             &run_key,
-        )?;
-    }
-    let give_back = || {
-        if let Err(error) = server_link::return_sheets(state, &run_key) {
-            startup::log(&format!(
-                "Generate couldn't return the sheets of {id} (run {run_key}): {error}"
-            ));
+        ) {
+            // The server may have taken them before the reply was lost.
+            server_link::return_run(state, &run_key);
+            return Err(error);
         }
-    };
+    }
+    // Never called while holding the database lock: it may wait on the server.
+    let give_back = || server_link::return_run(state, &run_key);
 
     let cancel = flags.cancel.clone();
     let built = tauri::async_runtime::spawn_blocking(move || {
@@ -475,6 +476,7 @@ pub async fn generate(
         Ok(())
     })();
     if let Err(error) = recorded {
+        drop(conn);
         remove_parts();
         give_back();
         return Err(error);
@@ -486,12 +488,15 @@ pub async fn generate(
     }
     .and_then(|()| commit_part(&pdf_part, &job.pdf_path));
     if let Err(error) = moved {
+        drop(conn);
         remove_parts();
         // Nothing was printed: the sheets go back (the run stays, so
         // generating again writes the same output and takes them again).
         give_back();
         return Err(error);
     }
+    drop(conn);
+    server_link::finish_run(&run_key);
     Ok(GenerateResultDto {
         pdf_path: job.pdf_path.to_string_lossy().into_owned(),
         data_path: job

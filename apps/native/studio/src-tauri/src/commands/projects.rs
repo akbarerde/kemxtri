@@ -42,7 +42,9 @@ pub async fn create_project(
     state: State<'_, AppState>,
     input: ProjectInput,
 ) -> Result<ProjectDto, CommandError> {
-    with_projects(&state, |p| p.create_project(input))
+    let project = with_projects(&state, |p| p.create_project(input))?;
+    crate::server_link::sync_project(&project.id);
+    Ok(project)
 }
 
 #[tauri::command]
@@ -52,7 +54,9 @@ pub async fn update_project(
     id: String,
     input: ProjectInput,
 ) -> Result<ProjectDto, CommandError> {
-    with_projects(&state, |p| p.update_project(&id, input))
+    let project = with_projects(&state, |p| p.update_project(&id, input))?;
+    crate::server_link::sync_project(&project.id);
+    Ok(project)
 }
 
 #[tauri::command]

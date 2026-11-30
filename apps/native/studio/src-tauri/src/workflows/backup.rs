@@ -25,9 +25,10 @@ use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 use crate::db::{DbError, all_migrations, applied_migrations, ensure_not_newer, migrate};
 use crate::error::CommandError;
+use crate::server_link;
 use crate::startup;
 use crate::state::AppState;
-use crate::workflows::{cascade, stock};
+use crate::workflows::cascade;
 
 const APP_NAME: &str = "KEMXTRI Console";
 const BACKUP_FOLDER: &str = "backups";
@@ -162,7 +163,6 @@ pub fn restore(state: &AppState, path: &Path) -> Result<(), CommandError> {
         migrate(&mut conn, &all_migrations(), &SystemClock)?;
         // An older backup can hold runs of wristbands deleted back then.
         cascade::remove_orphan_runs(&conn)?;
-        stock::rebuild_reservations(&conn)?;
     }
 
     // Artwork files first: adding files never harms the current data.
@@ -179,11 +179,23 @@ pub fn restore(state: &AppState, path: &Path) -> Result<(), CommandError> {
     );
     let mut conn = state.lock_db()?;
     write_backup_locked(state, &conn, &safety)?;
+    let before = server_link::local_ids(&conn)?;
     // SQLite's backup API copies the pages into the open connection in one
     // transaction: every later command sees the restored data, and a
     // failure leaves the current data as it was.
     conn.restore(MAIN_DB, &opened.db, None::<fn(rusqlite::backup::Progress)>)
         .map_err(DbError::from)?;
+    // Only now, on the restored data: what it lacks is deleted on the
+    // server, the rest is sent again (the reservations follow).
+    match server_link::local_ids(&conn) {
+        Ok(after) => server_link::replaced(before, &after),
+        Err(error) => {
+            startup::log(&format!(
+                "Couldn't list the restored data for the server: {error}"
+            ));
+            server_link::sync_everything();
+        }
+    }
     drop(conn);
     startup::log(&format!(
         "Restored {} (made by {} at {} ms); the data before it is in {}",

@@ -22,9 +22,3 @@ pub(crate) fn release_reservation(
     server_link::delete_wristband(wristband_id);
     Ok(())
 }
-
-/// Everything may have changed (a restore brought data back): send it all.
-pub fn rebuild_reservations(_conn: &Connection) -> Result<usize, CommandError> {
-    server_link::sync_everything();
-    Ok(0)
-}
