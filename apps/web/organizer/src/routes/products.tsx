@@ -13,13 +13,21 @@ import { getPriceTable } from "@/lib/organizer"
 import type { MaterialPrice } from "@/lib/protocol.gen"
 
 export const Route = createFileRoute("/products")({
-  loader: () => getPriceTable(),
+  // A price list that cannot be read (the database is briefly down) is shown
+  // as unavailable instead of failing the whole page.
+  loader: async () => {
+    try {
+      return { table: await getPriceTable(), unavailable: false }
+    } catch {
+      return { table: null, unavailable: true }
+    }
+  },
   component: Products,
 })
 
 function Products() {
   const t = useT()
-  const table = Route.useLoaderData()
+  const { table, unavailable } = Route.useLoaderData()
   return (
     <section className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
@@ -68,7 +76,12 @@ function Products() {
           </div>
         </div>
       ) : (
-        <p className="text-muted-foreground">{t("products.empty")}</p>
+        <p
+          className="text-muted-foreground"
+          role={unavailable ? "alert" : undefined}
+        >
+          {t(unavailable ? "error.organizer.priceTable" : "products.empty")}
+        </p>
       )}
     </section>
   )

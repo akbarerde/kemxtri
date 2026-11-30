@@ -19,7 +19,7 @@ RUN apt-get update && apt-get install --no-install-recommends -y ca-certificates
 COPY --from=backend /workspace/target/release/kemxtri-server /usr/local/bin/kemxtri-server
 COPY --from=frontend /workspace/apps/web/main/dist /opt/kemxtri/marketplace
 COPY --from=frontend /workspace/apps/web/organizer/dist /opt/kemxtri/organizer
-ENV HOST=0.0.0.0 PORT=8080 ORGANIZER_DATA_DIR=/data MARKETPLACE_DIR=/opt/kemxtri/marketplace ORGANIZER_DIR=/opt/kemxtri/organizer
+ENV HOST=0.0.0.0 PORT=8080 DATA_DIR=/data MARKETPLACE_DIR=/opt/kemxtri/marketplace ORGANIZER_DIR=/opt/kemxtri/organizer
 USER 1000:1000
 EXPOSE 8080
 ENTRYPOINT ["kemxtri-server"]

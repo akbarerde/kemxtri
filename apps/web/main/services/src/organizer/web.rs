@@ -6,12 +6,12 @@ use axum::{
 };
 use kemxtri_kernel::clock::{Clock, SystemClock};
 use kemxtri_organizer::{Organizer as Organizers, OrganizerError, ProfileInput};
-use kemxtri_organizer_core::price::{PriceItem, price_order};
+use kemxtri_organizer_core::price::{PriceItem, PriceTable, price_order};
 use kemxtri_postgres::{Audit, Tx, error::CommandError, run};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use super::{Error, Organizer, Reply, blocking, internal, invalid, latest, open};
+use super::{Error, Organizer, Reply, internal, invalid};
 use crate::{
     auth::{authenticate, cookie},
     config::optional,
@@ -19,7 +19,7 @@ use crate::{
 };
 
 pub(super) async fn prices(State(organizer): State<Organizer>) -> Reply {
-    let table = blocking(move || latest(&open(&organizer.data)?)).await?;
+    let table = run(&organizer.pool, latest_prices).await.map_err(failed)?;
     Ok(Json(table).into_response())
 }
 
@@ -34,16 +34,22 @@ pub(super) async fn quote(
     {
         return Err(invalid());
     }
-    blocking(move || {
-        let Some(table) = latest(&open(&organizer.data)?)? else {
-            return Ok(Json(json!({"ok":false,"key":"products.empty","params":{}})).into_response());
-        };
-        Ok(match price_order(&table, &items, 0) {
-            Ok(quote) => Json(json!({"ok":true,"quote":quote})).into_response(),
-            Err(error) => crate::error::ApiError::from(error).into_response(),
-        })
+    let table = run(&organizer.pool, latest_prices).await.map_err(failed)?;
+    let Some(table) = table else {
+        return Ok(Json(json!({"ok":false,"key":"products.empty","params":{}})).into_response());
+    };
+    Ok(match price_order(&table, &items, 0) {
+        Ok(quote) => Json(json!({"ok":true,"quote":quote})).into_response(),
+        Err(error) => crate::error::ApiError::from(error).into_response(),
     })
-    .await
+}
+
+/// The newest published price table. Visitors read it without signing in, so
+/// the module's audit names the site, not a user (a read writes nothing).
+fn latest_prices(tx: &Tx<'_>) -> Result<Option<PriceTable>, CommandError> {
+    let clock = SystemClock;
+    let audit = Audit::new("organizer-site", clock.now_unix_ms());
+    Ok(Organizers::new(tx, &clock, &audit).latest_published()?)
 }
 
 pub(super) async fn contact() -> Json<Value> {

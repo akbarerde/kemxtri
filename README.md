@@ -99,7 +99,6 @@ KEMXTRI Console keeps no business data on the PC: only its log, its settings fil
 | `kemxtri.db`   | The SQLite database. Each module migrates its own tables at startup.                                                                                                                        |
 | `assets\`      | Imported artwork (PDF, PNG or JPG, up to 5 MB). Each file is stored once, named by its SHA-256 and type, for example `<sha256>.pdf`. Files no artwork uses any more are deleted at startup. |
 | `backups\`     | `KEMXTRI backup YYYY-MM-DD.zip`: made once a day at startup when there is data. The newest 14 are kept. Restores also leave a `… before restore ….zip` here.                                |
-| `organizer-backups\` | The 14 newest organizer SQLite backups pulled during Console sync, with mirrored organizer files under `files\`. |
 | `logs\`        | `kemxtri.log`: startup lines, failures and panics. Past 1 MB it moves to `kemxtri.old.log`.                                                                                                 |
 | `kemxtri.lock` | Held while the app runs: a second launch hands over to the open window and never touches the data.                                                                                          |
 

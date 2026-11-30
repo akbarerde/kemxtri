@@ -4,9 +4,9 @@ The Rust service (`kemxtri-server`, in this folder) runs on Axum and PostgreSQL
 17. One process serves two web apps, chosen by the request's `Host`: the **Ticket
 Marketplace** (`apps/web/main`, for attendees) and the **Organizer** dashboard
 (`apps/web/organizer`). It also serves the Hub API, account sign-in, the
-dashboard's data routes and the Console sync routes. TypeScript runs only in
-the browser. KEMXTRI Console and the organizer data still use their existing
-local SQLite stores at this stage.
+dashboard's data routes. The organizer's profiles and price tables live in
+PostgreSQL. TypeScript runs only in the browser. The old Console device-token
+sync is gone: `/api/console/*` answers 410 `error.organizer.updateConsole`.
 
 ## Local development
 
@@ -21,7 +21,7 @@ Start the server from a PowerShell terminal.
 
 ```powershell
 $env:DATABASE_URL = "postgresql://kemxtri_server:<server-password>@127.0.0.1:5433/kemxtri"
-$env:ORGANIZER_DATA_DIR = Join-Path ([IO.Path]::GetTempPath()) "kemxtri-dev-organizer"
+$env:DATA_DIR = Join-Path ([IO.Path]::GetTempPath()) "kemxtri-dev-data"
 cargo run --locked -p kemxtri-server
 ```
 
@@ -36,12 +36,12 @@ origin (for example `localhost` and `organizer.localhost`) in
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `DATABASE_URL` | required | PostgreSQL 17 or newer (RPC uses `transaction_timeout`), connection for the server login |
-| `ORGANIZER_DATA_DIR` | required | Organizer SQLite data, daily backups and uploaded files |
+| `DATA_DIR` | required | Data folder: uploaded files under `files/` and, from hub stage 6, `backups/` |
 | `ORGANIZER_ORIGIN` | `http://localhost:3001` | Dashboard origin; sets cookie names, link targets and the allowed `Origin` |
 | `MARKETPLACE_ORIGIN` | `http://localhost:3002` | Marketplace origin, same use; must differ from the dashboard origin |
 | `HOST`, `PORT` | `127.0.0.1`, `8080` | Listen address |
 | `ORGANIZER_DIR`, `MARKETPLACE_DIR` | `apps/web/organizer/dist`, `apps/web/main/dist` | Built frontends |
-| `FILES_DIR` | `$ORGANIZER_DATA_DIR/files` | Content-addressed file store |
+| `FILES_DIR` | `$DATA_DIR/files` | Content-addressed file store |
 | `TRUST_PROXY` | `false` | Trust the proxy's `X-Client-IP` for rate limits |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | empty | Both enable Google sign-in |
 | `RESEND_API_KEY`, `MAIL_FROM` | empty | Verification and reset email; blank prints links to the server terminal |
@@ -55,12 +55,10 @@ origin (for example `localhost` and `organizer.localhost`) in
 
 ```powershell
 cargo run --locked -p kemxtri-server -- create-owner --email owner@example.com --name "Shop Owner"
-cargo run --locked -p kemxtri-server -- device-token console
 ```
 
 `create-owner` creates a verified internal Owner and prints a generated password
-once. `device-token` issues the Console sync token and revokes the previous token
-with the same label.
+once.
 
 ### Importing Console data
 

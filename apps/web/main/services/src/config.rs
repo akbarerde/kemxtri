@@ -101,8 +101,7 @@ impl Config {
             .unwrap_or_else(|| "8080".into())
             .parse()
             .map_err(|_| "PORT must be a TCP port")?;
-        let data_dir =
-            PathBuf::from(optional("ORGANIZER_DATA_DIR").ok_or("ORGANIZER_DATA_DIR is required")?);
+        let data_dir = PathBuf::from(optional("DATA_DIR").ok_or("DATA_DIR is required")?);
         let files_dir = env::var_os("FILES_DIR")
             .map(PathBuf::from)
             .unwrap_or_else(|| data_dir.join("files"));

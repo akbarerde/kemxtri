@@ -34,13 +34,6 @@ async fn main() -> ExitCode {
 async fn start() -> Result<(), BoxError> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let config = Config::from_env()?;
-    if let [command, label] = args.as_slice()
-        && command == "device-token"
-    {
-        organizer::initialize(&config.data_dir)?;
-        println!("{}", organizer::create_device(&config.data_dir, label)?);
-        return Ok(());
-    }
     let import = match args.as_slice() {
         [command, rest @ ..] if command == "import" => Some(import::Args::parse(rest)?),
         _ => None,
@@ -49,7 +42,7 @@ async fn start() -> Result<(), BoxError> {
         [] => None,
         [command, ..] if command == "import" => None,
         [command,email_flag,email,name_flag,name] if command=="create-owner" && email_flag=="--email" && name_flag=="--name" => Some((email,name)),
-        _=>return Err("Usage: kemxtri-server [create-owner --email <email> --name <name> | device-token <label> | import --sqlite <copy.db> [--modules <names>]]".into()),
+        _=>return Err("Usage: kemxtri-server [create-owner --email <email> --name <name> | import --sqlite <copy.db> [--modules <names>]]".into()),
     };
     let database_url = config.database_url.clone();
     let pool = tokio::task::spawn_blocking(move || {
@@ -82,8 +75,6 @@ async fn serve(
         return Ok(());
     }
 
-    let data = config.data_dir.clone();
-    tokio::task::spawn_blocking(move || organizer::initialize(&data)).await??;
     let events = Events::default();
     let web = Web::new(&config.sites);
     let api = Router::new()
