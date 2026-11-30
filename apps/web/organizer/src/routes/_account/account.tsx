@@ -22,7 +22,7 @@ import { useT } from "@/lib/i18n"
 import { languages } from "@/lib/i18n/language"
 import { profileLimits, profileSchema } from "@/lib/profile"
 import type { ProfileField } from "@/lib/profile"
-import { getProfile, saveProfile } from "@/lib/organizer"
+import { OrganizerRequestError, getProfile, saveProfile } from "@/lib/organizer"
 
 export const Route = createFileRoute("/_account/account")({
   loader: () => getProfile(),
@@ -38,7 +38,7 @@ function Account() {
   const { user } = Route.useRouteContext()
   const [language, setLanguage] = useState(profile.language)
   const [invalid, setInvalid] = useState<Array<PropertyKey>>([])
-  const [status, setStatus] = useState<"saved" | "failed">()
+  const [status, setStatus] = useState<"saved" | "failed" | "conflict">()
   const [busy, setBusy] = useState(false)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -56,11 +56,17 @@ function Account() {
     setInvalid([])
     setBusy(true)
     try {
-      await saveProfile({ data: parsed.data })
+      await saveProfile({
+        data: { ...parsed.data, version: profile.version },
+      })
       await router.invalidate()
       setStatus("saved")
-    } catch {
-      setStatus("failed")
+    } catch (error) {
+      setStatus(
+        error instanceof OrganizerRequestError && error.status === 409
+          ? "conflict"
+          : "failed"
+      )
     } finally {
       setBusy(false)
     }
@@ -175,6 +181,11 @@ function Account() {
         {status === "failed" && (
           <p role="alert" className="text-sm text-destructive">
             {t("auth.failed")}
+          </p>
+        )}
+        {status === "conflict" && (
+          <p role="alert" className="text-sm text-destructive">
+            {t("account.conflict")}
           </p>
         )}
       </form>

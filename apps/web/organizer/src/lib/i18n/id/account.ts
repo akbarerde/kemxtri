@@ -45,6 +45,8 @@ export const account = {
   "account.saved": "Data penagihan disimpan.",
   "account.invalid": "Periksa kolom yang ditandai.",
   "account.postalInvalid": "Gunakan 5 angka atau kosongkan kode pos.",
+  "account.conflict":
+    "Data ini diubah di jendela lain. Muat ulang halaman untuk melihatnya, lalu simpan lagi.",
   "mail.verify.subject": "Verifikasi alamat email KEMXTRI Anda",
   "mail.verify.body":
     "Konfirmasi alamat ini untuk menyelesaikan pembuatan akun KEMXTRI Anda.",

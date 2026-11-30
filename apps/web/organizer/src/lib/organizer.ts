@@ -1,7 +1,14 @@
 import { redirect } from "@tanstack/react-router"
 import { safeNext } from "./auth-client"
-import type { Profile } from "./profile"
+import type { StoredProfile } from "./profile"
 import type { PriceItem, PriceTable, Quote } from "./protocol.gen"
+
+/** A failed organizer request, with its HTTP status. */
+export class OrganizerRequestError extends Error {
+  constructor(readonly status: number) {
+    super(`Organizer request failed (${status})`)
+  }
+}
 
 export async function api<T>(path: string, data?: unknown): Promise<T> {
   const response = await fetch(
@@ -14,8 +21,7 @@ export async function api<T>(path: string, data?: unknown): Promise<T> {
           body: JSON.stringify(data),
         }
   )
-  if (!response.ok)
-    throw new Error(`Organizer request failed (${response.status})`)
+  if (!response.ok) throw new OrganizerRequestError(response.status)
   return (response.status === 204 ? undefined : await response.json()) as T
 }
 
@@ -37,10 +43,10 @@ export function getAuthOptions() {
 }
 
 export function getProfile() {
-  return api<Profile>("/api/organizer/profile")
+  return api<StoredProfile>("/api/organizer/profile")
 }
 
-export function saveProfile({ data }: { data: Profile }) {
+export function saveProfile({ data }: { data: StoredProfile }) {
   return api<void>("/api/organizer/profile", data)
 }
 

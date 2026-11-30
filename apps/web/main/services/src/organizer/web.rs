@@ -15,7 +15,7 @@ use super::{Error, Organizer, Reply, internal, invalid};
 use crate::{
     auth::{authenticate, cookie},
     config::optional,
-    rpc::Actor,
+    rpc::{Actor, UserKind},
 };
 
 pub(super) async fn prices(State(organizer): State<Organizer>) -> Reply {
@@ -59,13 +59,18 @@ pub(super) async fn contact() -> Json<Value> {
 }
 
 /// The signed-in organizer, or `None` for a visitor without a valid session.
+/// Other accounts (Console users, attendees) count as signed out here, so
+/// they never get an organizer profile.
 fn session(
     tx: &Tx<'_>,
     headers: &HeaderMap,
     cookie_name: &str,
 ) -> Result<Option<Actor>, CommandError> {
     match authenticate(tx, headers, cookie_name) {
-        Ok(actor) => Ok(Some(actor)),
+        Ok(actor) if matches!(actor.kind, UserKind::Organizer | UserKind::OrganizerStaff) => {
+            Ok(Some(actor))
+        }
+        Ok(_) => Ok(None),
         Err(CommandError::Unauthorized { .. }) => Ok(None),
         Err(error) => Err(error),
     }
@@ -121,6 +126,9 @@ pub(super) struct Profile {
     postal_code: String,
     tax_id: String,
     language: String,
+    /// The save count the editor loaded; a save from an older one is refused.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    version: Option<f64>,
 }
 
 fn default_language(headers: &HeaderMap) -> String {
@@ -147,6 +155,7 @@ pub(super) async fn profile(State(organizer): State<Organizer>, headers: HeaderM
             postal_code: profile.postal_code,
             tax_id: profile.tax_id,
             language: profile.language,
+            version: Some(profile.version as f64),
         })
     })
     .await
@@ -194,7 +203,7 @@ pub(super) async fn save_profile(
                     tax_id: input.tax_id,
                     language: input.language,
                 },
-                None,
+                input.version,
             )
         })
     })

@@ -28,3 +28,6 @@ export const profileSchema = z.object({
 })
 
 export type Profile = z.infer<typeof profileSchema>
+
+/** A loaded profile: `version` goes back with the save it was edited for. */
+export type StoredProfile = Profile & { version: number }

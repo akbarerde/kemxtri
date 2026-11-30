@@ -42,6 +42,8 @@ export const account = {
   "account.saved": "Billing details saved.",
   "account.invalid": "Check the highlighted fields.",
   "account.postalInvalid": "Use 5 digits or leave the postal code blank.",
+  "account.conflict":
+    "These details were changed in another window. Reload the page to see them, then save again.",
   "mail.verify.subject": "Verify your KEMXTRI email address",
   "mail.verify.body":
     "Confirm this address to finish creating your KEMXTRI account.",

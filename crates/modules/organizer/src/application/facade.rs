@@ -111,8 +111,10 @@ impl<'a, 'b> Organizer<'a, 'b> {
         if !is_language(language) {
             return Err(OrganizerError::InvalidProfile);
         }
+        // The account name, within the limits a save checks.
+        let name: String = name.trim().chars().take(80).collect();
         self.repo.atomically(|| {
-            self.repo.insert_empty_profile(user_id, name, language)?;
+            self.repo.insert_empty_profile(user_id, &name, language)?;
             self.repo
                 .profile(user_id)?
                 .ok_or_else(|| OrganizerError::Storage("the profile was not created".into()))
