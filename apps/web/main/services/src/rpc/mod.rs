@@ -1081,6 +1081,45 @@ commands![
         ()
     ),
     (
+        production_event,
+        Internal,
+        studio::production_event,
+        &[Topic::Studio, Topic::Inventory, Topic::Finance],
+        ProductionEventArgs {
+            wristband_id: String,
+            material: String,
+            sheets: u32,
+            reference: String,
+            run_key: String,
+            printed_at_ms: f64
+        },
+        studio::ProductionEventDto
+    ),
+    (
+        studio_reservations,
+        Internal,
+        studio::studio_reservations,
+        &[],
+        StudioReservationsArgs { wristband_ids: Vec<String> },
+        Vec<studio::StudioReservationDto>
+    ),
+    (
+        studio_held_production,
+        Internal,
+        studio::studio_held_production,
+        &[],
+        StudioHeldProductionArgs {},
+        Vec<studio::HeldRunDto>
+    ),
+    (
+        studio_book_held,
+        Owner,
+        studio::studio_book_held,
+        &[Topic::Studio, Topic::Inventory, Topic::Finance],
+        StudioBookHeldArgs { run_key: String },
+        ()
+    ),
+    (
         studio_list_projects,
         Internal,
         studio::studio_list_projects,

@@ -20,6 +20,8 @@ pub const WRISTBAND_FACTS: &str = "wristbandFacts";
 pub const DELETE_FACTS: &str = "deleteFacts";
 /// The sheets of a Generate run go back to stock.
 pub const PRODUCTION_RETURN: &str = "productionReturn";
+/// A run printed offline: the sheets it used leave stock.
+pub const PRODUCTION_EVENT: &str = "productionEvent";
 
 /// One outbox row.
 #[derive(Debug, Clone)]

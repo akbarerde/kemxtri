@@ -20,13 +20,16 @@ import {
   inventoryQuery,
 } from "@/features/inventory/queries"
 import { StockHistory } from "@/features/inventory/stock-history"
+import { HeldProduction } from "@/features/inventory/held-production"
 import { useT } from "@/lib/i18n"
 
 export const Route = createFileRoute("/inventory")({
   validateSearch: (
     search: Record<string, unknown>
-  ): { section?: "categories" | "history" } =>
-    search.section === "categories" || search.section === "history"
+  ): { section?: "categories" | "history" | "held" } =>
+    search.section === "categories" ||
+    search.section === "history" ||
+    search.section === "held"
       ? { section: search.section }
       : {},
   loader: ({ context }) =>
@@ -86,6 +89,7 @@ function InventoryPage() {
       </div>
       {section === "categories" && <CategoryTable categories={categories} />}
       {section === "history" && <StockHistory />}
+      {section === "held" && <HeldProduction />}
       <ItemDialog
         item={null}
         open={adding}

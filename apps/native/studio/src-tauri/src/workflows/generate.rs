@@ -361,10 +361,15 @@ pub async fn generate(
         }
     }
 
-    // Every sheet printed takes one of the material's, taken on the server
-    // before anything is built: with too few on hand (or no connection),
-    // nothing is printed. They go back if the files never appear.
+    // Every sheet printed takes one of the material's. Online, they are
+    // taken on the server before anything is built (with too few on hand,
+    // nothing is printed) and go back if the files never appear. Offline,
+    // Studio prints within the sheets the server reserved for the wristband
+    // as of the last sync, and reports the run afterwards (see below).
     let run_key = uuid::Uuid::now_v7().to_string();
+    let sheets_needed = job.pages.len() as u32;
+    let offline = !server_link::reachable_now(state);
+    let mut event: Option<serde_json::Value> = None;
     {
         let first_sheet = job.pages.first().map_or(1, |p| p.no);
         let last_sheet = job.pages.last().map_or(1, |p| p.no);
@@ -382,24 +387,45 @@ pub async fn generate(
             format!("PAGE. {first_sheet}–{last_sheet}")
         };
         let reference = stock_reference(&project_name, &job.wristband.name, &pages);
-        // Open until the files are published: should the app close before
-        // that, the sheets go back at the next start.
-        server_link::begin_run(state, id, &run_key)?;
-        if let Err(error) = server_link::take_sheets(
-            state,
-            id,
-            &job.wristband.material,
-            job.pages.len() as u32,
-            &reference,
-            &run_key,
-        ) {
-            // The server may have taken them before the reply was lost.
-            server_link::return_run(state, &run_key);
-            return Err(error);
+        if offline {
+            // Within what is reserved, less the runs not yet reported.
+            server_link::ensure_offline_allowed(state, id, sheets_needed)?;
+            event = Some(serde_json::json!({
+                "runKey": run_key,
+                "wristbandId": id,
+                "material": job.wristband.material,
+                "sheets": sheets_needed,
+                "reference": reference,
+                "printedAtMs": kemxtri_kernel::clock::Clock::now_unix_ms(&SystemClock),
+            }));
+        } else {
+            // Open until the files are published: should the app close before
+            // that, the sheets go back at the next start.
+            server_link::begin_run(state, id, &run_key)?;
+            if let Err(error) = server_link::take_sheets(
+                state,
+                id,
+                &job.wristband.material,
+                sheets_needed,
+                &reference,
+                &run_key,
+            ) {
+                // The server may have taken them before the reply was lost.
+                server_link::return_run(state, &run_key);
+                return Err(error);
+            }
         }
     }
     // Never called while holding the database lock: it may wait on the server.
-    let give_back = || server_link::return_run(state, &run_key);
+    // Offline, the run is reported only once it is recorded, so a failure
+    // before that has nothing to undo.
+    let give_back = || {
+        if offline {
+            server_link::undo_offline_run(state, &run_key);
+        } else {
+            server_link::return_run(state, &run_key);
+        }
+    };
 
     let cancel = flags.cancel.clone();
     let built = tauri::async_runtime::spawn_blocking(move || {
@@ -471,6 +497,11 @@ pub async fn generate(
         if scope != ScopeDto::Reprint {
             Datasets::new(&tx, &SystemClock).lock(id)?;
             status::sync(&tx, &state.assets_dir, id)?;
+        }
+        // Offline: the run is reported to the server in the same transaction,
+        // ahead of the facts that follow from it.
+        if let Some(event) = &event {
+            server_link::record_offline_run(&tx, id, &run_key, event)?;
         }
         stock::sync_reservation(&tx, id)?;
         tx.commit()?;

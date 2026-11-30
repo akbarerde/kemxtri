@@ -7,9 +7,10 @@ use kemxtri_studio_directory::{ProjectRow, StudioDirectory};
 use serde::Serialize;
 
 use super::{
-    Actor, ListStudioProjectsArgs, ListStudioWristbandsArgs, ProductionReturnArgs,
-    ProductionTakeArgs, StudioBreakLockArgs, StudioCheckoutArgs, StudioDeleteFactsArgs,
-    StudioListProjectsArgs, StudioProjectFactsArgs, StudioReleaseArgs, StudioWristbandFactsArgs,
+    Actor, ListStudioProjectsArgs, ListStudioWristbandsArgs, ProductionEventArgs,
+    ProductionReturnArgs, ProductionTakeArgs, StudioBookHeldArgs, StudioBreakLockArgs,
+    StudioCheckoutArgs, StudioDeleteFactsArgs, StudioHeldProductionArgs, StudioListProjectsArgs,
+    StudioProjectFactsArgs, StudioReleaseArgs, StudioReservationsArgs, StudioWristbandFactsArgs,
 };
 use crate::services::{
     audit,
@@ -308,4 +309,127 @@ pub(super) fn studio_break_lock(
     let audit = audit(actor, clock)?;
     let actor = actor.ok_or_else(CommandError::signed_out)?;
     studio_projects::break_lock(tx, &audit, actor, &args.project_id)
+}
+
+// ---- offline production -----------------------------------------------------
+
+#[derive(Serialize)]
+#[cfg_attr(feature = "client-types", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub(super) struct ProductionEventDto {
+    /// The stock was short, so the run waits for an Owner under Held production.
+    pub held: bool,
+}
+
+pub(super) fn production_event(
+    actor: Option<&Actor>,
+    tx: &Tx<'_>,
+    args: ProductionEventArgs,
+    clock: &dyn Clock,
+) -> Result<ProductionEventDto, CommandError> {
+    let audit = audit(actor, clock)?;
+    let outcome = production::event(
+        tx,
+        clock,
+        &audit,
+        &args.wristband_id,
+        &args.material,
+        args.sheets,
+        &args.reference,
+        &args.run_key,
+        args.printed_at_ms as i64,
+    )?;
+    Ok(ProductionEventDto { held: outcome.held })
+}
+
+#[derive(Serialize)]
+#[cfg_attr(feature = "client-types", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub(super) struct StudioReservationDto {
+    pub wristband_id: String,
+    pub material: String,
+    /// Sheets reserved for the wristband.
+    pub sheets: u32,
+    /// The material is followed in sheets; otherwise printing is not limited.
+    pub tracked: bool,
+}
+
+pub(super) fn studio_reservations(
+    actor: Option<&Actor>,
+    tx: &Tx<'_>,
+    args: StudioReservationsArgs,
+    clock: &dyn Clock,
+) -> Result<Vec<StudioReservationDto>, CommandError> {
+    let audit = audit(actor, clock)?;
+    Ok(
+        production::reservations(tx, clock, &audit, &args.wristband_ids)?
+            .into_iter()
+            .map(|found| StudioReservationDto {
+                wristband_id: found.wristband_id,
+                material: found.material,
+                sheets: found.sheets,
+                tracked: found.tracked,
+            })
+            .collect(),
+    )
+}
+
+#[derive(Serialize)]
+#[cfg_attr(feature = "client-types", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub(super) struct HeldRunDto {
+    pub run_key: String,
+    pub wristband_id: String,
+    pub wristband_name: String,
+    pub project_name: String,
+    pub material: String,
+    pub sheets: u32,
+    pub reference: String,
+    pub printed_at_ms: Option<f64>,
+    /// Why it is held (a message key).
+    pub reason: String,
+}
+
+pub(super) fn studio_held_production(
+    actor: Option<&Actor>,
+    tx: &Tx<'_>,
+    _: StudioHeldProductionArgs,
+    clock: &dyn Clock,
+) -> Result<Vec<HeldRunDto>, CommandError> {
+    let audit = audit(actor, clock)?;
+    let directory = StudioDirectory::new(tx, &audit);
+    let mut held = Vec::new();
+    for run in production::held(tx, &audit)? {
+        let wristband = directory.wristband(&run.wristband_id)?;
+        let project = match &wristband {
+            Some(wristband) => directory.project(&wristband.project_id)?,
+            None => None,
+        };
+        held.push(HeldRunDto {
+            wristband_name: wristband
+                .map(|wristband| wristband.name)
+                .unwrap_or_default(),
+            project_name: project.map(|project| project.name).unwrap_or_default(),
+            run_key: run.run_key,
+            wristband_id: run.wristband_id,
+            material: run.material,
+            sheets: run.sheets,
+            reference: run.reference,
+            printed_at_ms: run.printed_at_ms.map(|ms| ms as f64),
+            reason: run
+                .held_reason
+                .unwrap_or_else(|| "error.inventory.insufficientStock".to_owned()),
+        });
+    }
+    Ok(held)
+}
+
+pub(super) fn studio_book_held(
+    actor: Option<&Actor>,
+    tx: &Tx<'_>,
+    args: StudioBookHeldArgs,
+    clock: &dyn Clock,
+) -> Result<(), CommandError> {
+    let audit = audit(actor, clock)?;
+    production::book_held(tx, clock, &audit, &args.run_key)
 }

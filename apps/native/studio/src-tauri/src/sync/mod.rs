@@ -197,6 +197,9 @@ pub fn pass(app: &AppHandle) -> bool {
     match drain(&state, &link) {
         Ok(()) => {
             status().last_sync_ms = Some(SystemClock.now_unix_ms());
+            if let Err(error) = refresh_reserved(&state, &link) {
+                startup::log(&format!("Couldn't refresh the reserved sheets: {error}"));
+            }
             // Every few minutes, what changed in the projects held here goes
             // to the server too.
             let due = {
@@ -262,6 +265,46 @@ fn drain(state: &AppState, link: &Link) -> Result<(), CommandError> {
             }
         }
     }
+    Ok(())
+}
+
+/// Asks the server how many sheets it reserves for each wristband and keeps
+/// the answer: it is what Generate may use while offline.
+fn refresh_reserved(state: &AppState, link: &Link) -> Result<(), CommandError> {
+    let ids: Vec<String> = {
+        let conn = state.lock_db()?;
+        kemxtri_projects::Projects::new(&conn, &SystemClock)
+            .list_wristbands(None)?
+            .into_iter()
+            .map(|wristband| wristband.id)
+            .collect()
+    };
+    if ids.is_empty() {
+        return Ok(());
+    }
+    let reply = link.call(
+        "studio_reservations",
+        serde_json::json!({ "wristbandIds": ids }),
+        None,
+    )?;
+    let now = SystemClock.now_unix_ms();
+    let conn = state.lock_db()?;
+    let tx = conn.unchecked_transaction()?;
+    tx.execute("DELETE FROM sync_reserved", [])?;
+    for found in reply.as_array().map(Vec::as_slice).unwrap_or_default() {
+        tx.execute(
+            "INSERT OR REPLACE INTO sync_reserved (wristband_id, material, sheets, tracked, synced_at_ms)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            rusqlite::params![
+                found["wristbandId"].as_str().unwrap_or_default(),
+                found["material"].as_str().unwrap_or_default(),
+                found["sheets"].as_i64().unwrap_or_default(),
+                found["tracked"].as_bool().unwrap_or(true),
+                now
+            ],
+        )?;
+    }
+    tx.commit()?;
     Ok(())
 }
 

@@ -682,6 +682,22 @@ impl<'a, 'b> Inventory<'a, 'b> {
         })
     }
 
+    /// The sheets `wristband_id` reserves of `material`: `None` when the
+    /// material isn't a Material item stocked in sheets (nothing is followed,
+    /// so nothing limits printing).
+    pub fn reserved_sheets(
+        &self,
+        wristband_id: &str,
+        material: &str,
+    ) -> Result<Option<u32>, InventoryError> {
+        let Some(item) = self.sheet_material(material, false)? else {
+            return Ok(None);
+        };
+        Ok(Some(
+            (self.repo.reservation(wristband_id, item.id)?.0 / 1000) as u32,
+        ))
+    }
+
     /// Ends `wristband_id`'s reservation (it is deleted or replaced).
     pub fn release_reservation(&self, wristband_id: &str) -> Result<(), InventoryError> {
         Ok(self.repo.unreserve(wristband_id)?)

@@ -142,7 +142,9 @@ export const errors: Messages<typeof en> = {
   "error.users.invalidEmail": "Masukkan alamat email yang valid.",
   "error.users.invalidName": "Masukkan nama hingga 80 karakter.",
   "error.users.notFound": "Pengguna ini sudah tidak ada.",
-  "error.studio.connect": "Hubungkan ke server untuk mencetak",
+  "error.studio.connect": "Server tidak menjawab. Coba lagi.",
+  "error.generate.offlineShort":
+    "Hubungkan ke server untuk mengambil stok lebih banyak",
   "error.studio.projectUnknown": "Server belum mengenal proyek ini.",
   "error.studio.runReturned": "Lembar ini sudah dikembalikan. Generate lagi.",
   "error.conflict":

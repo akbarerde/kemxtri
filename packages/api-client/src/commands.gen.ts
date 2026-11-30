@@ -61,6 +61,7 @@ export const api = {
   postInventoryOpening: (utcOffsetMinutes: PostInventoryOpeningArgs["utcOffsetMinutes"], _options?: CallOptions) => call<string | null>("post_inventory_opening", { utcOffsetMinutes }, _options),
   postInventoryOpname: (id: PostInventoryOpnameArgs["id"], _options?: CallOptions) => call<null>("post_inventory_opname", { id }, _options),
   postPurchaseBill: (id: PostPurchaseBillArgs["id"], _options?: CallOptions) => call<null>("post_purchase_bill", { id }, _options),
+  productionEvent: (wristbandId: ProductionEventArgs["wristbandId"], material: ProductionEventArgs["material"], sheets: ProductionEventArgs["sheets"], reference: ProductionEventArgs["reference"], runKey: ProductionEventArgs["runKey"], printedAtMs: ProductionEventArgs["printedAtMs"], _options?: CallOptions) => call<ProductionEventDto>("production_event", { wristbandId, material, sheets, reference, runKey, printedAtMs }, _options),
   productionReturn: (runKey: ProductionReturnArgs["runKey"], _options?: CallOptions) => call<null>("production_return", { runKey }, _options),
   productionTake: (wristbandId: ProductionTakeArgs["wristbandId"], material: ProductionTakeArgs["material"], sheets: ProductionTakeArgs["sheets"], reference: ProductionTakeArgs["reference"], runKey: ProductionTakeArgs["runKey"], _options?: CallOptions) => call<ProductionTakenDto>("production_take", { wristbandId, material, sheets, reference, runKey }, _options),
   profitLossReport: (from: ProfitLossReportArgs["from"], to: ProfitLossReportArgs["to"], _options?: CallOptions) => call<ProfitLossReportDto>("profit_loss_report", { from, to }, _options),
@@ -106,12 +107,15 @@ export const api = {
   setUserDisabled: (id: SetUserDisabledArgs["id"], disabled: SetUserDisabledArgs["disabled"], _options?: CallOptions) => call<UserDto>("set_user_disabled", { id, disabled }, _options),
   setUserRole: (id: SetUserRoleArgs["id"], role: SetUserRoleArgs["role"], _options?: CallOptions) => call<UserDto>("set_user_role", { id, role }, _options),
   stockReport: (from: StockReportArgs["from"], to: StockReportArgs["to"], utcOffsetMinutes: StockReportArgs["utcOffsetMinutes"], _options?: CallOptions) => call<StockReportDto>("stock_report", { from, to, utcOffsetMinutes }, _options),
+  studioBookHeld: (runKey: StudioBookHeldArgs["runKey"], _options?: CallOptions) => call<null>("studio_book_held", { runKey }, _options),
   studioBreakLock: (projectId: StudioBreakLockArgs["projectId"], _options?: CallOptions) => call<null>("studio_break_lock", { projectId }, _options),
   studioCheckout: (projectId: StudioCheckoutArgs["projectId"], deviceName: StudioCheckoutArgs["deviceName"], _options?: CallOptions) => call<StudioCheckoutDto>("studio_checkout", { projectId, deviceName }, _options),
   studioDeleteFacts: (wristbandId: StudioDeleteFactsArgs["wristbandId"], projectId: StudioDeleteFactsArgs["projectId"], _options?: CallOptions) => call<null>("studio_delete_facts", { wristbandId, projectId }, _options),
+  studioHeldProduction: (_options?: CallOptions) => call<HeldRunDto[]>("studio_held_production", {}, _options),
   studioListProjects: (_options?: CallOptions) => call<StudioSharedProjectDto[]>("studio_list_projects", {}, _options),
   studioProjectFacts: (id: StudioProjectFactsArgs["id"], name: StudioProjectFactsArgs["name"], customerId: StudioProjectFactsArgs["customerId"], salesOrderId: StudioProjectFactsArgs["salesOrderId"], status: StudioProjectFactsArgs["status"], _options?: CallOptions) => call<null>("studio_project_facts", { id, name, customerId, salesOrderId, status }, _options),
   studioRelease: (projectId: StudioReleaseArgs["projectId"], _options?: CallOptions) => call<null>("studio_release", { projectId }, _options),
+  studioReservations: (wristbandIds: StudioReservationsArgs["wristbandIds"], _options?: CallOptions) => call<StudioReservationDto[]>("studio_reservations", { wristbandIds }, _options),
   studioWristbandFacts: (id: StudioWristbandFactsArgs["id"], projectId: StudioWristbandFactsArgs["projectId"], name: StudioWristbandFactsArgs["name"], material: StudioWristbandFactsArgs["material"], quantity: StudioWristbandFactsArgs["quantity"], printedLastRow: StudioWristbandFactsArgs["printedLastRow"], exportLocked: StudioWristbandFactsArgs["exportLocked"], status: StudioWristbandFactsArgs["status"], issuedCodes: StudioWristbandFactsArgs["issuedCodes"], exportRuns: StudioWristbandFactsArgs["exportRuns"], _options?: CallOptions) => call<null>("studio_wristband_facts", { id, projectId, name, material, quantity, printedLastRow, exportLocked, status, issuedCodes, exportRuns }, _options),
   updateFinanceAccount: (id: UpdateFinanceAccountArgs["id"], input: UpdateFinanceAccountArgs["input"], _options?: CallOptions) => call<AccountDto>("update_finance_account", { id, input }, _options),
   updateInventoryCategory: (name: UpdateInventoryCategoryArgs["name"], input: UpdateInventoryCategoryArgs["input"], expectedVersion: UpdateInventoryCategoryArgs["expectedVersion"], _options?: CallOptions) => call<null>("update_inventory_category", { name, input, expectedVersion }, _options),
@@ -154,6 +158,7 @@ export const writeCommands: ReadonlySet<string> = new Set([
   "post_inventory_opening",
   "post_inventory_opname",
   "post_purchase_bill",
+  "production_event",
   "production_return",
   "production_take",
   "publish_organizer_prices",
@@ -190,6 +195,7 @@ export const writeCommands: ReadonlySet<string> = new Set([
   "set_partner_active",
   "set_user_disabled",
   "set_user_role",
+  "studio_book_held",
   "studio_break_lock",
   "studio_checkout",
   "studio_delete_facts",
@@ -579,6 +585,19 @@ export type GoodsReceiptInput = {
 	expectedVersion?: number | null,
 };
 
+export type HeldRunDto = {
+	runKey: string,
+	wristbandId: string,
+	wristbandName: string,
+	projectName: string,
+	material: string,
+	sheets: number,
+	reference: string,
+	printedAtMs: number | null,
+	/**  Why it is held (a message key). */
+	reason: string,
+};
+
 export type InviteUserArgs = {
 	email: string,
 	name: string,
@@ -885,6 +904,20 @@ export type PriceTable = {
 	leadDays: number,
 	quoteAbove: number,
 	publishedAtMs: number | null,
+};
+
+export type ProductionEventArgs = {
+	wristbandId: string,
+	material: string,
+	sheets: number,
+	reference: string,
+	runKey: string,
+	printedAtMs: number | null,
+};
+
+export type ProductionEventDto = {
+	/**  The stock was short, so the run waits for an Owner under Held production. */
+	held: boolean,
 };
 
 export type ProductionReturnArgs = {
@@ -1440,6 +1473,10 @@ export type StockReportDto = {
 	differenceSen: string,
 };
 
+export type StudioBookHeldArgs = {
+	runKey: string,
+};
+
 export type StudioBreakLockArgs = {
 	projectId: string,
 };
@@ -1458,6 +1495,8 @@ export type StudioDeleteFactsArgs = {
 	wristbandId: string | null,
 	projectId: string | null,
 };
+
+export type StudioHeldProductionArgs = Record<string, never>;
 
 export type StudioListProjectsArgs = Record<string, never>;
 
@@ -1489,6 +1528,19 @@ export type StudioProjectFactsArgs = {
 
 export type StudioReleaseArgs = {
 	projectId: string,
+};
+
+export type StudioReservationDto = {
+	wristbandId: string,
+	material: string,
+	/**  Sheets reserved for the wristband. */
+	sheets: number,
+	/**  The material is followed in sheets; otherwise printing is not limited. */
+	tracked: boolean,
+};
+
+export type StudioReservationsArgs = {
+	wristbandIds: string[],
 };
 
 export type StudioSharedProjectDto = {

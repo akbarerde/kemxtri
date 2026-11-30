@@ -101,6 +101,18 @@ const STEPS: &[(u32, &str)] = &[
             base_version BIGINT NOT NULL DEFAULT 0
         );",
     ),
+    (
+        4,
+        // Offline printing: a run reported by Studio after the fact
+        // (a production event) can find the stock gone; it is then `held`
+        // until an Owner has received stock and books it. A run returned
+        // before it was ever taken leaves a tombstone, so a late take is refused.
+        "ALTER TABLE studio.production_runs DROP CONSTRAINT production_runs_state_check;
+        ALTER TABLE studio.production_runs ADD CONSTRAINT production_runs_state_check
+            CHECK (state IN ('taken', 'returned', 'held'));
+        ALTER TABLE studio.production_runs ADD COLUMN printed_at_ms BIGINT;
+        ALTER TABLE studio.production_runs ADD COLUMN held_reason TEXT;",
+    ),
 ];
 
 pub fn migrations() -> ModuleMigrations {
@@ -374,15 +386,32 @@ pub struct ProductionRun {
     pub movement_id: Option<String>,
     pub value_sen: i64,
     pub returned: bool,
+    /// Reported after printing while the stock was short: nothing is taken or
+    /// booked until an Owner books it.
+    pub held: bool,
+    /// When the run printed (a production event), if Studio said.
+    pub printed_at_ms: Option<i64>,
+    /// Why it is held (a message key).
+    pub held_reason: Option<String>,
 }
 
 impl StudioDirectory<'_, '_> {
+    /// Serializes the take, event, return and booking of one run until the
+    /// transaction ends, so a return that races its take can't be missed.
+    pub fn guard_run(&self, run_key: &str) -> Result<(), postgres::Error> {
+        self.tx.execute(
+            "SELECT pg_advisory_xact_lock(hashtext('studio.run:' || $1))",
+            &[&run_key],
+        )?;
+        Ok(())
+    }
+
     /// The run with `run_key`, locked for the rest of the transaction.
     pub fn production_run(&self, run_key: &str) -> Result<Option<ProductionRun>, postgres::Error> {
         self.tx
             .query_opt(
                 "SELECT run_key, wristband_id, material, sheets, reference, item_id,
-                        movement_id, value_sen, state
+                        movement_id, value_sen, state, printed_at_ms, held_reason
                  FROM studio.production_runs WHERE run_key = $1 FOR UPDATE",
                 &[&run_key],
             )?
@@ -397,6 +426,9 @@ impl StudioDirectory<'_, '_> {
                     movement_id: row.try_get(6)?,
                     value_sen: row.try_get(7)?,
                     returned: row.try_get::<_, String>(8)? == "returned",
+                    held: row.try_get::<_, String>(8)? == "held",
+                    printed_at_ms: row.try_get(9)?,
+                    held_reason: row.try_get(10)?,
                 })
             })
             .transpose()
@@ -405,8 +437,9 @@ impl StudioDirectory<'_, '_> {
     pub fn insert_production_run(&self, run: &ProductionRun) -> Result<(), postgres::Error> {
         self.tx.execute(
             "INSERT INTO studio.production_runs (run_key, wristband_id, material, sheets, reference,
-                 item_id, movement_id, value_sen, state, changed_by, changed_at_ms)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'taken', $9, $10)",
+                 item_id, movement_id, value_sen, state, changed_by, changed_at_ms,
+                 printed_at_ms, held_reason)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
             &[
                 &run.run_key,
                 &run.wristband_id,
@@ -416,6 +449,62 @@ impl StudioDirectory<'_, '_> {
                 &run.item_id,
                 &run.movement_id,
                 &run.value_sen,
+                &if run.held { "held" } else { "taken" },
+                &self.audit.user_id,
+                &self.audit.at_ms,
+                &run.printed_at_ms,
+                &run.held_reason,
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// A return that arrived before its take: the run is recorded as returned
+    /// (taking nothing), so a take that arrives late is refused.
+    pub fn insert_returned_tombstone(&self, run_key: &str) -> Result<(), postgres::Error> {
+        self.tx.execute(
+            "INSERT INTO studio.production_runs (run_key, wristband_id, material, sheets, reference,
+                 item_id, movement_id, value_sen, state, changed_by, changed_at_ms)
+             VALUES ($1, '', '', 0, '', NULL, NULL, 0, 'returned', $2, $3)
+             ON CONFLICT (run_key) DO NOTHING",
+            &[&run_key, &self.audit.user_id, &self.audit.at_ms],
+        )?;
+        Ok(())
+    }
+
+    /// Runs reported after printing that found the stock short, oldest first.
+    pub fn held_runs(&self) -> Result<Vec<ProductionRun>, postgres::Error> {
+        let keys: Vec<String> = self
+            .tx
+            .query(
+                "SELECT run_key FROM studio.production_runs WHERE state = 'held'
+                 ORDER BY COALESCE(printed_at_ms, changed_at_ms), run_key",
+                &[],
+            )?
+            .iter()
+            .map(|row| row.try_get(0))
+            .collect::<Result<_, _>>()?;
+        let mut runs = Vec::new();
+        for key in keys {
+            if let Some(run) = self.production_run(&key)? {
+                runs.push(run);
+            }
+        }
+        Ok(runs)
+    }
+
+    /// A held run was booked: its sheets are taken now.
+    pub fn mark_production_booked(&self, run: &ProductionRun) -> Result<(), postgres::Error> {
+        self.tx.execute(
+            "UPDATE studio.production_runs SET state = 'taken', item_id = $2, movement_id = $3,
+                value_sen = $4, reference = $5, held_reason = NULL, changed_by = $6, changed_at_ms = $7
+             WHERE run_key = $1",
+            &[
+                &run.run_key,
+                &run.item_id,
+                &run.movement_id,
+                &run.value_sen,
+                &run.reference,
                 &self.audit.user_id,
                 &self.audit.at_ms,
             ],

@@ -78,6 +78,18 @@ export const inventory: Messages<typeof en> = {
   "inventory.optionalNote": "Catatan (opsional)",
   "inventory.movementSaved": "Transaksi stok disimpan",
   "inventory.stockHistory": "Riwayat stok",
+  "inventory.heldProduction": "Produksi tertahan",
+  "inventory.heldProductionHint":
+    "Studio mencetak lembar ini saat luring, dan stoknya sudah habis saat dilaporkan. Terima stok, lalu Catat tiap cetakan: lembarnya keluar dari stok dan jurnal produksi dibuat.",
+  "inventory.heldNone": "Tidak ada yang tertahan.",
+  "inventory.heldNoneHint":
+    "Semua cetakan yang dilaporkan Studio sudah dicatat.",
+  "inventory.heldSheets": "{count} lembar {material}",
+  "inventory.heldPrinted": "Dicetak {at}",
+  "inventory.heldBook": "Catat",
+  "inventory.heldBooked": "Produksi dicatat",
+  "error.inventory.insufficientStockShort": "Stok belum cukup.",
+  "error.studio.notHeld": "Cetakan ini tidak tertahan.",
   "inventory.recordedAt": "Waktu",
   "inventory.movement": "Transaksi",
   "inventory.balanceAfter": "Saldo akhir",

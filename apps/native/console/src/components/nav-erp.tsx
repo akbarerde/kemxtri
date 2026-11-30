@@ -23,7 +23,7 @@ import { cn } from "@workspace/ui/lib/utils"
 import { useT } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n"
 
-type InventorySection = "categories" | "history"
+type InventorySection = "categories" | "history" | "held"
 
 interface ErpPage {
   titleKey: MessageKey
@@ -83,6 +83,11 @@ const modules: ReadonlyArray<ErpModule> = [
         titleKey: "inventory.stockHistory",
         to: "/inventory",
         section: "history",
+      },
+      {
+        titleKey: "inventory.heldProduction",
+        to: "/inventory",
+        section: "held",
       },
       { titleKey: "nav.stockOpname", to: "/stock-opname" },
     ],

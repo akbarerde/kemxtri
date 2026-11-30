@@ -107,6 +107,12 @@ pub const SYSTEM_MIGRATIONS: ModuleMigrations = ModuleMigrations {
                 started_at_ms INTEGER NOT NULL
             ) STRICT;",
         ),
+        (
+            3,
+            // Whether the material is followed in sheets (otherwise nothing
+            // limits printing offline).
+            "ALTER TABLE sync_reserved ADD COLUMN tracked INTEGER NOT NULL DEFAULT 1;",
+        ),
     ],
 };
 

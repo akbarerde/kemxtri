@@ -145,7 +145,8 @@ export const errors = {
   "error.users.invalidEmail": "Enter a valid email address.",
   "error.users.invalidName": "Enter a name of up to 80 characters.",
   "error.users.notFound": "This user no longer exists.",
-  "error.studio.connect": "Connect to the server to print",
+  "error.studio.connect": "The server did not answer. Try again.",
+  "error.generate.offlineShort": "Connect to the server to take more stock",
   "error.studio.projectUnknown": "The server doesn't know this project yet.",
   "error.studio.runReturned":
     "These sheets were already returned. Generate again.",

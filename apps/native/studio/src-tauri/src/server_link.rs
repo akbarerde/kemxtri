@@ -19,14 +19,16 @@ use kemxtri_kernel::clock::{Clock, SystemClock};
 use kemxtri_kernel::message::Message;
 use kemxtri_postgres::error::{CommandError as SharedCommandError, MessageDto, ParamDto};
 use kemxtri_projects::{Projects, WristbandStatusDto};
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
 
 use crate::error::CommandError;
 use crate::startup;
 use crate::state::AppState;
 use crate::sync;
-use crate::sync::outbox::{self, DELETE_FACTS, PRODUCTION_RETURN, PROJECT_FACTS, WRISTBAND_FACTS};
+use crate::sync::outbox::{
+    self, DELETE_FACTS, PRODUCTION_EVENT, PRODUCTION_RETURN, PROJECT_FACTS, WRISTBAND_FACTS,
+};
 
 const TIMEOUT: Duration = Duration::from_secs(30);
 const PING_TIMEOUT: Duration = Duration::from_secs(4);
@@ -367,6 +369,140 @@ fn return_sheets(state: &AppState, run_key: &str) -> Result<(), CommandError> {
     Ok(())
 }
 
+// ---- offline printing ---------------------------------------------------
+
+/// Whether the server answers right now: the way a Generate run goes
+/// (online: it takes the sheets first; offline: within the reservation).
+pub fn reachable_now(state: &AppState) -> bool {
+    Link::open(state).is_ok_and(|link| link.reachable())
+}
+
+fn offline_short() -> CommandError {
+    CommandError::validation("sheets", Message::new("error.generate.offlineShort"))
+}
+
+/// Refuses an offline run that needs more sheets than the wristband has
+/// reserved as of the last sync (less the offline runs not yet reported):
+/// those are the only sheets nobody else can take.
+pub fn ensure_offline_allowed(
+    state: &AppState,
+    wristband_id: &str,
+    sheets: u32,
+) -> Result<(), CommandError> {
+    let conn = state.lock_db()?;
+    let reserved: Option<(i64, i64)> = conn
+        .query_row(
+            "SELECT sheets, tracked FROM sync_reserved WHERE wristband_id = ?1",
+            [wristband_id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()
+        .map_err(storage)?;
+    // Never synced: nothing says how many sheets are held for it.
+    let Some((reserved, tracked)) = reserved else {
+        return Err(offline_short());
+    };
+    // Material not followed in sheets: nothing limits printing.
+    if tracked == 0 {
+        return Ok(());
+    }
+    let unsent = unreported_sheets(&conn, wristband_id)?;
+    if i64::from(sheets) > reserved - unsent {
+        return Err(offline_short());
+    }
+    Ok(())
+}
+
+/// The sheets of the wristband's offline runs the server has not heard of yet.
+fn unreported_sheets(conn: &Connection, wristband_id: &str) -> Result<i64, CommandError> {
+    let mut statement = conn
+        .prepare("SELECT body FROM sync_outbox WHERE kind = ?1 AND scope = ?2")
+        .map_err(storage)?;
+    let bodies: Vec<String> = statement
+        .query_map(params![PRODUCTION_EVENT, wristband_id], |row| row.get(0))
+        .map_err(storage)?
+        .collect::<Result<_, _>>()
+        .map_err(storage)?;
+    Ok(bodies
+        .iter()
+        .filter_map(|body| serde_json::from_str::<Value>(body).ok())
+        .filter_map(|body| body["sheets"].as_i64())
+        .sum())
+}
+
+/// An offline run's files are written: it is recorded with its report to the
+/// server, and counts as unfinished until the files are published.
+pub fn record_offline_run(
+    conn: &Connection,
+    wristband_id: &str,
+    run_key: &str,
+    event: &Value,
+) -> Result<(), CommandError> {
+    outbox::enqueue(conn, PRODUCTION_EVENT, wristband_id, event).map_err(storage)?;
+    conn.execute(
+        "INSERT OR REPLACE INTO sync_pending_takes (run_key, wristband_id, started_at_ms)
+         VALUES (?1, ?2, ?3)",
+        params![run_key, wristband_id, SystemClock.now_unix_ms()],
+    )
+    .map_err(storage)?;
+    sync::wake();
+    Ok(())
+}
+
+/// An offline run's files never appeared: the report is dropped before it
+/// is sent, or, when it already went, the sheets are given back. Nothing to
+/// undo for a run that was never recorded.
+pub fn undo_offline_run(state: &AppState, run_key: &str) {
+    let undone = state.lock_db().and_then(|conn| {
+        let tx = conn.unchecked_transaction().map_err(storage)?;
+        let recorded: bool = tx
+            .query_row(
+                "SELECT 1 FROM sync_pending_takes WHERE run_key = ?1",
+                [run_key],
+                |_| Ok(true),
+            )
+            .optional()
+            .map_err(storage)?
+            .is_some();
+        if recorded {
+            drop_event_or_return(&tx, run_key)?;
+            tx.execute(
+                "DELETE FROM sync_pending_takes WHERE run_key = ?1",
+                [run_key],
+            )
+            .map_err(storage)?;
+        }
+        tx.commit().map_err(storage)?;
+        Ok(())
+    });
+    match undone {
+        Ok(()) => sync::wake(),
+        Err(error) => startup::log(&format!("Couldn't undo offline run {run_key}: {error}")),
+    }
+}
+
+/// The report of the run has not been sent: it is dropped. Otherwise the
+/// server consumed the sheets already, and they go back.
+fn drop_event_or_return(conn: &Connection, run_key: &str) -> Result<(), CommandError> {
+    let removed = conn
+        .execute(
+            "DELETE FROM sync_outbox WHERE kind = ?1 AND state IN ('pending', 'failed')
+             AND json_extract(body, '$.runKey') = ?2",
+            params![PRODUCTION_EVENT, run_key],
+        )
+        .map_err(storage)?;
+    if removed == 0 {
+        outbox::enqueue(
+            conn,
+            PRODUCTION_RETURN,
+            &format!("run:{run_key}"),
+            &json!({ "runKey": run_key }),
+        )
+        .map_err(storage)?;
+    }
+    Ok(())
+}
+
 // ---- facts, deletes and sheets to give back, through the outbox --------
 
 fn storage(error: rusqlite::Error) -> CommandError {
@@ -569,7 +705,19 @@ pub fn return_unfinished_runs(state: &AppState) {
         })
         .unwrap_or_default();
     for key in keys {
-        queue_return(state, &key);
+        // An offline run whose report is still waiting never printed: the
+        // report goes. Otherwise the sheets are given back.
+        let dropped = state.lock_db().and_then(|conn| {
+            let tx = conn.unchecked_transaction().map_err(storage)?;
+            drop_event_or_return(&tx, &key)?;
+            tx.execute("DELETE FROM sync_pending_takes WHERE run_key = ?1", [&key])
+                .map_err(storage)?;
+            tx.commit().map_err(storage)?;
+            Ok(())
+        });
+        if let Err(error) = dropped {
+            startup::log(&format!("Couldn't close the unfinished run {key}: {error}"));
+        }
     }
 }
 
@@ -684,6 +832,7 @@ pub(crate) fn request_of(item: &outbox::Item) -> Option<&'static str> {
         WRISTBAND_FACTS => "studio_wristband_facts",
         DELETE_FACTS => "studio_delete_facts",
         PRODUCTION_RETURN => "production_return",
+        PRODUCTION_EVENT => "production_event",
         _ => return None,
     })
 }

@@ -2,7 +2,7 @@
 //! studio directory (the reservation follows them), and the sheets each
 //! Generate run takes from stock.
 
-use kemxtri_inventory::{Inventory, SheetsTaken};
+use kemxtri_inventory::{Inventory, InventoryError, SheetsTaken};
 use kemxtri_kernel::{clock::Clock, message::Message};
 use kemxtri_postgres::{Audit, Tx, error::CommandError};
 use kemxtri_studio_directory::{
@@ -160,6 +160,7 @@ pub fn take(
     run_key: &str,
 ) -> Result<bool, CommandError> {
     let directory = StudioDirectory::new(tx, audit);
+    directory.guard_run(run_key)?;
     if let Some(run) = directory.production_run(run_key)? {
         if run.returned {
             return Err(CommandError::conflict(
@@ -191,8 +192,151 @@ pub fn take(
         movement_id: taken.as_ref().map(|taken| taken.movement_id().to_owned()),
         value_sen: taken.as_ref().map_or(0, SheetsTaken::value_sen),
         returned: false,
+        held: false,
+        printed_at_ms: None,
+        held_reason: None,
     })?;
     Ok(taken.is_some())
+}
+
+/// What a production event did.
+pub struct EventOutcome {
+    /// The stock was short: nothing was taken, the run waits for an Owner.
+    pub held: bool,
+}
+
+/// A run Studio printed offline, reported afterwards (idempotent on
+/// `run_key`). It consumes the sheets and books the production journal like
+/// [`take`]; when Console moved the stock meanwhile and too few are left, the
+/// event is still recorded, as held, instead of being refused: the paper is
+/// printed, so the books must hear of it.
+#[allow(clippy::too_many_arguments)]
+pub fn event(
+    tx: &Tx<'_>,
+    clock: &dyn Clock,
+    audit: &Audit,
+    wristband_id: &str,
+    material: &str,
+    sheets: u32,
+    reference: &str,
+    run_key: &str,
+    printed_at_ms: i64,
+) -> Result<EventOutcome, CommandError> {
+    let directory = StudioDirectory::new(tx, audit);
+    directory.guard_run(run_key)?;
+    if let Some(run) = directory.production_run(run_key)? {
+        if run.returned {
+            return Err(CommandError::conflict(
+                "runKey",
+                Message::new("error.studio.runReturned"),
+            ));
+        }
+        return Ok(EventOutcome { held: run.held });
+    }
+    let mut run = ProductionRun {
+        run_key: run_key.to_owned(),
+        wristband_id: wristband_id.to_owned(),
+        material: material.to_owned(),
+        sheets,
+        reference: reference.to_owned(),
+        item_id: None,
+        movement_id: None,
+        value_sen: 0,
+        returned: false,
+        held: false,
+        printed_at_ms: Some(printed_at_ms),
+        held_reason: None,
+    };
+    match Inventory::new(tx, clock, audit).consume_sheets(material, sheets, reference, wristband_id)
+    {
+        Ok(taken) => {
+            if let Some(taken) = &taken {
+                ledger::production(&Ctx::new(tx, clock, audit), taken, reference)?;
+                run.reference = taken.reference().to_owned();
+                run.item_id = Some(taken.item_id());
+                run.movement_id = Some(taken.movement_id().to_owned());
+                run.value_sen = taken.value_sen();
+            }
+        }
+        Err(InventoryError::ShortStock { .. }) => {
+            run.held = true;
+            run.held_reason = Some("error.inventory.insufficientStock".to_owned());
+        }
+        Err(error) => return Err(error.into()),
+    }
+    let held = run.held;
+    directory.insert_production_run(&run)?;
+    Ok(EventOutcome { held })
+}
+
+/// An Owner books a held run once stock has been received: the sheets are
+/// taken now and the production journal is written.
+pub fn book_held(
+    tx: &Tx<'_>,
+    clock: &dyn Clock,
+    audit: &Audit,
+    run_key: &str,
+) -> Result<(), CommandError> {
+    let directory = StudioDirectory::new(tx, audit);
+    directory.guard_run(run_key)?;
+    let mut run = directory
+        .production_run(run_key)?
+        .filter(|run| run.held)
+        .ok_or_else(|| CommandError::not_found(Message::new("error.studio.notHeld")))?;
+    let taken = Inventory::new(tx, clock, audit).consume_sheets(
+        &run.material,
+        run.sheets,
+        &run.reference,
+        &run.wristband_id,
+    )?;
+    if let Some(taken) = &taken {
+        ledger::production(&Ctx::new(tx, clock, audit), taken, &run.reference)?;
+        run.reference = taken.reference().to_owned();
+        run.item_id = Some(taken.item_id());
+        run.movement_id = Some(taken.movement_id().to_owned());
+        run.value_sen = taken.value_sen();
+    }
+    directory.mark_production_booked(&run)?;
+    Ok(())
+}
+
+/// The runs waiting for an Owner, oldest first.
+pub fn held(tx: &Tx<'_>, audit: &Audit) -> Result<Vec<ProductionRun>, CommandError> {
+    Ok(StudioDirectory::new(tx, audit).held_runs()?)
+}
+
+/// What the server reserves for a wristband (the limit of offline printing).
+pub struct Reservation {
+    pub wristband_id: String,
+    pub material: String,
+    pub sheets: u32,
+    /// The material is a sheet item of Material; otherwise nothing is
+    /// followed and printing offline is not limited.
+    pub tracked: bool,
+}
+
+pub fn reservations(
+    tx: &Tx<'_>,
+    clock: &dyn Clock,
+    audit: &Audit,
+    wristband_ids: &[String],
+) -> Result<Vec<Reservation>, CommandError> {
+    let directory = StudioDirectory::new(tx, audit);
+    let inventory = Inventory::new(tx, clock, audit);
+    let mut found = Vec::new();
+    for id in wristband_ids {
+        let Some(wristband) = directory.wristband(id)? else {
+            continue;
+        };
+        let reserved = inventory.reserved_sheets(id, &wristband.material)?;
+        found.push(Reservation {
+            wristband_id: id.clone(),
+            material: wristband.material,
+            sheets: reserved.unwrap_or(0),
+            tracked: reserved.is_some(),
+        });
+    }
+    Ok(found)
 }
 
 /// Gives the sheets of a run back (its files never appeared). Repeating it,
@@ -204,7 +348,11 @@ pub fn give_back(
     run_key: &str,
 ) -> Result<(), CommandError> {
     let directory = StudioDirectory::new(tx, audit);
+    directory.guard_run(run_key)?;
     let Some(run) = directory.production_run(run_key)? else {
+        // The take may still be on its way (a request that timed out): record
+        // the return, so that take is refused when it arrives.
+        directory.insert_returned_tombstone(run_key)?;
         return Ok(());
     };
     if run.returned {
