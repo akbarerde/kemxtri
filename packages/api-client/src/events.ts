@@ -7,7 +7,7 @@ const topics = [
   "purchasing",
   "finance",
   "studio",
-  "portal",
+  "organizer",
   "users",
 ] as const
 export type Topic = (typeof topics)[number]

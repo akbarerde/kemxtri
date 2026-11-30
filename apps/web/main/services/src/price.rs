@@ -1,5 +1,5 @@
 use axum::{Json, extract::rejection::JsonRejection, http::StatusCode};
-use kemxtri_portal_core::price::{PriceItem, PriceTable, Quote, check_table, price_order};
+use kemxtri_organizer_core::price::{PriceItem, PriceTable, Quote, check_table, price_order};
 use serde::Deserialize;
 
 use crate::error::ApiError;

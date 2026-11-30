@@ -38,7 +38,7 @@ struct Reply {
     changed: bool,
 }
 
-pub fn router(pool: Pool, origin: HeaderValue, events: Events) -> Router {
+pub fn router(pool: Pool, origins: Vec<HeaderValue>, events: Events) -> Router {
     Router::new()
         .route("/api/v1/rpc/{command}", post(dispatch))
         .layer(
@@ -50,7 +50,7 @@ pub fn router(pool: Pool, origin: HeaderValue, events: Events) -> Router {
         .route("/api/v1/events", get(subscribe))
         .layer(
             CorsLayer::new()
-                .allow_origin(origin)
+                .allow_origin(origins)
                 .allow_methods([Method::POST, Method::GET])
                 .allow_headers([
                     header::AUTHORIZATION,
@@ -248,5 +248,5 @@ fn authenticate_rpc(tx: &Tx<'_>, headers: &HeaderMap) -> Result<super::Actor, Co
     if auth::bearer(headers).is_none() {
         return Err(CommandError::signed_out());
     }
-    auth::authenticate(tx, headers, true)
+    auth::authenticate(tx, headers, "")
 }

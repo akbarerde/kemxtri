@@ -25,7 +25,7 @@ import { purchasing } from "./en/purchasing"
 import { sales } from "./en/sales"
 import { reports } from "./en/reports"
 import { erpDashboard } from "./en/erp-dashboard"
-import { portal } from "./en/portal"
+import { organizer } from "./en/organizer"
 
 export const en = {
   ...shell,
@@ -50,7 +50,7 @@ export const en = {
   ...sales,
   ...reports,
   ...erpDashboard,
-  ...portal,
+  ...organizer,
 } as const
 
 export type MessageKey = keyof typeof en

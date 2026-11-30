@@ -11,7 +11,7 @@ use subtle::ConstantTimeEq;
 use url::Url;
 
 use super::{
-    AccountState, Reply, Uuid, cookie, create_session, email, internal, json, run,
+    AccountState, Reply, Uuid, cookie, create_session, email, internal, json, kind_for, run,
     session_response, set_cookie, token,
 };
 
@@ -27,14 +27,15 @@ fn failure() -> Reply {
     Ok(Redirect::to("/sign-in?error=google").into_response())
 }
 
-pub(super) async fn start(State(state): State<AccountState>) -> Reply {
+pub(super) async fn start(State(state): State<AccountState>, headers: HeaderMap) -> Reply {
     let Some((client, _)) = &state.google else {
         return failure();
     };
+    let site = super::site(&state, &headers)?;
     let nonce = token();
     let verifier = token();
     let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()));
-    let callback = format!("{}/api/auth/callback/google", state.origin);
+    let callback = format!("{}/api/auth/callback/google", site.origin);
     let mut url =
         Url::parse("https://accounts.google.com/o/oauth2/v2/auth").expect("Google endpoint");
     url.query_pairs_mut().extend_pairs([
@@ -48,7 +49,7 @@ pub(super) async fn start(State(state): State<AccountState>) -> Reply {
     ]);
     let mut response = Redirect::to(url.as_str()).into_response();
     set_cookie(
-        &state,
+        site,
         &mut response,
         "kemxtri-oauth",
         &format!("{nonce}.{verifier}"),
@@ -82,13 +83,10 @@ pub(super) async fn callback(
     let Some((client, secret)) = state.google.clone() else {
         return failure();
     };
-    let cookie_name = if state.secure {
-        "__Host-kemxtri-oauth"
-    } else {
-        "kemxtri-oauth"
-    };
+    let site = super::site(&state, &headers)?;
+    let cookie_name = site.cookie_name("kemxtri-oauth");
     let Some((nonce, verifier)) =
-        cookie(&headers, cookie_name).and_then(|value| value.split_once('.'))
+        cookie(&headers, &cookie_name).and_then(|value| value.split_once('.'))
     else {
         return failure();
     };
@@ -98,7 +96,7 @@ pub(super) async fn callback(
     if !bool::from(nonce.as_bytes().ct_eq(received.as_bytes())) {
         return failure();
     }
-    let callback = format!("{}/api/auth/callback/google", state.origin);
+    let callback = format!("{}/api/auth/callback/google", site.origin);
     let verifier = verifier.to_owned();
     let info = tokio::task::spawn_blocking(move || -> Result<UserInfo, ureq::Error> {
         let agent = agent();
@@ -128,24 +126,25 @@ pub(super) async fn callback(
     let Some(email) = email(&info.email).filter(|_| info.email_verified) else {
         return failure();
     };
+    let kind = kind_for(site);
     let value = run(&state.pool,move |tx| {
         let name: String = info.name.unwrap_or_else(|| email.clone()).chars().take(80).collect();
-        tx.execute("INSERT INTO accounts.users (id,email,name,verified,google_subject)
-            VALUES ($1,$2,$3,true,$4) ON CONFLICT DO NOTHING",
-            &[&Uuid::now_v7().to_string(),&email,&name,&info.sub])?;
-        let row = tx.query_opt("SELECT id FROM accounts.users WHERE google_subject=$1 AND NOT disabled AND verified AND kind='organizer' FOR UPDATE",&[&info.sub])?;
+        tx.execute("INSERT INTO accounts.users (id,email,name,verified,google_subject,kind)
+            VALUES ($1,$2,$3,true,$4,$5) ON CONFLICT DO NOTHING",
+            &[&Uuid::now_v7().to_string(),&email,&name,&info.sub,&kind])?;
+        let row = tx.query_opt("SELECT id FROM accounts.users WHERE google_subject=$1 AND NOT disabled AND verified AND kind=$2 FOR UPDATE",&[&info.sub,&kind])?;
         row.map(|row| create_session(tx,row.try_get(0)?)).transpose()
     }).await.map_err(internal)?;
     let Some(value) = value else {
         return failure();
     };
-    let session = session_response(&state, &value, json!({ "ok":true }));
+    let session = session_response(site, &value, json!({ "ok":true }));
     let mut response = Redirect::to("/account").into_response();
     for value in session.headers().get_all(axum::http::header::SET_COOKIE) {
         response
             .headers_mut()
             .append(axum::http::header::SET_COOKIE, value.clone());
     }
-    set_cookie(&state, &mut response, "kemxtri-oauth", "", 0);
+    set_cookie(site, &mut response, "kemxtri-oauth", "", 0);
     Ok(response)
 }

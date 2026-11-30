@@ -8,10 +8,10 @@ use kemxtri_finance::FinanceError;
 use kemxtri_inventory::InventoryError;
 use kemxtri_kernel::message::Message;
 use kemxtri_merge::LayoutsError;
+use kemxtri_organizer::OrganizerError;
 use kemxtri_partners::PartnersError;
 use kemxtri_pg::error::CommandError as SharedCommandError;
 pub use kemxtri_pg::error::MessageDto;
-use kemxtri_portal::PortalError;
 use kemxtri_projects::ProjectsError;
 use kemxtri_purchasing::PurchasingError;
 use kemxtri_sales::SalesError;
@@ -83,14 +83,14 @@ impl From<DbError> for CommandError {
     }
 }
 
-impl From<PortalError> for CommandError {
-    fn from(error: PortalError) -> Self {
+impl From<OrganizerError> for CommandError {
+    fn from(error: OrganizerError) -> Self {
         match error {
-            PortalError::ServerUrl => Self::validation("serverUrl", error.message()),
-            PortalError::Token => Self::validation("token", error.message()),
-            PortalError::NoDraft => Self::validation("table", error.message()),
-            PortalError::Price(_) => Self::validation("table", error.message()),
-            PortalError::Storage(_) => {
+            OrganizerError::ServerUrl => Self::validation("serverUrl", error.message()),
+            OrganizerError::Token => Self::validation("token", error.message()),
+            OrganizerError::NoDraft => Self::validation("table", error.message()),
+            OrganizerError::Price(_) => Self::validation("table", error.message()),
+            OrganizerError::Storage(_) => {
                 let (message, text) = described!(error);
                 SharedCommandError::Database { message, text }.into()
             }

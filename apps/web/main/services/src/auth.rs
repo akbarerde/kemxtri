@@ -52,12 +52,16 @@ pub fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
         .find_map(|(key, value)| (key == name).then_some(value))
 }
 
-pub fn authenticate(tx: &Tx<'_>, headers: &HeaderMap, secure: bool) -> Result<Actor, CommandError> {
+/// Authenticates a bearer token, or else the session cookie named `cookie_name`.
+pub fn authenticate(
+    tx: &Tx<'_>,
+    headers: &HeaderMap,
+    cookie_name: &str,
+) -> Result<Actor, CommandError> {
     let value = if headers.contains_key(header::AUTHORIZATION) {
         bearer(headers)
     } else {
-        cookie(headers, if secure { "__Host-kemxtri" } else { "kemxtri" })
-            .filter(|value| valid_token(value))
+        cookie(headers, cookie_name).filter(|value| valid_token(value))
     }
     .ok_or_else(CommandError::signed_out)?;
     let row = tx

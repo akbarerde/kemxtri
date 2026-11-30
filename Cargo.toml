@@ -4,7 +4,7 @@ members = [
     "crates/kernel",
     "crates/engine",
     "crates/pg",
-    "crates/portal-core",
+    "crates/organizer-core",
     "crates/modules/artwork",
     "crates/modules/dataset",
     "crates/modules/finance",
@@ -12,7 +12,7 @@ members = [
     "crates/modules/export",
     "crates/modules/inventory",
     "crates/modules/partners",
-    "crates/modules/portal",
+    "crates/modules/organizer",
     "crates/modules/projects",
     "crates/modules/purchasing",
     "crates/modules/sales",
@@ -37,7 +37,7 @@ all = { level = "warn", priority = -1 }
 kemxtri-kernel = { path = "crates/kernel" }
 kemxtri-engine = { path = "crates/engine" }
 kemxtri-pg = { path = "crates/pg" }
-kemxtri-portal-core = { path = "crates/portal-core", default-features = false }
+kemxtri-organizer-core = { path = "crates/organizer-core", default-features = false }
 kemxtri-artwork = { path = "crates/modules/artwork" }
 kemxtri-dataset = { path = "crates/modules/dataset" }
 kemxtri-export = { path = "crates/modules/export" }
@@ -45,7 +45,7 @@ kemxtri-finance = { path = "crates/modules/finance" }
 kemxtri-inventory = { path = "crates/modules/inventory" }
 kemxtri-merge = { path = "crates/modules/merge" }
 kemxtri-partners = { path = "crates/modules/partners" }
-kemxtri-portal = { path = "crates/modules/portal" }
+kemxtri-organizer = { path = "crates/modules/organizer" }
 kemxtri-projects = { path = "crates/modules/projects" }
 kemxtri-purchasing = { path = "crates/modules/purchasing" }
 kemxtri-sales = { path = "crates/modules/sales" }

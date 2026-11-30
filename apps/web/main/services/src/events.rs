@@ -26,7 +26,7 @@ pub enum Topic {
     Purchasing,
     Finance,
     Studio,
-    Portal,
+    Organizer,
     Users,
 }
 

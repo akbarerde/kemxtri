@@ -428,32 +428,34 @@ export const errors: Messages<typeof en> = {
     "Pemasok ini digunakan oleh {count} dokumen pembelian.",
   "error.purchasing.itemInUse":
     "Barang ini digunakan oleh {count} dokumen pembelian.",
-  "error.portal.serverUrl":
+  "error.organizer.serverUrl":
     "Masukkan URL HTTPS atau URL lokal http://localhost.",
-  "error.portal.token": "Masukkan token perangkat yang diterbitkan portal.",
-  "error.portal.noDraft": "Simpan draf harga sebelum menerbitkannya.",
-  "error.portal.unknownMaterial": "Pilih bahan gelang yang tersedia.",
-  "error.portal.belowMinimum": "Minimum pesanan adalah {minimum} gelang.",
-  "error.portal.quantity": "Masukkan jumlah antara 1 dan 100.000.",
-  "error.portal.priceTable":
+  "error.organizer.token":
+    "Masukkan token perangkat yang diterbitkan organizer.",
+  "error.organizer.noDraft": "Simpan draf harga sebelum menerbitkannya.",
+  "error.organizer.unknownMaterial": "Pilih bahan gelang yang tersedia.",
+  "error.organizer.belowMinimum": "Minimum pesanan adalah {minimum} gelang.",
+  "error.organizer.quantity": "Masukkan jumlah antara 1 dan 100.000.",
+  "error.organizer.priceTable":
     "Periksa nama bahan, jenjang harga, dan isian tabel harga.",
-  "error.portal.priceVersionStale":
-    "Portal sudah memiliki versi harga {version}. Terbitkan ulang harganya.",
-  "error.portal.tooLarge": "Nilai melebihi batas yang didukung.",
-  "error.portal.deviceRejected": "Server menolak token perangkat.",
-  "error.portal.unreachable": "Server portal tidak dapat dihubungi.",
-  "error.portal.requestTimeout": "Server portal terlalu lama merespons.",
-  "error.portal.response":
-    "Server portal memberikan respons yang tidak terduga.",
-  "error.portal.notConfigured":
+  "error.organizer.priceVersionStale":
+    "Organizer sudah memiliki versi harga {version}. Terbitkan ulang harganya.",
+  "error.organizer.tooLarge": "Nilai melebihi batas yang didukung.",
+  "error.organizer.deviceRejected": "Server menolak token perangkat.",
+  "error.organizer.unreachable": "Server organizer tidak dapat dihubungi.",
+  "error.organizer.requestTimeout": "Server organizer terlalu lama merespons.",
+  "error.organizer.response":
+    "Server organizer memberikan respons yang tidak terduga.",
+  "error.organizer.notConfigured":
     "Simpan URL server dan token perangkat, lalu aktifkan sinkronisasi.",
-  "error.portal.configChanged":
-    "Pengaturan koneksi portal berubah saat sinkronisasi.",
-  "error.portal.outboxKind":
-    "Versi Console ini tidak mendukung salah satu tindakan portal yang tertunda.",
-  "error.portal.syncFailed": "Sinkronisasi portal tidak dapat diselesaikan.",
-  "error.portal.backupStorage":
-    "Cadangan portal gagal disimpan ke folder data Console.",
-  "error.portal.backupTransfer":
-    "Unduhan cadangan portal tidak lengkap atau tidak valid.",
+  "error.organizer.configChanged":
+    "Pengaturan koneksi organizer berubah saat sinkronisasi.",
+  "error.organizer.outboxKind":
+    "Versi Console ini tidak mendukung salah satu tindakan organizer yang tertunda.",
+  "error.organizer.syncFailed":
+    "Sinkronisasi organizer tidak dapat diselesaikan.",
+  "error.organizer.backupStorage":
+    "Cadangan organizer gagal disimpan ke folder data Console.",
+  "error.organizer.backupTransfer":
+    "Unduhan cadangan organizer tidak lengkap atau tidak valid.",
 }

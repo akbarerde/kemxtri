@@ -2580,10 +2580,10 @@ dependencies = [
  "kemxtri-inventory",
  "kemxtri-kernel",
  "kemxtri-merge",
+ "kemxtri-organizer",
+ "kemxtri-organizer-core",
  "kemxtri-partners",
  "kemxtri-pg",
- "kemxtri-portal",
- "kemxtri-portal-core",
  "kemxtri-projects",
  "kemxtri-purchasing",
  "kemxtri-sales",
@@ -2694,6 +2694,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "kemxtri-organizer"
+version = "0.1.0"
+dependencies = [
+ "kemxtri-kernel",
+ "kemxtri-organizer-core",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "specta",
+ "thiserror 2.0.21",
+ "url",
+]
+
+[[package]]
+name = "kemxtri-organizer-core"
+version = "0.1.0"
+dependencies = [
+ "kemxtri-kernel",
+ "serde",
+ "specta",
+ "specta-serde",
+ "specta-typescript",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "kemxtri-partners"
 version = "0.1.0"
 dependencies = [
@@ -2716,32 +2742,6 @@ dependencies = [
  "specta",
  "thiserror 2.0.21",
  "tokio",
-]
-
-[[package]]
-name = "kemxtri-portal"
-version = "0.1.0"
-dependencies = [
- "kemxtri-kernel",
- "kemxtri-portal-core",
- "rusqlite",
- "serde",
- "serde_json",
- "specta",
- "thiserror 2.0.21",
- "url",
-]
-
-[[package]]
-name = "kemxtri-portal-core"
-version = "0.1.0"
-dependencies = [
- "kemxtri-kernel",
- "serde",
- "specta",
- "specta-serde",
- "specta-typescript",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -2789,8 +2789,8 @@ dependencies = [
  "hex",
  "http-body",
  "kemxtri-kernel",
+ "kemxtri-organizer-core",
  "kemxtri-pg",
- "kemxtri-portal-core",
  "libc",
  "rand",
  "rusqlite",

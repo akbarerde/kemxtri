@@ -13,7 +13,7 @@ use std::{net::SocketAddr, sync::Arc, time::Duration};
 use uuid::Uuid;
 
 use super::{authenticate, bearer, cookie, digest, email, hash_password, password_matches, token};
-use crate::config::{Config, optional};
+use crate::config::{Config, Site, Sites, optional};
 
 type Error = (StatusCode, Json<serde_json::Value>);
 type Reply = Result<Response, Error>;
@@ -21,8 +21,7 @@ type Reply = Result<Response, Error>;
 #[derive(Clone)]
 struct AccountState {
     pool: Pool,
-    origin: Arc<str>,
-    secure: bool,
+    sites: Arc<Sites>,
     trust_proxy: bool,
     mail: Option<(Arc<str>, Arc<str>)>,
     google: Option<(Arc<str>, Arc<str>)>,
@@ -32,8 +31,7 @@ struct AccountState {
 pub fn router(pool: Pool, config: &Config) -> Router {
     let state = AccountState {
         pool,
-        origin: config.public_origin.clone().into(),
-        secure: config.public_origin.starts_with("https://"),
+        sites: Arc::new(config.sites.clone()),
         trust_proxy: config.trust_proxy,
         mail: optional("RESEND_API_KEY")
             .zip(optional("MAIL_FROM"))
@@ -75,7 +73,7 @@ fn error(status: StatusCode, code: &'static str) -> Error {
 }
 
 fn internal(error_value: impl std::fmt::Display) -> Error {
-    eprintln!("Portal account operation failed: {error_value}");
+    eprintln!("Account operation failed: {error_value}");
     error(StatusCode::INTERNAL_SERVER_ERROR, "AUTH_FAILED")
 }
 
@@ -83,20 +81,51 @@ fn invalid() -> Error {
     error(StatusCode::UNPROCESSABLE_ENTITY, "INVALID_INPUT")
 }
 
-fn allowed(state: &AccountState, headers: &HeaderMap) -> Result<(), Error> {
+/// The site the request was addressed to.
+fn site<'a>(state: &'a AccountState, headers: &HeaderMap) -> Result<&'a Site, Error> {
+    state
+        .sites
+        .resolve(headers)
+        .ok_or_else(|| error(StatusCode::FORBIDDEN, "INVALID_ORIGIN"))
+}
+
+/// Resolves the site and rejects a cross-origin request.
+fn allowed<'a>(state: &'a AccountState, headers: &HeaderMap) -> Result<&'a Site, Error> {
+    let site = site(state, headers)?;
     let origin = headers.get(header::ORIGIN);
-    if origin.is_some_and(|value| value.as_bytes() != state.origin.as_bytes())
+    if origin.is_some_and(|value| value.as_bytes() != site.origin.as_bytes())
         || origin.is_none() && headers.contains_key(header::COOKIE)
     {
         return Err(error(StatusCode::FORBIDDEN, "INVALID_ORIGIN"));
     }
-    Ok(())
+    Ok(site)
+}
+
+/// The account kind created on a site.
+fn kind_for(site: &Site) -> &'static str {
+    if site.name == "organizer" {
+        "organizer"
+    } else {
+        "attendee"
+    }
+}
+
+/// Whether an account of `kind` may sign in on the site. Native apps (Console,
+/// Studio, Venue) send no `Origin` and may sign in with any kind of account.
+fn site_accepts(site_name: &str, kind: &str, native: bool) -> bool {
+    if native {
+        return true;
+    }
+    match site_name {
+        "organizer" => matches!(kind, "organizer" | "organizerStaff"),
+        _ => kind == "attendee",
+    }
 }
 
 async fn limit(state: &AccountState, peer: SocketAddr, headers: &HeaderMap) -> Result<(), Error> {
     let ip = if state.trust_proxy {
         headers
-            .get("x-portal-client-ip")
+            .get("x-client-ip")
             .and_then(|value| value.to_str().ok())
             .and_then(|value| value.parse::<std::net::IpAddr>().ok())
             .unwrap_or(peer.ip())
@@ -130,10 +159,10 @@ async fn hashing(state: &AccountState) -> Result<tokio::sync::OwnedSemaphorePerm
     .ok_or_else(|| error(StatusCode::TOO_MANY_REQUESTS, "RATE_LIMIT"))
 }
 
-fn session_response(state: &AccountState, value: &str, body: serde_json::Value) -> Response {
+fn session_response(site: &Site, value: &str, body: serde_json::Value) -> Response {
     let mut response = Json(body).into_response();
     set_cookie(
-        state,
+        site,
         &mut response,
         "kemxtri",
         value,
@@ -142,21 +171,11 @@ fn session_response(state: &AccountState, value: &str, body: serde_json::Value) 
     response
 }
 
-fn set_cookie(
-    state: &AccountState,
-    response: &mut Response,
-    name: &str,
-    value: &str,
-    max_age: u32,
-) {
-    let (prefix, secure) = if state.secure {
-        ("__Host-", "; Secure")
-    } else {
-        ("", "")
-    };
-    let value = format!(
-        "{prefix}{name}={value}; Path=/; Max-Age={max_age}; HttpOnly; SameSite=Lax{secure}"
-    );
+fn set_cookie(site: &Site, response: &mut Response, name: &str, value: &str, max_age: u32) {
+    let secure = if site.secure { "; Secure" } else { "" };
+    let name = site.cookie_name(name);
+    let value =
+        format!("{name}={value}; Path=/; Max-Age={max_age}; HttpOnly; SameSite=Lax{secure}");
     response.headers_mut().append(
         header::SET_COOKIE,
         value.parse().expect("cookie-safe token"),
@@ -177,8 +196,9 @@ async fn options(State(state): State<AccountState>) -> Json<serde_json::Value> {
 }
 
 async fn session(State(state): State<AccountState>, headers: HeaderMap) -> Reply {
+    let cookie_name = site(&state, &headers)?.cookie_name("kemxtri");
     let actor = run(&state.pool, move |tx| {
-        match authenticate(tx, &headers, state.secure) {
+        match authenticate(tx, &headers, &cookie_name) {
             Ok(actor) => Ok(Some(actor)),
             Err(CommandError::Unauthorized { .. }) => Ok(None),
             Err(error) => Err(error),
@@ -234,17 +254,19 @@ async fn sign_in(
     headers: HeaderMap,
     Json(input): Json<Credentials>,
 ) -> Reply {
-    allowed(&state, &headers)?;
+    let site = allowed(&state, &headers)?;
     limit(&state, peer, &headers).await?;
     let email = email(&input.email).ok_or_else(invalid)?;
     if input.password.chars().count() > 128 {
         return Err(invalid());
     }
     let permit = hashing(&state).await?;
+    let site_name = site.name;
+    let native = !headers.contains_key(header::ORIGIN);
     let result = run(&state.pool, move |tx| {
         let _permit = permit;
         let row = tx.query_opt(
-            "SELECT id,password,verified,disabled FROM accounts.users WHERE email=$1 FOR UPDATE",
+            "SELECT id,password,verified,disabled,kind FROM accounts.users WHERE email=$1 FOR UPDATE",
             &[&email],
         )?;
         let stored = row
@@ -258,7 +280,7 @@ async fn sign_in(
         let Some(row) = row else {
             return Ok(Err("INVALID_EMAIL_OR_PASSWORD"));
         };
-        if row.try_get::<_, bool>(3)? {
+        if row.try_get::<_, bool>(3)? || !site_accepts(site_name, row.try_get(4)?, native) {
             return Ok(Err("INVALID_EMAIL_OR_PASSWORD"));
         }
         if !row.try_get::<_, bool>(2)? {
@@ -274,7 +296,7 @@ async fn sign_in(
     } else {
         json!({ "token": value })
     };
-    Ok(session_response(&state, &value, body))
+    Ok(session_response(site, &value, body))
 }
 
 async fn sign_up(
@@ -283,7 +305,7 @@ async fn sign_up(
     headers: HeaderMap,
     Json(input): Json<Signup>,
 ) -> Reply {
-    allowed(&state, &headers)?;
+    let site = allowed(&state, &headers)?;
     limit(&state, peer, &headers).await?;
     let email = email(&input.credentials.email).ok_or_else(invalid)?;
     let name = input.name.trim().to_owned();
@@ -293,27 +315,24 @@ async fn sign_up(
     check_password(&input.credentials.password)?;
     let permit = hashing(&state).await?;
     let address = email.clone();
+    let kind = kind_for(site);
     let link = run(&state.pool, move |tx| {
         let _permit = permit;
         let id = Uuid::now_v7().to_string();
-        let inserted = tx.execute("INSERT INTO accounts.users (id,email,name,password) VALUES ($1,$2,$3,$4) ON CONFLICT(email) DO NOTHING",
-            &[&id,&address,&name,&hash_password(&input.credentials.password)])?;
+        let inserted = tx.execute("INSERT INTO accounts.users (id,email,name,password,kind) VALUES ($1,$2,$3,$4,$5) ON CONFLICT(email) DO NOTHING",
+            &[&id,&address,&name,&hash_password(&input.credentials.password),&kind])?;
         if inserted == 0 { return Ok(None); }
         issue_link(tx,&id,"verify").map(Some)
     }).await.map_err(internal)?;
-    deliver(&state, &headers, email, "verify", link).await;
+    deliver(&state, site, &headers, email, "verify", link).await;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
 async fn sign_out(State(state): State<AccountState>, headers: HeaderMap) -> Reply {
-    allowed(&state, &headers)?;
-    let name = if state.secure {
-        "__Host-kemxtri"
-    } else {
-        "kemxtri"
-    };
+    let site = allowed(&state, &headers)?;
+    let name = site.cookie_name("kemxtri");
     if let Some(value) = bearer(&headers)
-        .or_else(|| cookie(&headers, name))
+        .or_else(|| cookie(&headers, &name))
         .map(digest)
     {
         run(&state.pool, move |tx| {
@@ -326,7 +345,7 @@ async fn sign_out(State(state): State<AccountState>, headers: HeaderMap) -> Repl
         .await
         .map_err(internal)?;
     }
-    Ok(session_response(&state, "", json!({ "ok": true })))
+    Ok(session_response(site, "", json!({ "ok": true })))
 }
 
 fn issue_link(tx: &Tx<'_>, id: &str, purpose: &str) -> Result<String, CommandError> {
@@ -367,7 +386,7 @@ async fn request_link(
     input: Address,
     purpose: &'static str,
 ) -> Reply {
-    allowed(&state, &headers)?;
+    let site = allowed(&state, &headers)?;
     limit(&state, peer, &headers).await?;
     let email = email(&input.email).ok_or_else(invalid)?;
     let address = email.clone();
@@ -375,7 +394,7 @@ async fn request_link(
         let row = tx.query_opt("SELECT id FROM accounts.users WHERE email=$1 AND NOT disabled AND ($2='reset' OR NOT verified) FOR UPDATE", &[&address,&purpose])?;
         row.map(|row| issue_link(tx,row.try_get(0)?,purpose)).transpose()
     }).await.map_err(internal)?;
-    deliver(&state, &headers, email, purpose, link).await;
+    deliver(&state, site, &headers, email, purpose, link).await;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
@@ -455,6 +474,7 @@ async fn reset_password(
 
 async fn deliver(
     state: &AccountState,
+    site: &Site,
     headers: &HeaderMap,
     email: String,
     purpose: &str,
@@ -486,10 +506,9 @@ async fn deliver(
             "Atur ulang kata sandi KEMXTRI Anda",
         ),
     };
-    let link = format!("{}{path}?token={value}", state.origin);
+    let link = format!("{}{path}?token={value}", site.origin);
     let mail = state.mail.clone();
-    let local = state.origin.starts_with("http://localhost:")
-        || state.origin.starts_with("http://127.0.0.1:");
+    let local = site.is_local();
     let result = tokio::task::spawn_blocking(move || {
         if let Some((key,from)) = mail {
             google::agent().post("https://api.resend.com/emails")
@@ -497,7 +516,7 @@ async fn deliver(
                 .send_json(json!({ "from": from.as_ref(), "to": email, "subject": subject, "text": format!("{body}\n\n{link}") }))
                 .map_err(|_| "Resend request failed")?;
         } else if local {
-            println!("[portal mail] To: {email}\n{subject}\n{link}");
+            println!("[mail] To: {email}\n{subject}\n{link}");
         } else { return Err("Email delivery is not configured"); }
         Ok(())
     }).await;

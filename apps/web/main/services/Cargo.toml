@@ -40,7 +40,7 @@ specta-serde = { workspace = true, optional = true }
 specta-typescript = { workspace = true, optional = true }
 kemxtri-kernel.workspace = true
 kemxtri-pg.workspace = true
-kemxtri-portal-core.workspace = true
+kemxtri-organizer-core.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 libc.workspace = true

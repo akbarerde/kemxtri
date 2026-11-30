@@ -2,7 +2,7 @@
 
 **KEMXTRI Console** (`apps/native/console`) is a Windows native app for wristband variable data merge and imposition: import artwork, generate or import QR codes and sequential numbers, and export print-ready PDF sheets. It is built with [Tauri 2](https://tauri.app), a [TanStack Router](https://tanstack.com/router) frontend, and a Rust backend organized as a modular monolith, in a pnpm + Turborepo monorepo.
 
-The monorepo also holds **KEMXTRI for Organizers** (`apps/web/main`), a portal for event organizers: a React ([TanStack Router](https://tanstack.com/router)) frontend served by the Rust `kemxtri-server` as one application. Stage 1 includes bilingual public pages, verified organizer accounts with billing profiles, and a price list and calculator. Pair Console under **Settings → Portal**, then publish prices from **Sales → Portal Prices**. Ordering comes in stage 2. [Portal setup and deployment](deploy/portal/README.md)
+The monorepo also holds two web apps, both served by one Rust service (`kemxtri-server`): the **KEMXTRI Ticket Marketplace** (`apps/web/main`), where attendees buy tickets online, and the **KEMXTRI Organizer** dashboard (`apps/web/organizer`) for event organizers. The marketplace is a placeholder page until ticket sales are built. The dashboard has bilingual public pages, verified organizer accounts with billing profiles, and a price list and calculator. Pair Console under **Settings → Organizer**, then publish prices from **Sales → Organizer Prices**. Ordering comes in stage 2. [Deployment](deploy/hub/README.md)
 
 ![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?logo=tauri&logoColor=white)
 ![Rust](https://img.shields.io/badge/Rust-2024-000000?logo=rust&logoColor=white)
@@ -43,7 +43,7 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri dev` starts the Vite dev server on port 3000 and opens the KEMXTRI Console window. To run the organizer portal at [http://localhost:3001](http://localhost:3001), configure its scratch data directory and start the Hub server first. [Local portal setup](deploy/portal/README.md#local-development)
+`pnpm tauri dev` starts the Vite dev server on port 3000 and opens the KEMXTRI Console window. To run the organizer dashboard at [http://localhost:3001](http://localhost:3001) and the marketplace at [http://localhost:3002](http://localhost:3002), start the Hub server first. [Local setup](deploy/hub/README.md#local-development)
 
 ## KEMXTRI Hub
 
@@ -69,7 +69,7 @@ Everything KEMXTRI Console stores is in `%APPDATA%\KEMXTRI`:
 | `kemxtri.db`   | The SQLite database. Each module migrates its own tables at startup.                                                                                                                        |
 | `assets\`      | Imported artwork (PDF, PNG or JPG, up to 5 MB). Each file is stored once, named by its SHA-256 and type, for example `<sha256>.pdf`. Files no artwork uses any more are deleted at startup. |
 | `backups\`     | `KEMXTRI backup YYYY-MM-DD.zip`: made once a day at startup when there is data. The newest 14 are kept. Restores also leave a `… before restore ….zip` here.                                |
-| `portal-backups\` | The 14 newest portal SQLite backups pulled during Console sync, with mirrored portal files under `files\`. |
+| `organizer-backups\` | The 14 newest organizer SQLite backups pulled during Console sync, with mirrored organizer files under `files\`. |
 | `logs\`        | `kemxtri.log`: startup lines, failures and panics. Past 1 MB it moves to `kemxtri.old.log`.                                                                                                 |
 | `kemxtri.lock` | Held while the app runs: a second launch hands over to the open window and never touches the data.                                                                                          |
 
@@ -130,10 +130,10 @@ Run from the repository root. Turborepo runs the JavaScript tasks across all wor
 | `pnpm rust:lint`    | Run Clippy with warnings as errors and check rustfmt              |
 | `pnpm format:check` | Check Prettier formatting of code and config files                |
 | `pnpm bindings`     | Regenerate the typed IPC bindings from the Rust commands          |
-| `pnpm portal:types` | Regenerate the portal's TypeScript types from the shared Rust protocol |
+| `pnpm organizer:types` | Regenerate the dashboard's TypeScript types from the shared Rust protocol |
 | `pnpm hub:db`       | Start the local PostgreSQL 17 service                              |
 | `pnpm api:client`   | Regenerate the Hub's TypeScript client                             |
-| `pnpm portal:deploy` | Deploy the current commit to the configured portal VPS            |
+| `pnpm hub:deploy`   | Deploy the current commit to the configured VPS                    |
 | `pnpm check`        | The full gate: typecheck, lint, build, format:check and rust:lint |
 
 To run a script in a single workspace, use a filter, e.g. `pnpm --filter console dev` or `pnpm --filter @workspace/ui typecheck`.
@@ -149,8 +149,9 @@ kemxtri/
 ├── Cargo.toml                    # Rust workspace
 ├── apps/
 │   ├── web/
-│   │   └── main/                 # Package "main": one app. React frontend in src/ (Vite, port 3001),
-│   │       └── services/         #   Rust service (kemxtri-server, port 8080): API, sign-in, serves the build
+│   │   ├── main/                 # Package "main": Ticket Marketplace frontend (Vite, port 3002)
+│   │   │   └── services/         #   Rust service (kemxtri-server, port 8080): API, sign-in, serves both builds
+│   │   └── organizer/            # Package "organizer": organizer dashboard (TanStack Router, Vite, port 3001)
 │   └── native/
 │       └── console/              # Package "console": KEMXTRI Console (Tauri)
 │           ├── src/              # React frontend (TanStack Router SPA, port 3000)

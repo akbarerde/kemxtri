@@ -2,7 +2,4 @@
 
 import { config } from "@workspace/eslint-config"
 
-export default [
-  ...config,
-  { ignores: ["public/**", "src/lib/protocol.gen.ts"] },
-]
+export default [...config, { ignores: ["public/**"] }]

@@ -439,31 +439,33 @@ export const errors = {
     "This supplier is used by {count} purchasing documents.",
   "error.purchasing.itemInUse":
     "This item is used by {count} purchasing documents.",
-  "error.portal.serverUrl":
+  "error.organizer.serverUrl":
     "Enter an HTTPS URL or a local http://localhost URL.",
-  "error.portal.token": "Enter the device token issued by the portal.",
-  "error.portal.noDraft": "Save a price draft before publishing.",
-  "error.portal.unknownMaterial": "Choose an available wristband material.",
-  "error.portal.belowMinimum": "The minimum order is {minimum} pieces.",
-  "error.portal.quantity": "Enter a quantity from 1 to 100,000.",
-  "error.portal.priceTable":
+  "error.organizer.token": "Enter the device token issued by the organizer.",
+  "error.organizer.noDraft": "Save a price draft before publishing.",
+  "error.organizer.unknownMaterial": "Choose an available wristband material.",
+  "error.organizer.belowMinimum": "The minimum order is {minimum} pieces.",
+  "error.organizer.quantity": "Enter a quantity from 1 to 100,000.",
+  "error.organizer.priceTable":
     "Check the material names, tiers, and price table values.",
-  "error.portal.priceVersionStale":
-    "The portal already has price version {version}. Publish the prices again.",
-  "error.portal.tooLarge": "The amount exceeds the supported range.",
-  "error.portal.deviceRejected": "The server rejected the device token.",
-  "error.portal.unreachable": "The portal server is unreachable.",
-  "error.portal.requestTimeout": "The portal server took too long to respond.",
-  "error.portal.response": "The portal server returned an unexpected response.",
-  "error.portal.notConfigured":
+  "error.organizer.priceVersionStale":
+    "The organizer already has price version {version}. Publish the prices again.",
+  "error.organizer.tooLarge": "The amount exceeds the supported range.",
+  "error.organizer.deviceRejected": "The server rejected the device token.",
+  "error.organizer.unreachable": "The organizer server is unreachable.",
+  "error.organizer.requestTimeout":
+    "The organizer server took too long to respond.",
+  "error.organizer.response":
+    "The organizer server returned an unexpected response.",
+  "error.organizer.notConfigured":
     "Save the server URL and device token and enable sync.",
-  "error.portal.configChanged":
-    "The portal connection settings changed during sync.",
-  "error.portal.outboxKind":
-    "A pending portal action is unsupported by this version of Console.",
-  "error.portal.syncFailed": "Portal sync could not finish.",
-  "error.portal.backupStorage":
-    "Could not save the portal backup to the Console data folder.",
-  "error.portal.backupTransfer":
-    "The portal backup download was incomplete or invalid.",
+  "error.organizer.configChanged":
+    "The organizer connection settings changed during sync.",
+  "error.organizer.outboxKind":
+    "A pending organizer action is unsupported by this version of Console.",
+  "error.organizer.syncFailed": "Organizer sync could not finish.",
+  "error.organizer.backupStorage":
+    "Could not save the organizer backup to the Console data folder.",
+  "error.organizer.backupTransfer":
+    "The organizer backup download was incomplete or invalid.",
 } as const

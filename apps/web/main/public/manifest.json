@@ -1,17 +1,9 @@
 {
   "short_name": "KEMXTRI",
-  "name": "KEMXTRI for Organizers",
+  "name": "KEMXTRI Ticket Marketplace",
   "icons": [
-    {
-      "src": "favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
-    },
-    {
-      "src": "favicon.ico",
-      "sizes": "256x256",
-      "type": "image/x-icon"
-    }
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "favicon.ico", "sizes": "256x256", "type": "image/x-icon" }
   ],
   "start_url": ".",
   "display": "standalone",

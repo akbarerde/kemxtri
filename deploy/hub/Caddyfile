@@ -1,0 +1,14 @@
+{$MARKETPLACE_DOMAIN}, {$ORGANIZER_DOMAIN} {
+	@compressible not path /api/v1/events
+	encode @compressible zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+	}
+
+	reverse_proxy web:8080 {
+		header_up X-Client-IP {http.request.remote.host}
+	}
+}

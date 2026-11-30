@@ -1,11 +1,12 @@
 # KEMXTRI server
 
-`apps/web/main` is one application. Its Rust service (`kemxtri-server`, in this
-folder) runs on Axum and PostgreSQL 17. It serves the built React frontend, the
-Hub API, account sign-in, the organizer pages' data routes and the Console
-sync routes from a single process. TypeScript runs only in the browser. KEMXTRI
-Console and the organizer data still use their existing local SQLite stores at
-this stage.
+The Rust service (`kemxtri-server`, in this folder) runs on Axum and PostgreSQL
+17. One process serves two web apps, chosen by the request's `Host`: the **Ticket
+Marketplace** (`apps/web/main`, for attendees) and the **Organizer** dashboard
+(`apps/web/organizer`). It also serves the Hub API, account sign-in, the
+dashboard's data routes and the Console sync routes. TypeScript runs only in
+the browser. KEMXTRI Console and the organizer data still use their existing
+local SQLite stores at this stage.
 
 ## Local development
 
@@ -20,25 +21,28 @@ Start the server from a PowerShell terminal.
 
 ```powershell
 $env:DATABASE_URL = "postgresql://kemxtri_server:<server-password>@127.0.0.1:5433/kemxtri"
-$env:PORTAL_DATA_DIR = Join-Path ([IO.Path]::GetTempPath()) "kemxtri-hub-portal"
+$env:ORGANIZER_DATA_DIR = Join-Path ([IO.Path]::GetTempPath()) "kemxtri-hub-organizer"
 cargo run --locked -p kemxtri-server
 ```
 
-In a second terminal run `pnpm --filter main dev`. Vite serves the frontend on
-port 3001 and proxies `/api` to the server on port 8080. Set
-`KEMXTRI_DEV_SERVER` if the server listens elsewhere. For a production-like run,
-build with `pnpm --filter main build` and open the server's own address: it
-serves `apps/web/main/dist`, or the folder in `FRONTEND_DIR`.
+In more terminals run `pnpm --filter organizer dev` (dashboard on port 3001) and
+`pnpm --filter main dev` (marketplace on port 3002). Vite proxies `/api` to the
+server on port 8080 and keeps the browser's `Host`, so the server knows which
+site each request belongs to. Set `KEMXTRI_DEV_SERVER` if the server listens
+elsewhere. For a production-like run, build both apps and give each site its own
+origin (for example `localhost` and `organizer.localhost`) in
+`MARKETPLACE_ORIGIN` and `ORGANIZER_ORIGIN`.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `DATABASE_URL` | required | PostgreSQL connection for the server login |
-| `PORTAL_DATA_DIR` | required | Portal SQLite data, daily backups and uploaded files |
-| `PORTAL_ORIGIN` | `http://localhost:3001` | Public origin; sets cookie names, link targets and the allowed `Origin` |
+| `ORGANIZER_DATA_DIR` | required | Organizer SQLite data, daily backups and uploaded files |
+| `ORGANIZER_ORIGIN` | `http://localhost:3001` | Dashboard origin; sets cookie names, link targets and the allowed `Origin` |
+| `MARKETPLACE_ORIGIN` | `http://localhost:3002` | Marketplace origin, same use; must differ from the dashboard origin |
 | `HOST`, `PORT` | `127.0.0.1`, `8080` | Listen address |
-| `FRONTEND_DIR` | `apps/web/main/dist` | Built frontend |
-| `FILES_DIR` | `$PORTAL_DATA_DIR/files` | Content-addressed file store |
-| `TRUST_PORTAL_PROXY` | `false` | Trust the proxy's `X-Portal-Client-IP` for rate limits |
+| `ORGANIZER_DIR`, `MARKETPLACE_DIR` | `apps/web/organizer/dist`, `apps/web/main/dist` | Built frontends |
+| `FILES_DIR` | `$ORGANIZER_DATA_DIR/files` | Content-addressed file store |
+| `TRUST_PROXY` | `false` | Trust the proxy's `X-Client-IP` for rate limits |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | empty | Both enable Google sign-in |
 | `RESEND_API_KEY`, `MAIL_FROM` | empty | Verification and reset email; blank prints links to the server terminal |
 | `CONTACT_EMAIL`, `CONTACT_PHONE`, `CONTACT_ADDRESS` | empty | Shown on the Contact page |
@@ -62,13 +66,16 @@ with the same label.
 
 Accounts, sessions and one-time links live in the `accounts` schema, owned by the
 server login. Passwords use scrypt. Browsers get an `HttpOnly`, `SameSite=Lax`
-session cookie (`__Host-kemxtri` over HTTPS, `kemxtri` on plain-HTTP
-development origins). A sign-in request without an `Origin` header, as sent by
+session cookie, named per site (`__Host-kemxtri-organizer` over HTTPS,
+`kemxtri-organizer` on plain-HTTP development origins; `-marketplace` for the
+marketplace), so the two sites never share a session. A sign-in request without an `Origin` header, as sent by
 Console and Studio, receives a bearer `token` in the JSON body instead. Public
-signup creates organizers and sends a verification link. Internal accounts are
-created only with `create-owner` for now.
+signup creates organizers on the dashboard and attendees on the marketplace, and
+sends a verification link. In a browser an account signs in only on its own site; native apps (no `Origin`) can sign in with any account. Internal
+accounts are created only with `create-owner` for now. `GET /api/sites` returns
+both public origins.
 
-Cookie-authenticated writes must send the `Origin` of `PORTAL_ORIGIN`. The RPC
+Cookie-authenticated writes must send the `Origin` of the site they came from. The RPC
 endpoint accepts bearer tokens only.
 
 If an earlier build created Better Auth accounts in the `auth` schema, run
@@ -130,7 +137,7 @@ ignores an invalid `X-Device-Id` header.
 `GET /api/v1/events` requires a bearer token. It sends SSE `changed` events with
 data such as `{"topic":"sales"}`, an initial 3-second retry, and a comment heartbeat
 every 25 seconds. Topics are `partners`, `inventory`, `sales`, `purchasing`,
-`finance`, `studio`, `portal` and `users`.
+`finance`, `studio`, `organizer` and `users`.
 
 A successful write publishes its declared topics after commit as the server
 releases the RPC response body. A response replay never publishes again. Clients

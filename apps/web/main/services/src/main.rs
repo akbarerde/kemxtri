@@ -1,11 +1,25 @@
 use std::{net::SocketAddr, process::ExitCode, time::Duration};
 
-use axum::{BoxError, Json, Router, extract::State, http::StatusCode, routing::get};
+use std::sync::Arc;
+
+use axum::{
+    BoxError, Json, Router,
+    extract::{Request, State},
+    http::StatusCode,
+    response::{IntoResponse, Response},
+    routing::get,
+};
 use kemxtri_kernel::clock::{Clock, SystemClock};
 use kemxtri_pg::{Pool, SYSTEM_MIGRATIONS, error::CommandError, migrate, run};
-use kemxtri_server::{auth, config::Config, events::Events, portal, price, rpc};
+use kemxtri_server::{
+    auth,
+    config::{Config, Sites},
+    events::Events,
+    organizer, price, rpc,
+};
 use serde_json::json;
 use tokio::net::TcpListener;
+use tower::ServiceExt;
 use tower_http::services::{ServeDir, ServeFile};
 
 #[tokio::main]
@@ -23,8 +37,8 @@ async fn start() -> Result<(), BoxError> {
     if let [command, label] = args.as_slice()
         && command == "device-token"
     {
-        portal::initialize(&config.data_dir)?;
-        println!("{}", portal::create_device(&config.data_dir, label)?);
+        organizer::initialize(&config.data_dir)?;
+        println!("{}", organizer::create_device(&config.data_dir, label)?);
         return Ok(());
     }
     let owner = match args.as_slice() {
@@ -59,20 +73,27 @@ async fn serve(
     }
 
     let data = config.data_dir.clone();
-    tokio::task::spawn_blocking(move || portal::initialize(&data)).await??;
+    tokio::task::spawn_blocking(move || organizer::initialize(&data)).await??;
     let events = Events::default();
-    let web = ServeDir::new(&config.frontend_dir)
-        .fallback(ServeFile::new(config.frontend_dir.join("index.html")));
+    let web = Web::new(&config.sites);
     let api = Router::new()
         .route("/api/health", get(api_health))
         .with_state(pool.clone())
+        .merge(
+            Router::new()
+                .route("/api/sites", get(sites))
+                .with_state(Arc::new(config.sites.clone())),
+        )
         .merge(rpc::router(
             pool.clone(),
-            config.public_origin.parse()?,
+            vec![
+                config.sites.organizer.origin.parse()?,
+                config.sites.marketplace.origin.parse()?,
+            ],
             events.clone(),
         ))
         .merge(auth::router(pool.clone(), &config))
-        .merge(portal::router(pool.clone(), &config))
+        .merge(organizer::router(pool.clone(), &config))
         .route(
             "/api/{*unknown}",
             axum::routing::any(|| async { StatusCode::NOT_FOUND }),
@@ -82,7 +103,7 @@ async fn serve(
         .with_state(pool.clone())
         .merge(api)
         .merge(price::router())
-        .fallback_service(web);
+        .merge(Router::new().fallback(frontend).with_state(web));
     let listener = TcpListener::bind((config.host, config.port)).await?;
     let purge = tokio::spawn(purge_expired(pool));
     println!("KEMXTRI listening on {}", listener.local_addr()?);
@@ -106,6 +127,51 @@ async fn serve(
 async fn close(pool: Pool) -> Result<(), BoxError> {
     tokio::task::spawn_blocking(move || drop(pool)).await?;
     Ok(())
+}
+
+type Frontend = ServeDir<ServeFile>;
+
+/// Serves each site's built frontend, chosen by the request's `Host`.
+#[derive(Clone)]
+struct Web {
+    sites: Arc<Sites>,
+    marketplace: Frontend,
+    organizer: Frontend,
+}
+
+impl Web {
+    fn new(sites: &Sites) -> Self {
+        let directory = |dir: &std::path::Path| {
+            ServeDir::new(dir).fallback(ServeFile::new(dir.join("index.html")))
+        };
+        Self {
+            marketplace: directory(&sites.marketplace.dir),
+            organizer: directory(&sites.organizer.dir),
+            sites: Arc::new(sites.clone()),
+        }
+    }
+}
+
+async fn frontend(State(web): State<Web>, request: Request) -> Response {
+    let Some(site) = web.sites.resolve(request.headers()) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let service = if site.name == "organizer" {
+        web.organizer
+    } else {
+        web.marketplace
+    };
+    match service.oneshot(request).await {
+        Ok(response) => response.into_response(),
+        Err(error) => match error {},
+    }
+}
+
+async fn sites(State(sites): State<Arc<Sites>>) -> Json<serde_json::Value> {
+    Json(json!({
+        "marketplace": sites.marketplace.origin,
+        "organizer": sites.organizer.origin,
+    }))
 }
 
 type HealthError = (StatusCode, Json<CommandError>);

@@ -5,7 +5,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use kemxtri_kernel::message::{Message, Param};
-use kemxtri_portal_core::price::PriceError;
+use kemxtri_organizer_core::price::PriceError;
 use serde_json::{Map, Value, json};
 
 pub(crate) struct ApiError(StatusCode, Message);
@@ -14,7 +14,7 @@ impl ApiError {
     pub(crate) fn timeout() -> Self {
         Self(
             StatusCode::REQUEST_TIMEOUT,
-            Message::new("error.portal.requestTimeout"),
+            Message::new("error.organizer.requestTimeout"),
         )
     }
 }
@@ -35,7 +35,7 @@ impl From<JsonRejection> for ApiError {
         }
         Self(
             StatusCode::UNPROCESSABLE_ENTITY,
-            Message::new("error.portal.invalidRequest"),
+            Message::new("error.organizer.invalidRequest"),
         )
     }
 }

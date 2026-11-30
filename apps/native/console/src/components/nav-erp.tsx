@@ -55,7 +55,7 @@ const modules: ReadonlyArray<ErpModule> = [
       { titleKey: "nav.deliveryOrder", to: "/delivery-orders" },
       { titleKey: "nav.invoice", to: "/invoices" },
       { titleKey: "nav.paymentReceived", to: "/payments-received" },
-      { titleKey: "nav.portalPrices", to: "/portal-prices" },
+      { titleKey: "nav.organizerPrices", to: "/organizer-prices" },
     ],
   },
   {
