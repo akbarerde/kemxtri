@@ -6,7 +6,7 @@ use axum::{
 };
 use kemxtri_kernel::clock::{Clock, SystemClock};
 use kemxtri_organizer_core::price::{PriceItem, price_order};
-use kemxtri_pg::{error::CommandError, run};
+use kemxtri_postgres::{error::CommandError, run};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};

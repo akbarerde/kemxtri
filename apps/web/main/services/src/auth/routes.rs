@@ -6,7 +6,7 @@ use axum::{
     response::{IntoResponse, Redirect, Response},
     routing::{get, post},
 };
-use kemxtri_pg::{Pool, Tx, error::CommandError, run};
+use kemxtri_postgres::{Pool, Tx, error::CommandError, run};
 use serde::Deserialize;
 use serde_json::json;
 use std::{net::SocketAddr, sync::Arc, time::Duration};

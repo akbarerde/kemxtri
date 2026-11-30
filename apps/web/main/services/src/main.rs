@@ -10,7 +10,7 @@ use axum::{
     routing::get,
 };
 use kemxtri_kernel::clock::{Clock, SystemClock};
-use kemxtri_pg::{Pool, SYSTEM_MIGRATIONS, error::CommandError, migrate, run};
+use kemxtri_postgres::{Pool, SYSTEM_MIGRATIONS, error::CommandError, migrate, run};
 use kemxtri_server::{
     auth,
     config::{Config, Sites},
@@ -52,7 +52,7 @@ async fn start() -> Result<(), BoxError> {
         for entry in migrate(&pool, &[SYSTEM_MIGRATIONS, auth::MIGRATIONS])? {
             println!("Applied migration {} v{}", entry.module, entry.version);
         }
-        Ok::<_, kemxtri_pg::DbError>(pool)
+        Ok::<_, kemxtri_postgres::DbError>(pool)
     })
     .await??;
 

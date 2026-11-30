@@ -1,5 +1,5 @@
 use kemxtri_kernel::clock::Clock;
-use kemxtri_pg::{Tx, error::CommandError};
+use kemxtri_postgres::{Tx, error::CommandError};
 use serde::Serialize;
 
 use super::{Actor, AppInfoArgs, Role, UserKind, WhoAmIArgs};

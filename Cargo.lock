@@ -2583,7 +2583,7 @@ dependencies = [
  "kemxtri-organizer",
  "kemxtri-organizer-core",
  "kemxtri-partners",
- "kemxtri-pg",
+ "kemxtri-postgres",
  "kemxtri-projects",
  "kemxtri-purchasing",
  "kemxtri-sales",
@@ -2731,7 +2731,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "kemxtri-pg"
+name = "kemxtri-postgres"
 version = "0.1.0"
 dependencies = [
  "kemxtri-kernel",
@@ -2790,7 +2790,7 @@ dependencies = [
  "http-body",
  "kemxtri-kernel",
  "kemxtri-organizer-core",
- "kemxtri-pg",
+ "kemxtri-postgres",
  "libc",
  "rand",
  "rusqlite",

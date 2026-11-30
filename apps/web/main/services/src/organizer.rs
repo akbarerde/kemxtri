@@ -17,7 +17,7 @@ use kemxtri_organizer_core::{
     price::{PriceTable, check_table},
     protocol::{Ping, PublishPrices},
 };
-use kemxtri_pg::Pool;
+use kemxtri_postgres::Pool;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde_json::json;
 use std::{

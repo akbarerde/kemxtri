@@ -6,7 +6,7 @@ mod system;
 use std::collections::HashMap;
 
 use kemxtri_kernel::clock::Clock;
-use kemxtri_pg::{Tx, error::CommandError};
+use kemxtri_postgres::{Tx, error::CommandError};
 use serde::Serialize;
 use serde_json::Value;
 

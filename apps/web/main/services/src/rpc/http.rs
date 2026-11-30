@@ -15,7 +15,7 @@ use kemxtri_kernel::{
     clock::{Clock, SystemClock},
     message::Message,
 };
-use kemxtri_pg::{Pool, Tx, error::CommandError, run};
+use kemxtri_postgres::{Pool, Tx, error::CommandError, run};
 use serde_json::{Value, json};
 use tower::{ServiceBuilder, timeout::TimeoutLayer};
 use tower_http::cors::CorsLayer;

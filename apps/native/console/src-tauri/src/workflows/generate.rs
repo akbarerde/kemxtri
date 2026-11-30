@@ -544,7 +544,7 @@ pub fn cancel(state: &AppState) {
 
 fn write_failed(path: &Path, error: &std::io::Error) -> CommandError {
     let path = path.display().to_string();
-    kemxtri_pg::error::CommandError::Database {
+    kemxtri_postgres::error::CommandError::Database {
         message: format!("Couldn't write {path}: {error}"),
         text: Message::new("error.generate.cantWrite")
             .with("path", path)

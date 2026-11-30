@@ -7,7 +7,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [features]
-client-types = ["dep:specta", "dep:specta-serde", "dep:specta-typescript", "kemxtri-pg/specta"]
+client-types = ["dep:specta", "dep:specta-serde", "dep:specta-typescript", "kemxtri-postgres/specta"]
 
 [[example]]
 name = "client"
@@ -39,7 +39,7 @@ specta = { workspace = true, optional = true }
 specta-serde = { workspace = true, optional = true }
 specta-typescript = { workspace = true, optional = true }
 kemxtri-kernel.workspace = true
-kemxtri-pg.workspace = true
+kemxtri-postgres.workspace = true
 kemxtri-organizer-core.workspace = true
 
 [target.'cfg(unix)'.dependencies]

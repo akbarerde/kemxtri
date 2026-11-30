@@ -1,5 +1,5 @@
 [package]
-name = "kemxtri-pg"
+name = "kemxtri-postgres"
 description = "PostgreSQL transactions and module migrations for KEMXTRI."
 version.workspace = true
 edition.workspace = true

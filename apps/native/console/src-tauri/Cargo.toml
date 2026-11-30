@@ -23,7 +23,7 @@ kemxtri-export.workspace = true
 kemxtri-finance.workspace = true
 kemxtri-inventory.workspace = true
 kemxtri-partners.workspace = true
-kemxtri-pg = { workspace = true, features = ["specta"] }
+kemxtri-postgres = { workspace = true, features = ["specta"] }
 kemxtri-organizer.workspace = true
 kemxtri-organizer-core = { workspace = true, features = ["specta"] }
 kemxtri-projects.workspace = true

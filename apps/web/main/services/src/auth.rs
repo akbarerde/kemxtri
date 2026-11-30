@@ -3,7 +3,7 @@ pub use routes::router;
 
 use axum::http::{HeaderMap, header};
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use kemxtri_pg::{ModuleMigrations, Pool, Tx, error::CommandError, run};
+use kemxtri_postgres::{ModuleMigrations, Pool, Tx, error::CommandError, run};
 use scrypt::{Params, scrypt};
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;

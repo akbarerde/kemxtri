@@ -1,6 +1,6 @@
 use std::{borrow::Cow, fmt::Write, fs, path::Path};
 
-use kemxtri_pg::error::CommandError;
+use kemxtri_postgres::error::CommandError;
 use specta::{Type, Types, datatype::DataType};
 use specta_typescript::{Exporter, Typescript};
 

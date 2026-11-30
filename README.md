@@ -188,7 +188,7 @@ kemxtri/
 ├── crates/
 │   ├── kernel/                   # Pure shared types (units, geometry, color, ids, clock,
 │   │                             #   messages for the UI as catalog keys)
-│   ├── pg/                       # PostgreSQL transactions, module migrations and command errors
+│   ├── postgres/                 # PostgreSQL transactions, module migrations and command errors
 │   ├── engine/                   # Crate kemxtri-engine: print engine (PDF composition, QR,
 │   │   │                         #   glyph-outline text, text and QR elements with
 │   │   │                         #   rotation, color and panels, 455 × 315 mm sheets with

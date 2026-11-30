@@ -3,7 +3,7 @@ resolver = "3"
 members = [
     "crates/kernel",
     "crates/engine",
-    "crates/pg",
+    "crates/postgres",
     "crates/organizer-core",
     "crates/modules/artwork",
     "crates/modules/dataset",
@@ -36,7 +36,7 @@ all = { level = "warn", priority = -1 }
 # Workspace crates
 kemxtri-kernel = { path = "crates/kernel" }
 kemxtri-engine = { path = "crates/engine" }
-kemxtri-pg = { path = "crates/pg" }
+kemxtri-postgres = { path = "crates/postgres" }
 kemxtri-organizer-core = { path = "crates/organizer-core", default-features = false }
 kemxtri-artwork = { path = "crates/modules/artwork" }
 kemxtri-dataset = { path = "crates/modules/dataset" }
