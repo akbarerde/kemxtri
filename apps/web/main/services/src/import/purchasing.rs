@@ -133,5 +133,6 @@ pub(super) fn import_purchasing(
             ("bill_lines", bill_lines),
             ("payments", payments),
         ],
+        skipped: Vec::new(),
     })
 }

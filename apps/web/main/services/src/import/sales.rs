@@ -204,5 +204,6 @@ pub(super) fn import_sales(
             ("company", company),
             ("number_sequences", sequences),
         ],
+        skipped: Vec::new(),
     })
 }

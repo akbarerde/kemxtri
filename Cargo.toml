@@ -6,6 +6,7 @@ members = [
     "crates/desktop-session",
     "crates/postgres",
     "crates/production",
+    "crates/project-file",
     "crates/organizer-core",
     "crates/modules/artwork",
     "crates/modules/dataset",
@@ -46,6 +47,7 @@ kemxtri-engine = { path = "crates/engine" }
 kemxtri-desktop-session = { path = "crates/desktop-session" }
 kemxtri-postgres = { path = "crates/postgres" }
 kemxtri-production = { path = "crates/production" }
+kemxtri-project-file = { path = "crates/project-file" }
 kemxtri-organizer-core = { path = "crates/organizer-core", default-features = false }
 kemxtri-artwork = { path = "crates/modules/artwork" }
 kemxtri-dataset = { path = "crates/modules/dataset" }

@@ -135,5 +135,6 @@ pub(super) fn import_finance(
             ("transfers", transfers),
             ("expenses", expenses),
         ],
+        skipped: Vec::new(),
     })
 }

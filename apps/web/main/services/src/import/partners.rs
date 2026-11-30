@@ -45,5 +45,6 @@ pub(super) fn import_partners(
     Ok(ImportCount {
         module: "partners",
         tables: vec![("partners", rows)],
+        skipped: Vec::new(),
     })
 }

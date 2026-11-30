@@ -38,15 +38,25 @@ async fn start() -> Result<(), BoxError> {
         [command, rest @ ..] if command == "import" => Some(import::Args::parse(rest)?),
         _ => None,
     };
+    let verify_files = matches!(args.as_slice(), [command] if command == "verify-files");
     let owner = match args.as_slice() {
         [] => None,
         [command, ..] if command == "import" => None,
+        [command] if command == "verify-files" => None,
         [command,email_flag,email,name_flag,name] if command=="create-owner" && email_flag=="--email" && name_flag=="--name" => Some((email,name)),
-        _=>return Err("Usage: kemxtri-server [create-owner --email <email> --name <name> | import --sqlite <copy.db> [--modules <names>]]".into()),
+        _=>return Err("Usage: kemxtri-server [create-owner --email <email> --name <name> | import --sqlite <copy.db> [options] | verify-files]".into()),
     };
     let database_url = config.database_url.clone();
+    let pool =
+        tokio::task::spawn_blocking(move || Pool::connect_with_retry(&database_url)).await??;
+    if let Some(args) = &import
+        && args.wipe
+    {
+        import::wipe(&pool, &config.database_url, &config.files_dir, args)
+            .await
+            .map_err(|error| error.to_string())?;
+    }
     let pool = tokio::task::spawn_blocking(move || {
-        let pool = Pool::connect_with_retry(&database_url)?;
         let mut modules = vec![SYSTEM_MIGRATIONS, auth::MIGRATIONS];
         modules.extend(services::migrations());
         for entry in migrate(&pool, &modules)? {
@@ -57,7 +67,8 @@ async fn start() -> Result<(), BoxError> {
     .await??;
 
     let result = match import {
-        Some(args) => import::run_import(&pool, args).await,
+        Some(args) => import::run_import(&pool, &config, args).await,
+        None if verify_files => import::verify_files(&pool, &config).await,
         None => serve(pool.clone(), config, owner).await,
     };
     close(pool).await?;

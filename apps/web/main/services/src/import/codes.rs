@@ -8,7 +8,7 @@
 use kemxtri_postgres::{Audit, Tx};
 use rusqlite::Connection;
 
-use super::{ImportCount, ImportError};
+use super::{ImportCount, ImportError, Skipped};
 
 pub(super) const TABLES: &[(&str, &str)] = &[("studio.issued_codes", "TRUE")];
 
@@ -24,6 +24,7 @@ pub(super) fn import_codes(
     )?;
     let mut rows = statement.query([])?;
     let mut copied = 0;
+    let mut total = 0;
     while let Some(row) = rows.next()? {
         let (code, wristband_id, project_id, source, status): (
             String,
@@ -38,6 +39,7 @@ pub(super) fn import_codes(
             row.get(3)?,
             row.get(4)?,
         );
+        total += 1;
         let issued_at_ms: i64 = row.get(5)?;
         let retired_at_ms: Option<i64> = row.get(6)?;
         copied += tx.execute(
@@ -55,8 +57,18 @@ pub(super) fn import_codes(
             ],
         )?;
     }
+    let duplicates = total - copied;
+    let mut skipped = Vec::new();
+    if duplicates > 0 {
+        skipped.push(Skipped {
+            what: "issued_codes".into(),
+            rows: duplicates,
+            reason: "the same code was issued to another wristband; its active (else newest) row is kept".into(),
+        });
+    }
     Ok(ImportCount {
         module: "codes",
         tables: vec![("issued_codes", copied)],
+        skipped,
     })
 }

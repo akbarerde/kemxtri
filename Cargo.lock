@@ -2800,6 +2800,23 @@ name = "kemxtri-production"
 version = "0.1.0"
 
 [[package]]
+name = "kemxtri-project-file"
+version = "0.1.0"
+dependencies = [
+ "kemxtri-artwork",
+ "kemxtri-dataset",
+ "kemxtri-export",
+ "kemxtri-kernel",
+ "kemxtri-merge",
+ "kemxtri-projects",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "zip 9.8.2",
+]
+
+[[package]]
 name = "kemxtri-projects"
 version = "0.1.0"
 dependencies = [
@@ -2854,6 +2871,7 @@ dependencies = [
  "kemxtri-partners",
  "kemxtri-postgres",
  "kemxtri-production",
+ "kemxtri-project-file",
  "kemxtri-purchasing",
  "kemxtri-sales",
  "kemxtri-studio-directory",
@@ -2895,6 +2913,7 @@ dependencies = [
  "kemxtri-merge",
  "kemxtri-postgres",
  "kemxtri-production",
+ "kemxtri-project-file",
  "kemxtri-projects",
  "rfd",
  "rusqlite",

@@ -34,5 +34,6 @@ pub(super) fn import_organizer(
     Ok(ImportCount {
         module: "organizer",
         tables: vec![("price_tables", tables)],
+        skipped: Vec::new(),
     })
 }

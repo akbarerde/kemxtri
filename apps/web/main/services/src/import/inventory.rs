@@ -159,5 +159,6 @@ pub(super) fn import_inventory(
             ("opname_lines", opname_lines),
             ("reservations (rebuilt)", reservations as u64),
         ],
+        skipped: Vec::new(),
     })
 }

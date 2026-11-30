@@ -145,27 +145,37 @@ pub(crate) fn email(value: &str) -> Option<String> {
     .then(|| value.to_ascii_lowercase())
 }
 
-pub async fn create_owner(pool: &Pool, email_input: &str, name: &str) -> Result<String, String> {
+/// The email and name `create-owner` accepts, or why not.
+pub fn owner_details(email_input: &str, name: &str) -> Result<(String, String), String> {
     let email = email(email_input).ok_or("Enter a valid email address.")?;
     let name = name.trim().to_owned();
     if name.is_empty() || name.chars().count() > 80 {
         return Err("Owner name must contain 1–80 characters.".into());
     }
-    run(pool, move |tx| {
-        let password = token();
-        let inserted = tx.execute(
-            "INSERT INTO accounts.users(id,email,name,password,verified,kind,role)
-             VALUES ($1,$2,$3,$4,true,'internal','owner') ON CONFLICT (email) DO NOTHING",
-            &[
-                &Uuid::now_v7().to_string(),
-                &email,
-                &name,
-                &hash_password(&password),
-            ],
-        )?;
-        Ok((inserted == 1).then_some(password))
-    })
-    .await
-    .map_err(|error| error.to_string())?
-    .ok_or("An account with this email already exists.".into())
+    Ok((email, name))
+}
+
+/// Inserts the Owner on the caller's transaction; the generated password,
+/// or `None` when the email already has an account.
+pub fn insert_owner(tx: &Tx<'_>, email: &str, name: &str) -> Result<Option<String>, CommandError> {
+    let password = token();
+    let inserted = tx.execute(
+        "INSERT INTO accounts.users(id,email,name,password,verified,kind,role)
+         VALUES ($1,$2,$3,$4,true,'internal','owner') ON CONFLICT (email) DO NOTHING",
+        &[
+            &Uuid::now_v7().to_string(),
+            &email,
+            &name,
+            &hash_password(&password),
+        ],
+    )?;
+    Ok((inserted == 1).then_some(password))
+}
+
+pub async fn create_owner(pool: &Pool, email_input: &str, name: &str) -> Result<String, String> {
+    let (email, name) = owner_details(email_input, name)?;
+    run(pool, move |tx| insert_owner(tx, &email, &name))
+        .await
+        .map_err(|error| error.to_string())?
+        .ok_or("An account with this email already exists.".into())
 }

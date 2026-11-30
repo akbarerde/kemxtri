@@ -8,6 +8,7 @@ use kemxtri_kernel::message::Message;
 use kemxtri_merge::LayoutsError;
 use kemxtri_postgres::error::CommandError as SharedCommandError;
 pub use kemxtri_postgres::error::MessageDto;
+use kemxtri_project_file::ExportError;
 use kemxtri_projects::ProjectsError;
 use serde::Serialize;
 
@@ -61,6 +62,17 @@ macro_rules! described {
     ($error:expr) => {
         ($error.to_string(), MessageDto::from($error.message()))
     };
+}
+
+impl From<ExportError> for CommandError {
+    fn from(error: ExportError) -> Self {
+        match error {
+            ExportError::Db(error) => error.into(),
+            ExportError::Projects(error) => error.into(),
+            ExportError::Artwork(error) => error.into(),
+            ExportError::File(detail) => Self::file_io(detail),
+        }
+    }
 }
 
 impl From<DbError> for CommandError {
