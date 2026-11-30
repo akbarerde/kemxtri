@@ -163,7 +163,10 @@ attendee). Internal users are created by an Owner (no public sign-up).
 
 # Part B — project 1: the hub
 
-**Status** — Hub stage 1 built and merged into `feat/hub` (1f23e60).
+**Status** — Hub stage 1 built and merged into `feat/hub` (1f23e60). Hub
+stage 2 (the ERP port) built on `feat/hub-2-erp`, not merged yet: the ERP crates
+run on PostgreSQL and the server serves their commands; Console is left out of
+the Cargo workspace until stage 3.
 
 **Revision after stage 1 (user decisions, 2026-11-30).** This part and the
 hub plans 2–6 were updated to match:

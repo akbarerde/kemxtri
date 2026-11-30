@@ -50,7 +50,12 @@ pnpm tauri dev
 Hub stage 1 provides the Axum server, PostgreSQL migrations, shared accounts
 (Rust sign-in, no separate auth service), authenticated commands, live change events and a generated TypeScript
 client. Start the local PostgreSQL service with `pnpm dev:db` and regenerate the
-client with `pnpm api:client`. [Hub local setup and API](apps/web/main/services/README.md)
+client with `pnpm api:client`. Hub stage 2 moved the ERP modules (partners,
+inventory, sales, purchasing, finance, reports, the ERP dashboard and the
+organizer price tables) onto the server and PostgreSQL, with one command per
+former Console command. Console still uses the SQLite ERP code until hub stage 3, so it is
+left out of the Cargo workspace on this branch (`pnpm tauri dev` and `pnpm tauri build`
+work from `master` only until then). [Hub local setup and API](apps/web/main/services/README.md)
 
 ### Build the installer
 

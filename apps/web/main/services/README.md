@@ -62,6 +62,23 @@ cargo run --locked -p kemxtri-server -- device-token console
 once. `device-token` issues the Console sync token and revokes the previous token
 with the same label.
 
+### Importing Console data
+
+```powershell
+cargo run --locked -p kemxtri-server -- import --sqlite <copy.db> [--modules partners,studio,inventory,sales,purchasing,finance,organizer]
+```
+
+`import` copies each ERP module's tables from a SQLite copy of Console's
+`kemxtri.db` into PostgreSQL, in one transaction (a failed import changes
+nothing), and prints `module: table rows` per table. Take the copy with SQLite's
+backup API (`sqlite3 kemxtri.db ".backup copy.db"`), never by copying the file of
+a running app. The command refuses a path inside `%APPDATA%\KEMXTRI` and a target
+database that already holds rows of a requested module. Imported rows record
+`import` as `changed_by`. The `studio` module fills the studio directory from
+Studio's projects, wristbands, locks, issued codes and export runs; `inventory`
+then rebuilds the sheet reservations from it. The `organizer` module copies the
+price tables only (not Console's settings or outbox).
+
 ### Accounts
 
 Accounts, sessions and one-time links live in the `accounts` schema, owned by the
@@ -108,6 +125,50 @@ access, argument fields, return type and changed topics. Run `pnpm api:client`
 after changing the registry or its types. The generated `@workspace/api-client`
 methods take positional arguments in registry order, followed by optional
 request options.
+
+### ERP modules
+
+Each ERP module owns a PostgreSQL schema. Its migrations are one step 1 that is
+today's final SQLite schema, plus audit columns on every table and a `version` on
+the records people edit. Use cases, rules and errors are unchanged; only storage
+and the facade constructor changed (`Partners::new(tx, clock, audit)`).
+
+| Schema | Crate | Commands |
+| --- | --- | --- |
+| `partners` | `kemxtri-partners` | 6 (customers and suppliers) |
+| `inventory` | `kemxtri-inventory` | 18 (items, categories, movements, opnames, material stock) |
+| `studio` | `kemxtri-studio-directory` | none yet: projects, wristbands and export runs the ERP reads |
+| `sales` | `kemxtri-sales` | 20 |
+| `purchasing` | `kemxtri-purchasing` | 21 |
+| `finance` | `kemxtri-finance` | 28 (accounts, journal, cash and bank, expenses) |
+| `organizer` | `kemxtri-organizer` | 3 (price draft, save, publish) |
+
+Reports (5) and the ERP dashboard (1) read these through
+[`src/services`](src/services), which also holds the workflows that span modules
+(`ledger`, `stock`, `sales`, `purchasing`, `finance`, `partners`, `reports`,
+`dashboard`, `organizer`). Every ERP command is `Internal`. These are `Owner`: adding,
+editing, deactivating and deleting accounts, adding a bank account, opening balances
+and the inventory opening, the company details (`sales_save_company`), and
+`publish_organizer_prices`.
+
+Money and quantities are `BIGINT`, times are Unix milliseconds, and text is
+ordered as bytes (`COLLATE "C"`), as SQLite did. Rules that matter with many
+users:
+
+- A write that decides from a total (stock on hand, an order's delivered
+  quantity, an invoice's paid amount, the document's status) locks the row it
+  decides from and then reads in a new statement, so it sees what the previous
+  holder committed. Documents of an order lock the order first.
+- A document number comes from its series: Sales and Purchasing take it by
+  updating (or locking) the series row, Finance and Inventory under a
+  transaction-scoped advisory lock. Concurrent documents get consecutive numbers.
+- Events dated "today" that are not tied to a document date (voids, stock
+  adjustments) use the shop's day, Jakarta (UTC+7).
+- Save commands for editable records accept `expectedVersion` (`None` skips the
+  check): partners, items, opnames, sales and purchasing drafts, accounts,
+  expenses and manual journal drafts. The category save takes it as a separate
+  argument because the category DTO is also its output, and the organizer's price
+  draft takes `expectedRevision`. A stale version returns `409 error.conflict`.
 
 ### Idempotency and versioning
 
