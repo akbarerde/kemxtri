@@ -16,10 +16,6 @@ pub struct OrganizerPriceDraftDto {
     pub table: PriceTable,
     pub available_materials: Vec<String>,
     pub published_version: Option<u32>,
-    /// Always false: publishing stores the table on the server. Until hub
-    /// stage 5 the organizer site still serves the copy Console pushes to
-    /// `/api/console/prices`; stage 5 makes it read this table instead.
-    pub waiting_to_send: bool,
     /// How many times the draft was saved; send it back as `expectedRevision`.
     pub revision: f64,
 }
@@ -35,7 +31,6 @@ pub fn price_draft(
         table: organizer.price_draft(&names)?,
         available_materials: names,
         published_version: organizer.published_version()?,
-        waiting_to_send: false,
         revision: organizer.draft_revision()?,
     })
 }

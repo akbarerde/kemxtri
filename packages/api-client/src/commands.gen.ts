@@ -861,12 +861,6 @@ export type OrganizerPriceDraftDto = {
 	table: PriceTable,
 	availableMaterials: string[],
 	publishedVersion: number | null,
-	/**
-	 *  Always false: publishing stores the table on the server. Until hub
-	 *  stage 5 the organizer site still serves the copy Console pushes to
-	 *  `/api/console/prices`; stage 5 makes it read this table instead.
-	 */
-	waitingToSend: boolean,
 	/**  How many times the draft was saved; send it back as `expectedRevision`. */
 	revision: number | null,
 };
