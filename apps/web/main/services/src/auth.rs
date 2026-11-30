@@ -126,7 +126,7 @@ fn password_matches(password: &str, stored: Option<&str>) -> bool {
     stored.is_some() && bool::from(hex::encode(expected).as_bytes().ct_eq(hash.as_bytes()))
 }
 
-fn email(value: &str) -> Option<String> {
+pub(crate) fn email(value: &str) -> Option<String> {
     let value = value.trim();
     let (local, domain) = value.split_once('@')?;
     (value.len() <= 80

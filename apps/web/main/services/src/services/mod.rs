@@ -12,6 +12,7 @@ pub mod reports;
 pub mod sales;
 pub mod stock;
 pub mod studio_directory;
+pub mod users;
 
 use kemxtri_kernel::clock::Clock;
 use kemxtri_postgres::{Audit, ModuleMigrations, error::CommandError};

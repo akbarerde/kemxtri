@@ -140,6 +140,11 @@ export const errors = {
   "error.rpc.idempotencyConflict":
     "This request key was already used for another command.",
   "error.rpc.timeout": "The server took too long. Try again.",
+  "error.users.lastOwner": "The last Owner can't be demoted or disabled.",
+  "error.users.emailTaken": "This email already belongs to an account.",
+  "error.users.invalidEmail": "Enter a valid email address.",
+  "error.users.invalidName": "Enter a name of up to 80 characters.",
+  "error.users.notFound": "This user no longer exists.",
   "error.conflict": "Someone else changed this. Reload to see their changes.",
 
   // Projects and wristbands

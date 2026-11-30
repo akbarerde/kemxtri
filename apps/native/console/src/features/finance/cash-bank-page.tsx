@@ -54,9 +54,11 @@ import {
   StatusBadge,
 } from "./ui"
 import { toastError } from "@/lib/conflict"
+import { useIsOwner } from "@/lib/role"
 
 export function CashBankPage() {
   const t = useT()
+  const isOwner = useIsOwner()
   const { data: cashBank } = useSuspenseQuery(cashBankQuery)
   const { data: accounts } = useSuspenseQuery(accountsQuery)
   const { data: transfers } = useSuspenseQuery(transfersQuery)
@@ -93,9 +95,11 @@ export function CashBankPage() {
       title={t("nav.cashBank")}
       actions={
         <>
-          <Button variant="outline" onClick={() => setAddingBank(true)}>
-            {t("finance.addBank")}
-          </Button>
+          {isOwner && (
+            <Button variant="outline" onClick={() => setAddingBank(true)}>
+              {t("finance.addBank")}
+            </Button>
+          )}
           <Button
             disabled={cashAccounts.length < 2}
             onClick={() => setTransferring(true)}
@@ -149,7 +153,7 @@ export function CashBankPage() {
                     {t("finance.statement")}
                   </Link>
                 )}
-                {!row.account.hasChildren && (
+                {isOwner && !row.account.hasChildren && (
                   <Button
                     size="sm"
                     variant="outline"

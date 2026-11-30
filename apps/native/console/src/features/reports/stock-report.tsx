@@ -39,6 +39,7 @@ import {
   Snapshot,
 } from "./report-ui"
 import { toastError } from "@/lib/conflict"
+import { useIsOwner } from "@/lib/role"
 
 const kindLabels = {
   in: "inventory.stockIn",
@@ -63,6 +64,7 @@ function StockBody({
   printing: boolean
 }) {
   const t = useT()
+  const isOwner = useIsOwner()
   // Same rule as the Inventory page: out of stock, or at/below a set minimum.
   const lowStock = report.items.filter((item) => stockStatus(item) !== "in")
   const movements = Object.keys(kindLabels).flatMap((kind) =>
@@ -96,7 +98,7 @@ function StockBody({
         </CardContent>
         {!printing && report.differenceSen !== "0" && (
           <CardFooter>
-            <OpeningAction difference={report.differenceSen} />
+            {isOwner && <OpeningAction difference={report.differenceSen} />}
           </CardFooter>
         )}
       </Card>

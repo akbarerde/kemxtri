@@ -34,6 +34,7 @@ import {
   FinanceTable,
 } from "./ui"
 import { toastError } from "@/lib/conflict"
+import { useIsOwner } from "@/lib/role"
 
 const types: Array<AccountType> = [
   "asset",
@@ -47,6 +48,7 @@ const defaultNormal = (type: AccountType): NormalBalance =>
 
 export function AccountsPage() {
   const t = useT()
+  const isOwner = useIsOwner()
   const { data: accounts } = useSuspenseQuery(accountsQuery)
   const [dialog, setDialog] = useState<"add" | "bank" | AccountDto | null>(null)
   const [deleting, setDeleting] = useState<AccountDto | null>(null)
@@ -86,57 +88,61 @@ export function AccountsPage() {
           {rupiah(account.balanceSen, t)}
         </TableCell>
         <TableCell className="w-12 text-right">
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={t("common.actionsFor", { name: account.name })}
-                />
-              }
-            >
-              <IconDots />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuGroup>
-                <DropdownMenuItem onClick={() => setDialog(account)}>
-                  {t("common.edit")}
-                </DropdownMenuItem>
-                {!account.role && (
-                  <DropdownMenuItem
-                    disabled={setActive.isPending}
-                    onClick={() =>
-                      setActive.mutate(
-                        { id: account.id, active: !account.active },
-                        {
-                          onError: (error) => toastError(error),
-                        }
-                      )
-                    }
-                  >
-                    {t(
-                      account.active ? "finance.deactivate" : "finance.activate"
-                    )}
+          {isOwner && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t("common.actionsFor", { name: account.name })}
+                  />
+                }
+              >
+                <IconDots />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuGroup>
+                  <DropdownMenuItem onClick={() => setDialog(account)}>
+                    {t("common.edit")}
                   </DropdownMenuItem>
-                )}
-              </DropdownMenuGroup>
-              {!account.role && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuGroup>
+                  {!account.role && (
                     <DropdownMenuItem
-                      variant="destructive"
-                      disabled={account.hasChildren || account.hasPostings}
-                      onClick={() => setDeleting(account)}
+                      disabled={setActive.isPending}
+                      onClick={() =>
+                        setActive.mutate(
+                          { id: account.id, active: !account.active },
+                          {
+                            onError: (error) => toastError(error),
+                          }
+                        )
+                      }
                     >
-                      {t("common.delete")}
+                      {t(
+                        account.active
+                          ? "finance.deactivate"
+                          : "finance.activate"
+                      )}
                     </DropdownMenuItem>
-                  </DropdownMenuGroup>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                  )}
+                </DropdownMenuGroup>
+                {!account.role && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuGroup>
+                      <DropdownMenuItem
+                        variant="destructive"
+                        disabled={account.hasChildren || account.hasPostings}
+                        onClick={() => setDeleting(account)}
+                      >
+                        {t("common.delete")}
+                      </DropdownMenuItem>
+                    </DropdownMenuGroup>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </TableCell>
       </TableRow>
     )
@@ -146,15 +152,17 @@ export function AccountsPage() {
     <FinancePage
       title={t("nav.account")}
       actions={
-        <>
-          <Button variant="outline" onClick={() => setDialog("bank")}>
-            {t("finance.addBank")}
-          </Button>
-          <Button onClick={() => setDialog("add")}>
-            <IconPlus data-icon="inline-start" />
-            {t("finance.addAccount")}
-          </Button>
-        </>
+        isOwner && (
+          <>
+            <Button variant="outline" onClick={() => setDialog("bank")}>
+              {t("finance.addBank")}
+            </Button>
+            <Button onClick={() => setDialog("add")}>
+              <IconPlus data-icon="inline-start" />
+              {t("finance.addAccount")}
+            </Button>
+          </>
+        )
       }
     >
       <FinanceTable

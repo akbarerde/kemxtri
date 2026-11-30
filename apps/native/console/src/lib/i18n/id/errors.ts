@@ -136,6 +136,12 @@ export const errors: Messages<typeof en> = {
   "error.rpc.idempotencyConflict":
     "Kunci permintaan ini sudah digunakan untuk perintah lain.",
   "error.rpc.timeout": "Server terlalu lama merespons. Coba lagi.",
+  "error.users.lastOwner":
+    "Pemilik terakhir tidak dapat diturunkan atau dinonaktifkan.",
+  "error.users.emailTaken": "Email ini sudah dimiliki sebuah akun.",
+  "error.users.invalidEmail": "Masukkan alamat email yang valid.",
+  "error.users.invalidName": "Masukkan nama hingga 80 karakter.",
+  "error.users.notFound": "Pengguna ini sudah tidak ada.",
   "error.conflict":
     "Pengguna lain mengubah data ini. Muat ulang untuk melihat perubahannya.",
 

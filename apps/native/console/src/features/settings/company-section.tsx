@@ -15,6 +15,7 @@ import { commandErrorMessage } from "@/lib/ipc/errors"
 import type { SalesCompany } from "@workspace/api-client"
 
 import { SettingsSection } from "./settings-section"
+import { useIsOwner } from "@/lib/role"
 
 const fields = [
   { key: "name", max: 80, multiline: false },
@@ -56,6 +57,7 @@ function CompanyForm({ company }: { company: SalesCompany }) {
   const t = useT()
   const [draft, setDraft] = useState(company)
   const save = useSalesMutation<unknown>()
+  const isOwner = useIsOwner()
   const dirty = fields.some(({ key }) => company[key] !== draft[key])
 
   return (
@@ -97,7 +99,7 @@ function CompanyForm({ company }: { company: SalesCompany }) {
                         ? "tel"
                         : undefined
                   }
-                  disabled={save.isPending}
+                  disabled={save.isPending || !isOwner}
                   onChange={(event) =>
                     setDraft({ ...draft, [key]: event.target.value })
                   }
@@ -106,12 +108,14 @@ function CompanyForm({ company }: { company: SalesCompany }) {
             )
           })}
         </FieldGroup>
-        <div className="flex justify-end">
-          <Button type="submit" disabled={!dirty || save.isPending}>
-            {save.isPending && <Spinner data-icon="inline-start" />}
-            {t("common.save")}
-          </Button>
-        </div>
+        {isOwner && (
+          <div className="flex justify-end">
+            <Button type="submit" disabled={!dirty || save.isPending}>
+              {save.isPending && <Spinner data-icon="inline-start" />}
+              {t("common.save")}
+            </Button>
+          </div>
+        )}
       </form>
     </SettingsSection>
   )

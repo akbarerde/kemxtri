@@ -11,6 +11,7 @@ mod reports;
 mod sales;
 mod studio;
 mod system;
+mod users;
 
 use std::collections::HashMap;
 
@@ -42,7 +43,7 @@ pub enum UserKind {
     Attendee,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "client-types", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub enum Role {
@@ -978,5 +979,37 @@ commands![
         &[],
         ListStudioWristbandsArgs { project_id: Option<String> },
         Vec<studio::StudioWristbandDto>
+    ),
+    (
+        list_users,
+        Owner,
+        users::list_users,
+        &[],
+        ListUsersArgs {},
+        Vec<crate::services::users::UserDto>
+    ),
+    (
+        invite_user,
+        Owner,
+        users::invite_user,
+        &[Topic::Users],
+        InviteUserArgs { email: String, name: String, role: Role },
+        crate::services::users::UserDto
+    ),
+    (
+        set_user_role,
+        Owner,
+        users::set_user_role,
+        &[Topic::Users],
+        SetUserRoleArgs { id: String, role: Role },
+        crate::services::users::UserDto
+    ),
+    (
+        set_user_disabled,
+        Owner,
+        users::set_user_disabled,
+        &[Topic::Users],
+        SetUserDisabledArgs { id: String, disabled: bool },
+        crate::services::users::UserDto
     ),
 ];

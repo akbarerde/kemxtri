@@ -11,6 +11,7 @@ import type { OrganizerPriceDraftDto } from "@workspace/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { PriceTableEditor } from "./price-table-editor"
 import { organizerPricesQuery } from "./queries"
+import { useIsOwner } from "@/lib/role"
 
 export function OrganizerPricesPage() {
   const t = useT()
@@ -49,6 +50,7 @@ export function OrganizerPricesPage() {
 
 function PriceForm({ draft }: { draft: OrganizerPriceDraftDto }) {
   const t = useT()
+  const isOwner = useIsOwner()
   const queryClient = useQueryClient()
   const [table, setTable] = useState(draft.table)
   const save = useWriteMutation({
@@ -101,13 +103,15 @@ function PriceForm({ draft }: { draft: OrganizerPriceDraftDto }) {
         >
           {t("organizer.saveDraft")}
         </Button>
-        <Button
-          id="publish-organizer-prices"
-          type="submit"
-          disabled={save.isPending || !table.materials.length}
-        >
-          {t("organizer.publish")}
-        </Button>
+        {isOwner && (
+          <Button
+            id="publish-organizer-prices"
+            type="submit"
+            disabled={save.isPending || !table.materials.length}
+          >
+            {t("organizer.publish")}
+          </Button>
+        )}
       </div>
     </form>
   )
