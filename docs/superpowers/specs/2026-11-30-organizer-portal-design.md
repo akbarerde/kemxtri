@@ -6,6 +6,13 @@ page) · Amends the "one PC, local SQLite" decision of
 KEMXTRI Console stays a one-PC app, and the portal runs on a server that the
 Console _connects out to_.
 
+**Status (hub stage 5):** stage 1 (foundation, price list) is built and now runs
+on the platform hub: organizer profiles and published price tables live in
+PostgreSQL, Console publishes prices through the server's RPC, and the device
+token and Console ↔ organizer sync described below are retired (see
+[the platform hub design](2026-11-30-platform-hub-design.md)). The ordering
+stages 2–5 are superseded and will be rewritten as hub project 2.
+
 ## Intent
 
 The print shop has **no clients yet**. The portal is its first sales channel:

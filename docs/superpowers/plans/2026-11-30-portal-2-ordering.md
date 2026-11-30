@@ -1,5 +1,7 @@
 # Portal Stage 2 — Ordering Implementation Plan
 
+> **Superseded — to be rewritten as hub project 2.** The organizer data now lives in PostgreSQL on the platform hub (see [the platform hub design](../specs/2026-11-30-platform-hub-design.md) and [hub stage 5](2026-11-30-hub-5-portal-on-hub.md)); the device-token sync and Console-to-organizer outbox this plan builds on were retired. Keep it for the product intent only.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Organizers build an order on the portal (event, wristband types, artwork with Fill/Fit, QR and sequential-number add-ons, generated or uploaded data, proofs they approve, pickup, price) and submit it. The shop reviews it in Console (Sales → Web Orders) and approves or requests changes.

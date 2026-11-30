@@ -1,5 +1,7 @@
 # Portal Stage 3 — Payment and Automatic Creation in Console Implementation Plan
 
+> **Superseded — to be rewritten as hub project 2.** The organizer data now lives in PostgreSQL on the platform hub (see [the platform hub design](../specs/2026-11-30-platform-hub-design.md) and [hub stage 5](2026-11-30-hub-5-portal-on-hub.md)); the device-token sync and Console-to-organizer outbox this plan builds on were retired. Keep it for the product intent only.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** When the shop approves a web order, Console creates the Customer, Sales Order and Invoice and the organizer can pay through Midtrans. A paid order becomes a Payment Received and a ready-to-generate Studio project in Console. The organizer downloads the invoice, the receipt and their code lists, and sees production statuses through to pickup.

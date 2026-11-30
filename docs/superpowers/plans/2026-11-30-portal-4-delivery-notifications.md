@@ -1,5 +1,7 @@
 # Portal Stage 4 — Delivery and Notifications Implementation Plan
 
+> **Superseded — to be rewritten as hub project 2.** The organizer data now lives in PostgreSQL on the platform hub (see [the platform hub design](../specs/2026-11-30-platform-hub-design.md) and [hub stage 5](2026-11-30-hub-5-portal-on-hub.md)); the device-token sync and Console-to-organizer outbox this plan builds on were retired. Keep it for the product intent only.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Organizers can choose courier delivery with live rates (Biteship) when they build an order. The shop enters the tracking number in Console, the portal shows live tracking and completes the order on delivery, and organizers get an email at every status change.

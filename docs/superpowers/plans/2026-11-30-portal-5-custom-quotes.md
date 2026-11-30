@@ -1,5 +1,7 @@
 # Portal Stage 5 — Custom Quotes Implementation Plan
 
+> **Superseded — to be rewritten as hub project 2.** The organizer data now lives in PostgreSQL on the platform hub (see [the platform hub design](../specs/2026-11-30-platform-hub-design.md) and [hub stage 5](2026-11-30-hub-5-portal-on-hub.md)); the device-token sync and Console-to-organizer outbox this plan builds on were retired. Keep it for the product intent only.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** An organizer can ask for a custom price (always allowed, required above the quote threshold). The shop sets the prices in Console, which sends a Quotation. The organizer accepts it, after which Console makes the order and invoice and payment opens; or the organizer declines it, and the order returns to draft.
