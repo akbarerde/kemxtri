@@ -2,6 +2,7 @@
 //! Rust side holds the session token (OS keychain), the device id, the
 //! server URL and the window helpers.
 
+pub mod backups;
 pub mod commands;
 pub mod ipc;
 pub mod startup;
@@ -81,6 +82,7 @@ pub fn run() {
                 keychain_id,
                 default_server_url: DEFAULT_SERVER_URL,
             });
+            commands::backups::start(app.handle().clone());
             // The window starts hidden; the launch screen shows it once it
             // has painted, so it never flashes blank. Should the page fail
             // to load, show the window anyway.

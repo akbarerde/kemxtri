@@ -2631,6 +2631,8 @@ dependencies = [
  "kemxtri-desktop-session",
  "rfd",
  "serde",
+ "serde_json",
+ "sha2 0.10.9",
  "specta",
  "specta-typescript",
  "tauri",
@@ -2640,6 +2642,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-specta",
  "time",
+ "ureq",
 ]
 
 [[package]]

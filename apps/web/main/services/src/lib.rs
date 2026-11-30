@@ -1,4 +1,5 @@
 pub mod auth;
+pub mod backups;
 pub mod config;
 mod error;
 pub mod events;

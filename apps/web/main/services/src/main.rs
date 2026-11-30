@@ -12,7 +12,7 @@ use axum::{
 use kemxtri_kernel::clock::{Clock, SystemClock};
 use kemxtri_postgres::{Pool, SYSTEM_MIGRATIONS, error::CommandError, migrate, run};
 use kemxtri_server::{
-    auth,
+    auth, backups,
     config::{Config, Sites},
     events::Events,
     import, organizer, rpc, services,
@@ -38,13 +38,17 @@ async fn start() -> Result<(), BoxError> {
         [command, rest @ ..] if command == "import" => Some(import::Args::parse(rest)?),
         _ => None,
     };
+    let verify = match args.as_slice() {
+        [command, rest @ ..] if command == "verify" => Some(import::Args::parse(rest)?),
+        _ => None,
+    };
     let verify_files = matches!(args.as_slice(), [command] if command == "verify-files");
     let owner = match args.as_slice() {
         [] => None,
-        [command, ..] if command == "import" => None,
+        [command, ..] if command == "import" || command == "verify" => None,
         [command] if command == "verify-files" => None,
         [command,email_flag,email,name_flag,name] if command=="create-owner" && email_flag=="--email" && name_flag=="--name" => Some((email,name)),
-        _=>return Err("Usage: kemxtri-server [create-owner --email <email> --name <name> | import --sqlite <copy.db> [options] | verify-files]".into()),
+        _=>return Err("Usage: kemxtri-server [create-owner --email <email> --name <name> | import --sqlite <copy.db> [options] | verify --sqlite <copy.db> [options] | verify-files]".into()),
     };
     let database_url = config.database_url.clone();
     let pool =
@@ -66,10 +70,11 @@ async fn start() -> Result<(), BoxError> {
     })
     .await??;
 
-    let result = match import {
-        Some(args) => import::run_import(&pool, &config, args).await,
-        None if verify_files => import::verify_files(&pool, &config).await,
-        None => serve(pool.clone(), config, owner).await,
+    let result = match (import, verify) {
+        (Some(args), _) => import::run_import(&pool, &config, args).await,
+        (None, Some(args)) => import::run_verify(&pool, &config, args).await,
+        (None, None) if verify_files => import::verify_files(&pool, &config).await,
+        (None, None) => serve(pool.clone(), config, owner).await,
     };
     close(pool).await?;
     result
@@ -109,6 +114,7 @@ async fn serve(
             events.clone(),
             &config.files_dir,
         ))
+        .merge(backups::router(pool.clone()))
         .merge(auth::router(pool.clone(), &config))
         .merge(organizer::router(pool.clone(), &config))
         .route(
@@ -121,6 +127,8 @@ async fn serve(
         .merge(api)
         .merge(Router::new().fallback(frontend).with_state(web));
     let listener = TcpListener::bind((config.host, config.port)).await?;
+    backups::configure(&config);
+    let backup_job = backups::spawn_job(&config);
     let purge = tokio::spawn(purge_expired(pool));
     println!("KEMXTRI listening on {}", listener.local_addr()?);
     let served = axum::serve(
@@ -134,6 +142,8 @@ async fn serve(
     .await;
     purge.abort();
     let _ = purge.await;
+    backup_job.abort();
+    let _ = backup_job.await;
     served?;
     Ok(())
 }

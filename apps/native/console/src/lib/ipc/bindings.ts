@@ -7,6 +7,10 @@ import type { InvokeOptions } from "@tauri-apps/api/core";
 export const commands = {
 	/**  IPC: returns [`AppInfo`]. */
 	appInfo: (options?: InvokeOptions) => __TAURI_INVOKE<AppInfo>("app_info", undefined, options),
+	/**  IPC: what was last pulled and when. */
+	backupsStatus: (options?: InvokeOptions) => __TAURI_INVOKE<BackupStatus_Serialize>("backups_status", undefined, options),
+	/**  IPC: pulls the newest backup now (Settings → Backups → Pull now). */
+	pullBackupsNow: (options?: InvokeOptions) => __TAURI_INVOKE<BackupStatus_Serialize>("pull_backups_now", undefined, options),
 	/**  IPC: the saved session token, if any. */
 	sessionGet: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("session_get", undefined, options),
 	/**  IPC: saves the session token. */
@@ -28,4 +32,41 @@ export type AppInfo = {
 	version: string,
 	/**  The folder holding the log and the settings file. */
 	dataDir: string,
+};
+
+/**  What the Settings page shows. */
+export type BackupStatus = BackupStatus_Serialize | BackupStatus_Deserialize;
+
+/**  What the Settings page shows. */
+export type BackupStatus_Deserialize = {
+	/**  `never`, `ok`, `offline`, `signedOut`, `notOwner`, `outdated` or `failed`. */
+	state?: string,
+	detail?: string | null,
+	/**  Unix ms of the last try and of the last one that worked. */
+	lastAttemptMs?: number | null,
+	lastSuccessMs?: number | null,
+	/**  The newest backup this PC holds. */
+	newestDate?: string | null,
+	newestSize?: number | null,
+	/**  Dumps kept, and files mirrored. */
+	kept?: number,
+	files?: number,
+	folder?: string,
+};
+
+/**  What the Settings page shows. */
+export type BackupStatus_Serialize = {
+	/**  `never`, `ok`, `offline`, `signedOut`, `notOwner`, `outdated` or `failed`. */
+	state: string,
+	detail: string | null,
+	/**  Unix ms of the last try and of the last one that worked. */
+	lastAttemptMs: number | null,
+	lastSuccessMs: number | null,
+	/**  The newest backup this PC holds. */
+	newestDate: string | null,
+	newestSize: number | null,
+	/**  Dumps kept, and files mirrored. */
+	kept: number,
+	files: number,
+	folder: string,
 };

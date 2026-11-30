@@ -5,6 +5,7 @@ import { AboutSection } from "@/features/settings/about-section"
 import { CompanySection } from "@/features/settings/company-section"
 import { GeneralSection } from "@/features/settings/general-section"
 import { companyQuery } from "@/features/sales/print/company-query"
+import { BackupsSection } from "@/features/settings/backups"
 import { UsersSection } from "@/features/settings/users"
 import { StudioLocksSection } from "@/features/settings/studio-locks"
 import { useIsOwner } from "@/lib/role"
@@ -23,6 +24,7 @@ const SECTIONS: ReadonlyArray<{ id: string; labelKey: MessageKey }> = [
   { id: "company", labelKey: "sales.company.title" },
   { id: "users", labelKey: "users.title" },
   { id: "studio-locks", labelKey: "studioLocks.title" },
+  { id: "backups", labelKey: "backups.title" },
   { id: "about", labelKey: "settings.about.title" },
 ]
 
@@ -44,7 +46,9 @@ function SettingsPage() {
         <SectionNav
           title={t("nav.settings")}
           items={SECTIONS.filter(
-            ({ id }) => (id !== "users" && id !== "studio-locks") || isOwner
+            ({ id }) =>
+              (id !== "users" && id !== "studio-locks" && id !== "backups") ||
+              isOwner
           ).map(({ id, labelKey }) => ({
             id,
             label: t(labelKey),
@@ -56,6 +60,7 @@ function SettingsPage() {
           <CompanySection />
           {isOwner && <UsersSection />}
           {isOwner && <StudioLocksSection />}
+          {isOwner && <BackupsSection />}
           <AboutSection />
         </div>
       </div>

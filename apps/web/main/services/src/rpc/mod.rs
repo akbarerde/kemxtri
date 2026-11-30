@@ -1,3 +1,4 @@
+mod backups;
 mod bundles;
 #[cfg(feature = "client-types")]
 mod client;
@@ -71,7 +72,7 @@ pub enum Access {
 }
 
 impl Access {
-    fn authorize(self, actor: Option<&Actor>) -> Result<(), CommandError> {
+    pub(crate) fn authorize(self, actor: Option<&Actor>) -> Result<(), CommandError> {
         if matches!(self, Self::Public) {
             return Ok(());
         }
@@ -996,6 +997,22 @@ commands![
         &[],
         ListStudioWristbandsArgs { project_id: Option<String> },
         Vec<studio::StudioWristbandDto>
+    ),
+    (
+        backups_list,
+        Owner,
+        backups::backups_list,
+        &[],
+        BackupsListArgs {},
+        Vec<crate::backups::BackupDto>
+    ),
+    (
+        files_since,
+        Owner,
+        backups::files_since,
+        &[],
+        FilesSinceArgs { after: Option<String> },
+        crate::backups::FilesPageDto
     ),
     (
         list_users,

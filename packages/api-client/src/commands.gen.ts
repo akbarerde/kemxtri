@@ -11,6 +11,7 @@ export const api = {
   addInventoryItem: (input: AddInventoryItemArgs["input"], _options?: CallOptions) => call<ItemDto>("add_inventory_item", { input }, _options),
   addPartner: (kind: AddPartnerArgs["kind"], input: AddPartnerArgs["input"], _options?: CallOptions) => call<PartnerDto>("add_partner", { kind, input }, _options),
   appInfo: (_options?: CallOptions) => call<AppInfo>("app_info", {}, _options),
+  backupsList: (_options?: CallOptions) => call<BackupDto[]>("backups_list", {}, _options),
   balanceSheetReport: (asOf: BalanceSheetReportArgs["asOf"], _options?: CallOptions) => call<BalanceSheetReportDto>("balance_sheet_report", { asOf }, _options),
   cancelPurchaseOrder: (id: CancelPurchaseOrderArgs["id"], _options?: CallOptions) => call<null>("cancel_purchase_order", { id }, _options),
   codesCounts: (_options?: CallOptions) => call<CodeCountsDto>("codes_counts", {}, _options),
@@ -34,6 +35,7 @@ export const api = {
   deleteInventoryOpname: (id: DeleteInventoryOpnameArgs["id"], _options?: CallOptions) => call<null>("delete_inventory_opname", { id }, _options),
   deletePartners: (ids: DeletePartnersArgs["ids"], _options?: CallOptions) => call<null>("delete_partners", { ids }, _options),
   deletePurchasingDraft: (kind: DeletePurchasingDraftArgs["kind"], id: DeletePurchasingDraftArgs["id"], _options?: CallOptions) => call<null>("delete_purchasing_draft", { kind, id }, _options),
+  filesSince: (after: FilesSinceArgs["after"], _options?: CallOptions) => call<FilesPageDto>("files_since", { after }, _options),
   financeEntryForSource: (source: FinanceEntryForSourceArgs["source"], sourceId: FinanceEntryForSourceArgs["sourceId"], _options?: CallOptions) => call<EntrySummaryDto | null>("finance_entry_for_source", { source, sourceId }, _options),
   getFinanceEntry: (id: GetFinanceEntryArgs["id"], _options?: CallOptions) => call<EntryDto>("get_finance_entry", { id }, _options),
   getFinanceExpense: (id: GetFinanceExpenseArgs["id"], _options?: CallOptions) => call<ExpenseDto>("get_finance_expense", { id }, _options),
@@ -279,6 +281,18 @@ export type AppInfo = {
 };
 
 export type AppInfoArgs = Record<string, never>;
+
+/**  One day's backup as the Owner's Console sees it. */
+export type BackupDto = {
+	date: string,
+	dump: string,
+	dumpSha256: string,
+	dumpSize: number,
+	manifest: string,
+	createdAtMs: number,
+};
+
+export type BackupsListArgs = Record<string, never>;
 
 export type BalanceSheetReportArgs = {
 	asOf: string,
@@ -576,6 +590,17 @@ export type ExportRunFactsInput = {
 	firstSheet: number,
 	lastSheet: number,
 	generatedAtMs: number,
+};
+
+/**  A page of the file store's files. */
+export type FilesPageDto = {
+	files: StoredFile[],
+	/**  The `after` of the next page; none on the last one. */
+	next: string | null,
+};
+
+export type FilesSinceArgs = {
+	after: string | null,
 };
 
 export type FinanceEntryForSourceArgs = {
@@ -1526,6 +1551,11 @@ export type StockReportDto = {
 	stockValueSen: string,
 	inventoryBooksSen: string,
 	differenceSen: string,
+};
+
+export type StoredFile = {
+	sha256: string,
+	size: number,
 };
 
 export type StudioBookHeldArgs = {

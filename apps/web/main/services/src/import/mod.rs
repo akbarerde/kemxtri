@@ -150,7 +150,7 @@ const MODULES: &[Module] = &[
     },
 ];
 
-const USAGE: &str = "Usage: kemxtri-server import --sqlite <copy.db> [--modules all|partners,studio,codes,inventory,sales,purchasing,finance,organizer] \
+const USAGE: &str = "Usage: kemxtri-server import|verify --sqlite <copy.db> [--modules all|partners,studio,codes,inventory,sales,purchasing,finance,organizer] \
 [--assets <copy of the assets folder>] [--owner-email <email> --owner-name <name>] [--seed-studio <new folder>] \
 [--wipe [--i-understand-this-is-the-live-server]]";
 
@@ -284,10 +284,10 @@ impl Report {
         out
     }
 
-    fn write(&self, sqlite: &Path, date: &str) -> std::io::Result<(PathBuf, PathBuf)> {
+    fn write(&self, sqlite: &Path, stem: &str, date: &str) -> std::io::Result<(PathBuf, PathBuf)> {
         let dir = sqlite.parent().unwrap_or_else(|| Path::new("."));
-        let json = dir.join(format!("import-report-{date}.json"));
-        let text = dir.join(format!("import-report-{date}.txt"));
+        let json = dir.join(format!("{stem}-report-{date}.json"));
+        let text = dir.join(format!("{stem}-report-{date}.txt"));
         std::fs::write(&json, serde_json::to_vec_pretty(self).unwrap_or_default())?;
         std::fs::write(&text, self.text())?;
         Ok((json, text))
@@ -448,7 +448,7 @@ pub async fn run_import(
     let taken = report.lock().unwrap_or_else(|e| e.into_inner()).take();
     let mut written_to = None;
     if let Some(taken) = &taken {
-        written_to = Some(taken.write(&args.sqlite, &date)?);
+        written_to = Some(taken.write(&args.sqlite, "import", &date)?);
     }
     if let Err(error) = outcome {
         // Rolled back: take back what the run put outside the database.
@@ -555,5 +555,68 @@ pub async fn verify_files(
             )
         )
         .into())
+    }
+}
+
+/// `kemxtri-server verify --sqlite <copy.db> [--modules …]`: the same
+/// comparison as the import's, run on a database as it is now (for example
+/// one restored from a backup), changing nothing. Exit code 0 only when
+/// every line is equal.
+pub async fn run_verify(
+    pool: &Pool,
+    config: &Config,
+    args: Args,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    refuse_real_data(&args.sqlite)?;
+    let names: Vec<&'static str> = MODULES
+        .iter()
+        .filter(|module| {
+            args.modules
+                .as_ref()
+                .is_none_or(|names| names.iter().any(|name| name == module.name))
+        })
+        .map(|module| module.name)
+        .collect();
+    let today = time::OffsetDateTime::now_utc().date();
+    let (sqlite, files_dir) = (args.sqlite.clone(), config.files_dir.clone());
+    let modules = names.clone();
+    let (lines, skipped) = run(pool, move |tx| {
+        let src = Connection::open_with_flags(&sqlite, OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .map_err(ImportError::from)?;
+        let context = verify::Context {
+            modules: &modules,
+            studio: None,
+            files_dir: &files_dir,
+            today,
+        };
+        Ok(verify::verify(&src, tx, &context)?)
+    })
+    .await?;
+    let differences = lines.iter().filter(|line| !line.equal).count();
+    let report = Report {
+        generated_at: format!("{:?}", time::OffsetDateTime::now_utc()),
+        sqlite: args.sqlite.display().to_string(),
+        modules: names.iter().map(|name| (*name).to_owned()).collect(),
+        ok: differences == 0,
+        differences,
+        imported: Vec::new(),
+        skipped,
+        lines,
+    };
+    let (_, text) = report.write(&args.sqlite, "verify", &today.to_string())?;
+    for line in report.lines.iter().filter(|line| !line.equal).take(20) {
+        eprintln!("DIFF {}: old {} / new {}", line.check, line.old, line.new);
+    }
+    println!(
+        "Verification: {} lines compared, {} differences
+Report: {}",
+        report.lines.len(),
+        differences,
+        text.display()
+    );
+    if differences == 0 {
+        Ok(())
+    } else {
+        Err(format!("The verification found {differences} difference(s).").into())
     }
 }

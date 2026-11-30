@@ -11,11 +11,9 @@ COPY . .
 RUN cargo build --locked -p kemxtri-server --release
 
 FROM debian:bookworm-slim
-RUN apt-get update && apt-get install --no-install-recommends -y ca-certificates curl \
-    && rm -rf /var/lib/apt/lists/* \
-    && groupadd --gid 1000 kemxtri && useradd --uid 1000 --gid 1000 --no-create-home kemxtri \
-    && install -d -o kemxtri -g kemxtri /data \
-    && touch /data/.keep && chown kemxtri:kemxtri /data/.keep
+# `pg_dump` 17 for the nightly backup comes from the PostgreSQL project's own
+# repository: Debian bookworm ships version 15, which cannot dump a 17 server.
+RUN apt-get update     && apt-get install --no-install-recommends -y ca-certificates curl gnupg     && install -d /usr/share/postgresql-common/pgdg     && curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc     && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" > /etc/apt/sources.list.d/pgdg.list     && apt-get update     && apt-get install --no-install-recommends -y postgresql-client-17     && apt-get purge -y gnupg && apt-get autoremove -y     && rm -rf /var/lib/apt/lists/*     && groupadd --gid 1000 kemxtri && useradd --uid 1000 --gid 1000 --no-create-home kemxtri     && install -d -o kemxtri -g kemxtri /data     && touch /data/.keep && chown kemxtri:kemxtri /data/.keep
 COPY --from=backend /workspace/target/release/kemxtri-server /usr/local/bin/kemxtri-server
 COPY --from=frontend /workspace/apps/web/main/dist /opt/kemxtri/marketplace
 COPY --from=frontend /workspace/apps/web/organizer/dist /opt/kemxtri/organizer

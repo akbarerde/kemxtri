@@ -72,6 +72,9 @@ impl<'a> Table<'a> {
 
 type Param = Box<dyn ToSql + Sync>;
 
+/// Bind parameters per statement (PostgreSQL allows 65 535).
+const BATCH_PARAMS: usize = 20_000;
+
 fn param(kind: Kind, value: ValueRef<'_>, column: &str) -> Result<Param, ImportError> {
     let bad = |what: &str| {
         ImportError::Refused(format!(
@@ -110,35 +113,60 @@ pub(super) fn copy_table(
         table.src,
         table.order_by
     );
-    let placeholders: Vec<String> = (1..=table.columns.len() + 2)
-        .map(|n| format!("${n}"))
-        .collect();
     let overriding = if table.identity {
         " OVERRIDING SYSTEM VALUE"
     } else {
         ""
     };
-    let insert = format!(
-        "INSERT INTO {} ({}, changed_by, changed_at_ms){overriding} VALUES ({}) {}",
-        table.dst,
-        names.join(", "),
-        placeholders.join(", "),
-        table.on_conflict,
-    );
+    // Rows go in several to a statement: over a tunnel to the live server,
+    // one round trip per row would take minutes.
+    let width = table.columns.len() + 2;
+    let batch_rows = (BATCH_PARAMS / width).max(1);
+    let insert_of = |rows: usize| {
+        let values: Vec<String> = (0..rows)
+            .map(|row| {
+                let cells: Vec<String> = (1..=width)
+                    .map(|n| format!("${}", row * width + n))
+                    .collect();
+                format!("({})", cells.join(", "))
+            })
+            .collect();
+        format!(
+            "INSERT INTO {} ({}, changed_by, changed_at_ms){overriding} VALUES {} {}",
+            table.dst,
+            names.join(", "),
+            values.join(", "),
+            table.on_conflict,
+        )
+    };
     let mut statement = src.prepare(&select)?;
     let mut rows = statement.query([])?;
     let mut count = 0;
-    while let Some(row) = rows.next()? {
-        let mut params: Vec<Param> = Vec::with_capacity(table.columns.len() + 2);
-        for (index, column) in table.columns.iter().enumerate() {
-            params.push(param(column.kind, row.get_ref(index)?, column.name)?);
+    let mut pending: Vec<Param> = Vec::new();
+    let mut pending_rows = 0;
+    let flush = |params: &mut Vec<Param>, rows: &mut usize| -> Result<(), ImportError> {
+        if *rows == 0 {
+            return Ok(());
         }
-        params.push(Box::new(audit.user_id.clone()));
-        params.push(Box::new(audit.at_ms));
         let refs: Vec<&(dyn ToSql + Sync)> = params.iter().map(|p| p.as_ref()).collect();
-        tx.execute(&insert, &refs)?;
+        tx.execute(&insert_of(*rows), &refs)?;
+        params.clear();
+        *rows = 0;
+        Ok(())
+    };
+    while let Some(row) = rows.next()? {
+        for (index, column) in table.columns.iter().enumerate() {
+            pending.push(param(column.kind, row.get_ref(index)?, column.name)?);
+        }
+        pending.push(Box::new(audit.user_id.clone()));
+        pending.push(Box::new(audit.at_ms));
+        pending_rows += 1;
         count += 1;
+        if pending_rows == batch_rows {
+            flush(&mut pending, &mut pending_rows)?;
+        }
     }
+    flush(&mut pending, &mut pending_rows)?;
     if table.identity {
         tx.query_one(
             &format!(

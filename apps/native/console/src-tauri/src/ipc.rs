@@ -13,6 +13,8 @@ pub const BINDINGS_PATH: &str = "../src/lib/ipc/bindings.ts";
 pub fn specta_builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new().commands(collect_commands![
         commands::app::app_info,
+        commands::backups::backups_status,
+        commands::backups::pull_backups_now,
         commands::session::session_get,
         commands::session::session_set,
         commands::session::session_clear,
