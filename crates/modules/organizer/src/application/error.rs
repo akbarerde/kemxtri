@@ -11,6 +11,9 @@ pub enum OrganizerError {
     /// Someone else saved the draft since it was loaded.
     #[error("Someone else changed this price draft.")]
     VersionConflict,
+    /// The profile breaks a length, required-field, language or postal-code rule.
+    #[error("Check the profile fields.")]
+    InvalidProfile,
     #[error("organizer storage error: {0}")]
     Storage(String),
 }
@@ -20,6 +23,7 @@ impl OrganizerError {
         match self {
             Self::NoDraft => Message::new("error.organizer.noDraft"),
             Self::Price(error) => error.message(),
+            Self::InvalidProfile => Message::new("error.organizer.invalidRequest"),
             Self::VersionConflict => Message::new("error.conflict"),
             Self::Storage(detail) => Message::new("error.storage").with("detail", detail.as_str()),
         }
@@ -44,6 +48,11 @@ impl From<OrganizerError> for CommandError {
         match error {
             OrganizerError::NoDraft | OrganizerError::Price(_) => CommandError::Validation {
                 field: "table".to_owned(),
+                message,
+                text,
+            },
+            OrganizerError::InvalidProfile => CommandError::Validation {
+                field: "profile".to_owned(),
                 message,
                 text,
             },

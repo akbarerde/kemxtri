@@ -5,9 +5,9 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use kemxtri_kernel::clock::{Clock, SystemClock};
+use kemxtri_organizer::{Organizer as Organizers, OrganizerError, ProfileInput};
 use kemxtri_organizer_core::price::{PriceItem, price_order};
-use kemxtri_postgres::{error::CommandError, run};
-use rusqlite::{Connection, OptionalExtension, params};
+use kemxtri_postgres::{Audit, Tx, error::CommandError, run};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -52,23 +52,45 @@ pub(super) async fn contact() -> Json<Value> {
     )
 }
 
-async fn current(organizer: &Organizer, headers: HeaderMap) -> Result<Option<Actor>, Error> {
-    let cookie_name = organizer.site.cookie_name("kemxtri");
-    run(&organizer.pool, move |tx| {
-        match authenticate(tx, &headers, &cookie_name) {
-            Ok(actor) => Ok(Some(actor)),
-            Err(CommandError::Unauthorized { .. }) => Ok(None),
-            Err(error) => Err(error),
-        }
-    })
-    .await
-    .map_err(internal)
+/// The signed-in organizer, or `None` for a visitor without a valid session.
+fn session(
+    tx: &Tx<'_>,
+    headers: &HeaderMap,
+    cookie_name: &str,
+) -> Result<Option<Actor>, CommandError> {
+    match authenticate(tx, headers, cookie_name) {
+        Ok(actor) => Ok(Some(actor)),
+        Err(CommandError::Unauthorized { .. }) => Ok(None),
+        Err(error) => Err(error),
+    }
 }
 
-async fn required(organizer: &Organizer, headers: HeaderMap) -> Result<Actor, Error> {
-    current(organizer, headers)
-        .await?
-        .ok_or((StatusCode::UNAUTHORIZED, Json(json!({"error":"session"}))))
+/// Runs `f` with the module on the transaction, writing as `actor`.
+fn organizers<T>(
+    tx: &Tx<'_>,
+    actor: &Actor,
+    f: impl FnOnce(&Organizers<'_, '_>) -> Result<T, OrganizerError>,
+) -> Result<T, CommandError> {
+    let clock = SystemClock;
+    let audit = Audit::new(actor.user_id.clone(), clock.now_unix_ms());
+    Ok(f(&Organizers::new(tx, &clock, &audit))?)
+}
+
+/// The response for a command that failed.
+fn failed(error: CommandError) -> Error {
+    match error {
+        CommandError::Validation { .. } => invalid(),
+        CommandError::Conflict { .. } => (
+            StatusCode::CONFLICT,
+            Json(json!({"key":"error.conflict","params":{}})),
+        ),
+        CommandError::Unauthorized { .. } => unauthorized(),
+        error => internal(error),
+    }
+}
+
+fn unauthorized() -> Error {
+    (StatusCode::UNAUTHORIZED, Json(json!({"error":"session"})))
 }
 
 fn same_origin(organizer: &Organizer, headers: &HeaderMap) -> Result<(), Error> {
@@ -102,25 +124,28 @@ fn default_language(headers: &HeaderMap) -> String {
         .to_owned()
 }
 
-fn stored_language(db: &Connection, id: &str) -> rusqlite::Result<Option<String>> {
-    db.query_row(
-        "SELECT language FROM profiles WHERE user_id=?",
-        [id],
-        |row| row.get(0),
-    )
-    .optional()
-}
-
 pub(super) async fn profile(State(organizer): State<Organizer>, headers: HeaderMap) -> Reply {
     let language = default_language(&headers);
-    let actor = required(&organizer, headers).await?;
-    let result=blocking(move || {
-        let db=open(&organizer.data)?;
-        Ok(db.query_row("SELECT name,contact_person,phone,address,city,postal_code,tax_id,language FROM profiles WHERE user_id=?",
-            [&actor.user_id],|row| Ok(Profile{name:row.get(0)?,contact_person:row.get(1)?,phone:row.get(2)?,address:row.get(3)?,city:row.get(4)?,postal_code:row.get(5)?,tax_id:row.get(6)?,language:row.get(7)?}))
-            .optional()?.unwrap_or(Profile {name:actor.name,contact_person:String::new(),phone:String::new(),address:String::new(),city:String::new(),postal_code:String::new(),tax_id:String::new(),language}))
-    }).await?;
-    Ok(Json(result).into_response())
+    let cookie_name = organizer.site.cookie_name("kemxtri");
+    let profile = run(&organizer.pool, move |tx| {
+        let actor = session(tx, &headers, &cookie_name)?.ok_or_else(CommandError::signed_out)?;
+        let profile = organizers(tx, &actor, |organizers| {
+            organizers.profile(&actor.user_id, &actor.name, &language)
+        })?;
+        Ok(Profile {
+            name: profile.name,
+            contact_person: profile.contact_person,
+            phone: profile.phone,
+            address: profile.address,
+            city: profile.city,
+            postal_code: profile.postal_code,
+            tax_id: profile.tax_id,
+            language: profile.language,
+        })
+    })
+    .await
+    .map_err(failed)?;
+    Ok(Json(profile).into_response())
 }
 
 fn language_cookie(organizer: &Organizer, lang: &str) -> Response {
@@ -142,55 +167,50 @@ fn language_cookie(organizer: &Organizer, lang: &str) -> Response {
 pub(super) async fn save_profile(
     State(organizer): State<Organizer>,
     headers: HeaderMap,
-    Json(mut input): Json<Profile>,
+    Json(input): Json<Profile>,
 ) -> Reply {
     same_origin(&organizer, &headers)?;
-    let actor = required(&organizer, headers).await?;
-    for (value, max) in [
-        (&mut input.name, 80),
-        (&mut input.contact_person, 60),
-        (&mut input.phone, 30),
-        (&mut input.address, 240),
-        (&mut input.city, 60),
-        (&mut input.postal_code, 5),
-        (&mut input.tax_id, 30),
-    ] {
-        *value = value.trim().to_owned();
-        if value.chars().count() > max {
-            return Err(invalid());
-        }
-    }
-    if input.name.is_empty()
-        || input.phone.is_empty()
-        || !matches!(input.language.as_str(), "id" | "en")
-        || !input.postal_code.is_empty()
-            && (input.postal_code.len() != 5
-                || !input.postal_code.bytes().all(|b| b.is_ascii_digit()))
-    {
-        return Err(invalid());
-    }
     let response = language_cookie(&organizer, &input.language);
-    blocking(move || {
-        open(&organizer.data)?.execute("INSERT INTO profiles(user_id,name,contact_person,phone,address,city,postal_code,tax_id,language,updated_at_ms)
-            VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET name=excluded.name,contact_person=excluded.contact_person,
-            phone=excluded.phone,address=excluded.address,city=excluded.city,postal_code=excluded.postal_code,tax_id=excluded.tax_id,
-            language=excluded.language,updated_at_ms=excluded.updated_at_ms",
-            params![actor.user_id,input.name,input.contact_person,input.phone,input.address,input.city,input.postal_code,input.tax_id,input.language,SystemClock.now_unix_ms()])?;
-        Ok(())
-    }).await?;
+    let cookie_name = organizer.site.cookie_name("kemxtri");
+    run(&organizer.pool, move |tx| {
+        let actor = session(tx, &headers, &cookie_name)?.ok_or_else(CommandError::signed_out)?;
+        // The profile is the session user's; there is no parameter for another.
+        organizers(tx, &actor, |organizers| {
+            organizers.save_profile(
+                &actor.user_id,
+                ProfileInput {
+                    name: input.name,
+                    contact_person: input.contact_person,
+                    phone: input.phone,
+                    address: input.address,
+                    city: input.city,
+                    postal_code: input.postal_code,
+                    tax_id: input.tax_id,
+                    language: input.language,
+                },
+                None,
+            )
+        })
+    })
+    .await
+    .map_err(failed)?;
     Ok(response)
 }
 
 pub(super) async fn language(State(organizer): State<Organizer>, headers: HeaderMap) -> Reply {
     let fallback = default_language(&headers);
-    let value = if let Some(actor) = current(&organizer, headers).await? {
-        blocking(move || {
-            Ok(stored_language(&open(&organizer.data)?, &actor.user_id)?.unwrap_or(fallback))
-        })
-        .await?
-    } else {
-        fallback
-    };
+    let cookie_name = organizer.site.cookie_name("kemxtri");
+    let value = run(&organizer.pool, move |tx| {
+        let Some(actor) = session(tx, &headers, &cookie_name)? else {
+            return Ok(fallback);
+        };
+        let stored = organizers(tx, &actor, |organizers| {
+            organizers.stored_language(&actor.user_id)
+        })?;
+        Ok(stored.unwrap_or(fallback))
+    })
+    .await
+    .map_err(failed)?;
     Ok(Json(value).into_response())
 }
 
@@ -204,15 +224,16 @@ pub(super) async fn set_language(
         return Err(invalid());
     }
     let response = language_cookie(&organizer, &value);
-    if let Some(actor) = current(&organizer, headers).await? {
-        blocking(move || {
-            open(&organizer.data)?.execute(
-                "UPDATE profiles SET language=?,updated_at_ms=? WHERE user_id=?",
-                params![value, SystemClock.now_unix_ms(), actor.user_id],
-            )?;
-            Ok(())
-        })
-        .await?;
-    }
+    let cookie_name = organizer.site.cookie_name("kemxtri");
+    run(&organizer.pool, move |tx| {
+        if let Some(actor) = session(tx, &headers, &cookie_name)? {
+            organizers(tx, &actor, |organizers| {
+                organizers.set_language(&actor.user_id, &value)
+            })?;
+        }
+        Ok(())
+    })
+    .await
+    .map_err(failed)?;
     Ok(response)
 }
