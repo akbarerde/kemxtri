@@ -113,6 +113,8 @@ impl Finance<'_, '_> {
 
     pub fn void_transfer(&self, id: &str, on_date: &str) -> Result<(), FinanceError> {
         self.atomically(|| {
+            // Locked, then read in a new statement, so a second void sees the first.
+            cash_bank::lock_transfer(self.tx, id)?;
             let transfer = cash_bank::transfer(self.tx, id)?
                 .ok_or(FinanceError::NotFound("error.finance.transferMissing"))?;
             if transfer.status != TransferStatus::Posted {

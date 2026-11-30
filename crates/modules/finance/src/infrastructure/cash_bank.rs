@@ -85,6 +85,15 @@ pub(crate) fn transfer(tx: &Tx<'_>, id: &str) -> Stored<Option<TransferDto>> {
     .transpose()
 }
 
+/// Locks the transfer's row until the transaction ends.
+pub(crate) fn lock_transfer(tx: &Tx<'_>, id: &str) -> Stored<()> {
+    tx.query_opt(
+        "SELECT 1 FROM finance.transfers WHERE id = $1 FOR UPDATE",
+        &[&id],
+    )?;
+    Ok(())
+}
+
 pub(crate) fn insert_transfer(
     tx: &Tx<'_>,
     audit: &Audit,

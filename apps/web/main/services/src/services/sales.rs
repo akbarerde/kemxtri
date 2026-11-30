@@ -48,7 +48,7 @@ fn customer(
 ) -> Result<PartnerDto, CommandError> {
     let otherwise =
         || CommandError::validation("customer", Message::new("error.sales.activeCustomer"));
-    match Partners::new(tx, clock, audit).get(id) {
+    match Partners::new(tx, clock, audit).get_for_use(id) {
         Ok(customer) if customer.kind == PartnerKind::Customer && (customer.active || !active) => {
             Ok(customer)
         }

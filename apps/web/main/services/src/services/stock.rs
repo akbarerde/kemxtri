@@ -241,6 +241,9 @@ pub fn delete_items(
     audit: &Audit,
     ids: &[String],
 ) -> Result<(), CommandError> {
+    // Lock first: the reference counts below then see every purchase order
+    // that picked these items up (`get_item_for_use`) and committed meanwhile.
+    Inventory::new(tx, clock, audit).lock_items(ids)?;
     super::purchasing::ensure_items_unused(tx, clock, audit, ids)?;
     let inventory = Inventory::new(tx, clock, audit);
     for item in inventory

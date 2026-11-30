@@ -14,8 +14,14 @@ pub struct CategoryDto {
     pub description: String,
     pub parent: Option<String>,
     /// Ignored when saving: send `expected_version` to `update_category`.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_zero")]
+    #[specta(type = Option<f64>)]
     pub version: f64,
+}
+
+/// Accepts a missing or `null` version (the generated client type allows both).
+fn null_as_zero<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<f64, D::Error> {
+    Ok(Option::<f64>::deserialize(deserializer)?.unwrap_or(0.0))
 }
 
 /// Editable fields of an item.

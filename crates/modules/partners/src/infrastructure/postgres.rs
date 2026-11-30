@@ -55,14 +55,40 @@ impl<'a, 'b> PgPartners<'a, 'b> {
     }
 
     pub(crate) fn find(&self, id: PartnerId) -> Result<Option<PartnerDto>, ::postgres::Error> {
+        self.find_with(id, "")
+    }
+
+    /// Like `find`, holding a share lock until commit, so a concurrent
+    /// delete waits for this transaction and then sees what it wrote.
+    pub(crate) fn find_shared(
+        &self,
+        id: PartnerId,
+    ) -> Result<Option<PartnerDto>, ::postgres::Error> {
+        self.find_with(id, " FOR SHARE")
+    }
+
+    fn find_with(
+        &self,
+        id: PartnerId,
+        lock: &str,
+    ) -> Result<Option<PartnerDto>, ::postgres::Error> {
         self.0
             .query_opt(
-                &format!("SELECT {COLUMNS} FROM partners.partners WHERE id = $1"),
+                &format!("SELECT {COLUMNS} FROM partners.partners WHERE id = $1{lock}"),
                 &[&id.to_string()],
             )?
             .as_ref()
             .map(read_partner)
             .transpose()
+    }
+
+    /// Locks the given partners for update, in id order so two callers can't deadlock.
+    pub(crate) fn lock(&self, ids: &[String]) -> Result<(), ::postgres::Error> {
+        self.0.execute(
+            "SELECT id FROM partners.partners WHERE id = ANY($1) ORDER BY id FOR UPDATE",
+            &[&ids],
+        )?;
+        Ok(())
     }
 
     pub(crate) fn code_keys(&self, kind: PartnerKind) -> Result<Vec<String>, ::postgres::Error> {

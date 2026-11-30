@@ -136,17 +136,22 @@ pub async fn run_import(
     args: Args,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     refuse_real_data(&args.sqlite)?;
+    // Modules always run in `MODULES` order (each one reads what the
+    // earlier ones wrote), whatever order `--modules` lists them in.
     let selected: Vec<&'static Module> = match &args.modules {
         None => MODULES.iter().collect(),
-        Some(names) => names
-            .iter()
-            .map(|name| {
-                MODULES
-                    .iter()
-                    .find(|module| module.name == name)
-                    .ok_or_else(|| format!("Unknown module “{name}”."))
-            })
-            .collect::<Result<_, _>>()?,
+        Some(names) => {
+            if let Some(name) = names
+                .iter()
+                .find(|name| !MODULES.iter().any(|module| module.name == name.as_str()))
+            {
+                return Err(format!("Unknown module “{name}”.").into());
+            }
+            MODULES
+                .iter()
+                .filter(|module| names.iter().any(|name| name == module.name))
+                .collect()
+        }
     };
     let path = args.sqlite;
     let counts = run(pool, move |tx| {

@@ -29,7 +29,8 @@ pub(super) fn import_studio(
         directory.upsert_project(&ProjectRow {
             id: row.get(0)?,
             name: row.get(1)?,
-            // Customers and Sales Orders link projects when Sales is imported.
+            // Not filled by the import (the Sales Order -> project link is
+            // `sales.orders.project_id`); nothing on the server reads these yet.
             customer_id: None,
             sales_order_id: None,
             status: "active".into(),

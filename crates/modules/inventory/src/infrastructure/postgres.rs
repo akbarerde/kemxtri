@@ -338,6 +338,25 @@ impl<'a, 'b> PgItems<'a, 'b> {
         self.find(id)
     }
 
+    /// The item with a share lock held until commit, for a document that is
+    /// about to refer to it: a concurrent delete waits and then sees it.
+    pub(crate) fn find_shared(&self, id: ItemId) -> Stored<Option<Item>> {
+        self.tx.query_opt(
+            "SELECT 1 FROM inventory.items WHERE id = $1 FOR SHARE",
+            &[&id.to_string()],
+        )?;
+        self.find(id)
+    }
+
+    /// Locks the given items for update, in id order so two callers can't deadlock.
+    pub(crate) fn lock_items(&self, ids: &[String]) -> Stored<()> {
+        self.tx.execute(
+            "SELECT id FROM inventory.items WHERE id = ANY($1) ORDER BY id FOR UPDATE",
+            &[&ids],
+        )?;
+        Ok(())
+    }
+
     /// The Material item named `name`, its row locked (see [`Self::find_locked`]).
     pub(crate) fn find_material_locked(&self, name: &ItemName) -> Stored<Option<Item>> {
         self.tx.query_opt(

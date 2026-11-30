@@ -46,7 +46,7 @@ fn supplier(
             Message::new("error.purchasing.activeSupplier"),
         )
     };
-    let partner = match Partners::new(tx, clock, audit).get(id) {
+    let partner = match Partners::new(tx, clock, audit).get_for_use(id) {
         Ok(partner) if partner.kind == PartnerKind::Supplier && (partner.active || !active) => {
             partner
         }
@@ -65,7 +65,11 @@ fn supplier(
 }
 
 fn item(inventory: &Inventory<'_, '_>, id: &str) -> Result<ItemDto, CommandError> {
-    inventory.get_item(id).map_err(|error| match error {
+    item_required(inventory.get_item(id))
+}
+
+fn item_required(found: Result<ItemDto, InventoryError>) -> Result<ItemDto, CommandError> {
+    found.map_err(|error| match error {
         InventoryError::NotFound { .. } => {
             CommandError::validation("itemId", Message::new("error.purchasing.itemRequired"))
         }
@@ -88,7 +92,8 @@ fn ordered_items(
         .map(|line| line.item_id.as_str())
         .filter(|id| seen.insert(*id))
         .map(|id| {
-            let item = item(&inventory, id)?;
+            // Share-locked: a concurrent delete waits and then counts this order.
+            let item = item_required(inventory.get_item_for_use(id))?;
             Ok(PurchaseItemSnapshot {
                 id: item.id,
                 code: item.code,

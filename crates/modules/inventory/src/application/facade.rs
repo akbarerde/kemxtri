@@ -96,6 +96,20 @@ impl<'a, 'b> Inventory<'a, 'b> {
             .ok_or_else(|| not_found(id))
     }
 
+    /// `get_item` for a document that is about to refer to the item: the row
+    /// stays share-locked until commit, so a delete can't slip in between.
+    pub fn get_item_for_use(&self, id: &str) -> Result<ItemDto, InventoryError> {
+        self.repo
+            .find_shared(item_id(id)?)?
+            .map(to_dto)
+            .ok_or_else(|| not_found(id))
+    }
+
+    /// Locks the items about to be deleted, before their references are counted.
+    pub fn lock_items(&self, ids: &[String]) -> Result<(), InventoryError> {
+        Ok(self.repo.lock_items(ids)?)
+    }
+
     pub fn list_categories(&self) -> Result<Vec<CategoryDto>, InventoryError> {
         Ok(self.repo.categories()?)
     }

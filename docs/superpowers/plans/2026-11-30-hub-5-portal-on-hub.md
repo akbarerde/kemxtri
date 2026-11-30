@@ -65,7 +65,7 @@
 
 **Files:**
 
-- `organizer/web.rs`: `/api/organizer/prices` reads the latest published table from the module, and `/api/organizer/quote` uses it, with the same bodies as today.
+- `organizer/web.rs`: `/api/organizer/prices` reads the latest published table from `organizer.price_tables` (the `kemxtri-organizer` module, on PostgreSQL since stage 2), and `/api/organizer/quote` uses it, with the same bodies as today.
 - `organizer.rs`:
   - delete `open`, `initialize`, `create_device`, `ping`, `publish`, `latest` over SQLite, and `organizer/sql/`;
   - delete `organizer/archives.rs` and its daily snapshot task;
@@ -86,8 +86,8 @@
 **Files:**
 
 - Server organizer module and `rpc/organizer.rs`:
-  - `publish_price_table { table }` (Access::Owner) assigns `version = max + 1` inside the transaction (`FOR UPDATE` on the latest row), stamps `published_at_ms` and stores it;
-  - `price_draft`, `save_price_draft` and `published_version` (Access::Internal) replace Console's local ones; topic `organizer`.
+  - stage 2 already added `organizer_price_draft`, `save_organizer_price_draft` (Access::Internal) and `publish_organizer_prices` (Access::Owner, `version = published + 1`), topic `organizer`; reuse them, and check that two concurrent publishes give n+1 and n+2;
+  - `waiting_to_send` stays false (drop it from the DTO if Console no longer reads it).
 - Console:
   - `features/organizer/prices-page.tsx` uses `api`;
   - remove Settings → Organizer (server URL + device token), the organizer sync loop (`workflows/organizer/*` remnants), the backup pull of organizer archives (`organizer-backups`), and the `portal_*` local tables' use;

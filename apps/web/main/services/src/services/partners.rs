@@ -13,6 +13,9 @@ pub fn delete(
     audit: &Audit,
     ids: &[String],
 ) -> Result<(), CommandError> {
+    // Lock first: the reference counts below then see every document that
+    // picked these partners up (`get_for_use`) and committed meanwhile.
+    Partners::new(tx, clock, audit).lock(ids)?;
     sales::ensure_customers_unused(tx, clock, audit, ids)?;
     purchasing::ensure_suppliers_unused(tx, clock, audit, ids)?;
     finance::guard_supplier_delete(tx, clock, audit, ids)?;

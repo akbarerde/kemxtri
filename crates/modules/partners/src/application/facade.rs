@@ -42,6 +42,19 @@ impl<'a, 'b> Partners<'a, 'b> {
             .ok_or_else(|| not_found(id))
     }
 
+    /// `get` for a document that is about to refer to the partner: the row
+    /// stays share-locked until commit, so a delete can't slip in between.
+    pub fn get_for_use(&self, id: &str) -> Result<PartnerDto, PartnersError> {
+        self.repo
+            .find_shared(partner_id(id)?)?
+            .ok_or_else(|| not_found(id))
+    }
+
+    /// Locks the partners about to be deleted, before their references are counted.
+    pub fn lock(&self, ids: &[String]) -> Result<(), PartnersError> {
+        Ok(self.repo.lock(ids)?)
+    }
+
     pub fn next_code(&self, kind: PartnerKind) -> Result<String, PartnersError> {
         let prefix = match kind {
             PartnerKind::Customer => "CUS-",

@@ -44,7 +44,7 @@ fn supplier_snapshot(
     audit: &Audit,
     id: &str,
 ) -> Result<ExpenseSupplier, CommandError> {
-    match Partners::new(tx, clock, audit).get(id) {
+    match Partners::new(tx, clock, audit).get_for_use(id) {
         Ok(partner) if partner.active && partner.kind == PartnerKind::Supplier => {
             Ok(ExpenseSupplier {
                 id: partner.id,
