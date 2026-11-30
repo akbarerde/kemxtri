@@ -34,7 +34,7 @@ rm -rf -- src.old
 if [ -d src ]; then mv src src.old; fi
 mv src.new src
 cd src
-docker compose --env-file "$root/.env" -f deploy/hub/compose.yaml up -d --build --force-recreate --remove-orphans
+docker compose --env-file "$root/.env" -f deploy/prod/compose.yaml up -d --build --force-recreate --remove-orphans
 `
 
 async function deploy() {
@@ -50,7 +50,7 @@ async function deploy() {
   const hostname = /^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$/
   if (!host || !hostname.test(host) || !domain || !hostname.test(domain)) {
     throw new Error(
-      "Set DEPLOY_HOST and ORGANIZER_DOMAIN in deploy/hub/.env.deploy."
+      "Set DEPLOY_HOST and ORGANIZER_DOMAIN in deploy/prod/.env.deploy."
     )
   }
 

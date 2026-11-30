@@ -2,7 +2,7 @@
 
 **KEMXTRI Console** (`apps/native/console`) is a Windows native app for wristband variable data merge and imposition: import artwork, generate or import QR codes and sequential numbers, and export print-ready PDF sheets. It is built with [Tauri 2](https://tauri.app), a [TanStack Router](https://tanstack.com/router) frontend, and a Rust backend organized as a modular monolith, in a pnpm + Turborepo monorepo.
 
-The monorepo also holds two web apps, both served by one Rust service (`kemxtri-server`): the **KEMXTRI Ticket Marketplace** (`apps/web/main`), where attendees buy tickets online, and the **KEMXTRI Organizer** dashboard (`apps/web/organizer`) for event organizers. The marketplace is a placeholder page until ticket sales are built. The dashboard has bilingual public pages, verified organizer accounts with billing profiles, and a price list and calculator. Pair Console under **Settings → Organizer**, then publish prices from **Sales → Organizer Prices**. Ordering comes in stage 2. [Deployment](deploy/hub/README.md)
+The monorepo also holds two web apps, both served by one Rust service (`kemxtri-server`): the **KEMXTRI Ticket Marketplace** (`apps/web/main`), where attendees buy tickets online, and the **KEMXTRI Organizer** dashboard (`apps/web/organizer`) for event organizers. The marketplace is a placeholder page until ticket sales are built. The dashboard has bilingual public pages, verified organizer accounts with billing profiles, and a price list and calculator. Pair Console under **Settings → Organizer**, then publish prices from **Sales → Organizer Prices**. Ordering comes in stage 2. [Deployment](deploy/prod/README.md)
 
 ![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?logo=tauri&logoColor=white)
 ![Rust](https://img.shields.io/badge/Rust-2024-000000?logo=rust&logoColor=white)
@@ -43,13 +43,13 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri dev` starts the Vite dev server on port 3000 and opens the KEMXTRI Console window. To run the organizer dashboard at [http://localhost:3001](http://localhost:3001) and the marketplace at [http://localhost:3002](http://localhost:3002), start the Hub server first. [Local setup](deploy/hub/README.md#local-development)
+`pnpm tauri dev` starts the Vite dev server on port 3000 and opens the KEMXTRI Console window. To run the organizer dashboard at [http://localhost:3001](http://localhost:3001) and the marketplace at [http://localhost:3002](http://localhost:3002), start the Hub server first. [Local setup](deploy/prod/README.md#local-development)
 
 ## KEMXTRI Hub
 
 Hub stage 1 provides the Axum server, PostgreSQL migrations, shared accounts
 (Rust sign-in, no separate auth service), authenticated commands, live change events and a generated TypeScript
-client. Start the local PostgreSQL service with `pnpm hub:db` and regenerate the
+client. Start the local PostgreSQL service with `pnpm dev:db` and regenerate the
 client with `pnpm api:client`. [Hub local setup and API](apps/web/main/services/README.md)
 
 ### Build the installer
@@ -131,9 +131,9 @@ Run from the repository root. Turborepo runs the JavaScript tasks across all wor
 | `pnpm format:check` | Check Prettier formatting of code and config files                |
 | `pnpm bindings`     | Regenerate the typed IPC bindings from the Rust commands          |
 | `pnpm organizer:types` | Regenerate the dashboard's TypeScript types from the shared Rust protocol |
-| `pnpm hub:db`       | Start the local PostgreSQL 17 service                              |
+| `pnpm dev:db`       | Start the local PostgreSQL 17 service                              |
 | `pnpm api:client`   | Regenerate the Hub's TypeScript client                             |
-| `pnpm hub:deploy`   | Deploy the current commit to the configured VPS                    |
+| `pnpm prod:deploy`   | Deploy the current commit to the configured VPS                    |
 | `pnpm check`        | The full gate: typecheck, lint, build, format:check and rust:lint |
 
 To run a script in a single workspace, use a filter, e.g. `pnpm --filter console dev` or `pnpm --filter @workspace/ui typecheck`.

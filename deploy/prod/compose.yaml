@@ -1,4 +1,4 @@
-name: kemxtri-hub
+name: kemxtri-prod
 
 services:
   caddy:
@@ -21,7 +21,7 @@ services:
   web:
     build:
       context: ../..
-      dockerfile: deploy/hub/web.Dockerfile
+      dockerfile: deploy/prod/web.Dockerfile
     restart: unless-stopped
     depends_on:
       postgres:
@@ -42,7 +42,7 @@ services:
       CONTACT_PHONE: ${CONTACT_PHONE:-}
       CONTACT_ADDRESS: ${CONTACT_ADDRESS:-}
     volumes:
-      - hub_data:/data
+      - prod_data:/data
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/health"]
       interval: 10s
@@ -60,7 +60,7 @@ services:
       POSTGRES_SERVER_PASSWORD: ${POSTGRES_SERVER_PASSWORD:?Set POSTGRES_SERVER_PASSWORD}
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ../postgres/roles.sql:/docker-entrypoint-initdb.d/roles.sql:ro
+      - ./roles.sql:/docker-entrypoint-initdb.d/roles.sql:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "kemxtri", "-d", "kemxtri"]
       interval: 2s
@@ -68,7 +68,7 @@ services:
       retries: 15
 
 volumes:
-  hub_data:
+  prod_data:
   caddy_data:
   caddy_config:
   pgdata:

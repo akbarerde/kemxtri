@@ -14,10 +14,10 @@
     "rust:lint": "cargo clippy --workspace --all-targets --features kemxtri-server/client-types -- -D warnings && cargo fmt --all --check",
     "check": "turbo run typecheck lint build && pnpm format:check && pnpm rust:lint",
     "bindings": "pnpm --filter console bindings",
-    "hub:db": "docker compose -f deploy/dev/compose.yaml up -d",
+    "dev:db": "docker compose -f deploy/dev/compose.yaml up -d",
     "api:client": "cargo run -q -p kemxtri-server --features client-types --example client",
     "organizer:types": "cargo run -q -p kemxtri-organizer-core --example typescript",
-    "hub:deploy": "node deploy/hub/deploy.mjs"
+    "prod:deploy": "node deploy/prod/deploy.mjs"
   },
   "devDependencies": {
     "prettier": "catalog:",

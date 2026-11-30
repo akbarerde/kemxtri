@@ -1,4 +1,4 @@
-name: kemxtri-hub-dev
+name: kemxtri-dev
 
 services:
   postgres:
@@ -12,7 +12,7 @@ services:
       - "127.0.0.1:5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ../postgres/roles.sql:/docker-entrypoint-initdb.d/roles.sql:ro
+      - ./roles.sql:/docker-entrypoint-initdb.d/roles.sql:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "kemxtri", "-d", "kemxtri"]
       interval: 2s

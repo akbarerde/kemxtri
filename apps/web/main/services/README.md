@@ -13,7 +13,7 @@ local SQLite stores at this stage.
 Copy [the development environment example](../../../deploy/dev/.env.example) to
 `deploy/dev/.env` and set two distinct development passwords. Use URL-safe
 characters for the server password or percent-encode it in the connection
-string. Run `pnpm hub:db` from the repository root. PostgreSQL listens on
+string. Run `pnpm dev:db` from the repository root. PostgreSQL listens on
 `127.0.0.1:5433` and initializes the `kemxtri` database with a `kemxtri_server`
 login that owns every schema the server creates.
 
@@ -21,7 +21,7 @@ Start the server from a PowerShell terminal.
 
 ```powershell
 $env:DATABASE_URL = "postgresql://kemxtri_server:<server-password>@127.0.0.1:5433/kemxtri"
-$env:ORGANIZER_DATA_DIR = Join-Path ([IO.Path]::GetTempPath()) "kemxtri-hub-organizer"
+$env:ORGANIZER_DATA_DIR = Join-Path ([IO.Path]::GetTempPath()) "kemxtri-dev-organizer"
 cargo run --locked -p kemxtri-server
 ```
 
@@ -79,7 +79,7 @@ Cookie-authenticated writes must send the `Origin` of the site they came from. T
 endpoint accepts bearer tokens only.
 
 If an earlier build created Better Auth accounts in the `auth` schema, run
-[import-legacy-accounts.sql](../../../../deploy/postgres/import-legacy-accounts.sql)
+[import-legacy-accounts.sql](../../../../deploy/prod/import-legacy-accounts.sql)
 once as the database administrator after the server has started.
 
 For scratch verification, create databases named `kemxtri_scratch_*`, give
