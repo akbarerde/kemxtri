@@ -12,10 +12,21 @@ import { useT } from "@/lib/i18n"
 import { getLanguage } from "@/lib/i18n/language"
 import { getTranslator } from "@/lib/i18n/translators"
 import { getSession } from "@/lib/organizer"
+import type { Language } from "@workspace/ui/lib/translator"
+
+// While the database is down the language and the session cannot be read.
+// The pages that do not need an account still open: the language falls back
+// to the `lang` cookie and the visitor looks signed out.
+function cookieLanguage(): Language {
+  return /(?:^|; )lang=en(?:;|$)/.test(document.cookie) ? "en" : "id"
+}
 
 export const Route = createRootRoute({
   loader: async () => {
-    const [language, session] = await Promise.all([getLanguage(), getSession()])
+    const [language, session] = await Promise.all([
+      getLanguage().catch(cookieLanguage),
+      getSession().catch(() => null),
+    ])
     return { language, signedIn: !!session }
   },
   head: ({ loaderData }) => {
