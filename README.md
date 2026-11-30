@@ -1,8 +1,8 @@
 # KEMXTRI
 
-**KEMXTRI Console** (`apps/native/console`) is a Windows native app for wristband variable data merge and imposition: import artwork, generate or import QR codes and sequential numbers, and export print-ready PDF sheets. It is built with [Tauri 2](https://tauri.app), a [TanStack Router](https://tanstack.com/router) frontend, and a Rust backend organized as a modular monolith, in a pnpm + Turborepo monorepo.
+KEMXTRI has two Windows desktop apps and a central server. **KEMXTRI Console** (`apps/native/console`) is the ERP: inventory, partners, sales, purchasing, finance, reports and organizer prices, for the whole team at once. **KEMXTRI Studio** (`apps/native/studio`) is where wristbands are made: import artwork, generate or import QR codes and sequential numbers, and export print-ready PDF sheets. Both are built with [Tauri 2](https://tauri.app), a [TanStack Router](https://tanstack.com/router) frontend, and a Rust backend organized as a modular monolith, in a pnpm + Turborepo monorepo.
 
-The monorepo also holds two web apps, both served by one Rust service (`kemxtri-server`): the **KEMXTRI Ticket Marketplace** (`apps/web/main`), where attendees buy tickets online, and the **KEMXTRI Organizer** dashboard (`apps/web/organizer`) for event organizers. The marketplace is a placeholder page until ticket sales are built. The dashboard has bilingual public pages, verified organizer accounts with billing profiles, and a price list and calculator. Pair Console under **Settings → Organizer**, then publish prices from **Sales → Organizer Prices**. Ordering comes in stage 2. [Deployment](deploy/prod/README.md)
+The monorepo also holds two web apps, both served by one Rust service (`kemxtri-server`): the **KEMXTRI Ticket Marketplace** (`apps/web/main`), where attendees buy tickets online, and the **KEMXTRI Organizer** dashboard (`apps/web/organizer`) for event organizers. The marketplace is a placeholder page until ticket sales are built. The dashboard has bilingual public pages, verified organizer accounts with billing profiles, and a price list and calculator. An Owner publishes prices from Console's **Sales → Organizer Prices**. Ordering comes in stage 2. [Deployment](deploy/prod/README.md)
 
 ![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?logo=tauri&logoColor=white)
 ![Rust](https://img.shields.io/badge/Rust-2024-000000?logo=rust&logoColor=white)
@@ -53,9 +53,30 @@ client. Start the local PostgreSQL service with `pnpm dev:db` and regenerate the
 client with `pnpm api:client`. Hub stage 2 moved the ERP modules (partners,
 inventory, sales, purchasing, finance, reports, the ERP dashboard and the
 organizer price tables) onto the server and PostgreSQL, with one command per
-former Console command. Console still uses the SQLite ERP code until hub stage 3, so it is
-left out of the Cargo workspace on this branch (`pnpm tauri dev` and `pnpm tauri build`
-work from `master` only until then). [Hub local setup and API](apps/web/main/services/README.md)
+former Console command. Hub stage 3 made Console a client of that server and moved Studio out of it
+into its own app. [Hub local setup and API](apps/web/main/services/README.md)
+
+### Sign-in and roles
+
+Console and Studio sign in to the server with an internal account (email and
+password) and keep the session token in Windows Credential Manager (`KEMXTRI
+Console`, `KEMXTRI Studio`); nothing else secret is stored on the PC. The server
+address is a setting on the sign-in screen (**Server settings**); a development
+build starts with `http://localhost:8080`, and a release build with the address
+set in `KEMXTRI_SERVER_URL` when it is built. For local development the server
+must answer for that address: set `ORGANIZER_ORIGIN` to it (the server picks the
+site by the `Host` header), or point the apps at the dashboard's dev server.
+
+An **Owner** can do everything. **Staff** can do everything except the settings
+that move money or change who signs in: the chart of accounts, bank accounts and
+opening balances, company details, publishing organizer prices, and Settings →
+Users. Owners add people in **Settings → Users** (an invitation email carries a
+set-password link; without a mail service the link is printed in the server log
+on a local origin). Organizer, organizer staff and attendee accounts are refused
+by both apps. Console shows the last data it loaded when the server can't be
+reached and pauses every change until it can; Studio asks the server for stock
+when it prints, so printing needs a connection until hub stage 4.
+
 
 ### Build the installer
 
@@ -63,11 +84,11 @@ work from `master` only until then). [Hub local setup and API](apps/web/main/ser
 pnpm tauri build
 ```
 
-This writes `target\release\bundle\nsis\KEMXTRI Console_<version>_x64-setup.exe`. The installer is unsigned. It installs for the current Windows user, so it doesn't need administrator rights, and adds a Start menu shortcut. It carries the WebView2 bootstrapper: on a PC without WebView2 (rare on Windows 10, never on Windows 11), the installer downloads WebView2. Uninstalling keeps the data folder.
+This writes `target\release\bundle\nsis\KEMXTRI Console_<version>_x64-setup.exe`; `pnpm tauri:studio build` writes the same for KEMXTRI Studio. The installer is unsigned. It installs for the current Windows user, so it doesn't need administrator rights, and adds a Start menu shortcut. It carries the WebView2 bootstrapper: on a PC without WebView2 (rare on Windows 10, never on Windows 11), the installer downloads WebView2. Uninstalling keeps the data folder.
 
 ## Data, backups and logs
 
-Everything KEMXTRI Console stores is in `%APPDATA%\KEMXTRI`:
+KEMXTRI Console keeps no business data on the PC: only its log, its settings file (`settings.json`: server address and device id) and a query cache in the webview, in `%APPDATA%\KEMXTRI Console`. Everything KEMXTRI Studio stores is in `%APPDATA%\KEMXTRI Studio` (it never opens `%APPDATA%\KEMXTRI`, where the old one-PC app kept its data):
 
 | Path           | Contents                                                                                                                                                                                    |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -117,7 +138,7 @@ An import keeps the project's IDs, so a reprint after an import is identical:
 - Replacing counts as deleting the project's wristbands here: their sheet reservations end. The file's wristbands reserve the sheets they still need to print on this PC (see Inventory above).
 - The rows go in within one transaction.
 
-If the app can't start, it shows the reason and the log path in a dialog. Data saved by a newer KEMXTRI Console is refused rather than changed. Set `KEMXTRI_DATA_DIR` to use another data folder, for example to try something without touching the real data.
+If the app can't start, it shows the reason and the log path in a dialog. Data saved by a newer KEMXTRI Studio is refused rather than changed. Set `KEMXTRI_DATA_DIR` to use another data folder, for example to try something without touching the real data; that run also gets its own app identifier and keychain entry, so it never takes over or signs out the normal one.
 
 ## Scripts
 
@@ -127,6 +148,7 @@ Run from the repository root. Turborepo runs the JavaScript tasks across all wor
 | ------------------- | ----------------------------------------------------------------- |
 | `pnpm tauri dev`    | Run KEMXTRI Console in development mode                           |
 | `pnpm tauri build`  | Build the release app and its NSIS installer                      |
+| `pnpm tauri:studio` | The same Tauri CLI for KEMXTRI Studio (`dev`, `build`)            |
 | `pnpm dev`          | Start the dev servers (desktop UI on 3000, web on 3001)           |
 | `pnpm build`        | Build all workspaces for production                               |
 | `pnpm typecheck`    | Type-check all workspaces with `tsc --noEmit`                     |
@@ -145,7 +167,7 @@ To run a script in a single workspace, use a filter, e.g. `pnpm --filter console
 
 ### Typed IPC bindings
 
-`apps/native/console/src/lib/ipc/bindings.ts` is generated from the Rust commands, their types and the constants they export (`CANVAS_LIMITS`: the canvas ranges, panel inset and element count, used by both the editor and the backend checks). Never edit it by hand: after changing a command, a DTO or an exported constant, run `pnpm bindings` (or `pnpm tauri dev`, whose debug build rewrites the file on startup) and commit the updated file.
+`apps/native/console/src/lib/ipc/bindings.ts` and `apps/native/studio/src/lib/ipc/bindings.ts` are generated from the Rust commands, their types and the constants they export (`CANVAS_LIMITS`: the canvas ranges, panel inset and element count, used by both the editor and the backend checks). Never edit it by hand: after changing a command, a DTO or an exported constant, run `pnpm bindings` (or `pnpm tauri dev`, whose debug build rewrites the file on startup) and commit the updated file.
 
 ## Project structure
 
@@ -158,7 +180,11 @@ kemxtri/
 │   │   │   └── services/         #   Rust service (kemxtri-server, port 8080): API, sign-in, serves both builds
 │   │   └── organizer/            # Package "organizer": organizer dashboard (TanStack Router, Vite, port 3001)
 │   └── native/
-│       └── console/              # Package "console": KEMXTRI Console (Tauri)
+│       ├── console/              # Package "console": KEMXTRI Console, the ERP client (Tauri):
+│       │                         #   ERP screens on @workspace/api-client, sign-in, live updates,
+│       │                         #   offline view, users; Rust: session, keychain, window helpers
+│       └── studio/               # Package "studio": KEMXTRI Studio (Tauri): the Studio screens,
+│                                 #   commands and module crates below, plus server_link
 │           ├── src/              # React frontend (TanStack Router SPA, port 3000)
 │           │   ├── routes/       # File-based routes: /, /projects, /projects/$projectId,
 │           │   │                 #   …/wristbands/$wristbandId/artwork, …/data and …/canvas

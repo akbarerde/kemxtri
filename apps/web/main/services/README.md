@@ -170,6 +170,30 @@ users:
   argument because the category DTO is also its output, and the organizer's price
   draft takes `expectedRevision`. A stale version returns `409 error.conflict`.
 
+### Users and Studio
+
+The **Owner** commands `list_users`, `invite_user`, `set_user_role` and
+`set_user_disabled` manage internal accounts (topic `users`). An invitation
+creates a verified user without a password and sends the reset link, valid for a
+week, to the email address; set `RESEND_API_KEY` and `MAIL_FROM` to mail it, or on
+a local origin it is printed in the server log. The last enabled Owner can't be
+demoted or disabled (`error.users.lastOwner`); disabling a user deletes their
+sessions, so the next call of a signed-in user answers 401.
+
+Studio talks to the server with Internal commands: `studio_project_facts` and
+`studio_wristband_facts` store what the ERP needs of a project or wristband (the
+reservation is recomputed in the same transaction), `studio_delete_facts` frees a
+deleted wristband or project, and `production_take` / `production_return` take
+and give back the sheets of one Generate run. The run key makes both idempotent,
+so a retry takes the sheets once; short stock refuses with
+`error.inventory.shortStock`. `list_studio_projects` and `list_studio_wristbands`
+let Console's Sales screens pick a project and a wristband.
+
+A desktop app signs in at `/api/auth/sign-in/email` without an `Origin` header,
+and the server picks the site by the request's `Host`, so for a local server set
+`ORGANIZER_ORIGIN` to the address the apps use (for example
+`http://localhost:8080`).
+
 ### Idempotency and versioning
 
 For a signed write, send a fresh `Idempotency-Key` of 1–100 characters. Reuse the

@@ -163,10 +163,13 @@ attendee). Internal users are created by an Owner (no public sign-up).
 
 # Part B — project 1: the hub
 
-**Status** — Hub stage 1 built and merged into `feat/hub` (1f23e60). Hub
-stage 2 (the ERP port) built on `feat/hub-2-erp`, not merged yet: the ERP crates
-run on PostgreSQL and the server serves their commands; Console is left out of
-the Cargo workspace until stage 3.
+**Status** — Hub stages 1 and 2 are built and merged into `feat/hub`
+(stage 2: the ERP crates run on PostgreSQL and the server serves their
+commands). Hub stage 3 is built on `feat/hub-3-clients`, not merged yet: Console
+is a client of the server (sign-in, live updates, offline view, users) and
+Studio is its own app (`apps/native/studio`) that sends wristband facts and takes
+sheets through `server_link`; Console and Studio are back in the Cargo workspace
+and in `pnpm check`.
 
 **Revision after stage 1 (user decisions, 2026-11-30).** This part and the
 hub plans 2–6 were updated to match:
