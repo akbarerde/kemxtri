@@ -443,13 +443,8 @@ pub async fn run_import(
     })
     .await;
 
-    // The report is written whether or not the import went through.
     let date = today.to_string();
     let taken = report.lock().unwrap_or_else(|e| e.into_inner()).take();
-    let mut written_to = None;
-    if let Some(taken) = &taken {
-        written_to = Some(taken.write(&args.sqlite, "import", &date)?);
-    }
     if let Err(error) = outcome {
         // Rolled back: take back what the run put outside the database.
         for file in written.lock().unwrap_or_else(|e| e.into_inner()).iter() {
@@ -458,11 +453,14 @@ pub async fn run_import(
         if let Some(dir) = &args.seed_studio {
             let _ = std::fs::remove_dir_all(dir);
         }
-        if let (Some(taken), Some((_, text))) = (&taken, &written_to) {
+        if let Some(taken) = taken.filter(|report| !report.ok) {
             for line in taken.lines.iter().filter(|line| !line.equal).take(20) {
                 eprintln!("DIFF {}: old {} / new {}", line.check, line.old, line.new);
             }
-            eprintln!("Report: {}", text.display());
+            match taken.write(&args.sqlite, "import", &date) {
+                Ok((_, text)) => eprintln!("Report: {}", text.display()),
+                Err(error) => eprintln!("Could not write verification report: {error}"),
+            }
         }
         return Err(Box::new(error));
     }
@@ -481,14 +479,17 @@ pub async fn run_import(
         taken.lines.len(),
         taken.differences
     );
-    if let Some((json, text)) = written_to {
-        println!("Report: {}\nReport: {}", json.display(), text.display());
-    }
     if let Some(password) = password.lock().unwrap_or_else(|e| e.into_inner()).take()
         && let Some((email, _)) = &args.owner
     {
         println!("Owner created for {email}\nPassword: {password}");
     }
+    let (json, text) = taken
+        .write(&args.sqlite, "import", &date)
+        .map_err(|error| {
+            format!("Import committed, but the report could not be written: {error}")
+        })?;
+    println!("Report: {}\nReport: {}", json.display(), text.display());
     Ok(())
 }
 

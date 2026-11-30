@@ -56,9 +56,11 @@ async fn start() -> Result<(), BoxError> {
     if let Some(args) = &import
         && args.wipe
     {
-        import::wipe(&pool, &config.database_url, &config.files_dir, args)
-            .await
-            .map_err(|error| error.to_string())?;
+        let wiped = import::wipe(&pool, &config.database_url, &config.files_dir, args).await;
+        if let Err(error) = wiped {
+            close(pool).await?;
+            return Err(error.to_string().into());
+        }
     }
     let pool = tokio::task::spawn_blocking(move || {
         let mut modules = vec![SYSTEM_MIGRATIONS, auth::MIGRATIONS];
