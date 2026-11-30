@@ -29,7 +29,7 @@ import { dataTableFeatures } from "@/components/data-table/features"
 import type { DataTableFeatures } from "@/components/data-table/features"
 import { useT } from "@/lib/i18n"
 import type { MessageKey, T } from "@/lib/i18n"
-import type { MovementKindDto, StockMovementDto } from "@/lib/ipc/bindings"
+import type { MovementKindDto, StockMovementDto } from "@workspace/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 
 const columnHelper = createColumnHelper<DataTableFeatures, StockMovementDto>()

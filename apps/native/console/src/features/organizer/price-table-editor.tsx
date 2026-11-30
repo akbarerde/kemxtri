@@ -21,9 +21,9 @@ import {
 } from "@workspace/ui/components/table"
 
 import { useT } from "@/lib/i18n"
-import type { OrganizerPriceDraftDto_Serialize } from "@/lib/ipc/bindings"
+import type { OrganizerPriceDraftDto } from "@workspace/api-client"
 
-type TableDraft = OrganizerPriceDraftDto_Serialize["table"]
+type TableDraft = OrganizerPriceDraftDto["table"]
 type Material = TableDraft["materials"][number]
 type Tier = Material["tiers"][number]
 

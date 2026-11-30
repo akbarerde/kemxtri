@@ -38,8 +38,8 @@ export const settings = {
   "settings.restored": "Backup restored",
   "settings.about.title": "About",
   "settings.version": "Version",
-  "settings.database": "Database",
-  "settings.databaseText": "The data format of each part of the app.",
+  "settings.server": "Server",
+  "settings.serverText": "The KEMXTRI server this app signs in to.",
   "settings.logFile": "Log file",
   "settings.logFileText":
     "Problems are written here; send it along when asking for help.",

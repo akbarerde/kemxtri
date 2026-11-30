@@ -15,13 +15,13 @@ import { TableCell, TableRow } from "@workspace/ui/components/table"
 
 import { TableSkeleton } from "@/components/page-skeleton"
 import { useT } from "@/lib/i18n"
-import { commands } from "@/lib/ipc/bindings"
+import { api } from "@workspace/api-client"
 import type {
   AccountDto,
   CashBankAccountDto,
   TransferDto,
   TransferInput,
-} from "@/lib/ipc/bindings"
+} from "@workspace/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { BankAccountDialog } from "./accounts-page"
 import {
@@ -86,7 +86,7 @@ export function CashBankPage() {
   }
   const voidTransfer = useFinanceMutation(
     ({ id, date }: { id: string; date: string }) =>
-      commands.voidFinanceTransfer(id, date, localOffset())
+      api.voidFinanceTransfer(id, date, localOffset())
   )
 
   return (
@@ -280,12 +280,7 @@ function OpeningDialog({
   )
   const amountSen = readScaled(text, t, true)
   const save = useFinanceMutation((amount: string) =>
-    commands.setFinanceOpeningBalance(
-      row.account.id,
-      date,
-      amount,
-      localOffset()
-    )
+    api.setFinanceOpeningBalance(row.account.id, date, amount, localOffset())
   )
   const action = t(
     row.opening ? "finance.editOpeningBalance" : "finance.setOpeningBalance"
@@ -365,7 +360,7 @@ function TransferDialog({
     amountSen !== null &&
     amountSen !== "0"
   const create = useFinanceMutation((input: TransferInput) =>
-    commands.createFinanceTransfer(input, localOffset())
+    api.createFinanceTransfer(input, localOffset())
   )
 
   function submit() {

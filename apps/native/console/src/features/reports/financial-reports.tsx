@@ -3,12 +3,12 @@ import { Badge } from "@workspace/ui/components/badge"
 
 import { rupiah } from "@/features/finance/format"
 import { useT } from "@/lib/i18n"
-import { commands } from "@/lib/ipc/bindings"
+import { api } from "@workspace/api-client"
 import type {
-  BalanceSheetReportDto_Serialize as BalanceSheetReportDto,
-  FinancialReportSection_Serialize as FinancialReportSection,
-  ProfitLossReportDto_Serialize as ProfitLossReportDto,
-} from "@/lib/ipc/bindings"
+  BalanceSheetReportDto as BalanceSheetReportDto,
+  FinancialReportSection as FinancialReportSection,
+  ProfitLossReportDto as ProfitLossReportDto,
+} from "@workspace/api-client"
 import { ReportPage } from "./report-page"
 import {
   ReportSection,
@@ -21,7 +21,7 @@ export function ProfitLossPage() {
   return (
     <ReportPage
       titleKey="nav.report.profitLoss"
-      load={(from, to) => commands.profitLossReport(from, to)}
+      load={(from, to) => api.profitLossReport(from, to)}
     >
       {(report) => <ProfitLossBody report={report} />}
     </ReportPage>
@@ -82,7 +82,7 @@ export function BalanceSheetPage() {
     <ReportPage
       titleKey="nav.report.balanceSheet"
       asOf
-      load={(_from, to) => commands.balanceSheetReport(to)}
+      load={(_from, to) => api.balanceSheetReport(to)}
     >
       {(report) => <BalanceSheetBody report={report} />}
     </ReportPage>

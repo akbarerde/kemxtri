@@ -28,7 +28,7 @@ import { Textarea } from "@workspace/ui/components/textarea"
 import { MATERIAL_CATEGORY, useSaveCategory } from "./queries"
 import { useT } from "@/lib/i18n"
 import { commandErrorMessage } from "@/lib/ipc/errors"
-import type { CategoryDto } from "@/lib/ipc/bindings"
+import type { CategoryDto } from "@workspace/api-client"
 
 export function CategoryDialog({
   category,
@@ -78,6 +78,7 @@ export function CategoryDialog({
             save.mutate(
               {
                 originalName: category?.name,
+                expectedVersion: category?.version ?? null,
                 input: {
                   name: String(form.get("name") ?? ""),
                   description: String(form.get("description") ?? ""),

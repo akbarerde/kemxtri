@@ -18,7 +18,7 @@ import { Spinner } from "@workspace/ui/components/spinner"
 
 import { partnersQuery } from "@/features/partners/queries"
 import { useT } from "@/lib/i18n"
-import type { CustomerSnapshot } from "@/lib/ipc/bindings"
+import type { CustomerSnapshot } from "@workspace/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 
 export function CustomerPicker({

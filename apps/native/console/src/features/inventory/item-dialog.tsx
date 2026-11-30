@@ -39,8 +39,8 @@ import {
   useUpdateItem,
 } from "./queries"
 import { numberText } from "./schemas"
-import { boundedText } from "@/features/projects/schemas"
-import type { ItemDto, ItemInput } from "@/lib/ipc/bindings"
+import { boundedText } from "@/lib/bounded-text"
+import type { ItemDto, ItemInput } from "@workspace/api-client"
 import {
   commandErrorMessage,
   fieldError,
@@ -95,7 +95,7 @@ export function ItemDialog({
   const submit = (input: ItemInput) => {
     if (item) {
       update.mutate(
-        { id: item.id, input },
+        { id: item.id, input: { ...input, expectedVersion: item.version } },
         {
           onSuccess: () => {
             toast.success(translate("common.saved"))
@@ -188,7 +188,7 @@ function ItemForm({
     serverError &&
     !(
       isCommandError(serverError) &&
-      "field" in serverError &&
+      (serverError.kind === "Validation" || serverError.kind === "Conflict") &&
       FIELDS.includes(serverError.field)
     )
       ? commandErrorMessage(serverError)

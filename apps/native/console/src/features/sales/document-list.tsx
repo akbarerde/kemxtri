@@ -31,13 +31,13 @@ import type { DataTableFeatures } from "@/components/data-table/features"
 import { formatMoney } from "@/features/inventory/format"
 import { useT } from "@/lib/i18n"
 import type { T } from "@/lib/i18n"
-import { commands } from "@/lib/ipc/bindings"
+import { api } from "@workspace/api-client"
 import type {
   InvoicePaymentStatus,
   SalesKind,
   SalesStatus,
-  SalesSummaryDto_Serialize as SalesSummaryDto,
-} from "@/lib/ipc/bindings"
+  SalesSummaryDto as SalesSummaryDto,
+} from "@workspace/api-client"
 
 import { CustomerPicker } from "./customer-picker"
 import {
@@ -270,12 +270,7 @@ export function DocumentList({ kind }: { kind: SalesKind }) {
           onClose={() => setNewOpen(false)}
           onSelect={(customer) =>
             create.mutate(
-              () =>
-                commands.salesCreateDraft(
-                  kind,
-                  customer.id,
-                  utcOffsetMinutes()
-                ),
+              () => api.salesCreateDraft(kind, customer.id, utcOffsetMinutes()),
               {
                 onSuccess: (id) => {
                   setNewOpen(false)

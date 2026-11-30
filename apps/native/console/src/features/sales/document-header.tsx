@@ -3,7 +3,7 @@ import { IconArrowLeft } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 
 import { useT } from "@/lib/i18n"
-import type { SalesSummaryDto_Serialize as SalesSummaryDto } from "@/lib/ipc/bindings"
+import type { SalesSummaryDto as SalesSummaryDto } from "@workspace/api-client"
 
 import { documentTypes } from "./documents"
 import { StatusBadge } from "./status-badge"

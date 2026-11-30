@@ -47,7 +47,7 @@ import {
 import { dataTableFeatures } from "@/components/data-table/features"
 import type { DataTableFeatures } from "@/components/data-table/features"
 import { useT } from "@/lib/i18n"
-import type { CategoryDto } from "@/lib/ipc/bindings"
+import type { CategoryDto } from "@workspace/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 
 type CategoryRow = CategoryDto & { children?: Array<CategoryRow> }

@@ -8,7 +8,7 @@ import {
 } from "@workspace/ui/components/card"
 
 import { useT } from "@/lib/i18n"
-import type { SalesLinkDto } from "@/lib/ipc/bindings"
+import type { SalesLinkDto } from "@workspace/api-client"
 
 import { documentLink, documentTypes } from "./documents"
 import { StatusBadge } from "./status-badge"

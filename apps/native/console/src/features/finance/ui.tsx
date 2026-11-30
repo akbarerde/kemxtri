@@ -35,7 +35,11 @@ import {
 import { cn } from "@workspace/ui/lib/utils"
 
 import { useT } from "@/lib/i18n"
-import type { DateRange, EntryStatus, ExpenseStatus } from "@/lib/ipc/bindings"
+import type {
+  DateRange,
+  EntryStatus,
+  ExpenseStatus,
+} from "@workspace/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { invalidRange, today } from "./format"
 

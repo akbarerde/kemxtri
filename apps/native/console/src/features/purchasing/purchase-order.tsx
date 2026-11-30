@@ -1,4 +1,4 @@
-import { useId, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { IconPlus, IconPrinter, IconTrash } from "@tabler/icons-react"
@@ -25,14 +25,14 @@ import {
 import { inventoryQuery } from "@/features/inventory/queries"
 import { useT } from "@/lib/i18n"
 import type { T } from "@/lib/i18n"
-import { commands } from "@/lib/ipc/bindings"
+import { api } from "@workspace/api-client"
 import type {
   ItemDto,
   PurchaseItemSnapshot,
-  PurchaseOrderDto_Serialize as PurchaseOrderDto,
-  PurchaseOrderInput_Deserialize as PurchaseOrderInput,
+  PurchaseOrderDto as PurchaseOrderDto,
+  PurchaseOrderInput as PurchaseOrderInput,
   SupplierSnapshot,
-} from "@/lib/ipc/bindings"
+} from "@workspace/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import {
   ConfirmAction,
@@ -121,6 +121,11 @@ export function PurchaseOrderPage({ id }: { id: string }) {
 }
 
 function EditOrder({ order }: { order: PurchaseOrderDto }) {
+  // Saves read the version the server holds now (see the sales editor).
+  const version = useRef(order.version)
+  useEffect(() => {
+    version.current = order.version
+  }, [order.version])
   const t = useT()
   const form = useId()
   const supplierField = useId()
@@ -167,6 +172,7 @@ function EditOrder({ order }: { order: PurchaseOrderDto }) {
       expectedDate: draft.expectedDate || null,
       notes: draft.notes,
       taxRateBp: rate,
+      expectedVersion: version.current,
       lines: draft.lines.map((line, i) => ({
         itemId: line.item.id,
         description: line.description,
@@ -175,7 +181,7 @@ function EditOrder({ order }: { order: PurchaseOrderDto }) {
         discountBp: parsed[i].discount ?? 0,
       })),
     }
-    await commands.savePurchaseOrder(id, input)
+    await api.savePurchaseOrder(id, input)
     setDirty(false)
   }
 
@@ -211,7 +217,7 @@ function EditOrder({ order }: { order: PurchaseOrderDto }) {
               mutation.mutateAsync({
                 deleted: true,
                 run: async () => {
-                  await commands.deletePurchasingDraft("order", id)
+                  await api.deletePurchasingDraft("order", id)
                   await navigate({ to: "/purchase-orders" })
                 },
               })
@@ -234,7 +240,7 @@ function EditOrder({ order }: { order: PurchaseOrderDto }) {
               mutation.mutateAsync({
                 run: async () => {
                   await save()
-                  await commands.sendPurchaseOrder(id)
+                  await api.sendPurchaseOrder(id)
                 },
               })
             }
@@ -555,7 +561,7 @@ function ReadOrder({ order }: { order: PurchaseOrderDto }) {
               danger
               onConfirm={() =>
                 mutation.mutateAsync({
-                  run: () => commands.cancelPurchaseOrder(id),
+                  run: () => api.cancelPurchaseOrder(id),
                 })
               }
             />
@@ -566,7 +572,7 @@ function ReadOrder({ order }: { order: PurchaseOrderDto }) {
               onClick={() =>
                 mutation.mutate({
                   run: async () => {
-                    const receipt = await commands.createGoodsReceipt(
+                    const receipt = await api.createGoodsReceipt(
                       id,
                       offsetMinutes()
                     )
@@ -585,7 +591,7 @@ function ReadOrder({ order }: { order: PurchaseOrderDto }) {
               onClick={() =>
                 mutation.mutate({
                   run: async () => {
-                    const bill = await commands.createPurchaseBill(
+                    const bill = await api.createPurchaseBill(
                       id,
                       offsetMinutes()
                     )

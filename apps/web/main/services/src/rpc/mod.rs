@@ -9,6 +9,7 @@ mod partners;
 mod purchasing;
 mod reports;
 mod sales;
+mod studio;
 mod system;
 
 use std::collections::HashMap;
@@ -961,5 +962,21 @@ commands![
         &[Topic::Organizer],
         PublishOrganizerPricesArgs { table: kemxtri_organizer_core::price::PriceTable, expected_revision: Option<f64> },
         u32
+    ),
+    (
+        list_studio_projects,
+        Internal,
+        studio::list_studio_projects,
+        &[],
+        ListStudioProjectsArgs {},
+        Vec<studio::StudioProjectDto>
+    ),
+    (
+        list_studio_wristbands,
+        Internal,
+        studio::list_studio_wristbands,
+        &[],
+        ListStudioWristbandsArgs { project_id: Option<String> },
+        Vec<studio::StudioWristbandDto>
     ),
 ];

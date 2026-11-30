@@ -118,7 +118,7 @@ export const errors: Messages<typeof en> = {
 
   "error.storage": "Kesalahan penyimpanan: {detail}",
   "error.database": "kesalahan database: {detail}",
-  "error.offline": "Server KEMXTRI tidak dapat dihubungi.",
+  "error.offline": "Tidak dapat menjangkau server — coba lagi",
   "error.fileIo": "Sebuah file tidak bisa dibaca atau ditulis: {detail}",
   "error.fileNotFound": "File tidak ditemukan",
   "error.fileNotFoundDetail": "File tidak ditemukan ({detail})",
@@ -137,7 +137,7 @@ export const errors: Messages<typeof en> = {
     "Kunci permintaan ini sudah digunakan untuk perintah lain.",
   "error.rpc.timeout": "Server terlalu lama merespons. Coba lagi.",
   "error.conflict":
-    "Pengguna lain mengubah data ini. Muat ulang dan coba lagi.",
+    "Pengguna lain mengubah data ini. Muat ulang untuk melihat perubahannya.",
 
   "error.required": "{field} wajib diisi",
   "error.tooLong": "{field} maksimal {max} karakter",

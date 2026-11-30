@@ -1,7 +1,7 @@
 import { Badge } from "@workspace/ui/components/badge"
 
 import { useT } from "@/lib/i18n"
-import type { InvoicePaymentStatus, SalesStatus } from "@/lib/ipc/bindings"
+import type { InvoicePaymentStatus, SalesStatus } from "@workspace/api-client"
 
 import { statusLabel } from "./documents"
 

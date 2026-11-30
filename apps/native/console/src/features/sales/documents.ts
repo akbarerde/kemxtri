@@ -5,7 +5,7 @@ import type {
   SalesKind,
   SalesStatus,
   InvoicePaymentStatus,
-} from "@/lib/ipc/bindings"
+} from "@workspace/api-client"
 
 export const documentTypes = {
   quotation: {

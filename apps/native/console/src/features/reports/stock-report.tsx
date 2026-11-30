@@ -29,8 +29,8 @@ import {
 } from "@/features/inventory/format"
 import { useT } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n"
-import { commands } from "@/lib/ipc/bindings"
-import type { MovementKindDto, StockReportDto } from "@/lib/ipc/bindings"
+import { api } from "@workspace/api-client"
+import type { MovementKindDto, StockReportDto } from "@workspace/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { ReportPage } from "./report-page"
 import {
@@ -49,7 +49,7 @@ const kindLabels = {
 
 export function StockReportPage() {
   return (
-    <ReportPage titleKey="nav.report.stock" load={commands.stockReport}>
+    <ReportPage titleKey="nav.report.stock" load={api.stockReport}>
       {(report, printing) => <StockBody report={report} printing={printing} />}
     </ReportPage>
   )
@@ -210,7 +210,7 @@ function OpeningAction({ difference }: { difference: string }) {
   const [open, setOpen] = useState(false)
   const posting = useMutation({
     networkMode: "always",
-    mutationFn: () => commands.postInventoryOpening(localOffset()),
+    mutationFn: () => api.postInventoryOpening(localOffset()),
     onSuccess: async (id) => {
       setOpen(false)
       if (id) toast.success(t("reports.openingPosted"))

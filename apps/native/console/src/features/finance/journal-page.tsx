@@ -11,15 +11,15 @@ import { cn } from "@workspace/ui/lib/utils"
 
 import { TableSkeleton } from "@/components/page-skeleton"
 import { useT } from "@/lib/i18n"
-import { commands } from "@/lib/ipc/bindings"
+import { api } from "@workspace/api-client"
 import type {
   AccountDto,
-  EntryDto_Serialize as EntryDto,
-  EntryLineDto_Serialize as EntryLineDto,
+  EntryDto as EntryDto,
+  EntryLineDto as EntryLineDto,
   EntryStatus,
   JournalFilter,
   JournalInput,
-} from "@/lib/ipc/bindings"
+} from "@workspace/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import {
   accountName,
@@ -101,7 +101,7 @@ export function JournalPage() {
     enabled: !invalid,
   })
   const create = useFinanceMutation(() =>
-    commands.createFinanceEntry(today(), localOffset())
+    api.createFinanceEntry(today(), localOffset())
   )
   return (
     <FinancePage
@@ -278,14 +278,14 @@ function EntryDocument({
       : [blankLine(), blankLine()]
   )
   const save = useFinanceMutation((input: JournalInput) =>
-    commands.saveFinanceEntry(entry.id, input)
+    api.saveFinanceEntry(entry.id, input)
   )
   const post = useFinanceMutation((input: JournalInput) =>
-    commands.postFinanceEntry(entry.id, input)
+    api.postFinanceEntry(entry.id, input)
   )
-  const remove = useFinanceMutation(() => commands.deleteFinanceEntry(entry.id))
+  const remove = useFinanceMutation(() => api.deleteFinanceEntry(entry.id))
   const reverse = useFinanceMutation((reversalDate: string) =>
-    commands.reverseFinanceEntry(entry.id, reversalDate, localOffset())
+    api.reverseFinanceEntry(entry.id, reversalDate, localOffset())
   )
   const busy =
     save.isPending || post.isPending || remove.isPending || reverse.isPending
@@ -333,7 +333,7 @@ function EntryDocument({
   )
   const input: JournalInput | null =
     date && complete.length === populated.length
-      ? { date, memo, lines: complete }
+      ? { date, memo, lines: complete, expectedVersion: entry.version }
       : null
   const sums = (
     journalLines: Array<{ debitSen: string | null; creditSen: string | null }>

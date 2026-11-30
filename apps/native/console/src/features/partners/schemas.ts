@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { boundedText } from "@/features/projects/schemas"
+import { boundedText } from "@/lib/bounded-text"
 import { translate } from "@/lib/i18n"
 
 const MAX_PAYMENT_TERMS_DAYS = 365

@@ -42,7 +42,7 @@ import { dataTableFeatures } from "@/components/data-table/features"
 import type { DataTableFeatures } from "@/components/data-table/features"
 import { translate, useT } from "@/lib/i18n"
 import type { T } from "@/lib/i18n"
-import type { PartnerDto } from "@/lib/ipc/bindings"
+import type { PartnerDto } from "@workspace/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 
 const columnHelper = createColumnHelper<DataTableFeatures, PartnerDto>()

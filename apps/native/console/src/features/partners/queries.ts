@@ -4,15 +4,15 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 
-import { commands } from "@/lib/ipc/bindings"
-import type { PartnerInput, PartnerKind } from "@/lib/ipc/bindings"
+import { api } from "@workspace/api-client"
+import type { PartnerInput, PartnerKind } from "@workspace/api-client"
 
 export function partnersQuery(kind: PartnerKind) {
   return queryOptions({
-    // The Tauri database is local and remains available offline.
+    // Asked even when the browser reports offline: the app decides itself.
     networkMode: "always",
     queryKey: ["partners", kind],
-    queryFn: () => commands.listPartners(kind),
+    queryFn: () => api.listPartners(kind),
   })
 }
 
@@ -20,7 +20,7 @@ export function nextPartnerCodeQuery(kind: PartnerKind) {
   return queryOptions({
     networkMode: "always",
     queryKey: ["partners", kind, "next-code"],
-    queryFn: () => commands.nextPartnerCode(kind),
+    queryFn: () => api.nextPartnerCode(kind),
     staleTime: 0,
     gcTime: 0,
   })
@@ -36,7 +36,7 @@ export function useSavePartner(kind: PartnerKind) {
   return useMutation({
     networkMode: "always",
     mutationFn: ({ id, input }: { id?: string; input: PartnerInput }) =>
-      id ? commands.updatePartner(id, input) : commands.addPartner(kind, input),
+      id ? api.updatePartner(id, input) : api.addPartner(kind, input),
     onSuccess,
   })
 }
@@ -46,7 +46,7 @@ export function useSetPartnerActive() {
   return useMutation({
     networkMode: "always",
     mutationFn: ({ id, active }: { id: string; active: boolean }) =>
-      commands.setPartnerActive(id, active),
+      api.setPartnerActive(id, active),
     onSuccess,
   })
 }
@@ -55,7 +55,7 @@ export function useDeletePartners() {
   const onSuccess = useInvalidatePartners()
   return useMutation({
     networkMode: "always",
-    mutationFn: (ids: Array<string>) => commands.deletePartners(ids),
+    mutationFn: (ids: Array<string>) => api.deletePartners(ids),
     onSuccess,
   })
 }

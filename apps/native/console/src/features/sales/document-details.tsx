@@ -14,8 +14,8 @@ import { Input } from "@workspace/ui/components/input"
 import { useT } from "@/lib/i18n"
 import type {
   CustomerSnapshot,
-  SalesDocumentDto_Serialize as SalesDocumentDto,
-} from "@/lib/ipc/bindings"
+  SalesDocumentDto as SalesDocumentDto,
+} from "@workspace/api-client"
 
 import { CustomerPicker } from "./customer-picker"
 import { salesDate, snapshotLabel } from "./documents"

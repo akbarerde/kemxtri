@@ -9,7 +9,7 @@
 import { translate } from "@/lib/i18n"
 import { describe, isMessageKey } from "@/lib/i18n/describe"
 
-import type { CommandError } from "./bindings"
+import type { CommandError } from "@workspace/api-client"
 
 const KINDS: ReadonlySet<string> = new Set([
   "Database",
@@ -61,4 +61,18 @@ export function fieldError(e: unknown, field: string): string | undefined {
 
 export function isNotFound(e: unknown): boolean {
   return isCommandError(e) && e.kind === "NotFound"
+}
+
+/** The server couldn't be reached (the outcome of the call is unknown). */
+export function isOfflineError(e: unknown): boolean {
+  return isCommandError(e) && e.text.key === "error.offline"
+}
+
+/** Another user saved the record first (its version moved on). */
+export function isConflict(e: unknown): boolean {
+  return (
+    isCommandError(e) &&
+    e.kind === "Conflict" &&
+    e.text.key === "error.conflict"
+  )
 }

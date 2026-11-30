@@ -12,9 +12,9 @@ import {
 } from "@workspace/ui/components/table"
 
 import { formatMoney } from "@/features/inventory/format"
-import { wristbandsQuery } from "@/features/projects/queries"
+import { studioWristbandsQuery } from "./studio-queries"
 import { useT } from "@/lib/i18n"
-import type { SalesDocumentDto_Serialize as SalesDocumentDto } from "@/lib/ipc/bindings"
+import type { SalesDocumentDto as SalesDocumentDto } from "@workspace/api-client"
 
 import { lineSen, parseQuantity } from "./amounts"
 import { snapshotLabel } from "./documents"
@@ -37,7 +37,7 @@ export function LinesEditor({
   const { kind, project, projectDeleted } = document.summary
   const linked = kind === "order" && draft.projectId !== ""
   const wristbandQuery = useQuery({
-    ...wristbandsQuery(draft.projectId),
+    ...studioWristbandsQuery(draft.projectId),
     enabled: linked && !(project?.id === draft.projectId && projectDeleted),
     networkMode: "always",
   })

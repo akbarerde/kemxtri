@@ -17,13 +17,13 @@ import { Textarea } from "@workspace/ui/components/textarea"
 
 import { partnersQuery } from "@/features/partners/queries"
 import { useT } from "@/lib/i18n"
-import { commands } from "@/lib/ipc/bindings"
+import { api } from "@workspace/api-client"
 import type {
   AccountDto,
-  ExpenseDto_Serialize as ExpenseDto,
+  ExpenseDto as ExpenseDto,
   ExpenseInput,
   PartnerDto,
-} from "@/lib/ipc/bindings"
+} from "@workspace/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { DocumentJournal } from "./document-journal"
 import {
@@ -67,7 +67,7 @@ export function ExpensesPage() {
   const { data: accounts } = useSuspenseQuery(accountsQuery)
   const accountById = new Map(accounts.map((account) => [account.id, account]))
   const create = useFinanceMutation(() =>
-    commands.createFinanceExpense(today(), localOffset())
+    api.createFinanceExpense(today(), localOffset())
   )
   return (
     <FinancePage
@@ -154,7 +154,7 @@ function ExpenseDocument({
   const t = useT()
   const [confirm, setConfirm] = useState<"void" | null>(null)
   const voidExpense = useFinanceMutation((date: string) =>
-    commands.voidFinanceExpense(expense.id, date, localOffset())
+    api.voidFinanceExpense(expense.id, date, localOffset())
   )
   if (expense.status === "draft") {
     return <ExpenseDraft expense={expense} accounts={accounts} />
@@ -219,14 +219,12 @@ function ExpenseDraft({
   const [reference, setReference] = useState(expense.reference)
   const [notes, setNotes] = useState(expense.notes)
   const save = useFinanceMutation((input: ExpenseInput) =>
-    commands.saveFinanceExpense(expense.id, input, supplierId)
+    api.saveFinanceExpense(expense.id, input, supplierId)
   )
   const post = useFinanceMutation((input: ExpenseInput) =>
-    commands.postFinanceExpense(expense.id, input, supplierId, localOffset())
+    api.postFinanceExpense(expense.id, input, supplierId, localOffset())
   )
-  const remove = useFinanceMutation(() =>
-    commands.deleteFinanceExpense(expense.id)
-  )
+  const remove = useFinanceMutation(() => api.deleteFinanceExpense(expense.id))
   const busy = save.isPending || post.isPending || remove.isPending
 
   const amountSen = readScaled(amount, t)
@@ -267,6 +265,7 @@ function ExpenseDraft({
           vatBp: vat ? Number(rateBp) : null,
           reference,
           notes,
+          expectedVersion: expense.version,
         }
       : null
   const canPost =

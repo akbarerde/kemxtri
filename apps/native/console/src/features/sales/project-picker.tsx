@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query"
 
-import { projectsQuery } from "@/features/projects/queries"
+import { studioProjectsQuery } from "./studio-queries"
 import { useT } from "@/lib/i18n"
-import type { ProjectSnapshot } from "@/lib/ipc/bindings"
+import type { ProjectSnapshot } from "@workspace/api-client"
 
 import { snapshotLabel } from "./documents"
 import { SalesSelect } from "./select-field"
@@ -22,7 +22,7 @@ export function ProjectPicker({
 }) {
   const t = useT()
   const { data: projects = [], isError } = useQuery({
-    ...projectsQuery,
+    ...studioProjectsQuery,
     networkMode: "always",
   })
   const items = [

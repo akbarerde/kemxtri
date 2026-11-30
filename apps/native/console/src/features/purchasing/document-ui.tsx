@@ -28,12 +28,12 @@ import { useT } from "@/lib/i18n"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import type {
   BillPaymentStatus,
-  PurchaseAmountsDto_Serialize as PurchaseAmountsDto,
+  PurchaseAmountsDto as PurchaseAmountsDto,
   PurchaseKind,
   PurchaseStatus,
-  PurchaseSummaryDto_Serialize as PurchaseSummaryDto,
+  PurchaseSummaryDto as PurchaseSummaryDto,
   SupplierSnapshot,
-} from "@/lib/ipc/bindings"
+} from "@workspace/api-client"
 import { documentLink, purchasePage, purchaseRelatedQuery } from "./model"
 
 export function PurchaseStatusBadge({

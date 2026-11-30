@@ -2,12 +2,12 @@ import { inputNumber } from "@/features/inventory/format"
 import type { T } from "@/lib/i18n"
 import type {
   CustomerSnapshot,
-  SalesDocumentDto_Serialize as SalesDocumentDto,
-  SalesLineDto_Serialize as SalesLineDto,
-  SalesLineInput_Deserialize as SalesLineInput,
-  SalesOrderProgressDto_Serialize as SalesOrderProgressDto,
+  SalesDocumentDto as SalesDocumentDto,
+  SalesLineDto as SalesLineDto,
+  SalesLineInput as SalesLineInput,
+  SalesOrderProgressDto as SalesOrderProgressDto,
   WristbandSnapshot,
-} from "@/lib/ipc/bindings"
+} from "@workspace/api-client"
 
 import {
   lineSen,

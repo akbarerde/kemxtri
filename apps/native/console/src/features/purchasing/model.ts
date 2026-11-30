@@ -1,14 +1,10 @@
-import {
-  queryOptions,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query"
+import { queryOptions, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
 import { parseNumber } from "@/features/inventory/format"
 import type { T } from "@/lib/i18n"
-import { commands } from "@/lib/ipc/bindings"
-import type { PurchaseKind } from "@/lib/ipc/bindings"
+import { api, useServerMutation } from "@workspace/api-client"
+import type { PurchaseKind } from "@workspace/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 
 const pages = {
@@ -74,7 +70,7 @@ export function purchaseListQuery(kind: PurchaseKind) {
   return queryOptions({
     networkMode,
     queryKey: [...key, "list", kind, localDate()],
-    queryFn: () => commands.listPurchasingDocuments(kind, offsetMinutes()),
+    queryFn: () => api.listPurchasingDocuments(kind, offsetMinutes()),
   })
 }
 
@@ -82,8 +78,7 @@ export function purchaseRelatedQuery(kind: PurchaseKind, id: string) {
   return queryOptions({
     networkMode,
     queryKey: [...key, "related", kind, id, localDate()],
-    queryFn: () =>
-      commands.relatedPurchasingDocuments(kind, id, offsetMinutes()),
+    queryFn: () => api.relatedPurchasingDocuments(kind, id, offsetMinutes()),
   })
 }
 
@@ -91,35 +86,34 @@ export const purchaseOrderQuery = (id: string) =>
   queryOptions({
     networkMode,
     queryKey: [...key, "order", id],
-    queryFn: () => commands.getPurchaseOrder(id),
+    queryFn: () => api.getPurchaseOrder(id),
   })
 
 export const goodsReceiptQuery = (id: string) =>
   queryOptions({
     networkMode,
     queryKey: [...key, "receipt", id],
-    queryFn: () => commands.getGoodsReceipt(id),
+    queryFn: () => api.getGoodsReceipt(id),
   })
 
 export const purchaseBillQuery = (id: string) =>
   queryOptions({
     networkMode,
     queryKey: [...key, "bill", id, localDate()],
-    queryFn: () => commands.getPurchaseBill(id, offsetMinutes()),
+    queryFn: () => api.getPurchaseBill(id, offsetMinutes()),
   })
 
 export const paymentMadeQuery = (id: string) =>
   queryOptions({
     networkMode,
     queryKey: [...key, "payment", id],
-    queryFn: () => commands.getPaymentMade(id),
+    queryFn: () => api.getPaymentMade(id),
   })
 
 export function usePurchaseMutation() {
   const client = useQueryClient()
-  return useMutation({
-    networkMode,
-    mutationFn: async ({
+  return useServerMutation(
+    async ({
       run,
       stockChanged,
       deleted,
@@ -143,9 +137,11 @@ export function usePurchaseMutation() {
         ])
       }
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ["finance"] }),
-    onError: (error) => toast.error(commandErrorMessage(error)),
-  })
+    {
+      onSuccess: () => client.invalidateQueries({ queryKey: ["finance"] }),
+      onError: (error) => toast.error(commandErrorMessage(error)),
+    }
+  )
 }
 
 export function scaledInput(

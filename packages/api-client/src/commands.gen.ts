@@ -49,6 +49,8 @@ export const api = {
   listInventoryStockMovements: (_options?: CallOptions) => call<StockMovementDto[]>("list_inventory_stock_movements", {}, _options),
   listPartners: (kind: ListPartnersArgs["kind"], _options?: CallOptions) => call<PartnerDto[]>("list_partners", { kind }, _options),
   listPurchasingDocuments: (kind: ListPurchasingDocumentsArgs["kind"], utcOffsetMinutes: ListPurchasingDocumentsArgs["utcOffsetMinutes"], _options?: CallOptions) => call<PurchaseSummaryDto[]>("list_purchasing_documents", { kind, utcOffsetMinutes }, _options),
+  listStudioProjects: (_options?: CallOptions) => call<StudioProjectDto[]>("list_studio_projects", {}, _options),
+  listStudioWristbands: (projectId: ListStudioWristbandsArgs["projectId"], _options?: CallOptions) => call<StudioWristbandDto[]>("list_studio_wristbands", { projectId }, _options),
   nextInventoryItemCode: (_options?: CallOptions) => call<string>("next_inventory_item_code", {}, _options),
   nextPartnerCode: (kind: NextPartnerCodeArgs["kind"], _options?: CallOptions) => call<string>("next_partner_code", { kind }, _options),
   organizerPriceDraft: (_options?: CallOptions) => call<OrganizerPriceDraftDto>("organizer_price_draft", {}, _options),
@@ -110,6 +112,76 @@ export const api = {
   whoami: (_options?: CallOptions) => call<WhoAmI>("whoami", {}, _options),
   wristbandMaterialStock: (wristbandId: WristbandMaterialStockArgs["wristbandId"], material: WristbandMaterialStockArgs["material"], quantity: WristbandMaterialStockArgs["quantity"], _options?: CallOptions) => call<WristbandMaterialDto | null>("wristband_material_stock", { wristbandId, material, quantity }, _options),
 }
+
+export const writeCommands: ReadonlySet<string> = new Set([
+  "add_finance_account",
+  "add_finance_bank_account",
+  "add_inventory_category",
+  "add_inventory_item",
+  "add_partner",
+  "cancel_purchase_order",
+  "create_finance_entry",
+  "create_finance_expense",
+  "create_finance_transfer",
+  "create_goods_receipt",
+  "create_inventory_opname",
+  "create_purchase_bill",
+  "create_purchase_order",
+  "delete_finance_account",
+  "delete_finance_entry",
+  "delete_finance_expense",
+  "delete_inventory_categories",
+  "delete_inventory_items",
+  "delete_inventory_opname",
+  "delete_partners",
+  "delete_purchasing_draft",
+  "post_finance_entry",
+  "post_finance_expense",
+  "post_inventory_opening",
+  "post_inventory_opname",
+  "post_purchase_bill",
+  "publish_organizer_prices",
+  "receive_goods_receipt",
+  "record_inventory_stock_movement",
+  "record_payment_made",
+  "reverse_finance_entry",
+  "sales_accept_quotation",
+  "sales_cancel_order",
+  "sales_create_draft",
+  "sales_create_from",
+  "sales_delete_draft",
+  "sales_finalize",
+  "sales_record_payment",
+  "sales_reject_quotation",
+  "sales_save_company",
+  "sales_save_delivery",
+  "sales_save_invoice",
+  "sales_save_order",
+  "sales_save_quotation",
+  "sales_void_delivery",
+  "sales_void_invoice",
+  "sales_void_payment",
+  "save_finance_entry",
+  "save_finance_expense",
+  "save_goods_receipt",
+  "save_inventory_opname",
+  "save_organizer_price_draft",
+  "save_purchase_bill",
+  "save_purchase_order",
+  "send_purchase_order",
+  "set_finance_account_active",
+  "set_finance_opening_balance",
+  "set_partner_active",
+  "update_finance_account",
+  "update_inventory_category",
+  "update_inventory_item",
+  "update_partner",
+  "void_finance_expense",
+  "void_finance_transfer",
+  "void_goods_receipt",
+  "void_payment_made",
+  "void_purchase_bill",
+])
 
 export type AccountDto = {
 	id: string,
@@ -556,6 +628,12 @@ export type ListPartnersArgs = {
 export type ListPurchasingDocumentsArgs = {
 	kind: PurchaseKind,
 	utcOffsetMinutes: number,
+};
+
+export type ListStudioProjectsArgs = Record<string, never>;
+
+export type ListStudioWristbandsArgs = {
+	projectId: string | null,
 };
 
 export type MaterialPrice = {
@@ -1290,6 +1368,23 @@ export type StockReportDto = {
 	stockValueSen: string,
 	inventoryBooksSen: string,
 	differenceSen: string,
+};
+
+export type StudioProjectDto = {
+	id: string,
+	name: string,
+	customerId: string | null,
+	salesOrderId: string | null,
+	status: string,
+};
+
+export type StudioWristbandDto = {
+	id: string,
+	projectId: string,
+	name: string,
+	material: string,
+	quantity: number,
+	status: string,
 };
 
 export type SupplierSnapshot = {

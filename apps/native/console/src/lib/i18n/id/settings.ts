@@ -40,8 +40,8 @@ export const settings: Messages<typeof en> = {
   "settings.restored": "Cadangan dipulihkan",
   "settings.about.title": "Tentang",
   "settings.version": "Versi",
-  "settings.database": "Database",
-  "settings.databaseText": "Format data setiap bagian aplikasi.",
+  "settings.server": "Server",
+  "settings.serverText": "Server KEMXTRI tempat aplikasi ini masuk.",
   "settings.logFile": "File log",
   "settings.logFileText":
     "Masalah dicatat di sini; kirimkan file ini saat meminta bantuan.",

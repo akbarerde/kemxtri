@@ -1,11 +1,7 @@
-import {
-  queryOptions,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query"
+import { queryOptions, useQueryClient } from "@tanstack/react-query"
 
-import { commands } from "@/lib/ipc/bindings"
-import type { DateRange, JournalFilter } from "@/lib/ipc/bindings"
+import { api, useServerMutation } from "@workspace/api-client"
+import type { DateRange, JournalFilter } from "@workspace/api-client"
 
 export const emptyRange: DateRange = { from: null, to: null }
 
@@ -20,45 +16,37 @@ function financeQuery<T>(
   })
 }
 
-export const accountsQuery = financeQuery(
-  ["accounts"],
-  commands.listFinanceAccounts
-)
+export const accountsQuery = financeQuery(["accounts"], api.listFinanceAccounts)
 export const cashBankQuery = financeQuery(
   ["cash-bank"],
-  commands.listFinanceCashBankAccounts
+  api.listFinanceCashBankAccounts
 )
 export const transfersQuery = financeQuery(
   ["transfers"],
-  commands.listFinanceTransfers
+  api.listFinanceTransfers
 )
-export const expensesQuery = financeQuery(
-  ["expenses"],
-  commands.listFinanceExpenses
-)
+export const expensesQuery = financeQuery(["expenses"], api.listFinanceExpenses)
 
 export const journalQuery = (filter: JournalFilter) =>
-  financeQuery(["journal", filter], () => commands.listFinanceEntries(filter))
+  financeQuery(["journal", filter], () => api.listFinanceEntries(filter))
 export const entryQuery = (id: string) =>
-  financeQuery(["entry", id], () => commands.getFinanceEntry(id))
+  financeQuery(["entry", id], () => api.getFinanceEntry(id))
 export const sourceEntryQuery = (source: string, id: string) =>
   financeQuery(["source-entry", source, id], () =>
-    commands.financeEntryForSource(source, id)
+    api.financeEntryForSource(source, id)
   )
 export const expenseQuery = (id: string) =>
-  financeQuery(["expense", id], () => commands.getFinanceExpense(id))
+  financeQuery(["expense", id], () => api.getFinanceExpense(id))
 export const statementQuery = (id: string, dates: DateRange) =>
   financeQuery(["statement", id, dates], () =>
-    commands.getFinanceStatement(id, dates)
+    api.getFinanceStatement(id, dates)
   )
 
 export function useFinanceMutation<T, TInput>(
   mutationFn: (input: TInput) => Promise<T>
 ) {
   const client = useQueryClient()
-  return useMutation({
-    mutationFn,
-    networkMode: "always",
+  return useServerMutation(mutationFn, {
     onSuccess: () => client.invalidateQueries({ queryKey: ["finance"] }),
   })
 }

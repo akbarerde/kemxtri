@@ -25,7 +25,14 @@ pub(super) fn binding<Args: Type, Output: Type>(
 
 pub fn export_client(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
     let mut types = Types::default().register::<CommandError>();
-    let mut commands: Vec<_> = registry()
+    let registry = registry();
+    // Reads publish no topic; every write publishes the topics it changes.
+    let writes: std::collections::HashSet<&str> = registry
+        .iter()
+        .filter(|(_, command)| !command.topics.is_empty())
+        .map(|(name, _)| *name)
+        .collect();
+    let mut commands: Vec<_> = registry
         .into_iter()
         .map(|(name, command)| (name, (command.binding)(&mut types)))
         .collect();
@@ -55,7 +62,15 @@ pub fn export_client(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
             )
             .expect("writing to a String");
         }
-        ts.push_str("}\n");
+        ts.push_str("}\n\n");
+        // Commands that change data: the client sends an `Idempotency-Key` with them.
+        ts.push_str("export const writeCommands: ReadonlySet<string> = new Set([\n");
+        for (name, _) in &commands {
+            if writes.contains(name) {
+                writeln!(ts, "  \"{name}\",").expect("writing to a String");
+            }
+        }
+        ts.push_str("])\n");
         Ok(Cow::Owned(ts))
     });
 

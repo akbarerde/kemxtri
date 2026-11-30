@@ -1,4 +1,4 @@
-import { useId, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { toast } from "sonner"
@@ -23,12 +23,12 @@ import {
 } from "@/features/inventory/format"
 import { useT } from "@/lib/i18n"
 import type { T } from "@/lib/i18n"
-import { commands } from "@/lib/ipc/bindings"
+import { api } from "@workspace/api-client"
 import type {
-  GoodsReceiptDto_Serialize as GoodsReceiptDto,
-  PurchaseBillDto_Serialize as PurchaseBillDto,
+  GoodsReceiptDto as GoodsReceiptDto,
+  PurchaseBillDto as PurchaseBillDto,
   PurchaseQuantityDto,
-} from "@/lib/ipc/bindings"
+} from "@workspace/api-client"
 import {
   ConfirmAction,
   DateField,
@@ -82,6 +82,11 @@ function EditChild(props: OrderChildProps) {
   const pending = mutation.isPending
   const { doc, kind } = props
   const bill = props.kind === "bill" ? props.doc : null
+  // Saves read the version the server holds now (see the sales editor).
+  const version = useRef(doc.version)
+  useEffect(() => {
+    version.current = doc.version
+  }, [doc.version])
   const { id, number, supplier } = doc.summary
   const form = useId()
   const invoiceField = useId()
@@ -125,15 +130,21 @@ function EditChild(props: OrderChildProps) {
       quantity: (parsed[i] ?? 0) / 1000,
     }))
     if (bill) {
-      await commands.savePurchaseBill(id, {
+      await api.savePurchaseBill(id, {
         date,
         notes,
         invoiceNumber,
         dueDate: dueDate || null,
+        expectedVersion: version.current,
         lines,
       })
     } else {
-      await commands.saveGoodsReceipt(id, { date, notes, lines })
+      await api.saveGoodsReceipt(id, {
+        date,
+        notes,
+        expectedVersion: version.current,
+        lines,
+      })
     }
     setDirty(false)
   }
@@ -150,7 +161,7 @@ function EditChild(props: OrderChildProps) {
               mutation.mutateAsync({
                 deleted: true,
                 run: async () => {
-                  await commands.deletePurchasingDraft(kind, id)
+                  await api.deletePurchasingDraft(kind, id)
                   await navigate({
                     to: kind === "bill" ? "/bills" : "/goods-receipts",
                   })
@@ -178,8 +189,8 @@ function EditChild(props: OrderChildProps) {
                 stockChanged: !bill,
                 run: async () => {
                   await save()
-                  if (bill) await commands.postPurchaseBill(id)
-                  else await commands.receiveGoodsReceipt(id)
+                  if (bill) await api.postPurchaseBill(id)
+                  else await api.receiveGoodsReceipt(id)
                 },
               })
             }
@@ -323,9 +334,7 @@ function ReadChild(props: OrderChildProps) {
                 mutation.mutateAsync({
                   stockChanged: !bill,
                   run: () =>
-                    bill
-                      ? commands.voidPurchaseBill(id)
-                      : commands.voidGoodsReceipt(id),
+                    bill ? api.voidPurchaseBill(id) : api.voidGoodsReceipt(id),
                 })
               }
             />

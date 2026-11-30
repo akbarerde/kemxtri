@@ -76,6 +76,11 @@ function RootLayout() {
     router,
   ])
 
+  // Loaders that ran before sign-in had no session: run them again.
+  useEffect(() => {
+    if (signedIn) void router.invalidate()
+  }, [signedIn, router])
+
   return (
     // Tooltips open quickly (Base UI waits 600 ms by default).
     <TooltipProvider delay={100}>

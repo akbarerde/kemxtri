@@ -57,7 +57,7 @@ import { OpnameStatusBadge } from "@/features/inventory/opname-status-badge"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { translate, useT } from "@/lib/i18n"
 import type { T } from "@/lib/i18n"
-import type { OpnameDto, OpnameInput } from "@/lib/ipc/bindings"
+import type { OpnameDto, OpnameInput } from "@workspace/api-client"
 
 export const Route = createFileRoute("/stock-opname/$opnameId")({
   loader: ({ context, params }) =>
@@ -125,6 +125,7 @@ function OpnameEditor({ opname }: { opname: OpnameDto }) {
   )
   const input = (): OpnameInput => ({
     note: note.trim(),
+    expectedVersion: opname.version,
     lines: opname.lines.flatMap((line) => {
       const counted = readCount(counts[line.itemId], line.uom, t)
       return typeof counted === "number"

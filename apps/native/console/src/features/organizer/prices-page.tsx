@@ -6,16 +6,15 @@ import { Spinner } from "@workspace/ui/components/spinner"
 import { toast } from "sonner"
 
 import { useT } from "@/lib/i18n"
-import { commands } from "@/lib/ipc/bindings"
-import type { OrganizerPriceDraftDto_Serialize } from "@/lib/ipc/bindings"
+import { api } from "@workspace/api-client"
+import type { OrganizerPriceDraftDto } from "@workspace/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { PriceTableEditor } from "./price-table-editor"
-import { organizerPricesQuery, useOrganizerSyncEvents } from "./queries"
+import { organizerPricesQuery } from "./queries"
 
 export function OrganizerPricesPage() {
   const t = useT()
   const { data, error } = useQuery(organizerPricesQuery)
-  useOrganizerSyncEvents()
   return (
     <div className="flex flex-col gap-6 p-4 lg:p-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -31,12 +30,7 @@ export function OrganizerPricesPage() {
           <Badge variant="outline" role="status">
             {data.publishedVersion === null
               ? t("organizer.unpublished")
-              : t(
-                  data.waitingToSend
-                    ? "organizer.waitingToSend"
-                    : "organizer.published",
-                  { version: data.publishedVersion }
-                )}
+              : t("organizer.published", { version: data.publishedVersion })}
           </Badge>
         )}
       </header>
@@ -53,7 +47,7 @@ export function OrganizerPricesPage() {
   )
 }
 
-function PriceForm({ draft }: { draft: OrganizerPriceDraftDto_Serialize }) {
+function PriceForm({ draft }: { draft: OrganizerPriceDraftDto }) {
   const t = useT()
   const queryClient = useQueryClient()
   const [table, setTable] = useState(draft.table)
@@ -61,8 +55,8 @@ function PriceForm({ draft }: { draft: OrganizerPriceDraftDto_Serialize }) {
     mutationFn: async (publish: boolean) => {
       // The Console assigns the timestamp and version when publishing.
       const input = { ...table, publishedAtMs: 0 }
-      if (publish) await commands.publishOrganizerPrices(input)
-      else await commands.saveOrganizerPriceDraft(input)
+      if (publish) await api.publishOrganizerPrices(input, draft.revision)
+      else await api.saveOrganizerPriceDraft(input, draft.revision)
     },
     onSuccess: (_, publish) => {
       void queryClient.invalidateQueries({

@@ -12,9 +12,16 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@tanstack/react-query": "catalog:",
+    "@types/react": "catalog:",
     "@workspace/eslint-config": "workspace:*",
     "@workspace/typescript-config": "workspace:*",
     "eslint": "catalog:",
+    "react": "catalog:",
     "typescript": "catalog:"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "catalog:",
+    "react": "catalog:"
   }
 }

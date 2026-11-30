@@ -41,14 +41,14 @@ import {
 import { formatMoney } from "@/features/inventory/format"
 import { partnersQuery } from "@/features/partners/queries"
 import { useT } from "@/lib/i18n"
-import { commands } from "@/lib/ipc/bindings"
+import { api } from "@workspace/api-client"
 import type {
   BillPaymentStatus,
   PartnerDto,
   PurchaseKind,
   PurchaseStatus,
   SupplierSnapshot,
-} from "@/lib/ipc/bindings"
+} from "@workspace/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { PurchaseStatusBadge } from "./document-ui"
 import {
@@ -290,7 +290,7 @@ function NewPurchaseOrder() {
       onPick={(supplier) =>
         mutation.mutate({
           run: async () => {
-            const order = await commands.createPurchaseOrder(
+            const order = await api.createPurchaseOrder(
               {
                 supplierId: supplier.id,
                 date: localDate(),

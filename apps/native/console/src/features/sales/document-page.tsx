@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { toast } from "sonner"
@@ -21,11 +21,11 @@ import { cn } from "@workspace/ui/lib/utils"
 
 import { useT } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n"
-import { commands } from "@/lib/ipc/bindings"
+import { api } from "@workspace/api-client"
 import type {
-  SalesDocumentDto_Serialize as SalesDocumentDto,
+  SalesDocumentDto as SalesDocumentDto,
   SalesKind,
-} from "@/lib/ipc/bindings"
+} from "@workspace/api-client"
 
 import { parseQuantity, parseRate } from "./amounts"
 import { documentLink, documentTypes, utcOffsetMinutes } from "./documents"
@@ -67,6 +67,12 @@ export function DocumentPage({ kind, id }: { kind: SalesKind; id: string }) {
 }
 
 function DocumentEditor({ document }: { document: SalesDocumentDto }) {
+  // A confirmation can outlive the render it was made in: saves read the
+  // version the server holds now, not the one this render loaded.
+  const version = useRef(document.version)
+  useEffect(() => {
+    version.current = document.version
+  }, [document.version])
   const t = useT()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -94,7 +100,12 @@ function DocumentEditor({ document }: { document: SalesDocumentDto }) {
     if (!draft.date) throw new Error(t("error.sales.date"))
     if (draft.taxEnabled && taxRate === null)
       throw new Error(t("error.sales.rate"))
-    const common = { date: draft.date, notes: draft.notes, taxRateBp: taxRate }
+    const common = {
+      date: draft.date,
+      notes: draft.notes,
+      taxRateBp: taxRate,
+      expectedVersion: version.current,
+    }
     if (kind === "delivery" || kind === "invoice") {
       if (kind === "invoice" && !draft.dueDate)
         throw new Error(t("error.sales.date"))
@@ -119,8 +130,8 @@ function DocumentEditor({ document }: { document: SalesDocumentDto }) {
         dueDate: kind === "invoice" ? draft.dueDate : null,
         lines,
       }
-      if (kind === "delivery") await commands.salesSaveDelivery(id, input)
-      else await commands.salesSaveInvoice(id, input)
+      if (kind === "delivery") await api.salesSaveDelivery(id, input)
+      else await api.salesSaveInvoice(id, input)
     } else if (kind === "quotation" || kind === "order") {
       const lines = draft.lines.map((line, index) => {
         const position = index + 1
@@ -136,9 +147,9 @@ function DocumentEditor({ document }: { document: SalesDocumentDto }) {
         lines,
       }
       if (kind === "quotation")
-        await commands.salesSaveQuotation(id, draft.customer.id, input)
+        await api.salesSaveQuotation(id, draft.customer.id, input)
       else
-        await commands.salesSaveOrder(
+        await api.salesSaveOrder(
           id,
           draft.customer.id,
           draft.projectId || null,
@@ -155,14 +166,11 @@ function DocumentEditor({ document }: { document: SalesDocumentDto }) {
   }
 
   function createFrom(target: "order" | "delivery" | "invoice") {
-    create.mutate(
-      () => commands.salesCreateFrom(target, id, utcOffsetMinutes()),
-      {
-        onSuccess: (createdId) => {
-          void navigate(documentLink(target, createdId))
-        },
-      }
-    )
+    create.mutate(() => api.salesCreateFrom(target, id, utcOffsetMinutes()), {
+      onSuccess: (createdId) => {
+        void navigate(documentLink(target, createdId))
+      },
+    })
   }
 
   function confirmAction(
@@ -191,7 +199,7 @@ function DocumentEditor({ document }: { document: SalesDocumentDto }) {
                 setConfirm({
                   action: "common.delete",
                   explanation: "sales.deleteConfirmation",
-                  run: () => commands.salesDeleteDraft(kind, id),
+                  run: () => api.salesDeleteDraft(kind, id),
                   destructive: true,
                   deleted: true,
                 })
@@ -222,7 +230,7 @@ function DocumentEditor({ document }: { document: SalesDocumentDto }) {
                   "sales.finalizeConfirmation",
                   async () => {
                     await saveDraft()
-                    await commands.salesFinalize(kind, id)
+                    await api.salesFinalize(kind, id)
                   }
                 )
               }
@@ -241,7 +249,7 @@ function DocumentEditor({ document }: { document: SalesDocumentDto }) {
                 confirmAction(
                   "sales.reject",
                   "sales.rejectConfirmation",
-                  () => commands.salesRejectQuotation(id),
+                  () => api.salesRejectQuotation(id),
                   true
                 )
               }
@@ -253,7 +261,7 @@ function DocumentEditor({ document }: { document: SalesDocumentDto }) {
               disabled={busy}
               onClick={() =>
                 confirmAction("sales.accept", "sales.acceptConfirmation", () =>
-                  commands.salesAcceptQuotation(id)
+                  api.salesAcceptQuotation(id)
                 )
               }
             >
@@ -285,7 +293,7 @@ function DocumentEditor({ document }: { document: SalesDocumentDto }) {
                   confirmAction(
                     "sales.cancelOrder",
                     "sales.cancelConfirmation",
-                    () => commands.salesCancelOrder(id),
+                    () => api.salesCancelOrder(id),
                     true
                   )
                 }
@@ -327,7 +335,7 @@ function DocumentEditor({ document }: { document: SalesDocumentDto }) {
               confirmAction(
                 "sales.void",
                 "sales.voidDeliveryConfirmation",
-                () => commands.salesVoidDelivery(id),
+                () => api.salesVoidDelivery(id),
                 true
               )
             }
@@ -346,7 +354,7 @@ function DocumentEditor({ document }: { document: SalesDocumentDto }) {
                   confirmAction(
                     "sales.void",
                     "sales.voidInvoiceConfirmation",
-                    () => commands.salesVoidInvoice(id),
+                    () => api.salesVoidInvoice(id),
                     true
                   )
                 }
@@ -374,7 +382,7 @@ function DocumentEditor({ document }: { document: SalesDocumentDto }) {
               confirmAction(
                 "sales.void",
                 "sales.voidPaymentConfirmation",
-                () => commands.salesVoidPayment(id),
+                () => api.salesVoidPayment(id),
                 true
               )
             }

@@ -1,9 +1,9 @@
 import { queryOptions } from "@tanstack/react-query"
 
-import { commands } from "@/lib/ipc/bindings"
+import { api } from "@workspace/api-client"
 
 export const companyQuery = queryOptions({
   queryKey: ["sales", "company"],
   networkMode: "always",
-  queryFn: () => commands.salesGetCompany(),
+  queryFn: () => api.salesGetCompany(),
 })

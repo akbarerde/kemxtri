@@ -1,4 +1,5 @@
 import type { CommandError } from "./commands.gen.js"
+import { writeCommands } from "./commands.gen.js"
 
 export interface ClientConfig {
   baseUrl: string
@@ -10,13 +11,49 @@ export interface ClientConfig {
 }
 
 export interface CallOptions {
+  /** Overrides the key the client makes for a write. */
   idempotencyKey?: string
 }
 
+// A write is sent with an `Idempotency-Key`, and a retry of the same write
+// reuses it, so a save the network cut off never lands twice. The key is kept
+// per command and arguments until the server has answered for good (any
+// answer below 500, or a replay): a call whose outcome is unknown — no
+// connection, a timeout, a server failure — keeps it for the retry.
+const pendingKeys = new Map<string, string>()
+const MAX_PENDING_KEYS = 200
+
+function writeKey(command: string, payload: string): [string, () => void] {
+  const id = `${command} ${payload}`
+  let key = pendingKeys.get(id)
+  if (!key) {
+    key = crypto.randomUUID()
+    pendingKeys.set(id, key)
+    if (pendingKeys.size > MAX_PENDING_KEYS) {
+      const oldest = pendingKeys.keys().next().value
+      if (oldest !== undefined) pendingKeys.delete(oldest)
+    }
+  }
+  return [key, () => pendingKeys.delete(id)]
+}
+
 let options: ClientConfig | undefined
+let markConfigured: () => void = () => {}
+const configured = new Promise<void>((resolve) => {
+  markConfigured = resolve
+})
 
 export function configure(config: ClientConfig) {
   options = { ...config, baseUrl: config.baseUrl.replace(/\/+$/, "") }
+  markConfigured()
+}
+
+/**
+ * Resolves once an app has called `configure`. Route loaders and queries can
+ * start before the sign-in code has read the server address; their calls wait.
+ */
+export function whenConfigured(): Promise<void> {
+  return configured
 }
 
 export function clientConfig() {
@@ -37,12 +74,19 @@ export async function call<T>(
   args: Record<string, unknown>,
   request: CallOptions = {}
 ): Promise<T> {
+  await whenConfigured()
   const config = clientConfig()
   const headers = requestHeaders(config)
   headers.set("content-type", "application/json")
-  if (request.idempotencyKey !== undefined)
-    headers.set("idempotency-key", request.idempotencyKey)
   const payload = JSON.stringify(args)
+  let settle = () => {}
+  if (request.idempotencyKey !== undefined) {
+    headers.set("idempotency-key", request.idempotencyKey)
+  } else if (writeCommands.has(command)) {
+    const [key, forget] = writeKey(command, payload)
+    headers.set("idempotency-key", key)
+    settle = forget
+  }
 
   let response: Response
   try {
@@ -59,6 +103,7 @@ export async function call<T>(
   } catch {
     throw offline()
   }
+  if (response.status < 500) settle()
   if (response.status === 401) config.onSignedOut()
 
   const body: unknown = await response.json().catch(() => undefined)

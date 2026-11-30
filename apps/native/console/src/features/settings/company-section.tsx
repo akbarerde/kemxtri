@@ -10,9 +10,9 @@ import { Textarea } from "@workspace/ui/components/textarea"
 import { companyQuery } from "@/features/sales/print/company-query"
 import { useSalesMutation } from "@/features/sales/queries"
 import { useT } from "@/lib/i18n"
-import { commands } from "@/lib/ipc/bindings"
+import { api } from "@workspace/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
-import type { SalesCompany } from "@/lib/ipc/bindings"
+import type { SalesCompany } from "@workspace/api-client"
 
 import { SettingsSection } from "./settings-section"
 
@@ -69,7 +69,7 @@ function CompanyForm({ company }: { company: SalesCompany }) {
         onSubmit={(event) => {
           event.preventDefault()
           if (dirty && !save.isPending)
-            save.mutate(() => commands.salesSaveCompany(draft), {
+            save.mutate(() => api.salesSaveCompany(draft), {
               onSuccess: () => toast.success(t("common.saved")),
             })
         }}

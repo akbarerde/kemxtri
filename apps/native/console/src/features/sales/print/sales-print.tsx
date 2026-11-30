@@ -7,9 +7,9 @@ import { formatMoney } from "@/features/inventory/format"
 import { useT } from "@/lib/i18n"
 import type {
   SalesCompany,
-  SalesDocumentDto_Serialize as SalesDocumentDto,
+  SalesDocumentDto as SalesDocumentDto,
   SalesKind,
-} from "@/lib/ipc/bindings"
+} from "@workspace/api-client"
 
 import { documentTypes, salesDate, statusLabel } from "../documents"
 import { SalesTotals } from "../totals"

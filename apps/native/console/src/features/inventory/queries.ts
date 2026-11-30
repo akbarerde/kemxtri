@@ -4,13 +4,13 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 
-import { commands } from "@/lib/ipc/bindings"
+import { api } from "@workspace/api-client"
 import type {
   CategoryDto,
   ItemDto,
   ItemInput,
   StockMovementInput,
-} from "@/lib/ipc/bindings"
+} from "@workspace/api-client"
 
 export const UOM_OPTIONS = [
   { value: "pcs", label: "Pcs" },
@@ -38,7 +38,7 @@ export const MATERIAL_CATEGORY = "Material"
 /** The code the Add dialog proposes; fetched fresh each time it opens. */
 export const nextItemCodeQuery = queryOptions({
   queryKey: ["inventory", "next-code"],
-  queryFn: () => commands.nextInventoryItemCode(),
+  queryFn: () => api.nextInventoryItemCode(),
   staleTime: 0,
   gcTime: 0,
 })
@@ -46,18 +46,18 @@ export const nextItemCodeQuery = queryOptions({
 /** Every item, by category then name. */
 export const inventoryQuery = queryOptions({
   queryKey: ["inventory"],
-  queryFn: () => commands.listInventoryItems(),
+  queryFn: () => api.listInventoryItems(),
 })
 
 export const stockHistoryQuery = queryOptions({
   // Under ["inventory"]: anything that changes stock refreshes it.
   queryKey: ["inventory", "history"],
-  queryFn: () => commands.listInventoryStockMovements(),
+  queryFn: () => api.listInventoryStockMovements(),
 })
 
 export const inventoryCategoriesQuery = queryOptions({
   queryKey: ["inventory-categories"],
-  queryFn: () => commands.listInventoryCategories(),
+  queryFn: () => api.listInventoryCategories(),
 })
 
 export function useSaveCategory() {
@@ -66,13 +66,19 @@ export function useSaveCategory() {
     mutationFn: ({
       originalName,
       input,
+      expectedVersion,
     }: {
       originalName?: string
       input: CategoryDto
+      expectedVersion?: number | null
     }) =>
       originalName
-        ? commands.updateInventoryCategory(originalName, input)
-        : commands.addInventoryCategory(input),
+        ? api.updateInventoryCategory(
+            originalName,
+            input,
+            expectedVersion ?? null
+          )
+        : api.addInventoryCategory(input),
     onSuccess: () =>
       Promise.all([
         client.invalidateQueries({
@@ -86,8 +92,7 @@ export function useSaveCategory() {
 export function useDeleteCategories() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (names: Array<string>) =>
-      commands.deleteInventoryCategories(names),
+    mutationFn: (names: Array<string>) => api.deleteInventoryCategories(names),
     onSuccess: () =>
       client.invalidateQueries({ queryKey: inventoryCategoriesQuery.queryKey }),
   })
@@ -112,7 +117,7 @@ function useInvalidate() {
 export function useAddItem() {
   const onSuccess = useInvalidate()
   return useMutation({
-    mutationFn: (input: ItemInput) => commands.addInventoryItem(input),
+    mutationFn: (input: ItemInput) => api.addInventoryItem(input),
     onSuccess,
   })
 }
@@ -121,7 +126,7 @@ export function useUpdateItem() {
   const onSuccess = useInvalidate()
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: ItemInput }) =>
-      commands.updateInventoryItem(id, input),
+      api.updateInventoryItem(id, input),
     onSuccess,
   })
 }
@@ -129,7 +134,7 @@ export function useUpdateItem() {
 export function useDeleteItems() {
   const onSuccess = useInvalidate()
   return useMutation({
-    mutationFn: (ids: Array<string>) => commands.deleteInventoryItems(ids),
+    mutationFn: (ids: Array<string>) => api.deleteInventoryItems(ids),
     onSuccess,
   })
 }
@@ -139,7 +144,7 @@ export function useRecordStockMovement() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: StockMovementInput }) =>
-      commands.recordInventoryStockMovement(id, input),
+      api.recordInventoryStockMovement(id, input),
     onSuccess: () =>
       Promise.all([
         invalidateItems(),

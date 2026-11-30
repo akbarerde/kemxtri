@@ -18,13 +18,13 @@ import { Switch } from "@workspace/ui/components/switch"
 import { TableCell, TableHead, TableRow } from "@workspace/ui/components/table"
 
 import { useT } from "@/lib/i18n"
-import { commands } from "@/lib/ipc/bindings"
+import { api } from "@workspace/api-client"
 import type {
   AccountDto,
   AccountInput,
   AccountType,
   NormalBalance,
-} from "@/lib/ipc/bindings"
+} from "@workspace/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { accountName, rupiah } from "./format"
 import { accountsQuery, useFinanceMutation } from "./queries"
@@ -53,9 +53,9 @@ export function AccountsPage() {
   const [deleting, setDeleting] = useState<AccountDto | null>(null)
   const setActive = useFinanceMutation(
     ({ id, active }: { id: string; active: boolean }) =>
-      commands.setFinanceAccountActive(id, active)
+      api.setFinanceAccountActive(id, active)
   )
-  const remove = useFinanceMutation(commands.deleteFinanceAccount)
+  const remove = useFinanceMutation(api.deleteFinanceAccount)
 
   function row(account: AccountDto) {
     return (
@@ -250,8 +250,11 @@ function AccountDialog({
   }))
   const save = useFinanceMutation((value: AccountInput) =>
     account
-      ? commands.updateFinanceAccount(account.id, value)
-      : commands.addFinanceAccount(value)
+      ? api.updateFinanceAccount(account.id, {
+          ...value,
+          expectedVersion: account.version,
+        })
+      : api.addFinanceAccount(value)
   )
   // Same rules as the backend: no system account (but Bank) and no account
   // with its own postings can become a parent.
@@ -392,7 +395,7 @@ export function BankAccountDialog({ close }: { close: () => void }) {
   const t = useT()
   const id = useId()
   const [name, setName] = useState("")
-  const create = useFinanceMutation(commands.addFinanceBankAccount)
+  const create = useFinanceMutation(api.addFinanceBankAccount)
   return (
     <FinanceDialog
       title={t("finance.addBank")}

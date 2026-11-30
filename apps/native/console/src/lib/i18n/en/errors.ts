@@ -123,7 +123,7 @@ export const errors = {
   // Shared
   "error.storage": "Storage error: {detail}",
   "error.database": "database error: {detail}",
-  "error.offline": "Could not reach the KEMXTRI server.",
+  "error.offline": "Couldn't reach the server — try again",
   "error.fileIo": "A file couldn't be read or written: {detail}",
   "error.fileNotFound": "File not found",
   "error.fileNotFoundDetail": "File not found ({detail})",
@@ -140,8 +140,7 @@ export const errors = {
   "error.rpc.idempotencyConflict":
     "This request key was already used for another command.",
   "error.rpc.timeout": "The server took too long. Try again.",
-  "error.conflict":
-    "Someone else changed this record. Reload it and try again.",
+  "error.conflict": "Someone else changed this. Reload to see their changes.",
 
   // Projects and wristbands
   "error.required": "{field} is required",

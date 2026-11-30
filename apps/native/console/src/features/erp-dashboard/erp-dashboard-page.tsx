@@ -39,8 +39,8 @@ import { FinancePage, QueryFailure } from "@/features/finance/ui"
 import { formatQty, stockStatus } from "@/features/inventory/format"
 import { useT } from "@/lib/i18n"
 import type { T } from "@/lib/i18n"
-import { commands } from "@/lib/ipc/bindings"
-import type { TradeAgingDocument } from "@/lib/ipc/bindings"
+import { api } from "@workspace/api-client"
+import type { TradeAgingDocument } from "@workspace/api-client"
 
 const MONTHS = 6
 const LIST_SIZE = 5
@@ -88,27 +88,27 @@ export function ErpDashboardPage() {
 
   const sales = useQuery({
     queryKey: ["erp-dashboard", "sales", month.from, month.to, offset],
-    queryFn: () => commands.salesReport(month.from, month.to, offset),
+    queryFn: () => api.salesReport(month.from, month.to, offset),
     ...queryOptions,
   })
   const purchasing = useQuery({
     queryKey: ["erp-dashboard", "purchasing", month.from, month.to, offset],
-    queryFn: () => commands.purchasingReport(month.from, month.to, offset),
+    queryFn: () => api.purchasingReport(month.from, month.to, offset),
     ...queryOptions,
   })
   const stock = useQuery({
     queryKey: ["erp-dashboard", "stock", month.from, month.to, offset],
-    queryFn: () => commands.stockReport(month.from, month.to, offset),
+    queryFn: () => api.stockReport(month.from, month.to, offset),
     ...queryOptions,
   })
   const profit = useQuery({
     queryKey: ["erp-dashboard", "profit", month.from, month.to],
-    queryFn: () => commands.profitLossReport(month.from, month.to),
+    queryFn: () => api.profitLossReport(month.from, month.to),
     ...queryOptions,
   })
   const cash = useQuery({
     queryKey: ["erp-dashboard", "cash"],
-    queryFn: () => commands.listFinanceCashBankAccounts(),
+    queryFn: () => api.listFinanceCashBankAccounts(),
     ...queryOptions,
   })
 
@@ -270,7 +270,7 @@ export function ErpDashboardPage() {
 }
 
 function cashCard(
-  rows: Awaited<ReturnType<typeof commands.listFinanceCashBankAccounts>>,
+  rows: Awaited<ReturnType<typeof api.listFinanceCashBankAccounts>>,
   t: T
 ) {
   // Parents (1-1200 Bank once bank accounts exist) hold nothing themselves.
@@ -311,7 +311,7 @@ function TrendChart() {
     queryFn: () =>
       Promise.all(
         months.map(async ({ month, from, to }) => {
-          const report = await commands.profitLossReport(from, to)
+          const report = await api.profitLossReport(from, to)
           return {
             month: isoDate(month),
             revenue: rupiahNumber(report.revenue.totalSen),

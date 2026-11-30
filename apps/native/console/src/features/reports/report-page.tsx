@@ -22,7 +22,7 @@ import {
 import { companyQuery } from "@/features/sales/print/company-query"
 import { useT } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n"
-import type { DateRange } from "@/lib/ipc/bindings"
+import type { DateRange } from "@workspace/api-client"
 import "./report-print.css"
 
 function monthRange(): DateRange {

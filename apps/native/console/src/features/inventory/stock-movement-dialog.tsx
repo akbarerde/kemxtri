@@ -23,7 +23,7 @@ import { Spinner } from "@workspace/ui/components/spinner"
 import { allowsDecimals, formatMoney, formatQty, parseNumber } from "./format"
 import { useRecordStockMovement } from "./queries"
 import { translate, useT } from "@/lib/i18n"
-import type { ItemDto, StockDirection } from "@/lib/ipc/bindings"
+import type { ItemDto, StockDirection } from "@workspace/api-client"
 import { commandErrorMessage, fieldError } from "@/lib/ipc/errors"
 
 const MAX_QUANTITY = 4_294_967_295

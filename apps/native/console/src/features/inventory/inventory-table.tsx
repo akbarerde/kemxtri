@@ -42,7 +42,7 @@ import {
 } from "@/components/data-table/data-table-toolbar"
 import { dataTableFeatures } from "@/components/data-table/features"
 import type { DataTableFeatures } from "@/components/data-table/features"
-import type { ItemDto, StockDirection } from "@/lib/ipc/bindings"
+import type { ItemDto, StockDirection } from "@workspace/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { translate, useT } from "@/lib/i18n"
 import type { T } from "@/lib/i18n"

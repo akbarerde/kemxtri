@@ -1,4 +1,4 @@
-import type { ItemDto } from "@/lib/ipc/bindings"
+import type { ItemDto } from "@workspace/api-client"
 import type { T } from "@/lib/i18n"
 
 /** Whether quantities in `uom` may have up to 3 decimals (else whole). */

@@ -28,7 +28,11 @@ import { partnerSchema } from "./schemas"
 import type { PartnerValues } from "./schemas"
 import { translate, useT } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n"
-import type { PartnerDto, PartnerInput, PartnerKind } from "@/lib/ipc/bindings"
+import type {
+  PartnerDto,
+  PartnerInput,
+  PartnerKind,
+} from "@workspace/api-client"
 import {
   commandErrorMessage,
   fieldError,
@@ -131,7 +135,13 @@ export function PartnerDialog({
               }}
               onSubmit={(input) =>
                 save.mutate(
-                  { id: partner?.id, input },
+                  {
+                    id: partner?.id,
+                    input: {
+                      ...input,
+                      expectedVersion: partner?.version ?? null,
+                    },
+                  },
                   {
                     onSuccess: () => {
                       toast.success(translate("common.saved"))

@@ -14,7 +14,7 @@ import { PartnerDialog } from "./partner-dialog"
 import { PartnersTable } from "./partners-table"
 import { partnersQuery } from "./queries"
 import { useT } from "@/lib/i18n"
-import type { PartnerDto, PartnerKind } from "@/lib/ipc/bindings"
+import type { PartnerDto, PartnerKind } from "@workspace/api-client"
 
 export function PartnersPage({ kind }: { kind: PartnerKind }) {
   const { data: rows } = useSuspenseQuery(partnersQuery(kind))

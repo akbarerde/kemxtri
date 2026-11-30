@@ -4,15 +4,15 @@ import { displayDate, rupiah } from "@/features/finance/format"
 import { formatQty } from "@/features/inventory/format"
 import { useT } from "@/lib/i18n"
 import type { T } from "@/lib/i18n"
-import { commands } from "@/lib/ipc/bindings"
+import { api } from "@workspace/api-client"
 import type {
   TradeAgingReport,
   TradeAgingDocument,
   TradeReportAmounts,
   TradeReportDocument,
-  TradeReportGroup_Serialize as TradeReportGroup,
+  TradeReportGroup as TradeReportGroup,
   TradeReportTotals,
-} from "@/lib/ipc/bindings"
+} from "@workspace/api-client"
 import { ReportPage } from "./report-page"
 import {
   ReportSection,
@@ -43,7 +43,7 @@ type TradeKind = "invoice" | "bill"
 export function SalesReportPage() {
   const t = useT()
   return (
-    <ReportPage titleKey="nav.report.sales" load={commands.salesReport}>
+    <ReportPage titleKey="nav.report.sales" load={api.salesReport}>
       {(report) => (
         <>
           <Totals totals={report.totals} />
@@ -68,10 +68,7 @@ export function SalesReportPage() {
 export function PurchasingReportPage() {
   const t = useT()
   return (
-    <ReportPage
-      titleKey="nav.report.purchasing"
-      load={commands.purchasingReport}
-    >
+    <ReportPage titleKey="nav.report.purchasing" load={api.purchasingReport}>
       {(report) => (
         <>
           <Totals totals={report.totals} />

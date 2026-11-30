@@ -30,11 +30,11 @@ import {
 } from "@/features/finance/payment-account"
 import { formatMoney, inputNumber } from "@/features/inventory/format"
 import { useT } from "@/lib/i18n"
-import { commands } from "@/lib/ipc/bindings"
+import { api } from "@workspace/api-client"
 import type {
-  PurchaseBillDto_Serialize as PurchaseBillDto,
+  PurchaseBillDto as PurchaseBillDto,
   PurchasePaymentMethod,
-} from "@/lib/ipc/bindings"
+} from "@workspace/api-client"
 import {
   ConfirmAction,
   DateField,
@@ -71,7 +71,7 @@ export function PaymentMadePage({ id }: { id: string }) {
             pending={mutation.isPending}
             danger
             onConfirm={() =>
-              mutation.mutateAsync({ run: () => commands.voidPaymentMade(id) })
+              mutation.mutateAsync({ run: () => api.voidPaymentMade(id) })
             }
           />
         )
@@ -178,7 +178,7 @@ export function PaymentDialog({
             if (!valid) return
             mutation.mutate({
               run: async () => {
-                const payment = await commands.recordPaymentMade(
+                const payment = await api.recordPaymentMade(
                   bill.summary.id,
                   {
                     date,

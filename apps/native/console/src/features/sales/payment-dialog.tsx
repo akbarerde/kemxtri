@@ -20,11 +20,11 @@ import {
 } from "@/features/finance/payment-account"
 import { formatMoney, inputNumber } from "@/features/inventory/format"
 import { useT } from "@/lib/i18n"
-import { commands } from "@/lib/ipc/bindings"
+import { api } from "@workspace/api-client"
 import type {
   PaymentMethod,
-  SalesDocumentDto_Serialize as SalesDocumentDto,
-} from "@/lib/ipc/bindings"
+  SalesDocumentDto as SalesDocumentDto,
+} from "@workspace/api-client"
 
 import { parsePrice } from "./amounts"
 import { DateField } from "./document-details"
@@ -159,7 +159,7 @@ export function PaymentDialog({
               if (!invalid && accountId)
                 record.mutate(
                   () =>
-                    commands.salesRecordPayment(
+                    api.salesRecordPayment(
                       invoice.summary.id,
                       { date, amount: value, method, reference, notes },
                       accountId,

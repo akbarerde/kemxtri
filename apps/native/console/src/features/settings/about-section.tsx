@@ -3,13 +3,16 @@ import { Skeleton } from "@workspace/ui/components/skeleton"
 
 import { SettingRow, SettingsSection } from "./settings-section"
 import { PathValue } from "@/components/path-value"
+import { useSession } from "@workspace/session"
+
 import { appInfoQuery } from "@/lib/ipc/queries"
 import { useT } from "@/lib/i18n"
 
-/** The app version, its database schema and the log file. */
+/** The app version, the server it talks to and the log file. */
 export function AboutSection() {
   const { data, isPending, isError } = useQuery(appInfoQuery)
   const t = useT()
+  const { serverUrl } = useSession()
   const pending = <Skeleton className="h-4 w-32" />
   const unavailable = (
     <span className="text-sm text-muted-foreground">
@@ -29,22 +32,12 @@ export function AboutSection() {
         )}
       </SettingRow>
       <SettingRow
-        label={t("settings.database")}
-        description={t("settings.databaseText")}
+        label={t("settings.server")}
+        description={t("settings.serverText")}
       >
-        {isPending ? (
-          pending
-        ) : isError ? (
-          unavailable
-        ) : (
-          <span className="flex flex-wrap justify-end gap-x-3 gap-y-1 font-mono text-xs text-muted-foreground">
-            {data.schema.map((part) => (
-              <span key={part.module}>
-                {part.module} v{part.version}
-              </span>
-            ))}
-          </span>
-        )}
+        <span className="font-mono text-xs text-muted-foreground">
+          {serverUrl}
+        </span>
       </SettingRow>
       <SettingRow
         label={t("settings.logFile")}
