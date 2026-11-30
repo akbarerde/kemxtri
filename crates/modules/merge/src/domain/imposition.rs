@@ -6,7 +6,8 @@
 
 use super::SecurityCut;
 
-pub(crate) const SLOTS_PER_SHEET: u32 = 30;
+/// Defined once in `kemxtri-production`, which the server's stock rules share.
+pub(crate) const SLOTS_PER_SHEET: u32 = kemxtri_production::SLOTS_PER_SHEET;
 const ROWS: u32 = 15;
 const COLUMN_X: [f64; 2] = [2.5, 227.5];
 /// The grid sits 0.065 mm below centre on the 315 mm sheet, as the

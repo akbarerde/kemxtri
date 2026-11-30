@@ -1,8 +1,12 @@
-//! SQLite storage for Stock Opname documents and their counted lines.
+//! PostgreSQL storage for Stock Opname documents and their counted lines.
 
-use rusqlite::{Connection, OptionalExtension, params};
+use ::postgres::Row;
+use kemxtri_postgres::{Audit, Tx};
 
+use super::postgres::{Saved, StoreError};
 use crate::domain::{Item, ItemId, OpnameId, Qty};
+
+type Stored<T> = Result<T, StoreError>;
 
 /// An opname as stored.
 pub(crate) struct OpnameRow {
@@ -12,6 +16,7 @@ pub(crate) struct OpnameRow {
     pub(crate) note: String,
     pub(crate) created_at_ms: i64,
     pub(crate) posted_at_ms: Option<i64>,
+    pub(crate) version: i64,
 }
 
 /// A counted line as stored; the item snapshot is filled when posted.
@@ -25,49 +30,84 @@ pub(crate) struct LineRow {
     pub(crate) uom: Option<String>,
 }
 
-const OPNAME_COLUMNS: &str = "id, number, status, note, created_at_ms, posted_at_ms";
+const OPNAME_COLUMNS: &str = "id, number, status, note, created_at_ms, posted_at_ms, version";
 
-fn read_opname(row: &rusqlite::Row<'_>) -> rusqlite::Result<OpnameRow> {
-    let id: String = row.get(0)?;
+fn read_opname(row: &Row) -> Stored<OpnameRow> {
     Ok(OpnameRow {
-        id: id.parse().map_err(super::sqlite::bad(0))?,
-        number: row.get(1)?,
-        posted: row.get::<_, String>(2)? == "posted",
-        note: row.get(3)?,
-        created_at_ms: row.get(4)?,
-        posted_at_ms: row.get(5)?,
+        id: row
+            .try_get::<_, String>(0)?
+            .parse()
+            .map_err(|_| StoreError::Corrupt("an opname id"))?,
+        number: row.try_get(1)?,
+        posted: row.try_get::<_, String>(2)? == "posted",
+        note: row.try_get(3)?,
+        created_at_ms: row.try_get(4)?,
+        posted_at_ms: row.try_get(5)?,
+        version: row.try_get(6)?,
     })
 }
 
 /// Every opname, newest first, with its counted lines and posted value.
-pub(crate) fn all(conn: &Connection) -> rusqlite::Result<Vec<(OpnameRow, u32, i64)>> {
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {OPNAME_COLUMNS},
-            (SELECT COUNT(*) FROM inventory_opname_lines WHERE opname_id = opname.id),
-            COALESCE((SELECT SUM(value_sen) FROM inventory_stock_movements
-                      WHERE ref_kind = 'opname' AND ref_id = opname.id), 0)
-         FROM inventory_opnames AS opname ORDER BY created_at_ms DESC, number DESC"
-    ))?;
-    stmt.query_map([], |row| Ok((read_opname(row)?, row.get(6)?, row.get(7)?)))?
-        .collect()
+pub(crate) fn all(tx: &Tx<'_>) -> Stored<Vec<(OpnameRow, u32, i64)>> {
+    tx.query(
+        &format!(
+            "SELECT {OPNAME_COLUMNS},
+                (SELECT COUNT(*) FROM inventory.opname_lines WHERE opname_id = opname.id),
+                COALESCE((SELECT SUM(value_sen) FROM inventory.stock_movements
+                          WHERE ref_kind = 'opname' AND ref_id = opname.id), 0)::BIGINT
+             FROM inventory.opnames AS opname
+             ORDER BY created_at_ms DESC, number COLLATE \"C\" DESC"
+        ),
+        &[],
+    )?
+    .iter()
+    .map(|row| {
+        Ok((
+            read_opname(row)?,
+            row.try_get::<_, i64>(7)? as u32,
+            row.try_get(8)?,
+        ))
+    })
+    .collect()
 }
 
-pub(crate) fn find(conn: &Connection, id: OpnameId) -> rusqlite::Result<Option<OpnameRow>> {
-    conn.query_row(
-        &format!("SELECT {OPNAME_COLUMNS} FROM inventory_opnames WHERE id = ?1"),
-        [id.to_string()],
-        read_opname,
-    )
-    .optional()
+pub(crate) fn find(tx: &Tx<'_>, id: OpnameId) -> Stored<Option<OpnameRow>> {
+    tx.query_opt(
+        &format!("SELECT {OPNAME_COLUMNS} FROM inventory.opnames WHERE id = $1"),
+        &[&id.to_string()],
+    )?
+    .as_ref()
+    .map(read_opname)
+    .transpose()
 }
 
-/// The highest sequence number used in `year`'s opname numbers.
-pub(crate) fn last_sequence(conn: &Connection, year: i64) -> rusqlite::Result<u32> {
+/// The opname's row, locked for a change.
+pub(crate) fn find_locked(tx: &Tx<'_>, id: OpnameId) -> Stored<Option<OpnameRow>> {
+    tx.query_opt(
+        &format!("SELECT {OPNAME_COLUMNS} FROM inventory.opnames WHERE id = $1 FOR UPDATE"),
+        &[&id.to_string()],
+    )?
+    .as_ref()
+    .map(read_opname)
+    .transpose()
+}
+
+/// The highest sequence number used in `year`'s opname numbers. Takes a
+/// transaction-scoped lock first, so two new drafts never get one number.
+pub(crate) fn last_sequence(tx: &Tx<'_>, year: i64) -> Stored<u32> {
     let prefix = format!("OPN-{year}-");
-    let mut stmt = conn.prepare("SELECT number FROM inventory_opnames WHERE number LIKE ?1")?;
-    let numbers: Vec<String> = stmt
-        .query_map([format!("{prefix}%")], |row| row.get(0))?
-        .collect::<rusqlite::Result<_>>()?;
+    tx.query_one(
+        "SELECT pg_advisory_xact_lock(hashtext('inventory.opname'))",
+        &[],
+    )?;
+    let numbers: Vec<String> = tx
+        .query(
+            "SELECT number FROM inventory.opnames WHERE starts_with(number, $1)",
+            &[&prefix],
+        )?
+        .iter()
+        .map(|row| row.try_get(0))
+        .collect::<Result<_, _>>()?;
     Ok(numbers
         .iter()
         .filter_map(|n| n.strip_prefix(&prefix)?.parse::<u32>().ok())
@@ -75,107 +115,137 @@ pub(crate) fn last_sequence(conn: &Connection, year: i64) -> rusqlite::Result<u3
         .unwrap_or(0))
 }
 
-pub(crate) fn insert(conn: &Connection, opname: &OpnameRow) -> rusqlite::Result<()> {
-    conn.execute(
-        "INSERT INTO inventory_opnames (id, number, status, note, created_at_ms)
-         VALUES (?1, ?2, 'draft', ?3, ?4)",
-        params![
-            opname.id.to_string(),
-            opname.number,
-            opname.note,
-            opname.created_at_ms
+pub(crate) fn insert(tx: &Tx<'_>, audit: &Audit, opname: &OpnameRow) -> Stored<()> {
+    tx.execute(
+        "INSERT INTO inventory.opnames
+            (id, number, status, note, created_at_ms, changed_by, changed_at_ms)
+         VALUES ($1, $2, 'draft', $3, $4, $5, $6)",
+        &[
+            &opname.id.to_string(),
+            &opname.number,
+            &opname.note,
+            &opname.created_at_ms,
+            &audit.user_id,
+            &audit.at_ms,
         ],
     )?;
     Ok(())
 }
 
-pub(crate) fn lines(conn: &Connection, id: OpnameId) -> rusqlite::Result<Vec<LineRow>> {
-    let mut stmt = conn.prepare(
+pub(crate) fn lines(tx: &Tx<'_>, id: OpnameId) -> Stored<Vec<LineRow>> {
+    tx.query(
         "SELECT item_id, counted_milli, system_milli, item_code, item_name, item_category, uom
-         FROM inventory_opname_lines WHERE opname_id = ?1",
-    )?;
-    stmt.query_map([id.to_string()], |row| {
+         FROM inventory.opname_lines WHERE opname_id = $1 ORDER BY item_id COLLATE \"C\"",
+        &[&id.to_string()],
+    )?
+    .iter()
+    .map(|row| {
         Ok(LineRow {
-            item_id: row.get(0)?,
-            counted: Qty(row.get(1)?),
-            system: row.get::<_, Option<i64>>(2)?.map(Qty),
-            item_code: row.get(3)?,
-            item_name: row.get(4)?,
-            item_category: row.get(5)?,
-            uom: row.get(6)?,
+            item_id: row.try_get(0)?,
+            counted: Qty(row.try_get(1)?),
+            system: row.try_get::<_, Option<i64>>(2)?.map(Qty),
+            item_code: row.try_get(3)?,
+            item_name: row.try_get(4)?,
+            item_category: row.try_get(5)?,
+            uom: row.try_get(6)?,
         })
-    })?
+    })
     .collect()
 }
 
-/// Replaces a draft's note and counted lines.
+/// Replaces a draft's note and counted lines. `expected` is the version the
+/// editor loaded (`None` skips the check).
 pub(crate) fn save_draft(
-    conn: &Connection,
+    tx: &Tx<'_>,
+    audit: &Audit,
     id: OpnameId,
     note: &str,
     lines: &[(ItemId, Qty)],
-) -> rusqlite::Result<()> {
-    conn.execute(
-        "UPDATE inventory_opnames SET note = ?2 WHERE id = ?1",
-        params![id.to_string(), note],
+    expected: Option<i64>,
+) -> Stored<Saved> {
+    let saved = tx.execute(
+        "UPDATE inventory.opnames SET note = $2, version = version + 1,
+            changed_by = $3, changed_at_ms = $4
+         WHERE id = $1 AND ($5::BIGINT IS NULL OR version = $5)",
+        &[
+            &id.to_string(),
+            &note,
+            &audit.user_id,
+            &audit.at_ms,
+            &expected,
+        ],
     )?;
-    conn.execute(
-        "DELETE FROM inventory_opname_lines WHERE opname_id = ?1",
-        [id.to_string()],
-    )?;
-    let mut insert = conn.prepare(
-        "INSERT INTO inventory_opname_lines (opname_id, item_id, counted_milli) VALUES (?1, ?2, ?3)",
+    if saved == 0 {
+        return Ok(Saved::Stale);
+    }
+    tx.execute(
+        "DELETE FROM inventory.opname_lines WHERE opname_id = $1",
+        &[&id.to_string()],
     )?;
     for (item, counted) in lines {
-        insert.execute(params![id.to_string(), item.to_string(), counted.0])?;
+        tx.execute(
+            "INSERT INTO inventory.opname_lines
+                (opname_id, item_id, counted_milli, changed_by, changed_at_ms)
+             VALUES ($1, $2, $3, $4, $5)",
+            &[
+                &id.to_string(),
+                &item.to_string(),
+                &counted.0,
+                &audit.user_id,
+                &audit.at_ms,
+            ],
+        )?;
     }
-    Ok(())
+    Ok(Saved::Done)
 }
 
 /// Records what the system held for a posted line, with the item as it was.
-pub(crate) fn snapshot_line(conn: &Connection, id: OpnameId, item: &Item) -> rusqlite::Result<()> {
-    conn.execute(
-        "UPDATE inventory_opname_lines SET system_milli = ?3, item_code = ?4, item_name = ?5,
-            item_category = ?6, uom = ?7
-         WHERE opname_id = ?1 AND item_id = ?2",
-        params![
-            id.to_string(),
-            item.id.to_string(),
-            item.on_hand.0,
-            item.code.as_str(),
-            item.name.as_str(),
-            item.category.as_str(),
-            item.uom
+pub(crate) fn snapshot_line(tx: &Tx<'_>, audit: &Audit, id: OpnameId, item: &Item) -> Stored<()> {
+    tx.execute(
+        "UPDATE inventory.opname_lines SET system_milli = $3, item_code = $4, item_name = $5,
+            item_category = $6, uom = $7, changed_by = $8, changed_at_ms = $9
+         WHERE opname_id = $1 AND item_id = $2",
+        &[
+            &id.to_string(),
+            &item.id.to_string(),
+            &item.on_hand.0,
+            &item.code.as_str(),
+            &item.name.as_str(),
+            &item.category.as_str(),
+            &item.uom,
+            &audit.user_id,
+            &audit.at_ms,
         ],
     )?;
     Ok(())
 }
 
 /// Drops a line whose item no longer exists.
-pub(crate) fn drop_line(conn: &Connection, id: OpnameId, item_id: &str) -> rusqlite::Result<()> {
-    conn.execute(
-        "DELETE FROM inventory_opname_lines WHERE opname_id = ?1 AND item_id = ?2",
-        params![id.to_string(), item_id],
+pub(crate) fn drop_line(tx: &Tx<'_>, id: OpnameId, item_id: &str) -> Stored<()> {
+    tx.execute(
+        "DELETE FROM inventory.opname_lines WHERE opname_id = $1 AND item_id = $2",
+        &[&id.to_string(), &item_id],
     )?;
     Ok(())
 }
 
-pub(crate) fn mark_posted(conn: &Connection, id: OpnameId, now: i64) -> rusqlite::Result<()> {
-    conn.execute(
-        "UPDATE inventory_opnames SET status = 'posted', posted_at_ms = ?2 WHERE id = ?1",
-        params![id.to_string(), now],
+pub(crate) fn mark_posted(tx: &Tx<'_>, audit: &Audit, id: OpnameId, now: i64) -> Stored<()> {
+    tx.execute(
+        "UPDATE inventory.opnames SET status = 'posted', posted_at_ms = $2,
+            version = version + 1, changed_by = $3, changed_at_ms = $4 WHERE id = $1",
+        &[&id.to_string(), &now, &audit.user_id, &audit.at_ms],
     )?;
     Ok(())
 }
 
-pub(crate) fn delete(conn: &Connection, id: OpnameId) -> rusqlite::Result<()> {
-    conn.execute(
-        "DELETE FROM inventory_opname_lines WHERE opname_id = ?1",
-        [id.to_string()],
+pub(crate) fn delete(tx: &Tx<'_>, id: OpnameId) -> Stored<()> {
+    tx.execute(
+        "DELETE FROM inventory.opname_lines WHERE opname_id = $1",
+        &[&id.to_string()],
     )?;
-    conn.execute(
-        "DELETE FROM inventory_opnames WHERE id = ?1",
-        [id.to_string()],
+    tx.execute(
+        "DELETE FROM inventory.opnames WHERE id = $1",
+        &[&id.to_string()],
     )?;
     Ok(())
 }

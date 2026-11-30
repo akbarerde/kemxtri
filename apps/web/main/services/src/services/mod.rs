@@ -3,6 +3,8 @@
 //! caller's transaction.
 
 pub mod partners;
+pub mod stock;
+pub mod studio_directory;
 
 use kemxtri_kernel::clock::Clock;
 use kemxtri_postgres::{Audit, ModuleMigrations, error::CommandError};
@@ -11,7 +13,11 @@ use crate::rpc::Actor;
 
 /// Every ERP module's migrations, in the order they are applied.
 pub fn migrations() -> Vec<ModuleMigrations> {
-    vec![kemxtri_partners::migrations()]
+    vec![
+        kemxtri_partners::migrations(),
+        kemxtri_studio_directory::migrations(),
+        kemxtri_inventory::migrations(),
+    ]
 }
 
 /// Who is writing, as the audit columns record it.

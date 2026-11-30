@@ -5,15 +5,41 @@ import { call } from "./http.js"
 import type { CallOptions } from "./http.js"
 
 export const api = {
+  addInventoryCategory: (input: AddInventoryCategoryArgs["input"], _options?: CallOptions) => call<null>("add_inventory_category", { input }, _options),
+  addInventoryItem: (input: AddInventoryItemArgs["input"], _options?: CallOptions) => call<ItemDto>("add_inventory_item", { input }, _options),
   addPartner: (kind: AddPartnerArgs["kind"], input: AddPartnerArgs["input"], _options?: CallOptions) => call<PartnerDto>("add_partner", { kind, input }, _options),
   appInfo: (_options?: CallOptions) => call<AppInfo>("app_info", {}, _options),
+  createInventoryOpname: (note: CreateInventoryOpnameArgs["note"], utcOffsetMinutes: CreateInventoryOpnameArgs["utcOffsetMinutes"], _options?: CallOptions) => call<OpnameDto>("create_inventory_opname", { note, utcOffsetMinutes }, _options),
+  deleteInventoryCategories: (names: DeleteInventoryCategoriesArgs["names"], _options?: CallOptions) => call<null>("delete_inventory_categories", { names }, _options),
+  deleteInventoryItems: (ids: DeleteInventoryItemsArgs["ids"], _options?: CallOptions) => call<null>("delete_inventory_items", { ids }, _options),
+  deleteInventoryOpname: (id: DeleteInventoryOpnameArgs["id"], _options?: CallOptions) => call<null>("delete_inventory_opname", { id }, _options),
   deletePartners: (ids: DeletePartnersArgs["ids"], _options?: CallOptions) => call<null>("delete_partners", { ids }, _options),
+  getInventoryOpname: (id: GetInventoryOpnameArgs["id"], _options?: CallOptions) => call<OpnameDto>("get_inventory_opname", { id }, _options),
+  listInventoryCategories: (_options?: CallOptions) => call<CategoryDto[]>("list_inventory_categories", {}, _options),
+  listInventoryItems: (_options?: CallOptions) => call<ItemDto[]>("list_inventory_items", {}, _options),
+  listInventoryOpnames: (_options?: CallOptions) => call<OpnameSummaryDto[]>("list_inventory_opnames", {}, _options),
+  listInventoryStockMovements: (_options?: CallOptions) => call<StockMovementDto[]>("list_inventory_stock_movements", {}, _options),
   listPartners: (kind: ListPartnersArgs["kind"], _options?: CallOptions) => call<PartnerDto[]>("list_partners", { kind }, _options),
+  nextInventoryItemCode: (_options?: CallOptions) => call<string>("next_inventory_item_code", {}, _options),
   nextPartnerCode: (kind: NextPartnerCodeArgs["kind"], _options?: CallOptions) => call<string>("next_partner_code", { kind }, _options),
+  postInventoryOpname: (id: PostInventoryOpnameArgs["id"], _options?: CallOptions) => call<null>("post_inventory_opname", { id }, _options),
+  recordInventoryStockMovement: (id: RecordInventoryStockMovementArgs["id"], input: RecordInventoryStockMovementArgs["input"], _options?: CallOptions) => call<null>("record_inventory_stock_movement", { id, input }, _options),
+  saveInventoryOpname: (id: SaveInventoryOpnameArgs["id"], input: SaveInventoryOpnameArgs["input"], _options?: CallOptions) => call<null>("save_inventory_opname", { id, input }, _options),
   setPartnerActive: (id: SetPartnerActiveArgs["id"], active: SetPartnerActiveArgs["active"], _options?: CallOptions) => call<PartnerDto>("set_partner_active", { id, active }, _options),
+  updateInventoryCategory: (name: UpdateInventoryCategoryArgs["name"], input: UpdateInventoryCategoryArgs["input"], expectedVersion: UpdateInventoryCategoryArgs["expectedVersion"], _options?: CallOptions) => call<null>("update_inventory_category", { name, input, expectedVersion }, _options),
+  updateInventoryItem: (id: UpdateInventoryItemArgs["id"], input: UpdateInventoryItemArgs["input"], _options?: CallOptions) => call<ItemDto>("update_inventory_item", { id, input }, _options),
   updatePartner: (id: UpdatePartnerArgs["id"], input: UpdatePartnerArgs["input"], _options?: CallOptions) => call<PartnerDto>("update_partner", { id, input }, _options),
   whoami: (_options?: CallOptions) => call<WhoAmI>("whoami", {}, _options),
+  wristbandMaterialStock: (wristbandId: WristbandMaterialStockArgs["wristbandId"], material: WristbandMaterialStockArgs["material"], quantity: WristbandMaterialStockArgs["quantity"], _options?: CallOptions) => call<WristbandMaterialDto | null>("wristband_material_stock", { wristbandId, material, quantity }, _options),
 }
+
+export type AddInventoryCategoryArgs = {
+	input: CategoryDto,
+};
+
+export type AddInventoryItemArgs = {
+	input: ItemInput,
+};
 
 export type AddPartnerArgs = {
 	kind: PartnerKind,
@@ -26,6 +52,15 @@ export type AppInfo = {
 };
 
 export type AppInfoArgs = Record<string, never>;
+
+/**  Category details displayed in Inventory and supplied when creating one. */
+export type CategoryDto = {
+	name: string,
+	description: string,
+	parent: string | null,
+	/**  Ignored when saving: send `expected_version` to `update_category`. */
+	version?: number | null,
+};
 
 /**
  *  A command failure, serialized as `{ kind, message, text }` plus `field`
@@ -49,9 +84,72 @@ export type CommandError =
 /**  The print engine could not compose or render (for example a preview). */
 { kind: "Render"; message: string; text: MessageDto };
 
+export type CreateInventoryOpnameArgs = {
+	note: string,
+	utcOffsetMinutes: number,
+};
+
+export type DeleteInventoryCategoriesArgs = {
+	names: string[],
+};
+
+export type DeleteInventoryItemsArgs = {
+	ids: string[],
+};
+
+export type DeleteInventoryOpnameArgs = {
+	id: string,
+};
+
 export type DeletePartnersArgs = {
 	ids: string[],
 };
+
+export type GetInventoryOpnameArgs = {
+	id: string,
+};
+
+/**  One item in the warehouse, with its stock and value. */
+export type ItemDto = {
+	specifications: string,
+	uom: string,
+	id: string,
+	code: string,
+	name: string,
+	category: string,
+	minStock: number | null,
+	createdAtMs: number | null,
+	updatedAtMs: number | null,
+	onHand: number | null,
+	/**  Sheets wristbands still to print have reserved. */
+	reserved: number | null,
+	/**  On hand − reserved; negative when reservations exceed the stock. */
+	available: number | null,
+	/**  Moving-average cost per unit, in Rupiah. */
+	avgCost: number | null,
+	stockValue: number | null,
+	version: number | null,
+};
+
+/**  Editable fields of an item. */
+export type ItemInput = {
+	code: string,
+	specifications: string,
+	uom: string,
+	name: string,
+	category: string,
+	minStock: number | null,
+	/**  The version the editor loaded; `None` skips the check. */
+	expectedVersion?: number | null,
+};
+
+export type ListInventoryCategoriesArgs = Record<string, never>;
+
+export type ListInventoryItemsArgs = Record<string, never>;
+
+export type ListInventoryOpnamesArgs = Record<string, never>;
+
+export type ListInventoryStockMovementsArgs = Record<string, never>;
 
 export type ListPartnersArgs = {
 	kind: PartnerKind,
@@ -63,8 +161,75 @@ export type MessageDto = {
 	params: { [key in string]: ParamDto },
 };
 
+/**  What a recorded movement was. */
+export type MovementKindDto = "in" | "out" | "opname" | "production";
+
+export type NextInventoryItemCodeArgs = Record<string, never>;
+
 export type NextPartnerCodeArgs = {
 	kind: PartnerKind,
+};
+
+/**  A Stock Opname with its lines. */
+export type OpnameDto = {
+	id: string,
+	number: string,
+	status: OpnameStatus,
+	note: string,
+	createdAtMs: number | null,
+	postedAtMs: number | null,
+	lines: OpnameLineDto[],
+	version: number | null,
+};
+
+/**  A draft's note and counted items (items left out are not counted). */
+export type OpnameInput = {
+	note: string,
+	lines: OpnameLineInput[],
+	/**  The version the editor loaded; `None` skips the check. */
+	expectedVersion?: number | null,
+};
+
+/**
+ *  One item of a Stock Opname. A draft lists every item (`counted` is
+ *  `None` when not counted yet) with its live stock; a posted opname lists
+ *  the counted items as they were.
+ */
+export type OpnameLineDto = {
+	itemId: string,
+	itemCode: string,
+	itemName: string,
+	itemCategory: string,
+	uom: string,
+	/**  The system quantity: live while a draft, as posted afterwards. */
+	onHand: number | null,
+	counted: number | null,
+	/**  counted − on hand. */
+	difference: number | null,
+};
+
+/**  A counted item of a draft. */
+export type OpnameLineInput = {
+	itemId: string,
+	counted: number | null,
+};
+
+/**  Whether a Stock Opname can still change. */
+export type OpnameStatus = "draft" | "posted";
+
+/**  A Stock Opname in the list. */
+export type OpnameSummaryDto = {
+	id: string,
+	/**  `OPN-YYYY-NNNN`. */
+	number: string,
+	status: OpnameStatus,
+	note: string,
+	createdAtMs: number | null,
+	postedAtMs: number | null,
+	countedItems: number,
+	/**  Value of the differences posted (Rupiah, signed); 0 while a draft. */
+	differenceValue: number | null,
+	version: number | null,
 };
 
 /**
@@ -109,11 +274,70 @@ export type PartnerInput = {
 
 export type PartnerKind = "customer" | "supplier";
 
+export type PostInventoryOpnameArgs = {
+	id: string,
+};
+
+export type RecordInventoryStockMovementArgs = {
+	id: string,
+	input: StockMovementInput,
+};
+
 export type Role = "owner" | "staff";
+
+export type SaveInventoryOpnameArgs = {
+	id: string,
+	input: OpnameInput,
+};
 
 export type SetPartnerActiveArgs = {
 	id: string,
 	active: boolean,
+};
+
+/**  A manual movement's direction. */
+export type StockDirection = "in" | "out";
+
+/**  A recorded movement, with the item details as they were at the time. */
+export type StockMovementDto = {
+	/**  Stable movement sequence, encoded as a string. */
+	id: string,
+	itemCode: string,
+	itemName: string,
+	itemCategory: string,
+	kind: MovementKindDto,
+	/**  Signed: negative for stock that left. */
+	quantity: number | null,
+	balanceAfter: number | null,
+	unitCost: number | null,
+	/**  Signed, like `quantity`. */
+	value: number | null,
+	reference: string,
+	note: string,
+	recordedAtMs: number | null,
+};
+
+/**
+ *  A manual Stock in or Stock out. `unit_cost` (Rupiah) is used for Stock
+ *  in only; `reference` and `note` may be empty.
+ */
+export type StockMovementInput = {
+	direction: StockDirection,
+	quantity: number | null,
+	unitCost: number | null,
+	reference: string,
+	note: string,
+};
+
+export type UpdateInventoryCategoryArgs = {
+	name: string,
+	input: CategoryDto,
+	expectedVersion: number | null,
+};
+
+export type UpdateInventoryItemArgs = {
+	id: string,
+	input: ItemInput,
 };
 
 export type UpdatePartnerArgs = {
@@ -132,3 +356,18 @@ export type WhoAmI = {
 };
 
 export type WhoAmIArgs = Record<string, never>;
+
+/**  What the wristband form shows under Material and Quantity. */
+export type WristbandMaterialDto = {
+	itemName: string,
+	/**  Sheets the next prints will use. */
+	needed: number | null,
+	/**  Sheets on hand that no other wristband reserves. */
+	available: number | null,
+};
+
+export type WristbandMaterialStockArgs = {
+	wristbandId: string | null,
+	material: string,
+	quantity: number,
+};

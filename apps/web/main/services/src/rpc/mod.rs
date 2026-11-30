@@ -1,6 +1,7 @@
 #[cfg(feature = "client-types")]
 mod client;
 mod http;
+mod inventory;
 mod partners;
 mod system;
 
@@ -11,6 +12,7 @@ use kemxtri_postgres::{Tx, error::CommandError};
 use serde::Serialize;
 use serde_json::Value;
 
+use kemxtri_inventory::{CategoryDto, ItemInput, OpnameInput, StockMovementInput};
 use kemxtri_partners::{PartnerInput, PartnerKind};
 
 use crate::events::Topic;
@@ -180,6 +182,150 @@ commands![
         partners::delete_partners,
         &[Topic::Partners],
         DeletePartnersArgs { ids: Vec<String> },
+        ()
+    ),
+    (
+        list_inventory_items,
+        Internal,
+        inventory::list_inventory_items,
+        &[],
+        ListInventoryItemsArgs {},
+        Vec<kemxtri_inventory::ItemDto>
+    ),
+    (
+        list_inventory_categories,
+        Internal,
+        inventory::list_inventory_categories,
+        &[],
+        ListInventoryCategoriesArgs {},
+        Vec<CategoryDto>
+    ),
+    (
+        add_inventory_category,
+        Internal,
+        inventory::add_inventory_category,
+        &[Topic::Inventory],
+        AddInventoryCategoryArgs { input: CategoryDto },
+        ()
+    ),
+    (
+        update_inventory_category,
+        Internal,
+        inventory::update_inventory_category,
+        &[Topic::Inventory],
+        UpdateInventoryCategoryArgs { name: String, input: CategoryDto, expected_version: Option<f64> },
+        ()
+    ),
+    (
+        delete_inventory_categories,
+        Internal,
+        inventory::delete_inventory_categories,
+        &[Topic::Inventory],
+        DeleteInventoryCategoriesArgs { names: Vec<String> },
+        ()
+    ),
+    (
+        add_inventory_item,
+        Internal,
+        inventory::add_inventory_item,
+        &[Topic::Inventory],
+        AddInventoryItemArgs { input: ItemInput },
+        kemxtri_inventory::ItemDto
+    ),
+    (
+        update_inventory_item,
+        Internal,
+        inventory::update_inventory_item,
+        &[Topic::Inventory],
+        UpdateInventoryItemArgs { id: String, input: ItemInput },
+        kemxtri_inventory::ItemDto
+    ),
+    (
+        delete_inventory_items,
+        Internal,
+        inventory::delete_inventory_items,
+        &[Topic::Inventory],
+        DeleteInventoryItemsArgs { ids: Vec<String> },
+        ()
+    ),
+    (
+        record_inventory_stock_movement,
+        Internal,
+        inventory::record_inventory_stock_movement,
+        &[Topic::Inventory, Topic::Finance],
+        RecordInventoryStockMovementArgs { id: String, input: StockMovementInput },
+        ()
+    ),
+    (
+        list_inventory_stock_movements,
+        Internal,
+        inventory::list_inventory_stock_movements,
+        &[],
+        ListInventoryStockMovementsArgs {},
+        Vec<kemxtri_inventory::StockMovementDto>
+    ),
+    (
+        next_inventory_item_code,
+        Internal,
+        inventory::next_inventory_item_code,
+        &[],
+        NextInventoryItemCodeArgs {},
+        String
+    ),
+    (
+        wristband_material_stock,
+        Internal,
+        inventory::wristband_material_stock,
+        &[],
+        WristbandMaterialStockArgs { wristband_id: Option<String>, material: String, quantity: u32 },
+        Option<crate::services::stock::WristbandMaterialDto>
+    ),
+    (
+        list_inventory_opnames,
+        Internal,
+        inventory::list_inventory_opnames,
+        &[],
+        ListInventoryOpnamesArgs {},
+        Vec<kemxtri_inventory::OpnameSummaryDto>
+    ),
+    (
+        get_inventory_opname,
+        Internal,
+        inventory::get_inventory_opname,
+        &[],
+        GetInventoryOpnameArgs { id: String },
+        kemxtri_inventory::OpnameDto
+    ),
+    (
+        create_inventory_opname,
+        Internal,
+        inventory::create_inventory_opname,
+        &[Topic::Inventory],
+        CreateInventoryOpnameArgs { note: String, utc_offset_minutes: i32 },
+        kemxtri_inventory::OpnameDto
+    ),
+    (
+        save_inventory_opname,
+        Internal,
+        inventory::save_inventory_opname,
+        &[Topic::Inventory],
+        SaveInventoryOpnameArgs { id: String, input: OpnameInput },
+        ()
+    ),
+    (
+        post_inventory_opname,
+        Internal,
+        inventory::post_inventory_opname,
+        &[Topic::Inventory, Topic::Finance],
+        PostInventoryOpnameArgs { id: String },
+        ()
+    ),
+    (
+        delete_inventory_opname,
+        Internal,
+        inventory::delete_inventory_opname,
+        &[Topic::Inventory],
+        DeleteInventoryOpnameArgs { id: String },
         ()
     ),
 ];

@@ -2,7 +2,7 @@
 
 use kemxtri_kernel::clock::Clock;
 use kemxtri_kernel::message::Message;
-use rusqlite::Connection;
+use kemxtri_postgres::{Audit, Tx, expected_version};
 
 use super::dto::{
     CategoryDto, ItemDto, ItemInput, MaterialStockDto, MovementKindDto, StockDirection,
@@ -14,11 +14,11 @@ use crate::domain::{
     Money, MovementKind, Qty, SHEET_UOM, STOCK_NOTE_MAX, STOCK_REFERENCE_MAX, SUPPORTED_UOMS,
     StockMovement, bounded_text, uom_allows_decimals,
 };
-use crate::infrastructure::sqlite::{NewMovement, SqliteItems, is_duplicate};
+use crate::infrastructure::postgres::{NewMovement, PgItems, Saved, StoreError, is_duplicate};
 
-/// Inventory use cases over one SQLite connection.
-pub struct Inventory<'a> {
-    pub(super) repo: SqliteItems<'a>,
+/// Inventory use cases over one PostgreSQL transaction.
+pub struct Inventory<'a, 'b> {
+    pub(super) repo: PgItems<'a, 'b>,
     pub(super) clock: &'a dyn Clock,
 }
 
@@ -74,11 +74,12 @@ pub(super) struct Source<'s> {
     pub(super) note: &'s str,
 }
 
-impl<'a> Inventory<'a> {
-    /// The facade over `conn` (schema from [`crate::migrations`]).
-    pub fn new(conn: &'a Connection, clock: &'a dyn Clock) -> Self {
+impl<'a, 'b> Inventory<'a, 'b> {
+    /// The facade over `tx` (schema from [`crate::migrations`]); writes
+    /// record `audit` as who changed them.
+    pub fn new(tx: &'a Tx<'b>, clock: &'a dyn Clock, audit: &'a Audit) -> Self {
         Self {
-            repo: SqliteItems::new(conn),
+            repo: PgItems::new(tx, audit),
             clock,
         }
     }
@@ -121,14 +122,23 @@ impl<'a> Inventory<'a> {
         })
     }
 
-    pub fn update_category(&self, name: &str, input: CategoryDto) -> Result<(), InventoryError> {
+    /// `expected` is the version the editor loaded; `None` skips the check.
+    pub fn update_category(
+        &self,
+        name: &str,
+        input: CategoryDto,
+        expected: Option<f64>,
+    ) -> Result<(), InventoryError> {
         let (category, description) = category_details(&input)?;
         self.repo.atomically(|| {
             let repo = &self.repo;
             let previous = ItemCategory::parse(name)?;
-            let stored = repo
-                .category(&previous)?
+            let (stored, version) = repo
+                .category_locked(&previous)?
                 .ok_or(InventoryError::UnknownCategory)?;
+            if expected_version(expected).is_some_and(|expected| expected != version) {
+                return Err(InventoryError::VersionConflict);
+            }
             if stored == MATERIAL_CATEGORY && category.as_str() != MATERIAL_CATEGORY {
                 return Err(InventoryError::ReservedCategory);
             }
@@ -178,7 +188,7 @@ impl<'a> Inventory<'a> {
             let repo = &self.repo;
             for name in names {
                 let category = ItemCategory::parse(name)?;
-                let Some(stored) = repo.category(&category)? else {
+                let Some((stored, _)) = repo.category(&category)? else {
                     continue;
                 };
                 if stored == MATERIAL_CATEGORY {
@@ -197,7 +207,7 @@ impl<'a> Inventory<'a> {
 
     fn existing_category(&self, name: &str) -> Result<ItemCategory, InventoryError> {
         let category = ItemCategory::parse(name)?;
-        let name = self
+        let (name, _) = self
             .repo
             .category(&category)?
             .ok_or(InventoryError::UnknownCategory)?;
@@ -237,10 +247,15 @@ impl<'a> Inventory<'a> {
             on_hand: Qty::default(),
             value: Money::default(),
             reserved: Qty::default(),
+            version: 1,
         };
         self.check_code(&item)?;
         self.check_material_name(&item)?;
-        match self.repo.insert(&item) {
+        // A savepoint, so a clash leaves the transaction usable for the lookup.
+        match self
+            .repo
+            .atomically::<_, StoreError>(|| self.repo.insert(&item))
+        {
             Err(error) if is_duplicate(&error) => Err(self.duplicate(&item)),
             result => Ok(result.map(|()| to_dto(item))?),
         }
@@ -250,7 +265,10 @@ impl<'a> Inventory<'a> {
         let code = ItemCode::parse(&input.code)?;
         let name = ItemName::parse(&input.name)?;
         let category = self.existing_category(&input.category)?;
-        let mut item = self.repo.find(item_id(id)?)?.ok_or_else(|| not_found(id))?;
+        let mut item = self
+            .repo
+            .find_locked(item_id(id)?)?
+            .ok_or_else(|| not_found(id))?;
         let uom = validate_uom(&input.uom, Some(&item.uom))?;
         let wristbands = self.repo.reservations_of(item.id)?;
         // Wristbands refer to their material by name, as a sheet item of
@@ -274,9 +292,18 @@ impl<'a> Inventory<'a> {
         self.check_code(&item)?;
         self.check_material_name(&item)?;
         item.updated_at_ms = self.clock.now_unix_ms();
-        match self.repo.update(&item) {
+        let expected = expected_version(input.expected_version);
+        match self
+            .repo
+            .atomically::<_, StoreError>(|| self.repo.update(&item, expected))
+        {
             Err(error) if is_duplicate(&error) => Err(self.duplicate(&item)),
-            result => Ok(result.map(|()| to_dto(item))?),
+            Ok(Saved::Stale) => Err(InventoryError::VersionConflict),
+            Ok(Saved::Done) => {
+                item.version += 1;
+                Ok(to_dto(item))
+            }
+            Err(error) => Err(error.into()),
         }
     }
 
@@ -310,7 +337,7 @@ impl<'a> Inventory<'a> {
             let repo = &self.repo;
             for id in ids {
                 let id = item_id(id)?;
-                if let Some(item) = repo.find(id)? {
+                if let Some(item) = repo.find_locked(id)? {
                     if item.on_hand.0 > 0 {
                         return Err(InventoryError::ItemInStock {
                             name: item.name.as_str().to_owned(),
@@ -340,7 +367,10 @@ impl<'a> Inventory<'a> {
         let note = optional_text(&input.note, "note", STOCK_NOTE_MAX)?;
         let reference = optional_text(&input.reference, "reference", STOCK_REFERENCE_MAX)?;
         self.repo.atomically(|| {
-            let item = self.repo.find(item_id)?.ok_or_else(|| not_found(id))?;
+            let item = self
+                .repo
+                .find_locked(item_id)?
+                .ok_or_else(|| not_found(id))?;
             let qty = Qty::from_units(input.quantity, uom_allows_decimals(&item.uom), "quantity")?;
             if qty.0 == 0 {
                 return Err(InventoryError::InvalidStockQuantity);
@@ -418,7 +448,10 @@ impl<'a> Inventory<'a> {
         let item_id = item_id(id)?;
         let reference = optional_text(reference, "reference", STOCK_REFERENCE_MAX)?;
         self.repo.atomically(|| {
-            let item = self.repo.find(item_id)?.ok_or_else(|| not_found(id))?;
+            let item = self
+                .repo
+                .find_locked(item_id)?
+                .ok_or_else(|| not_found(id))?;
             let Qty(qty) = Qty::from_units(quantity, uom_allows_decimals(&item.uom), "quantity")?;
             if qty == 0 {
                 return Err(InventoryError::InvalidStockQuantity);
@@ -551,14 +584,16 @@ impl<'a> Inventory<'a> {
     // --- Wristband materials (sheets) -------------------------------------
 
     /// The Material item named `material` when it is stocked in sheets.
-    fn sheet_material(&self, material: &str) -> Result<Option<Item>, InventoryError> {
+    fn sheet_material(&self, material: &str, lock: bool) -> Result<Option<Item>, InventoryError> {
         let Ok(name) = ItemName::parse(material) else {
             return Ok(None);
         };
-        Ok(self
-            .repo
-            .find_material(&name)?
-            .filter(|item| item.uom == SHEET_UOM))
+        let item = if lock {
+            self.repo.find_material_locked(&name)?
+        } else {
+            self.repo.find_material(&name)?
+        };
+        Ok(item.filter(|item| item.uom == SHEET_UOM))
     }
 
     /// The stock of `material` as a wristband sees it: `available` counts
@@ -569,7 +604,7 @@ impl<'a> Inventory<'a> {
         material: &str,
         excluding_wristband: Option<&str>,
     ) -> Result<Option<MaterialStockDto>, InventoryError> {
-        let Some(item) = self.sheet_material(material)? else {
+        let Some(item) = self.sheet_material(material, false)? else {
             return Ok(None);
         };
         let own = match excluding_wristband {
@@ -592,7 +627,7 @@ impl<'a> Inventory<'a> {
         sheets: u32,
     ) -> Result<(), InventoryError> {
         self.repo.atomically(|| {
-            match self.sheet_material(material)? {
+            match self.sheet_material(material, false)? {
                 Some(item) if sheets > 0 => {
                     self.repo
                         .reserve(wristband_id, item.id, Qty::sheets(sheets))?
@@ -617,7 +652,7 @@ impl<'a> Inventory<'a> {
     /// Fails with [`InventoryError::ShortStock`] when fewer than `sheets`
     /// of `material` are on hand. Nothing to check for other materials.
     pub fn check_sheets(&self, material: &str, sheets: u32) -> Result<(), InventoryError> {
-        match self.sheet_material(material)? {
+        match self.sheet_material(material, false)? {
             Some(item) => short_stock(&item, sheets),
             None => Ok(()),
         }
@@ -634,7 +669,7 @@ impl<'a> Inventory<'a> {
         wristband_id: &str,
     ) -> Result<Option<SheetsTaken>, InventoryError> {
         self.repo.atomically(|| {
-            let Some(item) = self.sheet_material(material)? else {
+            let Some(item) = self.sheet_material(material, true)? else {
                 return Ok(None);
             };
             if sheets == 0 {
@@ -674,7 +709,7 @@ impl<'a> Inventory<'a> {
         self.repo.atomically(|| {
             let item = self
                 .repo
-                .find(taken.item_id)?
+                .find_locked(taken.item_id)?
                 .ok_or_else(|| not_found(&taken.item_id.to_string()))?;
             self.move_stock(
                 &item,
@@ -784,6 +819,7 @@ fn to_dto(item: Item) -> ItemDto {
     ItemDto {
         avg_cost: item.avg_cost_sen() / 100.0,
         stock_value: item.value.rupiah(),
+        version: item.version as f64,
         available: Qty(item.on_hand.0 - item.reserved.0).units(),
         on_hand: item.on_hand.units(),
         reserved: item.reserved.units(),

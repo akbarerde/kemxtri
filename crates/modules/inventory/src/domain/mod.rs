@@ -247,6 +247,7 @@ pub(crate) struct Item {
     pub(crate) value: Money,
     /// The sheets wristbands still to print have reserved.
     pub(crate) reserved: Qty,
+    pub(crate) version: i64,
 }
 
 impl Item {

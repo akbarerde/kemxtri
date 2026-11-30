@@ -4,6 +4,7 @@ members = [
     "crates/kernel",
     "crates/engine",
     "crates/postgres",
+    "crates/production",
     "crates/organizer-core",
     "crates/modules/artwork",
     "crates/modules/dataset",
@@ -16,6 +17,7 @@ members = [
     "crates/modules/projects",
     "crates/modules/purchasing",
     "crates/modules/sales",
+    "crates/modules/studio-directory",
     "apps/web/main/services",
 ]
 
@@ -44,6 +46,7 @@ all = { level = "warn", priority = -1 }
 kemxtri-kernel = { path = "crates/kernel" }
 kemxtri-engine = { path = "crates/engine" }
 kemxtri-postgres = { path = "crates/postgres" }
+kemxtri-production = { path = "crates/production" }
 kemxtri-organizer-core = { path = "crates/organizer-core", default-features = false }
 kemxtri-artwork = { path = "crates/modules/artwork" }
 kemxtri-dataset = { path = "crates/modules/dataset" }
@@ -56,6 +59,7 @@ kemxtri-organizer = { path = "crates/modules/organizer" }
 kemxtri-projects = { path = "crates/modules/projects" }
 kemxtri-purchasing = { path = "crates/modules/purchasing" }
 kemxtri-sales = { path = "crates/modules/sales" }
+kemxtri-studio-directory = { path = "crates/modules/studio-directory" }
 
 # External crates
 axum = "0.8"

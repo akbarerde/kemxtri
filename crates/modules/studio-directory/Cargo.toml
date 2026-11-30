@@ -1,0 +1,15 @@
+[package]
+name = "kemxtri-studio-directory"
+description = "The studio directory: the project and wristband facts the ERP reads."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+kemxtri-postgres.workspace = true
+postgres.workspace = true
+serde.workspace = true
+
+[lints]
+workspace = true

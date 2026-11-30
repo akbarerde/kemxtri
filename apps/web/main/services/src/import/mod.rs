@@ -7,7 +7,9 @@
 //! one transaction, so a failed import changes nothing.
 
 mod copy;
+mod inventory;
 mod partners;
+mod studio;
 
 use std::path::{Path, PathBuf};
 
@@ -44,19 +46,33 @@ type ImportFn = fn(&Connection, &Tx<'_>, &Audit) -> Result<ImportCount, ImportEr
 
 struct Module {
     name: &'static str,
-    /// The PostgreSQL tables the import fills; all must be empty first.
-    tables: &'static [&'static str],
+    /// The PostgreSQL tables the import fills, each with a condition naming
+    /// the rows that count as content: all must be empty first.
+    tables: &'static [(&'static str, &'static str)],
     import: ImportFn,
 }
 
 /// Modules in dependency order.
-const MODULES: &[Module] = &[Module {
-    name: "partners",
-    tables: partners::TABLES,
-    import: partners::import_partners,
-}];
+const MODULES: &[Module] = &[
+    Module {
+        name: "partners",
+        tables: partners::TABLES,
+        import: partners::import_partners,
+    },
+    Module {
+        name: "studio",
+        tables: studio::TABLES,
+        import: studio::import_studio,
+    },
+    Module {
+        name: "inventory",
+        tables: inventory::TABLES,
+        import: inventory::import_inventory,
+    },
+];
 
-const USAGE: &str = "Usage: kemxtri-server import --sqlite <copy.db> [--modules partners,…]";
+const USAGE: &str =
+    "Usage: kemxtri-server import --sqlite <copy.db> [--modules partners,studio,inventory]";
 
 pub struct Args {
     sqlite: PathBuf,
@@ -116,9 +132,12 @@ pub async fn run_import(
         let audit = Audit::new(IMPORT_USER, SystemClock.now_unix_ms());
         let mut counts = Vec::new();
         for module in selected {
-            for table in module.tables {
+            for (table, content) in module.tables {
                 let filled = tx
-                    .query_one(&format!("SELECT EXISTS(SELECT 1 FROM {table})"), &[])?
+                    .query_one(
+                        &format!("SELECT EXISTS(SELECT 1 FROM {table} WHERE {content})"),
+                        &[],
+                    )?
                     .try_get::<_, bool>(0)?;
                 if filled {
                     return Err(ImportError::Refused(format!(

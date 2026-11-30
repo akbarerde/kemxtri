@@ -1,8 +1,10 @@
 //! Use-case errors.
 
 use kemxtri_kernel::message::Message;
+use kemxtri_postgres::error::{CommandError, MessageDto};
 
 use crate::domain::DomainError;
+use crate::infrastructure::postgres::StoreError;
 
 /// Why an inventory use case failed; [`InventoryError::message`] is what the
 /// UI shows. The English text is for logs.
@@ -58,6 +60,9 @@ pub enum InventoryError {
     OpnameNotFound,
     #[error("This movement exceeds the maximum stock for this item.")]
     StockOverflow,
+    /// Someone else saved the record since it was loaded.
+    #[error("Someone else changed this record.")]
+    VersionConflict,
     #[error("Record a stock-out for the remaining quantity of “{name}” before deleting it.")]
     ItemInStock { name: String },
     /// The database failed.
@@ -108,6 +113,7 @@ impl InventoryError {
                 Message::new("error.notFound").with("entity", Message::new("error.label.opname"))
             }
             Self::StockOverflow => Message::new("error.inventory.stockOverflow"),
+            Self::VersionConflict => Message::new("error.conflict"),
             Self::ItemInStock { name } => named("error.inventory.itemInStock", name),
             Self::Storage(detail) => Message::new("error.storage").with("detail", detail.as_str()),
         }
@@ -145,9 +151,59 @@ impl From<DomainError> for InventoryError {
     }
 }
 
-impl From<rusqlite::Error> for InventoryError {
-    fn from(error: rusqlite::Error) -> Self {
+impl From<postgres::Error> for InventoryError {
+    fn from(error: postgres::Error) -> Self {
         Self::Storage(error.to_string())
+    }
+}
+
+impl From<StoreError> for InventoryError {
+    fn from(error: StoreError) -> Self {
+        match error {
+            StoreError::Postgres(error) => error.into(),
+            StoreError::Corrupt(what) => Self::Storage(format!("Stored {what} breaks its rules.")),
+        }
+    }
+}
+
+impl From<InventoryError> for CommandError {
+    fn from(error: InventoryError) -> Self {
+        let (message, text) = (error.to_string(), MessageDto::from(error.message()));
+        let validation = |field: &str| CommandError::Validation {
+            field: field.to_owned(),
+            message: message.clone(),
+            text: text.clone(),
+        };
+        let conflict = |field: &str| CommandError::Conflict {
+            field: field.to_owned(),
+            message: message.clone(),
+            text: text.clone(),
+        };
+        match &error {
+            InventoryError::Invalid { field, .. } => validation(field),
+            InventoryError::NotFound { .. } | InventoryError::OpnameNotFound => {
+                CommandError::NotFound { message, text }
+            }
+            InventoryError::Duplicate { .. } => conflict("name"),
+            InventoryError::InvalidStockQuantity => validation("quantity"),
+            InventoryError::DuplicateCategory
+            | InventoryError::UnknownCategory
+            | InventoryError::InvalidParentCategory
+            | InventoryError::CategoryHasChildren { .. }
+            | InventoryError::ReservedCategory
+            | InventoryError::CategoryInUse { .. } => validation("category"),
+            InventoryError::DuplicateCode { .. } => conflict("code"),
+            InventoryError::ShortStock { .. } => conflict("material"),
+            InventoryError::OpnamePosted => conflict("opname"),
+            InventoryError::InsufficientStock { .. }
+            | InventoryError::ReceiptValueMismatch
+            | InventoryError::StockOverflow => conflict("quantity"),
+            InventoryError::ItemInStock { .. } | InventoryError::ItemReserved { .. } => {
+                conflict("stock")
+            }
+            InventoryError::VersionConflict => conflict("version"),
+            InventoryError::Storage(_) => CommandError::Database { message, text },
+        }
     }
 }
 

@@ -8,11 +8,14 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 /// Category details displayed in Inventory and supplied when creating one.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 pub struct CategoryDto {
     pub name: String,
     pub description: String,
     pub parent: Option<String>,
+    /// Ignored when saving: send `expected_version` to `update_category`.
+    #[serde(default)]
+    pub version: f64,
 }
 
 /// Editable fields of an item.
@@ -25,6 +28,9 @@ pub struct ItemInput {
     pub name: String,
     pub category: String,
     pub min_stock: f64,
+    /// The version the editor loaded; `None` skips the check.
+    #[serde(default)]
+    pub expected_version: Option<f64>,
 }
 
 /// One item in the warehouse, with its stock and value.
@@ -48,6 +54,7 @@ pub struct ItemDto {
     /// Moving-average cost per unit, in Rupiah.
     pub avg_cost: f64,
     pub stock_value: f64,
+    pub version: f64,
 }
 
 /// A manual movement's direction.
@@ -133,6 +140,7 @@ pub struct OpnameSummaryDto {
     pub counted_items: u32,
     /// Value of the differences posted (Rupiah, signed); 0 while a draft.
     pub difference_value: f64,
+    pub version: f64,
 }
 
 /// One item of a Stock Opname. A draft lists every item (`counted` is
@@ -164,6 +172,7 @@ pub struct OpnameDto {
     pub created_at_ms: f64,
     pub posted_at_ms: Option<f64>,
     pub lines: Vec<OpnameLineDto>,
+    pub version: f64,
 }
 
 /// A counted item of a draft.
@@ -180,4 +189,7 @@ pub struct OpnameLineInput {
 pub struct OpnameInput {
     pub note: String,
     pub lines: Vec<OpnameLineInput>,
+    /// The version the editor loaded; `None` skips the check.
+    #[serde(default)]
+    pub expected_version: Option<f64>,
 }

@@ -24,10 +24,16 @@ pub use application::{
 };
 pub use domain::MATERIAL_CATEGORY;
 
-/// Module name, also the prefix of every table this module owns.
+/// Module name.
 pub const MODULE: &str = "inventory";
+/// PostgreSQL schema of the module's tables.
+pub const SCHEMA: &str = "inventory";
 
-/// This module's ordered `(version, sql)` schema steps.
-pub fn migrations() -> &'static [(u32, &'static str)] {
-    infrastructure::migrations::MIGRATIONS
+/// This module's ordered schema steps.
+pub fn migrations() -> kemxtri_postgres::ModuleMigrations {
+    kemxtri_postgres::ModuleMigrations {
+        module: MODULE,
+        schema: SCHEMA,
+        steps: infrastructure::migrations::MIGRATIONS,
+    }
 }

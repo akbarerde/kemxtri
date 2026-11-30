@@ -3,19 +3,22 @@
 
 use super::dto::{OpnameDto, OpnameInput, OpnameLineDto, OpnameStatus, OpnameSummaryDto};
 use super::error::InventoryError;
+use kemxtri_postgres::expected_version;
+
 use super::facade::{Inventory, Pricing, Source, item_id, optional_text};
 use crate::domain::{MovementKind, OpnameId, Qty, STOCK_NOTE_MAX, local_year, uom_allows_decimals};
 use crate::infrastructure::opnames::{self, OpnameRow};
+use crate::infrastructure::postgres::Saved;
 
 pub struct OpnamePosted {
     pub number: String,
     pub net_value_sen: i64,
 }
 
-impl Inventory<'_> {
+impl Inventory<'_, '_> {
     /// Every opname, newest first.
     pub fn list_opnames(&self) -> Result<Vec<OpnameSummaryDto>, InventoryError> {
-        Ok(opnames::all(self.repo.conn())?
+        Ok(opnames::all(self.repo.tx())?
             .into_iter()
             .map(|(row, counted_items, value_sen)| OpnameSummaryDto {
                 id: row.id.to_string(),
@@ -26,6 +29,7 @@ impl Inventory<'_> {
                 posted_at_ms: row.posted_at_ms.map(|ms| ms as f64),
                 counted_items,
                 difference_value: value_sen as f64 / 100.0,
+                version: row.version as f64,
             })
             .collect())
     }
@@ -40,9 +44,9 @@ impl Inventory<'_> {
         let note = optional_text(note, "note", STOCK_NOTE_MAX)?;
         let now = self.clock.now_unix_ms();
         let id = self.repo.atomically(|| {
-            let conn = self.repo.conn();
+            let tx = self.repo.tx();
             let year = local_year(now, utc_offset_minutes);
-            let sequence = opnames::last_sequence(conn, year)? + 1;
+            let sequence = opnames::last_sequence(tx, year)? + 1;
             let row = OpnameRow {
                 id: OpnameId::new(),
                 number: format!("OPN-{year}-{sequence:04}"),
@@ -50,8 +54,9 @@ impl Inventory<'_> {
                 note,
                 created_at_ms: now,
                 posted_at_ms: None,
+                version: 1,
             };
-            opnames::insert(conn, &row)?;
+            opnames::insert(tx, self.repo.audit(), &row)?;
             Ok::<_, InventoryError>(row.id)
         })?;
         self.get_opname(&id.to_string())
@@ -60,9 +65,9 @@ impl Inventory<'_> {
     /// The opname with its lines: every item while a draft, the counted
     /// items as posted afterwards.
     pub fn get_opname(&self, id: &str) -> Result<OpnameDto, InventoryError> {
-        let conn = self.repo.conn();
+        let tx = self.repo.tx();
         let row = self.opname(id)?;
-        let saved = opnames::lines(conn, row.id)?;
+        let saved = opnames::lines(tx, row.id)?;
         let lines = if row.posted {
             saved
                 .into_iter()
@@ -110,6 +115,7 @@ impl Inventory<'_> {
             created_at_ms: row.created_at_ms as f64,
             posted_at_ms: row.posted_at_ms.map(|ms| ms as f64),
             lines,
+            version: row.version as f64,
         })
     }
 
@@ -130,12 +136,17 @@ impl Inventory<'_> {
                     lines.push((item_id, counted));
                 }
             }
-            Ok(opnames::save_draft(
-                self.repo.conn(),
+            match opnames::save_draft(
+                self.repo.tx(),
+                self.repo.audit(),
                 row.id,
                 &note,
                 &lines,
-            )?)
+                expected_version(input.expected_version),
+            )? {
+                Saved::Done => Ok(()),
+                Saved::Stale => Err(InventoryError::VersionConflict),
+            }
         })
     }
 
@@ -144,20 +155,21 @@ impl Inventory<'_> {
     /// the stock as it was, and the opname can no longer change.
     pub fn post_opname(&self, id: &str) -> Result<OpnamePosted, InventoryError> {
         self.repo.atomically(|| {
-            let conn = self.repo.conn();
+            let tx = self.repo.tx();
+            let audit = self.repo.audit();
             let row = self.draft(id)?;
             let opname_id = row.id.to_string();
             let mut net_value = 0i128;
-            for line in opnames::lines(conn, row.id)? {
+            for line in opnames::lines(tx, row.id)? {
                 let item = match line.item_id.parse() {
-                    Ok(item_id) => self.repo.find(item_id)?,
+                    Ok(item_id) => self.repo.find_locked(item_id)?,
                     Err(_) => None,
                 };
                 let Some(item) = item else {
-                    opnames::drop_line(conn, row.id, &line.item_id)?;
+                    opnames::drop_line(tx, row.id, &line.item_id)?;
                     continue;
                 };
-                opnames::snapshot_line(conn, row.id, &item)?;
+                opnames::snapshot_line(tx, audit, row.id, &item)?;
                 let delta = line.counted.0 - item.on_hand.0;
                 if delta != 0 {
                     let moved = self.move_stock(
@@ -177,7 +189,7 @@ impl Inventory<'_> {
             }
             let net_value_sen =
                 i64::try_from(net_value).map_err(|_| InventoryError::StockOverflow)?;
-            opnames::mark_posted(conn, row.id, self.clock.now_unix_ms())?;
+            opnames::mark_posted(tx, audit, row.id, self.clock.now_unix_ms())?;
             Ok(OpnamePosted {
                 number: row.number,
                 net_value_sen,
@@ -189,17 +201,20 @@ impl Inventory<'_> {
     pub fn delete_opname(&self, id: &str) -> Result<(), InventoryError> {
         self.repo.atomically(|| {
             let row = self.draft(id)?;
-            Ok(opnames::delete(self.repo.conn(), row.id)?)
+            Ok(opnames::delete(self.repo.tx(), row.id)?)
         })
     }
 
     fn opname(&self, id: &str) -> Result<OpnameRow, InventoryError> {
         let id: OpnameId = id.parse().map_err(|_| InventoryError::OpnameNotFound)?;
-        opnames::find(self.repo.conn(), id)?.ok_or(InventoryError::OpnameNotFound)
+        opnames::find(self.repo.tx(), id)?.ok_or(InventoryError::OpnameNotFound)
     }
 
+    /// The draft opname with its row locked.
     fn draft(&self, id: &str) -> Result<OpnameRow, InventoryError> {
-        let row = self.opname(id)?;
+        let id: OpnameId = id.parse().map_err(|_| InventoryError::OpnameNotFound)?;
+        let row =
+            opnames::find_locked(self.repo.tx(), id)?.ok_or(InventoryError::OpnameNotFound)?;
         if row.posted {
             return Err(InventoryError::OpnamePosted);
         }

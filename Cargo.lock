@@ -1189,7 +1189,8 @@ name = "kemxtri-inventory"
 version = "0.1.0"
 dependencies = [
  "kemxtri-kernel",
- "rusqlite",
+ "kemxtri-postgres",
+ "postgres",
  "serde",
  "specta",
  "thiserror",
@@ -1209,6 +1210,7 @@ version = "0.1.0"
 dependencies = [
  "kemxtri-engine",
  "kemxtri-kernel",
+ "kemxtri-production",
  "rusqlite",
  "serde",
  "serde_json",
@@ -1269,6 +1271,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "kemxtri-production"
+version = "0.1.0"
+
+[[package]]
 name = "kemxtri-projects"
 version = "0.1.0"
 dependencies = [
@@ -1312,10 +1318,14 @@ dependencies = [
  "futures-util",
  "hex",
  "http-body",
+ "kemxtri-export",
+ "kemxtri-inventory",
  "kemxtri-kernel",
  "kemxtri-organizer-core",
  "kemxtri-partners",
  "kemxtri-postgres",
+ "kemxtri-production",
+ "kemxtri-studio-directory",
  "libc",
  "postgres",
  "rand",
@@ -1338,6 +1348,15 @@ dependencies = [
  "ureq",
  "url",
  "uuid",
+]
+
+[[package]]
+name = "kemxtri-studio-directory"
+version = "0.1.0"
+dependencies = [
+ "kemxtri-postgres",
+ "postgres",
+ "serde",
 ]
 
 [[package]]
