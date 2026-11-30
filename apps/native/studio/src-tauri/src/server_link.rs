@@ -148,10 +148,7 @@ impl Link {
             .send(args.to_string())
             .map_err(|_| offline())?;
         let status = response.status().as_u16();
-        let body: Value = response
-            .body_mut()
-            .read_json()
-            .map_err(|_| offline())?;
+        let body: Value = response.body_mut().read_json().map_err(|_| offline())?;
         classify(status, &body)
     }
 }
@@ -189,14 +186,9 @@ impl Link {
         for (name, value) in query {
             request = request.query(*name, value.as_str());
         }
-        let mut response = request
-            .send(file)
-            .map_err(|_| offline())?;
+        let mut response = request.send(file).map_err(|_| offline())?;
         let status = response.status().as_u16();
-        let body: Value = response
-            .body_mut()
-            .read_json()
-            .map_err(|_| offline())?;
+        let body: Value = response.body_mut().read_json().map_err(|_| offline())?;
         classify(status, &body)
     }
 

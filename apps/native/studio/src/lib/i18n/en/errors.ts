@@ -155,7 +155,8 @@ export const errors = {
   "error.users.invalidName": "Enter a name of up to 80 characters.",
   "error.users.notFound": "This user no longer exists.",
   "error.studio.connect": "The server did not answer. Try again.",
-  "error.studio.updateRequired": "Update KEMXTRI Studio to keep working with the server.",
+  "error.studio.updateRequired":
+    "Update KEMXTRI Studio to keep working with the server.",
   "error.generate.offlineShort": "Connect to the server to take more stock",
   "error.studio.projectUnknown": "The server doesn't know this project yet.",
   "error.studio.runReturned":
