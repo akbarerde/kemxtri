@@ -14,7 +14,8 @@ export type Topic = (typeof topics)[number]
 
 interface Subscription {
   onTopic: (topic: Topic) => void
-  onReconnect: () => void
+  /** Confirm the session before treating the connection as usable. */
+  onConnect: (reconnecting: boolean) => Promise<boolean>
   /** Called with `true` when the stream is open and `false` when it ends or fails. */
   onStatus?: (connected: boolean) => void
 }
@@ -25,7 +26,7 @@ const IDLE_TIMEOUT_MS = 60_000
 
 export function subscribe({
   onTopic,
-  onReconnect,
+  onConnect,
   onStatus,
 }: Subscription): () => void {
   const config = clientConfig()
@@ -60,10 +61,13 @@ export function subscribe({
         if (
           response.ok &&
           response.body &&
-          response.headers.get("content-type")?.startsWith("text/event-stream")
+          response.headers
+            .get("content-type")
+            ?.startsWith("text/event-stream") &&
+          (await onConnect(gap)) &&
+          !stopped()
         ) {
           onStatus?.(true)
-          if (gap) onReconnect()
           retryMs = FIRST_RETRY_MS
           await readEvents(response.body, onTopic, () => {
             clearTimeout(idle)

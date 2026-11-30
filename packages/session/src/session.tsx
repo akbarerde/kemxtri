@@ -55,8 +55,8 @@ interface SessionValue {
   t: SessionTranslate
   signIn: (email: string, password: string) => Promise<void>
   signOut: () => Promise<void>
-  /** Asks the server who this is again (after a reconnect). */
-  refresh: () => Promise<void>
+  /** Verifies the API version and session when the connection comes back. */
+  refresh: () => Promise<boolean>
   /** Starts over: reads the settings and asks the server again. */
   retry: () => void
   saveServerUrl: (url: string) => Promise<void>
@@ -249,6 +249,16 @@ export function SessionProvider({
 
   const signIn = useCallback(
     async (email: string, password: string) => {
+      try {
+        if ((await api.appInfo()).apiVersion !== API_VERSION) {
+          setPhase({ status: "outdated" })
+          return
+        }
+      } catch (error) {
+        throw new SessionError(
+          isOffline(error) ? "session.unreachable" : "session.failed"
+        )
+      }
       let response: Response
       try {
         response = await send(`${url.current}/api/auth/sign-in/email`, {
@@ -340,18 +350,18 @@ export function SessionProvider({
   }, [dropSession, send])
 
   const refresh = useCallback(async () => {
-    if (latest.current.status !== "signedIn") return
+    if (latest.current.status !== "signedIn") return false
     try {
       // The server may have been updated while this app stayed open.
       const info = await api.appInfo()
       if (info.apiVersion !== API_VERSION) {
         setPhase({ status: "outdated" })
-        return
+        return false
       }
       const me = await api.whoami()
       if (me.kind !== "internal" || !me.role) {
         await dropSession("error.auth.internalOnly")
-        return
+        return false
       }
       const user = {
         userId: me.userId,
@@ -361,8 +371,10 @@ export function SessionProvider({
       }
       rememberUser(user)
       setPhase({ status: "signedIn", user, verified: true })
+      return true
     } catch {
       // Offline or 401: `onSignedOut` handles the second, the first changes nothing.
+      return false
     }
   }, [dropSession, rememberUser])
 

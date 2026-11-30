@@ -46,10 +46,12 @@ export function useServerEvents() {
     setServerConnected(verified)
     const stop = subscribe({
       onTopic: (topic) => void invalidateTopic(client, topic),
-      onReconnect: () => {
-        // Changes made while the stream was down: refresh everything.
-        void refresh()
-        void client.invalidateQueries()
+      onConnect: async (reconnecting) => {
+        if (reconnecting || !verified) {
+          if (!(await refresh())) return false
+          void client.invalidateQueries()
+        }
+        return true
       },
       onStatus: setServerConnected,
     })
