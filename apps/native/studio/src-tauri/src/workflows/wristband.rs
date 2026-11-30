@@ -37,10 +37,11 @@ pub fn update(
     input: WristbandInput,
 ) -> Result<WristbandDto, CommandError> {
     let conn = state.lock_db()?;
+    // Before the transaction: dropped after it (see `ServerRegistry`).
+    let registry = ServerRegistry::new(state, &conn);
     let tx = conn.unchecked_transaction()?;
     crate::sync::projects::edit_wristband(&conn, id)?;
     let projects = Projects::new(&conn, &SystemClock);
-    let registry = ServerRegistry { state, conn: &conn };
     let datasets = Datasets::with_registry(&conn, &SystemClock, &registry);
     let current = projects.get_wristband(id)?;
     if datasets.is_locked(id)? && input.security_cut != current.security_cut {
@@ -66,5 +67,6 @@ pub fn update(
     }
     stock::sync_reservation(&tx, id)?;
     tx.commit()?;
+    registry.committed();
     Ok(updated)
 }

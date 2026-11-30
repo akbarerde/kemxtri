@@ -7,6 +7,7 @@
 //! the database locked while an item is on its way.
 
 use std::collections::BTreeSet;
+use std::sync::Mutex;
 
 use kemxtri_kernel::clock::{Clock, SystemClock};
 use rusqlite::{Connection, OptionalExtension, params};
@@ -166,6 +167,44 @@ pub fn counts(conn: &Connection) -> rusqlite::Result<(u32, u32)> {
         [],
         |row| Ok((row.get(0)?, row.get(1)?)),
     )
+}
+
+/// The item on its way to the server right now (one at a time). Set and
+/// read while holding the database lock.
+static IN_FLIGHT: Mutex<Option<i64>> = Mutex::new(None);
+
+/// The item being sent, if any: it may reach the server even if its row is
+/// deleted meanwhile.
+pub fn in_flight() -> Option<i64> {
+    *IN_FLIGHT.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Marks the item as on its way, if it still waits (a delete or a cancel may
+/// have dropped it since the pass listed it). It counts as on its way until
+/// the returned guard is dropped.
+pub fn claim(conn: &Connection, id: i64) -> rusqlite::Result<Option<InFlight>> {
+    let waiting = conn
+        .query_row(
+            "SELECT 1 FROM sync_outbox WHERE id = ?1 AND state = 'pending'",
+            [id],
+            |_| Ok(()),
+        )
+        .optional()?
+        .is_some();
+    if !waiting {
+        return Ok(None);
+    }
+    *IN_FLIGHT.lock().unwrap_or_else(|e| e.into_inner()) = Some(id);
+    Ok(Some(InFlight))
+}
+
+/// See [`claim`].
+pub struct InFlight;
+
+impl Drop for InFlight {
+    fn drop(&mut self) {
+        *IN_FLIGHT.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    }
 }
 
 /// The item went through.

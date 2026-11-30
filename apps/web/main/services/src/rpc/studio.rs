@@ -103,6 +103,13 @@ pub(super) fn studio_project_facts(
     clock: &dyn Clock,
 ) -> Result<(), CommandError> {
     let audit = audit(actor, clock)?;
+    studio_projects::guard_facts(
+        tx,
+        &StudioDirectory::new(tx, &audit),
+        actor.ok_or_else(CommandError::signed_out)?,
+        &args.id,
+        false,
+    )?;
     production::project_facts(
         tx,
         clock,
@@ -125,6 +132,13 @@ pub(super) fn studio_wristband_facts(
     clock: &dyn Clock,
 ) -> Result<(), CommandError> {
     let audit = audit(actor, clock)?;
+    studio_projects::guard_facts(
+        tx,
+        &StudioDirectory::new(tx, &audit),
+        actor.ok_or_else(CommandError::signed_out)?,
+        &args.project_id,
+        false,
+    )?;
     production::wristband_facts(
         tx,
         clock,
@@ -163,6 +177,16 @@ pub(super) fn studio_delete_facts(
     clock: &dyn Clock,
 ) -> Result<(), CommandError> {
     let audit = audit(actor, clock)?;
+    let actor = actor.ok_or_else(CommandError::signed_out)?;
+    let directory = StudioDirectory::new(tx, &audit);
+    if let Some(id) = args.wristband_id.as_deref()
+        && let Some(wristband) = directory.wristband(id)?
+    {
+        studio_projects::guard_facts(tx, &directory, actor, &wristband.project_id, false)?;
+    }
+    if let Some(id) = args.project_id.as_deref() {
+        studio_projects::guard_facts(tx, &directory, actor, id, true)?;
+    }
     production::delete_facts(
         tx,
         clock,

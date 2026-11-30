@@ -85,6 +85,11 @@ pub fn run() {
         // Must be the first plugin: a second launch hands over to the
         // running instance and exits before anything else starts.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            // Closing (its check-ins still running): the window is about to go
+            // with the process, so it isn't shown again.
+            if sync::projects::CLOSING.load(std::sync::atomic::Ordering::SeqCst) {
+                return;
+            }
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.show();
                 let _ = window.unminimize();
@@ -98,13 +103,11 @@ pub fn run() {
         // Closing the window first checks in the projects held here (within
         // a short time), so the next PC sees the latest bundle.
         .on_window_event(|window, event| {
-            static CLOSING: std::sync::atomic::AtomicBool =
-                std::sync::atomic::AtomicBool::new(false);
             if let tauri::WindowEvent::CloseRequested { api, .. } = event
                 && window.label() == "main"
             {
                 api.prevent_close();
-                if CLOSING.swap(true, std::sync::atomic::Ordering::SeqCst) {
+                if sync::projects::CLOSING.swap(true, std::sync::atomic::Ordering::SeqCst) {
                     return;
                 }
                 let _ = window.hide();

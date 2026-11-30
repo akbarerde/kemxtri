@@ -34,7 +34,7 @@ pub async fn edit_project(app: AppHandle, project_id: String) -> Result<(), Comm
 #[specta::specta]
 pub async fn done_editing(app: AppHandle, project_id: String) -> Result<CheckInDto, CommandError> {
     blocking(app, move |state| {
-        projects::check_in(state, &project_id, true)
+        projects::check_in(state, &project_id, true, None)
     })
     .await
 }
@@ -47,7 +47,7 @@ pub async fn check_in_project(
     project_id: String,
 ) -> Result<CheckInDto, CommandError> {
     blocking(app, move |state| {
-        projects::check_in(state, &project_id, false)
+        projects::check_in(state, &project_id, false, None)
     })
     .await
 }

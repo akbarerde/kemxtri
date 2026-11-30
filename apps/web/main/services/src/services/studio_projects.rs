@@ -70,6 +70,26 @@ pub(crate) fn guard_code_registration(
     }
 }
 
+/// Facts and deletes about a project come from the PC that holds it: another
+/// PC's copy is a read-only view, maybe out of date. While another PC holds
+/// the project they wait (`error.studio.locked`). Deleting a project that
+/// has bundles also needs this PC to hold it: everyone's copy goes.
+pub(crate) fn guard_facts(
+    tx: &Tx<'_>,
+    directory: &StudioDirectory<'_, '_>,
+    actor: &Actor,
+    project_id: &str,
+    deleting: bool,
+) -> Result<(), CommandError> {
+    directory.guard_project(project_id)?;
+    match directory.lock(project_id)? {
+        Some(lock) if holds(&lock, actor) => Ok(()),
+        Some(lock) => Err(locked_error(tx, &lock)?),
+        None if deleting && directory.latest_bundle(project_id)?.is_some() => Err(not_holder()),
+        None => Ok(()),
+    }
+}
+
 pub fn list(tx: &Tx<'_>, audit: &Audit) -> Result<Vec<SharedProject>, CommandError> {
     let directory = StudioDirectory::new(tx, audit);
     let mut latest: HashMap<String, BundleRow> = directory

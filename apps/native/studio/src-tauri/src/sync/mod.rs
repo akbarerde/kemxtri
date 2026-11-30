@@ -241,16 +241,32 @@ fn drain(state: &AppState, link: &Link) -> Result<(), CommandError> {
             continue;
         };
         let key = item.request_key();
-        let body = if item.kind == outbox::CODES_RETIRE {
-            outbox::retirement_body(&*state.lock_db()?, &item)?
-        } else {
-            item.body.clone()
+        // The item may have been dropped since the list was read (a cancel,
+        // an offline run undone): then it is not sent.
+        let (_in_flight, body) = {
+            let conn = state.lock_db()?;
+            let Some(in_flight) = outbox::claim(&conn, item.id)? else {
+                continue;
+            };
+            let body = if item.kind == outbox::CODES_RETIRE {
+                outbox::retirement_body(&conn, &item)?
+            } else {
+                item.body.clone()
+            };
+            (in_flight, body)
         };
         // No database lock is held while the item is on its way.
         match link.attempt(command, body, Some(&key)) {
             Ok(_) => {
                 let conn = state.lock_db()?;
                 outbox::sent(&conn, item.id)?;
+                // The server took these sheets: they are no longer reserved,
+                // even before the next refresh says so.
+                if item.kind == outbox::PRODUCTION_EVENT
+                    && let Some(sheets) = item.body["sheets"].as_i64()
+                {
+                    server_link::spend_reserved(&conn, &item.scope, sheets)?;
+                }
             }
             Err(Failure::Refused(error)) => {
                 startup::log(&format!("The server refused {command}: {error}"));

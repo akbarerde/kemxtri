@@ -18,6 +18,8 @@
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
+use std::sync::atomic::AtomicBool;
+use std::sync::{Mutex, MutexGuard, TryLockError};
 use std::time::{Duration, Instant};
 
 use kemxtri_kernel::clock::SystemClock;
@@ -44,6 +46,29 @@ const CLOSE_BUDGET: Duration = Duration::from_secs(25);
 fn storage(error: rusqlite::Error) -> CommandError {
     CommandError::from(error)
 }
+
+/// One open, check-out or check-in at a time: two check-ins of the same
+/// project (Done editing while the loop's runs) would both start from the
+/// same version, and the second would take the first for someone else's.
+static TRANSFER: Mutex<()> = Mutex::new(());
+
+/// Waits for [`TRANSFER`]; with a deadline, only until then.
+fn transfer_slot(deadline: Option<Instant>) -> Option<MutexGuard<'static, ()>> {
+    let Some(deadline) = deadline else {
+        return Some(TRANSFER.lock().unwrap_or_else(|e| e.into_inner()));
+    };
+    loop {
+        match TRANSFER.try_lock() {
+            Ok(slot) => return Some(slot),
+            Err(TryLockError::Poisoned(slot)) => return Some(slot.into_inner()),
+            Err(TryLockError::WouldBlock) if Instant::now() >= deadline => return None,
+            Err(TryLockError::WouldBlock) => std::thread::sleep(Duration::from_millis(100)),
+        }
+    }
+}
+
+/// Set once Studio starts closing (see `lib.rs`).
+pub static CLOSING: AtomicBool = AtomicBool::new(false);
 
 // ---- the local state -----------------------------------------------------
 
@@ -178,6 +203,20 @@ pub fn adopt_local(conn: &Connection) -> Result<(), CommandError> {
     for id in known.into_iter().filter(|id| !ids.contains(id)) {
         forget(conn, &id)?;
     }
+    Ok(())
+}
+
+/// A restore put back older contents under this PC's sync state: a
+/// read-only view no longer is the version it says (the next open downloads
+/// it again), and a held project now differs from its last check-in.
+pub fn after_restore(conn: &Connection) -> Result<(), CommandError> {
+    conn.execute(
+        "UPDATE sync_projects SET read_only_version = NULL WHERE held = 0",
+        [],
+    )
+    .map_err(storage)?;
+    conn.execute("UPDATE sync_projects SET dirty = 1 WHERE held = 1", [])
+        .map_err(storage)?;
     Ok(())
 }
 
@@ -408,6 +447,7 @@ fn bring(
 /// Opens a project of the server read-only: its latest bundle is brought to
 /// this PC unless the copy here already is that version.
 pub fn open_shared(state: &AppState, project_id: &str) -> Result<(), CommandError> {
+    let _slot = transfer_slot(None);
     let link = Link::open(state)?;
     let (local, access) = {
         let conn = state.lock_db()?;
@@ -447,6 +487,7 @@ pub fn open_shared(state: &AppState, project_id: &str) -> Result<(), CommandErro
 /// Checks the project out: the server gives this PC its lock, and the latest
 /// bundle becomes the copy to edit.
 pub fn edit_project(state: &AppState, project_id: &str) -> Result<(), CommandError> {
+    let _slot = transfer_slot(None);
     let link = Link::open(state)?;
     let access = get(&*state.lock_db()?, project_id)?;
     if access.as_ref().is_some_and(|access| access.held) {
@@ -517,15 +558,76 @@ fn sha256_of(path: &Path) -> Result<(String, u64), CommandError> {
     ))
 }
 
+/// Lets go of a held project with nothing left to check in at `version`. It
+/// turns read-only here first, so no edit can slip in that would never be
+/// sent; should the server not let go, it is editable again. `false`: it
+/// changed meanwhile, so it stays held (to be checked in).
+fn release_held(
+    state: &AppState,
+    link: &Link,
+    project_id: &str,
+    version: i64,
+) -> Result<bool, CommandError> {
+    let conflict_of = {
+        let conn = state.lock_db()?;
+        match get(&conn, project_id)? {
+            Some(current) if current.held && !current.dirty => {
+                put(
+                    &conn,
+                    project_id,
+                    &Access {
+                        held: false,
+                        base_version: version,
+                        dirty: false,
+                        read_only_version: Some(version),
+                        conflict_of: current.conflict_of.clone(),
+                    },
+                )?;
+                current.conflict_of
+            }
+            _ => return Ok(false),
+        }
+    };
+    match link.call(
+        "studio_release",
+        serde_json::json!({ "projectId": project_id }),
+        None,
+    ) {
+        Ok(_) => Ok(true),
+        // The lock was broken meanwhile: it isn't this PC's any more anyway.
+        Err(error) if server_link::error_key(&error) == "error.studio.notHolder" => Ok(true),
+        Err(error) => {
+            put(
+                &*state.lock_db()?,
+                project_id,
+                &Access {
+                    held: true,
+                    base_version: version,
+                    dirty: false,
+                    read_only_version: None,
+                    conflict_of,
+                },
+            )?;
+            Err(error)
+        }
+    }
+}
+
 /// Uploads the project as a new bundle version (and lets go of it with
-/// `release`). Only a held project can be checked in, and only on top of the
-/// latest version; when the server says this PC no longer holds the project
-/// (an Owner broke the lock), the PC's work is kept as a conflict copy.
+/// `release`, unless it changed during the upload). Only a held project can
+/// be checked in, and only on top of the latest version; when the server
+/// says this PC no longer holds the project (an Owner broke the lock), the
+/// PC's work is kept as a conflict copy. With a `deadline` (closing Studio),
+/// it gives up then and the project stays changed.
 pub fn check_in(
     state: &AppState,
     project_id: &str,
     release: bool,
+    deadline: Option<Instant>,
 ) -> Result<CheckInDto, CommandError> {
+    let Some(_slot) = transfer_slot(deadline) else {
+        return Err(server_link::connect_error());
+    };
     let link = Link::open(state)?;
     let (access, name) = {
         let conn = state.lock_db()?;
@@ -541,21 +643,7 @@ pub fn check_in(
     // Nothing changed: all that is left is letting go.
     if !access.dirty && access.base_version > 0 {
         if release {
-            link.call(
-                "studio_release",
-                serde_json::json!({ "projectId": project_id }),
-                None,
-            )?;
-            let conn = state.lock_db()?;
-            put(
-                &conn,
-                project_id,
-                &Access {
-                    held: false,
-                    read_only_version: Some(access.base_version),
-                    ..access.clone()
-                },
-            )?;
+            release_held(state, &link, project_id, access.base_version)?;
         }
         return Ok(CheckInDto {
             version: access.base_version as u32,
@@ -568,6 +656,7 @@ pub fn check_in(
     let scratch = Scratch::new(&state.data_dir)?;
     let target = scratch.path().join("bundle.kemxtri");
     set_dirty(&*state.lock_db()?, project_id, false)?;
+    let _uploading = Uploading::start(project_id);
     let sent = (|| -> Result<CheckInDto, Failure> {
         crate::workflows::codes::register_project(state, &link, project_id)
             .map_err(Failure::Refused)?;
@@ -582,37 +671,45 @@ pub fn check_in(
         })
         .map_err(Failure::Refused)?;
         let (sha, _size) = sha256_of(&target).map_err(Failure::Refused)?;
+        if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
+            return Err(Failure::Retry(server_link::connect_error()));
+        }
         let file = File::open(&target)
             .map_err(CommandError::file_io)
             .map_err(Failure::Refused)?;
+        // Kept checked out for now: whether to let go is decided after the
+        // upload, when edits made meanwhile are known.
         let reply = link.upload_bundle(
             project_id,
             &[
                 ("baseVersion", access.base_version.to_string()),
-                ("release", release.to_string()),
+                ("release", "false".to_owned()),
                 ("sha256", sha),
                 ("name", name.clone()),
                 ("deviceName", device_name()),
             ],
             &file,
+            deadline,
         )?;
-        let version = reply["version"].as_u64().unwrap_or_default();
-        let conn = state.lock_db().map_err(Failure::Refused)?;
-        let now_dirty = get(&conn, project_id)
-            .map_err(Failure::Refused)?
-            .is_some_and(|current| current.dirty);
-        put(
-            &conn,
-            project_id,
-            &Access {
-                held: !release,
-                base_version: version as i64,
-                dirty: now_dirty,
-                read_only_version: release.then_some(version as i64),
-                conflict_of: access.conflict_of.clone(),
-            },
-        )
-        .map_err(Failure::Refused)?;
+        let version = reply["version"].as_u64().unwrap_or_default() as i64;
+        {
+            let conn = state.lock_db().map_err(Failure::Refused)?;
+            let now_dirty = get(&conn, project_id)
+                .map_err(Failure::Refused)?
+                .is_some_and(|current| current.dirty);
+            put(
+                &conn,
+                project_id,
+                &Access {
+                    held: true,
+                    base_version: version,
+                    dirty: now_dirty,
+                    read_only_version: None,
+                    conflict_of: access.conflict_of.clone(),
+                },
+            )
+            .map_err(Failure::Refused)?;
+        }
         Ok(CheckInDto {
             version: version as u32,
             conflict_copy: None,
@@ -620,19 +717,34 @@ pub fn check_in(
         })
     })();
     match sent {
-        Ok(done) => Ok(done),
+        Ok(done) => {
+            if release {
+                release_held(state, &link, project_id, i64::from(done.version))?;
+            }
+            Ok(done)
+        }
         Err(Failure::Refused(error))
             if matches!(
                 server_link::error_key(&error).as_str(),
                 "error.studio.notHolder" | "error.studio.staleBundle"
             ) =>
         {
-            let (copy, copy_name) = split_off(state, &link, project_id, &name)?;
-            Ok(CheckInDto {
-                version: 0,
-                conflict_copy: Some(copy),
-                conflict_copy_name: Some(copy_name),
-            })
+            match split_off(state, &link, project_id, &name) {
+                Ok((copy, copy_name)) => Ok(CheckInDto {
+                    version: 0,
+                    conflict_copy: Some(copy),
+                    conflict_copy_name: Some(copy_name),
+                }),
+                Err(error) => {
+                    // No copy was made (the project is still held): the work
+                    // is still only here, changed.
+                    state.lock_db()?.execute(
+                        "UPDATE sync_projects SET dirty = 1 WHERE project_id = ?1 AND held = 1",
+                        [project_id],
+                    )?;
+                    Err(error)
+                }
+            }
         }
         Err(failure) => {
             // Not sent: still changed since the last check-in.
@@ -686,6 +798,20 @@ fn split_off(
             outbox::cancel(&tx, outbox::CODES_RETIRE, &wristband.id).map_err(storage)?;
         }
         outbox::cancel(&tx, outbox::PROJECT_FACTS, project_id).map_err(storage)?;
+        // From now on the project is the server's: read-only here, and not
+        // the server's version yet (the next open downloads it, should the
+        // download below fail), so no later check-in splits it off again.
+        put(
+            &tx,
+            project_id,
+            &Access {
+                held: false,
+                base_version: 0,
+                dirty: false,
+                read_only_version: None,
+                conflict_of: None,
+            },
+        )?;
         tx.commit().map_err(storage)?;
         copy
     };
@@ -725,7 +851,7 @@ pub fn check_in_all(state: &AppState, deadline: Option<Instant>) {
         if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
             return;
         }
-        match check_in(state, &id, false) {
+        match check_in(state, &id, false, deadline) {
             Ok(done) => {
                 if let Some(copy) = done.conflict_copy {
                     startup::log(&format!("Project {id} was taken over; kept as {copy}"));
@@ -740,6 +866,36 @@ pub fn check_in_all(state: &AppState, deadline: Option<Instant>) {
 pub fn check_in_on_close(state: &AppState) {
     if super::is_online() {
         check_in_all(state, Some(Instant::now() + CLOSE_BUDGET));
+    }
+    // A check-in still running (Done editing on a slow line) ends with the
+    // process: its project counts as changed, to be checked in next time.
+    let cut_off = UPLOADING.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    if let Some(id) = cut_off
+        && let Ok(conn) = state.lock_db()
+        && let Err(error) = conn.execute(
+            "UPDATE sync_projects SET dirty = 1 WHERE project_id = ?1 AND held = 1",
+            [&id],
+        )
+    {
+        startup::log(&format!("Couldn't keep {id} as changed: {error}"));
+    }
+}
+
+/// The project whose bundle is being checked in (one at a time).
+static UPLOADING: Mutex<Option<String>> = Mutex::new(None);
+
+struct Uploading;
+
+impl Uploading {
+    fn start(project_id: &str) -> Self {
+        *UPLOADING.lock().unwrap_or_else(|e| e.into_inner()) = Some(project_id.to_owned());
+        Self
+    }
+}
+
+impl Drop for Uploading {
+    fn drop(&mut self) {
+        *UPLOADING.lock().unwrap_or_else(|e| e.into_inner()) = None;
     }
 }
 

@@ -10,7 +10,7 @@
 //! synchronously; a run that can't reach the server prints offline within the
 //! sheets already reserved for its wristband (see `workflows::generate`).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 use kemxtri_desktop_session as session;
@@ -124,14 +124,21 @@ impl Link {
 impl Link {
     /// Uploads a project's bundle (the file's bytes are the body). `query`
     /// carries what the server checks: the base version, the hash, the name.
+    /// `deadline`: the upload gives up then (closing Studio waits only so long).
     pub(crate) fn upload_bundle(
         &self,
         project_id: &str,
         query: &[(&str, String)],
         file: &std::fs::File,
+        deadline: Option<std::time::Instant>,
     ) -> Result<Value, Failure> {
+        let timeout = deadline.map_or(TRANSFER_TIMEOUT, |deadline| {
+            deadline
+                .saturating_duration_since(std::time::Instant::now())
+                .clamp(Duration::from_secs(1), TRANSFER_TIMEOUT)
+        });
         let agent: ureq::Agent = ureq::Agent::config_builder()
-            .timeout_global(Some(TRANSFER_TIMEOUT))
+            .timeout_global(Some(timeout))
             .http_status_as_error(false)
             .build()
             .into();
@@ -357,7 +364,27 @@ pub fn take_sheets(
         }),
         Some(&format!("take:{run_key}")),
     )?;
-    Ok(reply.get("taken").and_then(Value::as_bool).unwrap_or(false))
+    let taken = reply.get("taken").and_then(Value::as_bool).unwrap_or(false);
+    if taken {
+        spend_reserved(&*state.lock_db()?, wristband_id, i64::from(sheets))?;
+    }
+    Ok(taken)
+}
+
+/// Sheets the server has just taken for the wristband no longer count as
+/// reserved here, until the next look at the server says how many are.
+/// Otherwise a run printed offline right after could use them again.
+pub(crate) fn spend_reserved(
+    conn: &Connection,
+    wristband_id: &str,
+    sheets: i64,
+) -> Result<(), CommandError> {
+    conn.execute(
+        "UPDATE sync_reserved SET sheets = MAX(sheets - ?2, 0) WHERE wristband_id = ?1",
+        params![wristband_id, sheets],
+    )
+    .map_err(storage)?;
+    Ok(())
 }
 
 /// Gives a run's sheets back (its files never appeared).
@@ -438,9 +465,56 @@ pub fn retire_codes(
 /// The registry as the dataset module sees it: new codes are registered on
 /// the server (so every PC draws unique ones), retirements go through the
 /// outbox.
+///
+/// Registering happens inside the change's transaction. Should that change
+/// not be committed (see [`Self::committed`]), the codes it registered are
+/// retired again when the registry is dropped, so they don't stay taken on
+/// the server for nothing. Declare the registry before the transaction, so
+/// the transaction is rolled back first.
 pub struct ServerRegistry<'a> {
-    pub state: &'a AppState,
-    pub conn: &'a Connection,
+    state: &'a AppState,
+    conn: &'a Connection,
+    registered: std::cell::RefCell<Vec<(String, Vec<String>)>>,
+    committed: std::cell::Cell<bool>,
+}
+
+impl<'a> ServerRegistry<'a> {
+    pub fn new(state: &'a AppState, conn: &'a Connection) -> Self {
+        Self {
+            state,
+            conn,
+            registered: Default::default(),
+            committed: Default::default(),
+        }
+    }
+
+    /// The change went through: the codes it registered are in use.
+    pub fn committed(&self) {
+        self.committed.set(true);
+    }
+
+    fn note(&self, wristband_id: &str, codes: &[String]) {
+        if !codes.is_empty() {
+            self.registered
+                .borrow_mut()
+                .push((wristband_id.to_owned(), codes.to_vec()));
+        }
+    }
+}
+
+impl Drop for ServerRegistry<'_> {
+    fn drop(&mut self) {
+        if self.committed.get() {
+            return;
+        }
+        for (wristband_id, codes) in self.registered.take() {
+            if let Err(error) = retire_codes(self.conn, &wristband_id, Some(&codes)) {
+                startup::log(&format!(
+                    "Couldn't queue the retirement of unused codes of {wristband_id}: {error}"
+                ));
+            }
+        }
+    }
 }
 
 impl kemxtri_dataset::CodeRegistry for ServerRegistry<'_> {
@@ -459,7 +533,10 @@ impl kemxtri_dataset::CodeRegistry for ServerRegistry<'_> {
             }),
             None,
         ) {
-            Ok(_) => Ok(()),
+            Ok(_) => {
+                self.note(wristband_id, codes);
+                Ok(())
+            }
             Err(Failure::Refused(error))
                 if error_key(&error) == "error.dataset.numberRangeTaken" =>
             {
@@ -496,14 +573,20 @@ impl kemxtri_dataset::CodeRegistry for ServerRegistry<'_> {
                     Failure::Refused(error) => RegistryError::Failed(error.to_string()),
                     Failure::Retry(_) | Failure::Locked(_) => RegistryError::Unavailable,
                 })?;
-            taken.extend(
-                reply["taken"]
-                    .as_array()
-                    .map(Vec::as_slice)
-                    .unwrap_or_default()
-                    .iter()
-                    .filter_map(|code| code.as_str().map(str::to_owned)),
-            );
+            let refused: BTreeSet<&str> = reply["taken"]
+                .as_array()
+                .map(Vec::as_slice)
+                .unwrap_or_default()
+                .iter()
+                .filter_map(Value::as_str)
+                .collect();
+            let kept: Vec<String> = chunk
+                .iter()
+                .filter(|code| !refused.contains(code.as_str()))
+                .cloned()
+                .collect();
+            self.note(wristband_id, &kept);
+            taken.extend(refused.into_iter().map(str::to_owned));
         }
         if !taken.is_empty() {
             startup::log(&format!(
@@ -638,16 +721,28 @@ pub fn undo_offline_run(state: &AppState, run_key: &str) {
 }
 
 /// The report of the run has not been sent: it is dropped. Otherwise the
-/// server consumed the sheets already, and they go back.
+/// server consumed the sheets already (or may have: the report is on its
+/// way right now), and they go back. A return of a run the server never
+/// heard of only records that the run is over.
 fn drop_event_or_return(conn: &Connection, run_key: &str) -> Result<(), CommandError> {
-    let removed = conn
-        .execute(
-            "DELETE FROM sync_outbox WHERE kind = ?1 AND state IN ('pending', 'failed')
-             AND json_extract(body, '$.runKey') = ?2",
-            params![PRODUCTION_EVENT, run_key],
-        )
-        .map_err(storage)?;
-    if removed == 0 {
+    let ids: Vec<i64> = {
+        let mut statement = conn
+            .prepare(
+                "SELECT id FROM sync_outbox WHERE kind = ?1
+                 AND json_extract(body, '$.runKey') = ?2",
+            )
+            .map_err(storage)?;
+        statement
+            .query_map(params![PRODUCTION_EVENT, run_key], |row| row.get(0))
+            .map_err(storage)?
+            .collect::<Result<_, _>>()
+            .map_err(storage)?
+    };
+    for id in &ids {
+        outbox::sent(conn, *id).map_err(storage)?;
+    }
+    let in_flight = outbox::in_flight();
+    if ids.is_empty() || ids.iter().any(|id| Some(*id) == in_flight) {
         outbox::enqueue(
             conn,
             PRODUCTION_RETURN,
@@ -726,52 +821,92 @@ pub fn delete_project(conn: &Connection, project_id: &str) -> Result<(), Command
     Ok(())
 }
 
-/// Sends every project and wristband (at start, after a restore).
+/// Sends every project and wristband this PC holds (at start, after a
+/// restore). A read-only view of another PC's project tells the server
+/// nothing: it may be out of date.
 pub fn sync_everything(conn: &Connection) -> Result<(), CommandError> {
     let ids = local_ids(conn)?;
-    for project in &ids.projects {
-        sync_project(conn, project)?;
+    for (project, place) in &ids.projects {
+        if *place != Place::ReadOnly {
+            sync_project(conn, project)?;
+        }
     }
-    for wristband in &ids.wristbands {
-        sync_wristband(conn, wristband)?;
+    for (wristband, project) in &ids.wristbands {
+        if ids.projects.get(project) != Some(&Place::ReadOnly) {
+            sync_wristband(conn, wristband)?;
+        }
     }
     Ok(())
 }
 
-/// The project and wristband ids on this PC, to compare across a restore.
+/// How a project is on this PC.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Place {
+    /// Made here and never checked in: the server knows only its facts.
+    Own,
+    /// Checked out here; the server has its bundles.
+    Held,
+    /// A read-only view of a project another PC may hold.
+    ReadOnly,
+}
+
+/// The projects (with how each is here) and the wristbands (with their
+/// project) on this PC, to compare across a restore.
 pub struct LocalIds {
-    projects: BTreeSet<String>,
-    wristbands: BTreeSet<String>,
+    projects: BTreeMap<String, Place>,
+    wristbands: BTreeMap<String, String>,
 }
 
 pub fn local_ids(conn: &Connection) -> Result<LocalIds, CommandError> {
     let projects = Projects::new(conn, &SystemClock);
+    let mut places = BTreeMap::new();
+    for project in projects.list_projects()? {
+        let place = match sync::projects::get(conn, &project.id)? {
+            Some(access) if !access.held => Place::ReadOnly,
+            Some(access) if access.base_version > 0 => Place::Held,
+            _ => Place::Own,
+        };
+        places.insert(project.id, place);
+    }
     Ok(LocalIds {
-        projects: projects
-            .list_projects()?
-            .into_iter()
-            .map(|project| project.id)
-            .collect(),
+        projects: places,
         wristbands: projects
             .list_wristbands(None)?
             .into_iter()
-            .map(|wristband| wristband.id)
+            .map(|wristband| (wristband.id, wristband.project_id))
             .collect(),
     })
 }
 
 /// The data was replaced (a restore): what is gone is deleted on the server,
-/// and everything else is sent again.
+/// and everything else is sent again. Only what this PC may change goes: a
+/// wristband of a project it doesn't hold, or a project the server has
+/// bundles of, is never deleted for everyone by a restore (a project held
+/// here and gone stays checked out to this PC: Edit brings it back).
 pub fn replaced(
     conn: &Connection,
     before: &LocalIds,
     after: &LocalIds,
 ) -> Result<(), CommandError> {
-    for id in before.wristbands.difference(&after.wristbands) {
+    for (id, project) in &before.wristbands {
+        if after.wristbands.contains_key(id)
+            || before.projects.get(project) == Some(&Place::ReadOnly)
+        {
+            continue;
+        }
         delete_wristband(conn, id)?;
     }
-    for id in before.projects.difference(&after.projects) {
-        delete_project(conn, id)?;
+    for (id, place) in &before.projects {
+        if after.projects.contains_key(id) {
+            continue;
+        }
+        if *place == Place::Own {
+            delete_project(conn, id)?;
+        } else {
+            startup::log(&format!(
+                "Project {id} is not in the restored data; it stays on the server"
+            ));
+        }
     }
     sync_everything(conn)
 }

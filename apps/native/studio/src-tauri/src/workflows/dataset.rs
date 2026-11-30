@@ -47,10 +47,11 @@ pub fn create(
     edit: Option<&EditColumnsInput>,
 ) -> Result<DataDto, CommandError> {
     let conn = state.lock_db()?;
+    // Before the transaction: dropped after it (see `ServerRegistry`).
+    let registry = ServerRegistry::new(state, &conn);
     let tx = conn.unchecked_transaction()?;
     let wristband = wristband(&conn, id)?;
     crate::sync::projects::edit_wristband(&conn, id)?;
-    let registry = ServerRegistry { state, conn: &conn };
     let datasets = Datasets::with_registry(&conn, &SystemClock, &registry);
     if let Some(edit) = edit {
         datasets.edit_created(id, columns, edit)?;
@@ -68,6 +69,7 @@ pub fn create(
     status::sync(&conn, &state.assets_dir, id)?;
     let data = datasets.data(id)?;
     tx.commit()?;
+    registry.committed();
     Ok(data)
 }
 
@@ -87,9 +89,10 @@ pub fn import_file(
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
     let conn = state.lock_db()?;
+    // Before the transaction: dropped after it (see `ServerRegistry`).
+    let registry = ServerRegistry::new(state, &conn);
     let tx = conn.unchecked_transaction()?;
     let projects = Projects::new(&conn, &SystemClock);
-    let registry = ServerRegistry { state, conn: &conn };
     let datasets = Datasets::with_registry(&conn, &SystemClock, &registry);
     let current = projects.get_wristband(id)?;
     crate::sync::projects::edit_wristband(&conn, id)?;
@@ -113,6 +116,7 @@ pub fn import_file(
     status::sync(&conn, &state.assets_dir, id)?;
     let data = datasets.data(id)?;
     tx.commit()?;
+    registry.committed();
     Ok(data)
 }
 
