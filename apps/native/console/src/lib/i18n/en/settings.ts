@@ -69,7 +69,8 @@ export const settings = {
   "backups.pulled": "Backup pulled",
   "backups.state.ok": "Up to date",
   "backups.state.never": "Not pulled yet",
-  "backups.state.offline": "The server could not be reached. Trying again later.",
+  "backups.state.offline":
+    "The server could not be reached. Trying again later.",
   "backups.state.signedOut": "Sign in to pull backups.",
   "backups.state.notOwner": "Only an Owner can pull backups.",
   "backups.state.outdated": "Update KEMXTRI Console to pull backups.",
