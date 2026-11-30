@@ -10,7 +10,7 @@ pub enum PartnerKind {
     Supplier,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct PartnerInput {
     pub code: String,
@@ -23,6 +23,9 @@ pub struct PartnerInput {
     pub tax_id: String,
     pub payment_terms_days: u32,
     pub notes: String,
+    /// The version the editor loaded; `None` skips the check.
+    #[serde(default)]
+    pub expected_version: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
@@ -43,4 +46,5 @@ pub struct PartnerDto {
     pub active: bool,
     pub created_at_ms: f64,
     pub updated_at_ms: f64,
+    pub version: f64,
 }

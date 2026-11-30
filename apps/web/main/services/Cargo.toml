@@ -40,6 +40,9 @@ specta-serde = { workspace = true, optional = true }
 specta-typescript = { workspace = true, optional = true }
 kemxtri-kernel.workspace = true
 kemxtri-postgres.workspace = true
+kemxtri-partners.workspace = true
+postgres.workspace = true
+thiserror.workspace = true
 kemxtri-organizer-core.workspace = true
 
 [target.'cfg(unix)'.dependencies]

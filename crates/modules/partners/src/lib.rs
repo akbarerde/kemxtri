@@ -1,4 +1,4 @@
-//! Customer and supplier master data for this PC.
+//! Customer and supplier master data.
 
 mod application;
 mod domain;
@@ -9,10 +9,17 @@ pub use application::{
     error::PartnersError,
     facade::Partners,
 };
+use kemxtri_postgres::ModuleMigrations;
 
-/// Module name and table prefix.
+/// Module name.
 pub const MODULE: &str = "partners";
+/// PostgreSQL schema of the module's tables.
+pub const SCHEMA: &str = "partners";
 
-pub fn migrations() -> &'static [(u32, &'static str)] {
-    infrastructure::migrations::MIGRATIONS
+pub fn migrations() -> ModuleMigrations {
+    ModuleMigrations {
+        module: MODULE,
+        schema: SCHEMA,
+        steps: infrastructure::migrations::MIGRATIONS,
+    }
 }

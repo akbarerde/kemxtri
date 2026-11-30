@@ -1,6 +1,7 @@
 #[cfg(feature = "client-types")]
 mod client;
 mod http;
+mod partners;
 mod system;
 
 use std::collections::HashMap;
@@ -9,6 +10,8 @@ use kemxtri_kernel::clock::Clock;
 use kemxtri_postgres::{Tx, error::CommandError};
 use serde::Serialize;
 use serde_json::Value;
+
+use kemxtri_partners::{PartnerInput, PartnerKind};
 
 use crate::events::Topic;
 
@@ -130,5 +133,53 @@ commands![
         &[],
         WhoAmIArgs {},
         system::WhoAmI
+    ),
+    (
+        list_partners,
+        Internal,
+        partners::list_partners,
+        &[],
+        ListPartnersArgs { kind: PartnerKind },
+        Vec<kemxtri_partners::PartnerDto>
+    ),
+    (
+        next_partner_code,
+        Internal,
+        partners::next_partner_code,
+        &[],
+        NextPartnerCodeArgs { kind: PartnerKind },
+        String
+    ),
+    (
+        add_partner,
+        Internal,
+        partners::add_partner,
+        &[Topic::Partners],
+        AddPartnerArgs { kind: PartnerKind, input: PartnerInput },
+        kemxtri_partners::PartnerDto
+    ),
+    (
+        update_partner,
+        Internal,
+        partners::update_partner,
+        &[Topic::Partners],
+        UpdatePartnerArgs { id: String, input: PartnerInput },
+        kemxtri_partners::PartnerDto
+    ),
+    (
+        set_partner_active,
+        Internal,
+        partners::set_partner_active,
+        &[Topic::Partners],
+        SetPartnerActiveArgs { id: String, active: bool },
+        kemxtri_partners::PartnerDto
+    ),
+    (
+        delete_partners,
+        Internal,
+        partners::delete_partners,
+        &[Topic::Partners],
+        DeletePartnersArgs { ids: Vec<String> },
+        ()
     ),
 ];

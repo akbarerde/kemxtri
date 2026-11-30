@@ -5,9 +5,20 @@ import { call } from "./http.js"
 import type { CallOptions } from "./http.js"
 
 export const api = {
+  addPartner: (kind: AddPartnerArgs["kind"], input: AddPartnerArgs["input"], _options?: CallOptions) => call<PartnerDto>("add_partner", { kind, input }, _options),
   appInfo: (_options?: CallOptions) => call<AppInfo>("app_info", {}, _options),
+  deletePartners: (ids: DeletePartnersArgs["ids"], _options?: CallOptions) => call<null>("delete_partners", { ids }, _options),
+  listPartners: (kind: ListPartnersArgs["kind"], _options?: CallOptions) => call<PartnerDto[]>("list_partners", { kind }, _options),
+  nextPartnerCode: (kind: NextPartnerCodeArgs["kind"], _options?: CallOptions) => call<string>("next_partner_code", { kind }, _options),
+  setPartnerActive: (id: SetPartnerActiveArgs["id"], active: SetPartnerActiveArgs["active"], _options?: CallOptions) => call<PartnerDto>("set_partner_active", { id, active }, _options),
+  updatePartner: (id: UpdatePartnerArgs["id"], input: UpdatePartnerArgs["input"], _options?: CallOptions) => call<PartnerDto>("update_partner", { id, input }, _options),
   whoami: (_options?: CallOptions) => call<WhoAmI>("whoami", {}, _options),
 }
+
+export type AddPartnerArgs = {
+	kind: PartnerKind,
+	input: PartnerInput,
+};
 
 export type AppInfo = {
 	apiVersion: number,
@@ -38,10 +49,22 @@ export type CommandError =
 /**  The print engine could not compose or render (for example a preview). */
 { kind: "Render"; message: string; text: MessageDto };
 
+export type DeletePartnersArgs = {
+	ids: string[],
+};
+
+export type ListPartnersArgs = {
+	kind: PartnerKind,
+};
+
 /**  A [`Message`] for the UI: a catalog key and the values of its slots. */
 export type MessageDto = {
 	key: string,
 	params: { [key in string]: ParamDto },
+};
+
+export type NextPartnerCodeArgs = {
+	kind: PartnerKind,
 };
 
 /**
@@ -50,7 +73,53 @@ export type MessageDto = {
  */
 export type ParamDto = ({ text: string }) & { message?: never; number?: never } | ({ number: number | null }) & { message?: never; text?: never } | ({ message: MessageDto }) & { number?: never; text?: never };
 
+export type PartnerDto = {
+	id: string,
+	kind: PartnerKind,
+	code: string,
+	name: string,
+	contactPerson: string,
+	phone: string,
+	email: string,
+	address: string,
+	city: string,
+	taxId: string,
+	paymentTermsDays: number,
+	notes: string,
+	active: boolean,
+	createdAtMs: number | null,
+	updatedAtMs: number | null,
+	version: number | null,
+};
+
+export type PartnerInput = {
+	code: string,
+	name: string,
+	contactPerson: string,
+	phone: string,
+	email: string,
+	address: string,
+	city: string,
+	taxId: string,
+	paymentTermsDays: number,
+	notes: string,
+	/**  The version the editor loaded; `None` skips the check. */
+	expectedVersion?: number | null,
+};
+
+export type PartnerKind = "customer" | "supplier";
+
 export type Role = "owner" | "staff";
+
+export type SetPartnerActiveArgs = {
+	id: string,
+	active: boolean,
+};
+
+export type UpdatePartnerArgs = {
+	id: string,
+	input: PartnerInput,
+};
 
 export type UserKind = "internal" | "organizer" | "organizerStaff" | "attendee";
 

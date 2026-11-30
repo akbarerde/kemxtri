@@ -1,7 +1,7 @@
 //! The customer and supplier use cases.
 
 use kemxtri_kernel::{clock::Clock, message::Message};
-use rusqlite::Connection;
+use kemxtri_postgres::{Audit, Tx, expected_version, is_unique_violation};
 
 use super::{
     dto::{PartnerDto, PartnerInput, PartnerKind},
@@ -10,18 +10,20 @@ use super::{
 use crate::domain::{
     CODE_MAX, DomainError, PartnerId, bounded_text, email, optional_text, payment_terms,
 };
-use crate::infrastructure::sqlite::{SqlitePartners, is_duplicate};
+use crate::infrastructure::postgres::{PgPartners, Saved};
 
-pub struct Partners<'a> {
-    repo: SqlitePartners<'a>,
+pub struct Partners<'a, 'b> {
+    repo: PgPartners<'a, 'b>,
     clock: &'a dyn Clock,
+    audit: &'a Audit,
 }
 
-impl<'a> Partners<'a> {
-    pub fn new(conn: &'a Connection, clock: &'a dyn Clock) -> Self {
+impl<'a, 'b> Partners<'a, 'b> {
+    pub fn new(tx: &'a Tx<'b>, clock: &'a dyn Clock, audit: &'a Audit) -> Self {
         Self {
-            repo: SqlitePartners::new(conn),
+            repo: PgPartners::new(tx),
             clock,
+            audit,
         }
     }
 
@@ -73,22 +75,39 @@ impl<'a> Partners<'a> {
     pub fn add(&self, kind: PartnerKind, input: PartnerInput) -> Result<PartnerDto, PartnersError> {
         let input = validate(&input)?;
         self.repo
-            .insert(PartnerId::new(), kind, &input, self.clock.now_unix_ms())
+            .insert(
+                PartnerId::new(),
+                kind,
+                &input,
+                self.clock.now_unix_ms(),
+                self.audit,
+            )
             .map_err(|error| save_error(error, &input.code))
     }
 
     pub fn update(&self, id: &str, input: PartnerInput) -> Result<PartnerDto, PartnersError> {
         let input = validate(&input)?;
-        self.repo
-            .update(partner_id(id)?, &input, self.clock.now_unix_ms())
-            .map_err(|error| save_error(error, &input.code))?
-            .ok_or_else(|| not_found(id))
+        let saved = self
+            .repo
+            .update(
+                partner_id(id)?,
+                &input,
+                expected_version(input.expected_version),
+                self.clock.now_unix_ms(),
+                self.audit,
+            )
+            .map_err(|error| save_error(error, &input.code))?;
+        saved_partner(saved, id)
     }
 
     pub fn set_active(&self, id: &str, active: bool) -> Result<PartnerDto, PartnersError> {
-        self.repo
-            .set_active(partner_id(id)?, active, self.clock.now_unix_ms())?
-            .ok_or_else(|| not_found(id))
+        let saved = self.repo.set_active(
+            partner_id(id)?,
+            active,
+            self.clock.now_unix_ms(),
+            self.audit,
+        )?;
+        saved_partner(saved, id)
     }
 
     /// Deletes all given partners in one savepoint. Unknown ids are skipped.
@@ -114,6 +133,7 @@ fn validate(input: &PartnerInput) -> Result<PartnerInput, DomainError> {
         tax_id: optional_text(&input.tax_id, "taxId", 30)?,
         payment_terms_days: payment_terms(input.payment_terms_days)?,
         notes: optional_text(&input.notes, "notes", 500)?,
+        expected_version: input.expected_version,
     })
 }
 
@@ -125,8 +145,16 @@ fn not_found(id: &str) -> PartnersError {
     PartnersError::NotFound { id: id.to_owned() }
 }
 
-fn save_error(error: rusqlite::Error, code: &str) -> PartnersError {
-    if is_duplicate(&error) {
+fn saved_partner(saved: Saved, id: &str) -> Result<PartnerDto, PartnersError> {
+    match saved {
+        Saved::Done(partner) => Ok(*partner),
+        Saved::Missing => Err(not_found(id)),
+        Saved::Stale => Err(PartnersError::VersionConflict),
+    }
+}
+
+fn save_error(error: postgres::Error, code: &str) -> PartnersError {
+    if is_unique_violation(&error) {
         PartnersError::DuplicateCode {
             code: code.to_owned(),
         }

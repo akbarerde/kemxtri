@@ -15,7 +15,7 @@ use kemxtri_server::{
     auth,
     config::{Config, Sites},
     events::Events,
-    organizer, rpc,
+    import, organizer, rpc, services,
 };
 use serde_json::json;
 use tokio::net::TcpListener;
@@ -41,22 +41,32 @@ async fn start() -> Result<(), BoxError> {
         println!("{}", organizer::create_device(&config.data_dir, label)?);
         return Ok(());
     }
+    let import = match args.as_slice() {
+        [command, rest @ ..] if command == "import" => Some(import::Args::parse(rest)?),
+        _ => None,
+    };
     let owner = match args.as_slice() {
         [] => None,
+        [command, ..] if command == "import" => None,
         [command,email_flag,email,name_flag,name] if command=="create-owner" && email_flag=="--email" && name_flag=="--name" => Some((email,name)),
-        _=>return Err("Usage: kemxtri-server [create-owner --email <email> --name <name> | device-token <label>]".into()),
+        _=>return Err("Usage: kemxtri-server [create-owner --email <email> --name <name> | device-token <label> | import --sqlite <copy.db> [--modules <names>]]".into()),
     };
     let database_url = config.database_url.clone();
     let pool = tokio::task::spawn_blocking(move || {
         let pool = Pool::connect_with_retry(&database_url)?;
-        for entry in migrate(&pool, &[SYSTEM_MIGRATIONS, auth::MIGRATIONS])? {
+        let mut modules = vec![SYSTEM_MIGRATIONS, auth::MIGRATIONS];
+        modules.extend(services::migrations());
+        for entry in migrate(&pool, &modules)? {
             println!("Applied migration {} v{}", entry.module, entry.version);
         }
         Ok::<_, kemxtri_postgres::DbError>(pool)
     })
     .await??;
 
-    let result = serve(pool.clone(), config, owner).await;
+    let result = match import {
+        Some(args) => import::run_import(&pool, args).await,
+        None => serve(pool.clone(), config, owner).await,
+    };
     close(pool).await?;
     result
 }

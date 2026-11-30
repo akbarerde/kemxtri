@@ -1,0 +1,21 @@
+//! Use cases that span modules. Modules never depend on each other; they
+//! meet only here, through their public APIs. Each function runs on the
+//! caller's transaction.
+
+pub mod partners;
+
+use kemxtri_kernel::clock::Clock;
+use kemxtri_postgres::{Audit, ModuleMigrations, error::CommandError};
+
+use crate::rpc::Actor;
+
+/// Every ERP module's migrations, in the order they are applied.
+pub fn migrations() -> Vec<ModuleMigrations> {
+    vec![kemxtri_partners::migrations()]
+}
+
+/// Who is writing, as the audit columns record it.
+pub fn audit(actor: Option<&Actor>, clock: &dyn Clock) -> Result<Audit, CommandError> {
+    let actor = actor.ok_or_else(CommandError::signed_out)?;
+    Ok(Audit::new(actor.user_id.clone(), clock.now_unix_ms()))
+}
