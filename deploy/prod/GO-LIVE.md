@@ -116,8 +116,10 @@ The import runs on this PC, writes to the VPS PostgreSQL through an SSH tunnel (
    ```powershell
    ssh kemxtri@<VPS_HOST> 'mkdir -p /opt/kemxtri/deploy/import-bundles'
    if ($LASTEXITCODE -ne 0) { throw 'Could not prepare the bundle upload folder.' }
-   scp 'C:\kemxtri-import-data\files\bundles\*.kemxtri' kemxtri@<VPS_HOST>:/opt/kemxtri/deploy/import-bundles/
-   if ($LASTEXITCODE -ne 0) { throw 'Bundle upload failed.' }
+   Get-ChildItem -LiteralPath C:\kemxtri-import-data\files\bundles -Filter *.kemxtri -File | ForEach-Object {
+     scp $_.FullName kemxtri@<VPS_HOST>:/opt/kemxtri/deploy/import-bundles/
+     if ($LASTEXITCODE -ne 0) { throw "Bundle upload failed for $($_.Name)." }
+   }
    ssh kemxtri@<VPS_HOST>
    ```
 

@@ -62,12 +62,9 @@ if (( mem_kb < 4000000 )) && ! swapon --show=NAME --noheadings | grep -q .; then
     chmod 0600 /swapfile
     mkswap /swapfile >/dev/null
     swapon /swapfile
-    grep -q '^/swapfile ' /etc/fstab || printf '/swapfile none swap sw 0 0
-' >> /etc/fstab
-    printf 'Added a 2 GB swap file (RAM is %s MB).
-' "$((mem_kb / 1024))"
+    grep -q '^/swapfile ' /etc/fstab || printf '/swapfile none swap sw 0 0\n' >> /etc/fstab
+    printf 'Added a 2 GB swap file (RAM is %s MB).\n' "$((mem_kb / 1024))"
 fi
-
 
 cat > /etc/ssh/sshd_config.d/00-kemxtri.conf <<'EOF'
 PubkeyAuthentication yes
