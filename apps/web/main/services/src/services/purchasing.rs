@@ -3,6 +3,7 @@
 
 use std::collections::HashSet;
 
+use super::ledger::{self, Ctx};
 use kemxtri_inventory::{Inventory, InventoryError, ItemDto};
 use kemxtri_kernel::{clock::Clock, message::Message, uuid::Uuid};
 use kemxtri_partners::{PartnerKind, Partners, PartnersError};
@@ -204,7 +205,7 @@ pub fn receive(
             id,
         )?;
     }
-    Ok(())
+    ledger::receipt_received(&Ctx::new(tx, clock, audit), id, &moves)
 }
 
 pub fn void_receipt(
@@ -233,7 +234,7 @@ pub fn void_receipt(
                 other => other.into(),
             })?;
     }
-    Ok(())
+    ledger::receipt_voided(&Ctx::new(tx, clock, audit), id, &moves)
 }
 
 pub fn bill_from_order(
@@ -266,7 +267,8 @@ pub fn post_bill(
         audit,
         &purchasing.supplier_id(PurchaseKind::Bill, id)?,
     )?;
-    Ok(purchasing.post_bill(id, supplier)?)
+    purchasing.post_bill(id, supplier)?;
+    ledger::bill_posted(&Ctx::new(tx, clock, audit), id)
 }
 
 pub fn void_bill(
@@ -275,7 +277,8 @@ pub fn void_bill(
     audit: &Audit,
     id: &str,
 ) -> Result<(), CommandError> {
-    Ok(Purchasing::new(tx, clock, audit).void_bill(id)?)
+    Purchasing::new(tx, clock, audit).void_bill(id)?;
+    ledger::bill_voided(&Ctx::new(tx, clock, audit), id)
 }
 
 pub fn record_payment(
@@ -284,7 +287,7 @@ pub fn record_payment(
     audit: &Audit,
     bill_id: &str,
     input: PaymentMadeInput,
-    _account_id: &str,
+    account_id: &str,
     utc_offset_minutes: i32,
 ) -> Result<PaymentMadeDto, CommandError> {
     let purchasing = Purchasing::new(tx, clock, audit);
@@ -294,7 +297,14 @@ pub fn record_payment(
         audit,
         &purchasing.supplier_id(PurchaseKind::Bill, bill_id)?,
     )?;
-    Ok(purchasing.record_payment(bill_id, input, supplier, utc_offset_minutes)?)
+    let payment = purchasing.record_payment(bill_id, input, supplier, utc_offset_minutes)?;
+    ledger::payment_made(
+        &Ctx::new(tx, clock, audit),
+        &payment.summary.id,
+        account_id,
+        utc_offset_minutes,
+    )?;
+    Ok(payment)
 }
 
 pub fn void_payment(
@@ -303,7 +313,8 @@ pub fn void_payment(
     audit: &Audit,
     id: &str,
 ) -> Result<(), CommandError> {
-    Ok(Purchasing::new(tx, clock, audit).void_payment(id)?)
+    Purchasing::new(tx, clock, audit).void_payment(id)?;
+    ledger::payment_made_voided(&Ctx::new(tx, clock, audit), id)
 }
 
 pub fn ensure_suppliers_unused(

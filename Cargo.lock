@@ -1176,8 +1176,10 @@ dependencies = [
 name = "kemxtri-finance"
 version = "0.1.0"
 dependencies = [
+ "bytes",
  "kemxtri-kernel",
- "rusqlite",
+ "kemxtri-postgres",
+ "postgres",
  "serde",
  "specta",
  "thiserror",
@@ -1321,6 +1323,7 @@ dependencies = [
  "hex",
  "http-body",
  "kemxtri-export",
+ "kemxtri-finance",
  "kemxtri-inventory",
  "kemxtri-kernel",
  "kemxtri-organizer-core",

@@ -1,3 +1,5 @@
+use kemxtri_postgres::expected_version;
+
 use super::{Finance, new_id};
 use crate::{
     AccountDto, AccountInput, AccountRole, AccountType, FinanceError,
@@ -11,9 +13,9 @@ pub struct AccountTotal {
     pub credit_sen: i64,
 }
 
-impl Finance<'_> {
+impl Finance<'_, '_> {
     pub fn list_accounts(&self) -> Result<Vec<AccountDto>, FinanceError> {
-        Ok(accounts::list(self.conn)?)
+        Ok(accounts::list(self.tx)?)
     }
 
     /// Totals through an inclusive date, optionally starting at an inclusive date.
@@ -22,7 +24,7 @@ impl Finance<'_> {
         from: Option<&str>,
         to: &str,
     ) -> Result<Vec<AccountTotal>, FinanceError> {
-        Ok(accounts::totals(self.conn, from, to)?)
+        Ok(accounts::totals(self.tx, from, to)?)
     }
 
     pub fn add_account(&self, input: AccountInput) -> Result<AccountDto, FinanceError> {
@@ -34,24 +36,30 @@ impl Finance<'_> {
         id: &str,
         input: AccountInput,
     ) -> Result<AccountDto, FinanceError> {
-        self.atomically(|| self.write_account(id, input, Some(self.account(id)?)))
+        self.atomically(|| {
+            accounts::lock(self.tx, id)?;
+            self.write_account(id, input, Some(self.account(id)?))
+        })
     }
 
     pub fn set_account_active(&self, id: &str, active: bool) -> Result<AccountDto, FinanceError> {
         self.atomically(|| {
+            accounts::lock(self.tx, id)?;
             let mut account = self.account(id)?;
             if !active && account.role.is_some() {
                 return Err(FinanceError::Rule("error.finance.roleAccount"));
             }
-            accounts::set_active(self.conn, id, active)?;
+            accounts::set_active(self.tx, self.audit, id, active)?;
             account.active = active;
-            account.balance_sen = accounts::balance(self.conn, &account)?;
+            account.version += 1.0;
+            account.balance_sen = accounts::balance(self.tx, &account)?;
             Ok(account)
         })
     }
 
     pub fn delete_account(&self, id: &str) -> Result<(), FinanceError> {
         self.atomically(|| {
+            accounts::lock(self.tx, id)?;
             let account = self.account(id)?;
             if account.role.is_some() {
                 return Err(FinanceError::Rule("error.finance.roleAccount"));
@@ -59,16 +67,18 @@ impl Finance<'_> {
             if account.has_children || account.has_postings {
                 return Err(FinanceError::Rule("error.finance.accountInUse"));
             }
-            Ok(accounts::delete(self.conn, id)?)
+            Ok(accounts::delete(self.tx, id)?)
         })
     }
 
     pub fn add_bank_account(&self, name: &str) -> Result<AccountDto, FinanceError> {
         self.atomically(|| {
             let bank_id = self.account_for_role(AccountRole::Bank)?;
+            // Two people adding a bank account queue here, so each gets its own code.
+            accounts::lock(self.tx, &bank_id)?;
             for sequence in 1..=99 {
                 let code = format!("1-12{sequence:02}");
-                if accounts::id_by_code(self.conn, &code)?.is_none() {
+                if accounts::id_by_code(self.tx, &code)?.is_none() {
                     return self.write_account(
                         &new_id(),
                         AccountInput {
@@ -78,6 +88,7 @@ impl Finance<'_> {
                             normal_balance: None,
                             parent_id: Some(bank_id),
                             cash_bank: true,
+                            expected_version: None,
                         },
                         None,
                     );
@@ -88,17 +99,17 @@ impl Finance<'_> {
     }
 
     pub fn account_for_role(&self, role: AccountRole) -> Result<String, FinanceError> {
-        accounts::for_role(self.conn, role)?
+        accounts::for_role(self.tx, role)?
             .ok_or(FinanceError::NotFound("error.finance.roleMissing"))
     }
 
     pub fn account_net_debits(&self, id: &str) -> Result<i128, FinanceError> {
         self.account(id)?;
-        Ok(accounts::net_debits(self.conn, id)?)
+        Ok(accounts::net_debits(self.tx, id)?)
     }
 
     pub(super) fn account(&self, id: &str) -> Result<AccountDto, FinanceError> {
-        accounts::find(self.conn, id)?.ok_or(FinanceError::NotFound("error.finance.accountMissing"))
+        accounts::find(self.tx, id)?.ok_or(FinanceError::NotFound("error.finance.accountMissing"))
     }
 
     pub(super) fn postable_account(&self, id: &str) -> Result<AccountDto, FinanceError> {
@@ -127,6 +138,9 @@ impl Finance<'_> {
         mut input: AccountInput,
         current: Option<AccountDto>,
     ) -> Result<AccountDto, FinanceError> {
+        let expected = current
+            .as_ref()
+            .and_then(|_| expected_version(input.expected_version));
         input.code = text(&input.code, "code", "error.label.code", 20, true)?.into();
         input.name = text(&input.name, "name", "error.label.name", 80, true)?.into();
         input
@@ -154,7 +168,7 @@ impl Finance<'_> {
         }
 
         if let Some(parent_id) = &input.parent_id {
-            let parent = accounts::find(self.conn, parent_id)?;
+            let parent = accounts::find(self.tx, parent_id)?;
             if current.as_ref().is_some_and(|row| row.has_children)
                 || parent.as_ref().is_none_or(|row| {
                     row.id == id
@@ -173,14 +187,16 @@ impl Finance<'_> {
             }
         }
 
-        if accounts::id_by_code(self.conn, &input.code.to_lowercase())?
+        if accounts::id_by_code(self.tx, &input.code.to_lowercase())?
             .is_some_and(|other| other != id)
         {
             return Err(FinanceError::DuplicateCode(input.code));
         }
-        accounts::write(self.conn, id, &input)?;
+        if !accounts::write(self.tx, self.audit, id, &input, expected)? {
+            return Err(FinanceError::VersionConflict);
+        }
         let mut account = self.account(id)?;
-        account.balance_sen = accounts::balance(self.conn, &account)?;
+        account.balance_sen = accounts::balance(self.tx, &account)?;
         Ok(account)
     }
 }

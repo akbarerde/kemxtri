@@ -7,6 +7,7 @@
 //! one transaction, so a failed import changes nothing.
 
 mod copy;
+mod finance;
 mod inventory;
 mod partners;
 mod purchasing;
@@ -81,9 +82,14 @@ const MODULES: &[Module] = &[
         tables: purchasing::TABLES,
         import: purchasing::import_purchasing,
     },
+    Module {
+        name: "finance",
+        tables: finance::TABLES,
+        import: finance::import_finance,
+    },
 ];
 
-const USAGE: &str = "Usage: kemxtri-server import --sqlite <copy.db> [--modules partners,studio,inventory,sales,purchasing]";
+const USAGE: &str = "Usage: kemxtri-server import --sqlite <copy.db> [--modules partners,studio,inventory,sales,purchasing,finance]";
 
 pub struct Args {
     sqlite: PathBuf,

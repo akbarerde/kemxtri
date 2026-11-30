@@ -2,6 +2,8 @@
 //! meet only here, through their public APIs. Each function runs on the
 //! caller's transaction.
 
+pub mod finance;
+pub mod ledger;
 pub mod partners;
 pub mod purchasing;
 pub mod sales;
@@ -21,6 +23,7 @@ pub fn migrations() -> Vec<ModuleMigrations> {
         kemxtri_inventory::migrations(),
         kemxtri_sales::migrations(),
         kemxtri_purchasing::migrations(),
+        kemxtri_finance::migrations(),
     ]
 }
 

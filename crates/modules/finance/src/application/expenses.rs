@@ -1,3 +1,5 @@
+use kemxtri_postgres::expected_version;
+
 use super::{Finance, new_id};
 use crate::{
     AccountRole, AccountType, ExpenseDto, ExpenseInput, ExpenseStatus, ExpenseSupplier,
@@ -6,21 +8,21 @@ use crate::{
     infrastructure::{expenses, journal::NumberKind},
 };
 
-impl Finance<'_> {
+impl Finance<'_, '_> {
     pub fn list_expenses(&self) -> Result<Vec<ExpenseDto>, FinanceError> {
-        Ok(expenses::list(self.conn)?)
+        Ok(expenses::list(self.tx)?)
     }
 
     pub fn get_expense(&self, id: &str) -> Result<ExpenseDto, FinanceError> {
-        expenses::find(self.conn, id)?.ok_or(FinanceError::NotFound("error.finance.expenseMissing"))
+        expenses::find(self.tx, id)?.ok_or(FinanceError::NotFound("error.finance.expenseMissing"))
     }
 
     pub fn create_expense(&self, on_date: &str) -> Result<ExpenseDto, FinanceError> {
         date(on_date)?;
         self.atomically(|| {
             let id = new_id();
-            let number = NumberKind::Expense.next(self.conn, self.year()?)?;
-            expenses::insert_draft(self.conn, &id, &number, on_date)?;
+            let number = NumberKind::Expense.next(self.tx, self.year()?)?;
+            expenses::insert_draft(self.tx, self.audit, &id, &number, on_date)?;
             self.get_expense(&id)
         })
     }
@@ -32,6 +34,7 @@ impl Finance<'_> {
         supplier: Option<&ExpenseSupplier>,
     ) -> Result<(), FinanceError> {
         date(&input.date)?;
+        let expected = expected_version(input.expected_version);
         let amount = sen(&input.amount_sen)?;
         expense_amounts(amount, input.vat_bp)?;
         input.reference = text(
@@ -44,6 +47,7 @@ impl Finance<'_> {
         .into();
         input.notes = text(&input.notes, "notes", "error.label.notes", 500, false)?.into();
         self.atomically(|| {
+            expenses::lock(self.tx, id)?;
             self.expense_draft(id)?;
             if let Some(account) = &input.expense_account_id {
                 self.expense_account(account)?;
@@ -51,21 +55,24 @@ impl Finance<'_> {
             if let Some(account) = &input.paid_from_id {
                 self.cash_account(account)?;
             }
-            Ok(expenses::save_draft(
-                self.conn, id, &input, amount, supplier,
-            )?)
+            if !expenses::save_draft(self.tx, self.audit, id, &input, amount, supplier, expected)? {
+                return Err(FinanceError::VersionConflict);
+            }
+            Ok(())
         })
     }
 
     pub fn delete_expense(&self, id: &str) -> Result<(), FinanceError> {
         self.atomically(|| {
+            expenses::lock(self.tx, id)?;
             self.expense_draft(id)?;
-            Ok(expenses::delete_draft(self.conn, id)?)
+            Ok(expenses::delete_draft(self.tx, self.audit, id)?)
         })
     }
 
     pub fn post_expense(&self, id: &str) -> Result<String, FinanceError> {
         self.atomically(|| {
+            expenses::lock(self.tx, id)?;
             let expense = self.expense_draft(id)?;
             let amount = positive(sen(&expense.amount_sen)?)?;
             let (tax, total) = expense_amounts(amount, expense.vat_bp)?;
@@ -87,13 +94,14 @@ impl Finance<'_> {
             lines.push(PostingLine::credit(paid_from, total));
             let memo = format!("{} {}", expense.number, expense.reference);
             let entry_id = self.post_document(EXPENSE, id, &expense.date, &memo, &lines)?;
-            expenses::set_status(self.conn, id, ExpenseStatus::Posted, &entry_id)?;
+            expenses::set_status(self.tx, self.audit, id, ExpenseStatus::Posted, &entry_id)?;
             Ok(entry_id)
         })
     }
 
     pub fn void_expense(&self, id: &str, on_date: &str) -> Result<(), FinanceError> {
         self.atomically(|| {
+            expenses::lock(self.tx, id)?;
             let expense = self.get_expense(id)?;
             let entry_id = expense
                 .entry_id
@@ -101,7 +109,8 @@ impl Finance<'_> {
                 .ok_or(FinanceError::Rule("error.finance.expenseNotPosted"))?;
             self.reverse_document(EXPENSE, id, on_date)?;
             Ok(expenses::set_status(
-                self.conn,
+                self.tx,
+                self.audit,
                 id,
                 ExpenseStatus::Void,
                 &entry_id,
@@ -110,7 +119,7 @@ impl Finance<'_> {
     }
 
     pub fn supplier_references(&self, id: &str) -> Result<u32, FinanceError> {
-        Ok(expenses::supplier_references(self.conn, id)?)
+        Ok(expenses::supplier_references(self.tx, id)?)
     }
 
     fn expense_draft(&self, id: &str) -> Result<ExpenseDto, FinanceError> {

@@ -7,8 +7,10 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+bytes.workspace = true
 kemxtri-kernel.workspace = true
-rusqlite.workspace = true
+kemxtri-postgres.workspace = true
+postgres.workspace = true
 serde.workspace = true
 specta.workspace = true
 thiserror.workspace = true

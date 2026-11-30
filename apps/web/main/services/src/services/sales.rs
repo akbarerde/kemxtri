@@ -12,6 +12,8 @@ use kemxtri_sales::{
 };
 use kemxtri_studio_directory::StudioDirectory;
 
+use super::ledger::{self, Ctx};
+
 pub fn today(clock: &dyn Clock, utc_offset_minutes: i32) -> Result<String, CommandError> {
     Ok(local_date(clock.now_unix_ms(), utc_offset_minutes)?)
 }
@@ -313,7 +315,10 @@ pub fn finalize(
         SalesKind::Quotation => sales.send_quotation(id, customer)?,
         SalesKind::Order => sales.confirm_order(id, customer)?,
         SalesKind::Delivery => sales.deliver(id, customer)?,
-        SalesKind::Invoice => sales.issue_invoice(id, customer)?,
+        SalesKind::Invoice => {
+            sales.issue_invoice(id, customer)?;
+            ledger::invoice_issued(&Ctx::new(tx, clock, audit), id)?;
+        }
         SalesKind::Payment => unreachable!("rejected above"),
     }
     Ok(())
@@ -325,7 +330,7 @@ pub fn record_payment(
     audit: &Audit,
     invoice_id: &str,
     input: SalesPaymentInput,
-    _account_id: &str,
+    account_id: &str,
     utc_offset_minutes: i32,
 ) -> Result<String, CommandError> {
     let sales = Sales::new(tx, clock, audit);
@@ -335,7 +340,14 @@ pub fn record_payment(
         audit,
         &sales.customer_id(SalesKind::Invoice, invoice_id)?,
     )?);
-    Ok(sales.record_payment(invoice_id, customer, input, utc_offset_minutes)?)
+    let id = sales.record_payment(invoice_id, customer, input, utc_offset_minutes)?;
+    ledger::payment_received(
+        &Ctx::new(tx, clock, audit),
+        &id,
+        account_id,
+        utc_offset_minutes,
+    )?;
+    Ok(id)
 }
 
 pub fn void_invoice(
@@ -344,7 +356,8 @@ pub fn void_invoice(
     audit: &Audit,
     id: &str,
 ) -> Result<(), CommandError> {
-    Ok(Sales::new(tx, clock, audit).void_invoice(id)?)
+    Sales::new(tx, clock, audit).void_invoice(id)?;
+    ledger::invoice_voided(&Ctx::new(tx, clock, audit), id)
 }
 
 pub fn void_payment(
@@ -353,7 +366,8 @@ pub fn void_payment(
     audit: &Audit,
     id: &str,
 ) -> Result<(), CommandError> {
-    Ok(Sales::new(tx, clock, audit).void_payment(id)?)
+    Sales::new(tx, clock, audit).void_payment(id)?;
+    ledger::payment_received_voided(&Ctx::new(tx, clock, audit), id)
 }
 
 /// Refuses to delete a customer that any sales document refers to.

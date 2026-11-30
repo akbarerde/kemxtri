@@ -13,7 +13,10 @@ use kemxtri_postgres::{Audit, Tx, error::CommandError};
 use kemxtri_production::sheets_to_reserve;
 use serde::Serialize;
 
-use super::studio_directory;
+use super::{
+    ledger::{self, Ctx},
+    studio_directory,
+};
 
 pub fn record_movement(
     tx: &Tx<'_>,
@@ -22,8 +25,11 @@ pub fn record_movement(
     id: &str,
     input: StockMovementInput,
 ) -> Result<(), CommandError> {
-    Inventory::new(tx, clock, audit).record_stock_movement(id, input)?;
-    Ok(())
+    let inventory = Inventory::new(tx, clock, audit);
+    let item = inventory.get_item(id)?;
+    let memo = format!("{} · {}", item.code, item.name);
+    let moved = inventory.record_stock_movement(id, input)?;
+    ledger::stock_moved(&Ctx::new(tx, clock, audit), &moved, &memo)
 }
 
 pub fn post_opname(
@@ -32,8 +38,8 @@ pub fn post_opname(
     audit: &Audit,
     id: &str,
 ) -> Result<(), CommandError> {
-    Inventory::new(tx, clock, audit).post_opname(id)?;
-    Ok(())
+    let posted = Inventory::new(tx, clock, audit).post_opname(id)?;
+    ledger::opname_posted(&Ctx::new(tx, clock, audit), id, &posted)
 }
 
 /// Brings `wristband_id`'s reservation in line with its material, quantity

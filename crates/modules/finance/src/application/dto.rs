@@ -47,6 +47,9 @@ pub struct AccountInput {
     pub normal_balance: Option<NormalBalance>,
     pub parent_id: Option<String>,
     pub cash_bank: bool,
+    /// The version the editor loaded; `None` skips the check.
+    #[serde(default)]
+    pub expected_version: Option<f64>,
 }
 
 #[derive(Debug, Serialize, Type)]
@@ -64,6 +67,7 @@ pub struct AccountDto {
     pub has_children: bool,
     pub has_postings: bool,
     pub balance_sen: String,
+    pub version: f64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -100,6 +104,7 @@ pub struct EntrySummaryDto {
     pub source_id: Option<String>,
     pub status: EntryStatus,
     pub reversal_of: Option<String>,
+    pub version: f64,
 }
 
 #[derive(Debug, Serialize, Type)]
@@ -124,6 +129,9 @@ pub struct JournalInput {
     pub date: String,
     pub memo: String,
     pub lines: Vec<JournalLineInput>,
+    /// The version the editor loaded; `None` skips the check.
+    #[serde(default)]
+    pub expected_version: Option<f64>,
 }
 
 #[derive(Debug, Deserialize, Type)]
@@ -219,6 +227,9 @@ pub struct ExpenseInput {
     pub vat_bp: Option<u32>,
     pub reference: String,
     pub notes: String,
+    /// The version the editor loaded; `None` skips the check.
+    #[serde(default)]
+    pub expected_version: Option<f64>,
 }
 
 #[derive(Debug, Serialize, Type)]
@@ -246,4 +257,5 @@ pub struct ExpenseDto {
     pub reference: String,
     pub notes: String,
     pub entry_id: Option<String>,
+    pub version: f64,
 }

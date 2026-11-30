@@ -4,61 +4,78 @@ pub(crate) mod expenses;
 pub(crate) mod journal;
 pub(crate) mod migrations;
 
-use rusqlite::{
-    Connection, ToSql,
-    types::{FromSql, FromSqlError, FromSqlResult, ToSqlOutput, ValueRef},
-};
+use ::postgres::types::{FromSql, IsNull, ToSql, Type, to_sql_checked};
+use bytes::BytesMut;
 
 use crate::{
     AccountRole, AccountType, EntryStatus, ExpenseStatus, FinanceError, NormalBalance,
     TransferStatus,
 };
 
-pub(crate) fn atomically<T>(
-    conn: &Connection,
-    operation: impl FnOnce() -> Result<T, FinanceError>,
-) -> Result<T, FinanceError> {
-    conn.execute_batch("SAVEPOINT finance_op")?;
-    let result = operation().and_then(|value| {
-        conn.execute_batch("RELEASE finance_op")?;
-        Ok(value)
-    });
-    if result.is_err() {
-        let _ = conn.execute_batch("ROLLBACK TO finance_op; RELEASE finance_op");
-    }
-    result
+/// Why a storage call failed.
+#[derive(Debug)]
+pub(crate) enum StoreError {
+    Postgres(::postgres::Error),
+    /// A stored value no longer passes its rules.
+    Corrupt(String),
 }
 
-macro_rules! sqlite_enum {
+impl From<::postgres::Error> for StoreError {
+    fn from(error: ::postgres::Error) -> Self {
+        Self::Postgres(error)
+    }
+}
+
+pub(crate) type Stored<T> = Result<T, StoreError>;
+
+macro_rules! text_enum {
     ($name:ident { $($variant:ident => $key:literal),+ $(,)? }) => {
         impl ToSql for $name {
-            fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
-                Ok(ToSqlOutput::Borrowed(ValueRef::Text(match self {
-                    $(Self::$variant => $key.as_bytes()),+
-                })))
+            fn to_sql(
+                &self,
+                ty: &Type,
+                out: &mut BytesMut,
+            ) -> Result<IsNull, Box<dyn std::error::Error + Sync + Send>> {
+                let key: &str = match self {
+                    $(Self::$variant => $key),+
+                };
+                key.to_sql(ty, out)
             }
+
+            fn accepts(ty: &Type) -> bool {
+                <&str as ToSql>::accepts(ty)
+            }
+
+            to_sql_checked!();
         }
 
-        impl FromSql for $name {
-            fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
-                match value.as_str()? {
+        impl<'a> FromSql<'a> for $name {
+            fn from_sql(
+                ty: &Type,
+                raw: &'a [u8],
+            ) -> Result<Self, Box<dyn std::error::Error + Sync + Send>> {
+                match <&str as FromSql>::from_sql(ty, raw)? {
                     $($key => Ok(Self::$variant),)+
-                    _ => Err(FromSqlError::InvalidType),
+                    other => Err(format!(concat!("Unknown ", stringify!($name), ": {}"), other).into()),
                 }
+            }
+
+            fn accepts(ty: &Type) -> bool {
+                <&str as FromSql>::accepts(ty)
             }
         }
     };
 }
 
-sqlite_enum!(AccountType {
+text_enum!(AccountType {
     Asset => "asset",
     Liability => "liability",
     Equity => "equity",
     Revenue => "revenue",
     Expense => "expense",
 });
-sqlite_enum!(NormalBalance { Debit => "debit", Credit => "credit" });
-sqlite_enum!(AccountRole {
+text_enum!(NormalBalance { Debit => "debit", Credit => "credit" });
+text_enum!(AccountRole {
     Cash => "cash",
     Bank => "bank",
     Receivable => "receivable",
@@ -73,6 +90,15 @@ sqlite_enum!(AccountRole {
     Sales => "sales",
     Cogs => "cogs",
 });
-sqlite_enum!(EntryStatus { Draft => "draft", Posted => "posted", Reversed => "reversed" });
-sqlite_enum!(ExpenseStatus { Draft => "draft", Posted => "posted", Void => "void" });
-sqlite_enum!(TransferStatus { Posted => "posted", Void => "void" });
+text_enum!(EntryStatus { Draft => "draft", Posted => "posted", Reversed => "reversed" });
+text_enum!(ExpenseStatus { Draft => "draft", Posted => "posted", Void => "void" });
+text_enum!(TransferStatus { Posted => "posted", Void => "void" });
+
+impl From<StoreError> for FinanceError {
+    fn from(error: StoreError) -> Self {
+        match error {
+            StoreError::Postgres(error) => error.into(),
+            StoreError::Corrupt(what) => Self::Storage(format!("Stored {what} breaks its rules.")),
+        }
+    }
+}

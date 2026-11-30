@@ -6,9 +6,9 @@ use crate::{
     infrastructure::{cash_bank, journal::NumberKind},
 };
 
-impl Finance<'_> {
+impl Finance<'_, '_> {
     pub fn cash_bank_accounts(&self) -> Result<Vec<CashBankAccountDto>, FinanceError> {
-        let mut openings = cash_bank::openings(self.conn)?;
+        let mut openings = cash_bank::openings(self.tx)?;
         Ok(self
             .list_accounts()?
             .into_iter()
@@ -32,12 +32,14 @@ impl Finance<'_> {
             .checked_abs()
             .ok_or_else(|| invalid("amountSen", "error.finance.moneyOverflow"))?;
         self.atomically(|| {
+            // One opening balance at a time per account.
+            crate::infrastructure::accounts::lock(self.tx, id)?;
             let account = self.cash_account(id)?;
             let counterpart = self.account_for_role(AccountRole::OpeningBalance)?;
             if counterpart == id {
                 return Err(FinanceError::Rule("error.finance.openingCounterpart"));
             }
-            if let Some(opening_id) = cash_bank::current_opening(self.conn, id)? {
+            if let Some(opening_id) = cash_bank::current_opening(self.tx, id)? {
                 let opening = self.entry(&opening_id)?;
                 // Cancel the old opening on its original date so earlier statements stay consistent.
                 let opening_date = opening.date.clone();
@@ -68,7 +70,7 @@ impl Finance<'_> {
     }
 
     pub fn list_transfers(&self) -> Result<Vec<TransferDto>, FinanceError> {
-        Ok(cash_bank::transfers(self.conn)?)
+        Ok(cash_bank::transfers(self.tx)?)
     }
 
     pub fn create_transfer(&self, input: TransferInput) -> Result<TransferDto, FinanceError> {
@@ -82,7 +84,7 @@ impl Finance<'_> {
             self.cash_account(&input.from_account_id)?;
             self.cash_account(&input.to_account_id)?;
             let id = new_id();
-            let number = NumberKind::Transfer.next(self.conn, self.year()?)?;
+            let number = NumberKind::Transfer.next(self.tx, self.year()?)?;
             let entry_id = self.post_document(
                 TRANSFER,
                 &id,
@@ -104,20 +106,20 @@ impl Finance<'_> {
                 entry_id,
                 status: TransferStatus::Posted,
             };
-            cash_bank::insert_transfer(self.conn, &transfer, amount)?;
+            cash_bank::insert_transfer(self.tx, self.audit, &transfer, amount)?;
             Ok(transfer)
         })
     }
 
     pub fn void_transfer(&self, id: &str, on_date: &str) -> Result<(), FinanceError> {
         self.atomically(|| {
-            let transfer = cash_bank::transfer(self.conn, id)?
+            let transfer = cash_bank::transfer(self.tx, id)?
                 .ok_or(FinanceError::NotFound("error.finance.transferMissing"))?;
             if transfer.status != TransferStatus::Posted {
                 return Err(FinanceError::Rule("error.finance.transferNotPosted"));
             }
             self.reverse_document(TRANSFER, id, on_date)?;
-            Ok(cash_bank::void_transfer(self.conn, id)?)
+            Ok(cash_bank::void_transfer(self.tx, self.audit, id)?)
         })
     }
 
@@ -127,6 +129,6 @@ impl Finance<'_> {
         if !account.cash_bank {
             return Err(invalid("accountId", "error.finance.cashAccountRequired"));
         }
-        Ok(cash_bank::statement(self.conn, account, dates)?)
+        Ok(cash_bank::statement(self.tx, account, dates)?)
     }
 }

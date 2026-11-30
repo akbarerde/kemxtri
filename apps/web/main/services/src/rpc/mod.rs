@@ -1,5 +1,6 @@
 #[cfg(feature = "client-types")]
 mod client;
+mod finance;
 mod http;
 mod inventory;
 mod partners;
@@ -488,7 +489,7 @@ commands![
     ),
     (
         sales_save_company,
-        Internal,
+        Owner,
         sales::sales_save_company,
         &[Topic::Sales],
         SalesSaveCompanyArgs { input: kemxtri_sales::SalesCompany },
@@ -660,6 +661,230 @@ commands![
         purchasing::void_payment_made,
         &[Topic::Purchasing, Topic::Finance],
         VoidPaymentMadeArgs { id: String },
+        ()
+    ),
+    (
+        list_finance_accounts,
+        Internal,
+        finance::list_finance_accounts,
+        &[],
+        ListFinanceAccountsArgs {},
+        Vec<kemxtri_finance::AccountDto>
+    ),
+    (
+        add_finance_account,
+        Owner,
+        finance::add_finance_account,
+        &[Topic::Finance],
+        AddFinanceAccountArgs { input: kemxtri_finance::AccountInput },
+        kemxtri_finance::AccountDto
+    ),
+    (
+        update_finance_account,
+        Owner,
+        finance::update_finance_account,
+        &[Topic::Finance],
+        UpdateFinanceAccountArgs { id: String, input: kemxtri_finance::AccountInput },
+        kemxtri_finance::AccountDto
+    ),
+    (
+        set_finance_account_active,
+        Owner,
+        finance::set_finance_account_active,
+        &[Topic::Finance],
+        SetFinanceAccountActiveArgs { id: String, active: bool },
+        kemxtri_finance::AccountDto
+    ),
+    (
+        delete_finance_account,
+        Owner,
+        finance::delete_finance_account,
+        &[Topic::Finance],
+        DeleteFinanceAccountArgs { id: String },
+        ()
+    ),
+    (
+        add_finance_bank_account,
+        Owner,
+        finance::add_finance_bank_account,
+        &[Topic::Finance],
+        AddFinanceBankAccountArgs { name: String },
+        kemxtri_finance::AccountDto
+    ),
+    (
+        list_finance_entries,
+        Internal,
+        finance::list_finance_entries,
+        &[],
+        ListFinanceEntriesArgs { filter: kemxtri_finance::JournalFilter },
+        Vec<kemxtri_finance::EntrySummaryDto>
+    ),
+    (
+        get_finance_entry,
+        Internal,
+        finance::get_finance_entry,
+        &[],
+        GetFinanceEntryArgs { id: String },
+        kemxtri_finance::EntryDto
+    ),
+    (
+        finance_entry_for_source,
+        Internal,
+        finance::finance_entry_for_source,
+        &[],
+        FinanceEntryForSourceArgs { source: String, source_id: String },
+        Option<kemxtri_finance::EntrySummaryDto>
+    ),
+    (
+        post_inventory_opening,
+        Owner,
+        finance::post_inventory_opening,
+        &[Topic::Finance, Topic::Inventory],
+        PostInventoryOpeningArgs { utc_offset_minutes: i32 },
+        Option<String>
+    ),
+    (
+        create_finance_entry,
+        Internal,
+        finance::create_finance_entry,
+        &[Topic::Finance],
+        CreateFinanceEntryArgs { date: String, utc_offset_minutes: i32 },
+        kemxtri_finance::EntrySummaryDto
+    ),
+    (
+        save_finance_entry,
+        Internal,
+        finance::save_finance_entry,
+        &[Topic::Finance],
+        SaveFinanceEntryArgs { id: String, input: kemxtri_finance::JournalInput },
+        ()
+    ),
+    (
+        delete_finance_entry,
+        Internal,
+        finance::delete_finance_entry,
+        &[Topic::Finance],
+        DeleteFinanceEntryArgs { id: String },
+        ()
+    ),
+    (
+        post_finance_entry,
+        Internal,
+        finance::post_finance_entry,
+        &[Topic::Finance],
+        PostFinanceEntryArgs { id: String, input: kemxtri_finance::JournalInput },
+        ()
+    ),
+    (
+        reverse_finance_entry,
+        Internal,
+        finance::reverse_finance_entry,
+        &[Topic::Finance],
+        ReverseFinanceEntryArgs { id: String, date: String, utc_offset_minutes: i32 },
+        String
+    ),
+    (
+        list_finance_cash_bank_accounts,
+        Internal,
+        finance::list_finance_cash_bank_accounts,
+        &[],
+        ListFinanceCashBankAccountsArgs {},
+        Vec<kemxtri_finance::CashBankAccountDto>
+    ),
+    (
+        set_finance_opening_balance,
+        Owner,
+        finance::set_finance_opening_balance,
+        &[Topic::Finance],
+        SetFinanceOpeningBalanceArgs { id: String, date: String, amount_sen: String, utc_offset_minutes: i32 },
+        String
+    ),
+    (
+        list_finance_transfers,
+        Internal,
+        finance::list_finance_transfers,
+        &[],
+        ListFinanceTransfersArgs {},
+        Vec<kemxtri_finance::TransferDto>
+    ),
+    (
+        create_finance_transfer,
+        Internal,
+        finance::create_finance_transfer,
+        &[Topic::Finance],
+        CreateFinanceTransferArgs { input: kemxtri_finance::TransferInput, utc_offset_minutes: i32 },
+        kemxtri_finance::TransferDto
+    ),
+    (
+        void_finance_transfer,
+        Internal,
+        finance::void_finance_transfer,
+        &[Topic::Finance],
+        VoidFinanceTransferArgs { id: String, date: String, utc_offset_minutes: i32 },
+        ()
+    ),
+    (
+        get_finance_statement,
+        Internal,
+        finance::get_finance_statement,
+        &[],
+        GetFinanceStatementArgs { account_id: String, dates: kemxtri_finance::DateRange },
+        kemxtri_finance::StatementDto
+    ),
+    (
+        list_finance_expenses,
+        Internal,
+        finance::list_finance_expenses,
+        &[],
+        ListFinanceExpensesArgs {},
+        Vec<kemxtri_finance::ExpenseDto>
+    ),
+    (
+        get_finance_expense,
+        Internal,
+        finance::get_finance_expense,
+        &[],
+        GetFinanceExpenseArgs { id: String },
+        kemxtri_finance::ExpenseDto
+    ),
+    (
+        create_finance_expense,
+        Internal,
+        finance::create_finance_expense,
+        &[Topic::Finance],
+        CreateFinanceExpenseArgs { date: String, utc_offset_minutes: i32 },
+        kemxtri_finance::ExpenseDto
+    ),
+    (
+        save_finance_expense,
+        Internal,
+        finance::save_finance_expense,
+        &[Topic::Finance],
+        SaveFinanceExpenseArgs { id: String, input: kemxtri_finance::ExpenseInput, supplier_id: Option<String> },
+        ()
+    ),
+    (
+        delete_finance_expense,
+        Internal,
+        finance::delete_finance_expense,
+        &[Topic::Finance],
+        DeleteFinanceExpenseArgs { id: String },
+        ()
+    ),
+    (
+        post_finance_expense,
+        Internal,
+        finance::post_finance_expense,
+        &[Topic::Finance],
+        PostFinanceExpenseArgs { id: String, input: kemxtri_finance::ExpenseInput, supplier_id: Option<String>, utc_offset_minutes: i32 },
+        String
+    ),
+    (
+        void_finance_expense,
+        Internal,
+        finance::void_finance_expense,
+        &[Topic::Finance],
+        VoidFinanceExpenseArgs { id: String, date: String, utc_offset_minutes: i32 },
         ()
     ),
 ];

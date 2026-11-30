@@ -6,23 +6,31 @@ mod expenses;
 mod journal;
 
 use kemxtri_kernel::{clock::Clock, uuid::Uuid};
-use rusqlite::Connection;
+use kemxtri_postgres::{Audit, Tx};
 
-use crate::{FinanceError, domain, infrastructure::atomically};
+use crate::{FinanceError, domain};
 
 /// Finance use cases on the caller's connection. Savepoints compose with an outer transaction.
-pub struct Finance<'a> {
-    conn: &'a Connection,
+pub struct Finance<'a, 'b> {
+    tx: &'a Tx<'b>,
     clock: &'a dyn Clock,
+    audit: &'a Audit,
     utc_offset_minutes: i32,
 }
 
-impl<'a> Finance<'a> {
+impl<'a, 'b> Finance<'a, 'b> {
     /// The offset is minutes east of UTC, used when assigning document numbers.
-    pub fn new(conn: &'a Connection, clock: &'a dyn Clock, utc_offset_minutes: i32) -> Self {
+    /// Writes record `audit` as who changed them.
+    pub fn new(
+        tx: &'a Tx<'b>,
+        clock: &'a dyn Clock,
+        audit: &'a Audit,
+        utc_offset_minutes: i32,
+    ) -> Self {
         Self {
-            conn,
+            tx,
             clock,
+            audit,
             utc_offset_minutes,
         }
     }
@@ -35,7 +43,7 @@ impl<'a> Finance<'a> {
         &self,
         operation: impl FnOnce() -> Result<T, FinanceError>,
     ) -> Result<T, FinanceError> {
-        atomically(self.conn, operation)
+        self.tx.atomically("finance_op", operation)
     }
 }
 

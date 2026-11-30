@@ -4,7 +4,7 @@
 use kemxtri_kernel::clock::Clock;
 use kemxtri_partners::Partners;
 
-use super::{purchasing, sales};
+use super::{finance, purchasing, sales};
 use kemxtri_postgres::{Audit, Tx, error::CommandError};
 
 pub fn delete(
@@ -15,6 +15,7 @@ pub fn delete(
 ) -> Result<(), CommandError> {
     sales::ensure_customers_unused(tx, clock, audit, ids)?;
     purchasing::ensure_suppliers_unused(tx, clock, audit, ids)?;
+    finance::guard_supplier_delete(tx, clock, audit, ids)?;
     Partners::new(tx, clock, audit).delete(ids)?;
     Ok(())
 }

@@ -1,3 +1,5 @@
+use kemxtri_postgres::{expected_version, is_unique_violation};
+
 use super::{Finance, new_id};
 use crate::{
     AccountRole, EntryDto, EntryLineDto, EntryStatus, EntrySummaryDto, FinanceError, JournalFilter,
@@ -9,18 +11,18 @@ use crate::{
     infrastructure::journal::{self, NumberKind},
 };
 
-impl Finance<'_> {
+impl Finance<'_, '_> {
     pub fn list_entries(
         &self,
         filter: &JournalFilter,
     ) -> Result<Vec<EntrySummaryDto>, FinanceError> {
         date_range(&filter.dates)?;
-        Ok(journal::list(self.conn, filter)?)
+        Ok(journal::list(self.tx, filter)?)
     }
 
     pub fn get_entry(&self, id: &str) -> Result<EntryDto, FinanceError> {
         let entry = self.entry(id)?;
-        let lines = journal::lines(self.conn, id)?
+        let lines = journal::lines(self.tx, id)?
             .into_iter()
             .map(|line| EntryLineDto {
                 account_id: line.account_id,
@@ -42,7 +44,7 @@ impl Finance<'_> {
         source: &str,
         source_id: &str,
     ) -> Result<Option<EntrySummaryDto>, FinanceError> {
-        Ok(journal::source_entry(self.conn, source, source_id)?)
+        Ok(journal::source_entry(self.tx, source, source_id)?)
     }
 
     /// Net debit less credit, including both the original entries and reversals.
@@ -53,7 +55,7 @@ impl Finance<'_> {
         source_id_prefix: &str,
     ) -> Result<i64, FinanceError> {
         Ok(journal::sources_balance(
-            self.conn,
+            self.tx,
             account_id,
             sources,
             source_id_prefix,
@@ -65,15 +67,16 @@ impl Finance<'_> {
         self.atomically(|| {
             let draft = EntrySummaryDto {
                 id: new_id(),
-                number: NumberKind::Journal.next(self.conn, self.year()?)?,
+                number: NumberKind::Journal.next(self.tx, self.year()?)?,
                 date: on_date.into(),
                 memo: String::new(),
                 source: MANUAL.into(),
                 source_id: None,
                 status: EntryStatus::Draft,
                 reversal_of: None,
+                version: 1.0,
             };
-            journal::insert(self.conn, &draft)?;
+            journal::insert(self.tx, self.audit, &draft)?;
             Ok(draft)
         })
     }
@@ -81,7 +84,9 @@ impl Finance<'_> {
     pub fn save_entry(&self, id: &str, input: JournalInput) -> Result<(), FinanceError> {
         date(&input.date)?;
         let entry_memo = memo(&input.memo)?;
+        let expected = expected_version(input.expected_version);
         self.atomically(|| {
+            journal::lock(self.tx, id)?;
             self.manual_draft(id)?;
             let mut lines = Vec::with_capacity(input.lines.len());
             for line in input.lines {
@@ -96,25 +101,32 @@ impl Finance<'_> {
                     memo: line_memo(&line.memo)?.into(),
                 });
             }
-            Ok(journal::save_draft(
-                self.conn,
+            if !journal::save_draft(
+                self.tx,
+                self.audit,
                 id,
                 &input.date,
                 entry_memo,
                 &lines,
-            )?)
+                expected,
+            )? {
+                return Err(FinanceError::VersionConflict);
+            }
+            Ok(())
         })
     }
 
     pub fn delete_entry(&self, id: &str) -> Result<(), FinanceError> {
         self.atomically(|| {
+            journal::lock(self.tx, id)?;
             self.manual_draft(id)?;
-            Ok(journal::delete_draft(self.conn, id)?)
+            Ok(journal::delete_draft(self.tx, self.audit, id)?)
         })
     }
 
     pub fn post_entry_by_id(&self, id: &str) -> Result<(), FinanceError> {
         self.atomically(|| {
+            journal::lock(self.tx, id)?;
             self.manual_draft(id)?;
             let lines = self.posting_lines(id)?;
             balanced(&lines)?;
@@ -129,7 +141,12 @@ impl Finance<'_> {
                     return Err(invalid("accountId", "error.finance.documentAccount"));
                 }
             }
-            Ok(journal::set_status(self.conn, id, EntryStatus::Posted)?)
+            Ok(journal::set_status(
+                self.tx,
+                self.audit,
+                id,
+                EntryStatus::Posted,
+            )?)
         })
     }
 
@@ -177,7 +194,7 @@ impl Finance<'_> {
     ) -> Result<String, FinanceError> {
         date(on_date)?;
         let entry_memo = memo(entry_memo)?;
-        if source != OPENING && journal::source_entry(self.conn, source, source_id)?.is_some() {
+        if source != OPENING && journal::source_entry(self.tx, source, source_id)?.is_some() {
             return Err(FinanceError::Rule("error.finance.sourcePosted"));
         }
         balanced(lines)?;
@@ -191,16 +208,26 @@ impl Finance<'_> {
         }
         let entry = EntrySummaryDto {
             id: new_id(),
-            number: NumberKind::Journal.next(self.conn, self.year()?)?,
+            number: NumberKind::Journal.next(self.tx, self.year()?)?,
             date: on_date.into(),
             memo: entry_memo.into(),
             source: source.into(),
             source_id: Some(source_id.into()),
             status: EntryStatus::Posted,
             reversal_of: None,
+            version: 1.0,
         };
-        journal::insert(self.conn, &entry)?;
-        journal::add_lines(self.conn, &entry.id, &saved)?;
+        // A second posting of one source that slipped past the check above
+        // (another transaction committed first) hits the unique index.
+        match journal::insert(self.tx, self.audit, &entry) {
+            Err(crate::infrastructure::StoreError::Postgres(error))
+                if is_unique_violation(&error) =>
+            {
+                return Err(FinanceError::Rule("error.finance.sourcePosted"));
+            }
+            other => other?,
+        }
+        journal::add_lines(self.tx, self.audit, &entry.id, &saved)?;
         Ok(entry.id)
     }
 
@@ -210,7 +237,7 @@ impl Finance<'_> {
         source_id: &str,
         on_date: &str,
     ) -> Result<String, FinanceError> {
-        let entry = journal::source_entry(self.conn, source, source_id)?
+        let entry = journal::source_entry(self.tx, source, source_id)?
             .ok_or(FinanceError::NotFound("error.finance.entryMissing"))?;
         self.reverse_posted(entry, on_date)
     }
@@ -221,6 +248,9 @@ impl Finance<'_> {
         on_date: &str,
     ) -> Result<String, FinanceError> {
         date(on_date)?;
+        // Two people reversing one entry queue here; the second finds it reversed.
+        journal::lock(self.tx, &entry.id)?;
+        let entry = self.entry(&entry.id)?;
         if entry.status != EntryStatus::Posted || entry.reversal_of.is_some() {
             return Err(FinanceError::Rule("error.finance.entryCannotReverse"));
         }
@@ -235,22 +265,23 @@ impl Finance<'_> {
         }
         let reversal = EntrySummaryDto {
             id: new_id(),
-            number: NumberKind::Journal.next(self.conn, self.year()?)?,
+            number: NumberKind::Journal.next(self.tx, self.year()?)?,
             date: on_date.into(),
+            version: 1.0,
             // Language-neutral marker; the UI shows it translated (memoText).
             memo: format!("Reversal of {}", entry.number),
             status: EntryStatus::Posted,
             reversal_of: Some(entry.id.clone()),
             ..entry
         };
-        journal::insert(self.conn, &reversal)?;
-        journal::add_lines(self.conn, &reversal.id, &lines)?;
-        journal::set_status(self.conn, &entry.id, EntryStatus::Reversed)?;
+        journal::insert(self.tx, self.audit, &reversal)?;
+        journal::add_lines(self.tx, self.audit, &reversal.id, &lines)?;
+        journal::set_status(self.tx, self.audit, &entry.id, EntryStatus::Reversed)?;
         Ok(reversal.id)
     }
 
     pub(super) fn entry(&self, id: &str) -> Result<EntrySummaryDto, FinanceError> {
-        journal::find(self.conn, id)?.ok_or(FinanceError::NotFound("error.finance.entryMissing"))
+        journal::find(self.tx, id)?.ok_or(FinanceError::NotFound("error.finance.entryMissing"))
     }
 
     fn manual_draft(&self, id: &str) -> Result<(), FinanceError> {
@@ -262,7 +293,7 @@ impl Finance<'_> {
     }
 
     fn posting_lines(&self, id: &str) -> Result<Vec<PostingLine>, FinanceError> {
-        journal::lines(self.conn, id)?
+        journal::lines(self.tx, id)?
             .into_iter()
             .map(|line| {
                 Ok(PostingLine {

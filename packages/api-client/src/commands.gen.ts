@@ -5,25 +5,42 @@ import { call } from "./http.js"
 import type { CallOptions } from "./http.js"
 
 export const api = {
+  addFinanceAccount: (input: AddFinanceAccountArgs["input"], _options?: CallOptions) => call<AccountDto>("add_finance_account", { input }, _options),
+  addFinanceBankAccount: (name: AddFinanceBankAccountArgs["name"], _options?: CallOptions) => call<AccountDto>("add_finance_bank_account", { name }, _options),
   addInventoryCategory: (input: AddInventoryCategoryArgs["input"], _options?: CallOptions) => call<null>("add_inventory_category", { input }, _options),
   addInventoryItem: (input: AddInventoryItemArgs["input"], _options?: CallOptions) => call<ItemDto>("add_inventory_item", { input }, _options),
   addPartner: (kind: AddPartnerArgs["kind"], input: AddPartnerArgs["input"], _options?: CallOptions) => call<PartnerDto>("add_partner", { kind, input }, _options),
   appInfo: (_options?: CallOptions) => call<AppInfo>("app_info", {}, _options),
   cancelPurchaseOrder: (id: CancelPurchaseOrderArgs["id"], _options?: CallOptions) => call<null>("cancel_purchase_order", { id }, _options),
+  createFinanceEntry: (date: CreateFinanceEntryArgs["date"], utcOffsetMinutes: CreateFinanceEntryArgs["utcOffsetMinutes"], _options?: CallOptions) => call<EntrySummaryDto>("create_finance_entry", { date, utcOffsetMinutes }, _options),
+  createFinanceExpense: (date: CreateFinanceExpenseArgs["date"], utcOffsetMinutes: CreateFinanceExpenseArgs["utcOffsetMinutes"], _options?: CallOptions) => call<ExpenseDto>("create_finance_expense", { date, utcOffsetMinutes }, _options),
+  createFinanceTransfer: (input: CreateFinanceTransferArgs["input"], utcOffsetMinutes: CreateFinanceTransferArgs["utcOffsetMinutes"], _options?: CallOptions) => call<TransferDto>("create_finance_transfer", { input, utcOffsetMinutes }, _options),
   createGoodsReceipt: (orderId: CreateGoodsReceiptArgs["orderId"], utcOffsetMinutes: CreateGoodsReceiptArgs["utcOffsetMinutes"], _options?: CallOptions) => call<GoodsReceiptDto>("create_goods_receipt", { orderId, utcOffsetMinutes }, _options),
   createInventoryOpname: (note: CreateInventoryOpnameArgs["note"], utcOffsetMinutes: CreateInventoryOpnameArgs["utcOffsetMinutes"], _options?: CallOptions) => call<OpnameDto>("create_inventory_opname", { note, utcOffsetMinutes }, _options),
   createPurchaseBill: (orderId: CreatePurchaseBillArgs["orderId"], utcOffsetMinutes: CreatePurchaseBillArgs["utcOffsetMinutes"], _options?: CallOptions) => call<PurchaseBillDto>("create_purchase_bill", { orderId, utcOffsetMinutes }, _options),
   createPurchaseOrder: (input: CreatePurchaseOrderArgs["input"], utcOffsetMinutes: CreatePurchaseOrderArgs["utcOffsetMinutes"], _options?: CallOptions) => call<PurchaseOrderDto>("create_purchase_order", { input, utcOffsetMinutes }, _options),
+  deleteFinanceAccount: (id: DeleteFinanceAccountArgs["id"], _options?: CallOptions) => call<null>("delete_finance_account", { id }, _options),
+  deleteFinanceEntry: (id: DeleteFinanceEntryArgs["id"], _options?: CallOptions) => call<null>("delete_finance_entry", { id }, _options),
+  deleteFinanceExpense: (id: DeleteFinanceExpenseArgs["id"], _options?: CallOptions) => call<null>("delete_finance_expense", { id }, _options),
   deleteInventoryCategories: (names: DeleteInventoryCategoriesArgs["names"], _options?: CallOptions) => call<null>("delete_inventory_categories", { names }, _options),
   deleteInventoryItems: (ids: DeleteInventoryItemsArgs["ids"], _options?: CallOptions) => call<null>("delete_inventory_items", { ids }, _options),
   deleteInventoryOpname: (id: DeleteInventoryOpnameArgs["id"], _options?: CallOptions) => call<null>("delete_inventory_opname", { id }, _options),
   deletePartners: (ids: DeletePartnersArgs["ids"], _options?: CallOptions) => call<null>("delete_partners", { ids }, _options),
   deletePurchasingDraft: (kind: DeletePurchasingDraftArgs["kind"], id: DeletePurchasingDraftArgs["id"], _options?: CallOptions) => call<null>("delete_purchasing_draft", { kind, id }, _options),
+  financeEntryForSource: (source: FinanceEntryForSourceArgs["source"], sourceId: FinanceEntryForSourceArgs["sourceId"], _options?: CallOptions) => call<EntrySummaryDto | null>("finance_entry_for_source", { source, sourceId }, _options),
+  getFinanceEntry: (id: GetFinanceEntryArgs["id"], _options?: CallOptions) => call<EntryDto>("get_finance_entry", { id }, _options),
+  getFinanceExpense: (id: GetFinanceExpenseArgs["id"], _options?: CallOptions) => call<ExpenseDto>("get_finance_expense", { id }, _options),
+  getFinanceStatement: (accountId: GetFinanceStatementArgs["accountId"], dates: GetFinanceStatementArgs["dates"], _options?: CallOptions) => call<StatementDto>("get_finance_statement", { accountId, dates }, _options),
   getGoodsReceipt: (id: GetGoodsReceiptArgs["id"], _options?: CallOptions) => call<GoodsReceiptDto>("get_goods_receipt", { id }, _options),
   getInventoryOpname: (id: GetInventoryOpnameArgs["id"], _options?: CallOptions) => call<OpnameDto>("get_inventory_opname", { id }, _options),
   getPaymentMade: (id: GetPaymentMadeArgs["id"], _options?: CallOptions) => call<PaymentMadeDto>("get_payment_made", { id }, _options),
   getPurchaseBill: (id: GetPurchaseBillArgs["id"], utcOffsetMinutes: GetPurchaseBillArgs["utcOffsetMinutes"], _options?: CallOptions) => call<PurchaseBillDto>("get_purchase_bill", { id, utcOffsetMinutes }, _options),
   getPurchaseOrder: (id: GetPurchaseOrderArgs["id"], _options?: CallOptions) => call<PurchaseOrderDto>("get_purchase_order", { id }, _options),
+  listFinanceAccounts: (_options?: CallOptions) => call<AccountDto[]>("list_finance_accounts", {}, _options),
+  listFinanceCashBankAccounts: (_options?: CallOptions) => call<CashBankAccountDto[]>("list_finance_cash_bank_accounts", {}, _options),
+  listFinanceEntries: (filter: ListFinanceEntriesArgs["filter"], _options?: CallOptions) => call<EntrySummaryDto[]>("list_finance_entries", { filter }, _options),
+  listFinanceExpenses: (_options?: CallOptions) => call<ExpenseDto[]>("list_finance_expenses", {}, _options),
+  listFinanceTransfers: (_options?: CallOptions) => call<TransferDto[]>("list_finance_transfers", {}, _options),
   listInventoryCategories: (_options?: CallOptions) => call<CategoryDto[]>("list_inventory_categories", {}, _options),
   listInventoryItems: (_options?: CallOptions) => call<ItemDto[]>("list_inventory_items", {}, _options),
   listInventoryOpnames: (_options?: CallOptions) => call<OpnameSummaryDto[]>("list_inventory_opnames", {}, _options),
@@ -32,12 +49,16 @@ export const api = {
   listPurchasingDocuments: (kind: ListPurchasingDocumentsArgs["kind"], utcOffsetMinutes: ListPurchasingDocumentsArgs["utcOffsetMinutes"], _options?: CallOptions) => call<PurchaseSummaryDto[]>("list_purchasing_documents", { kind, utcOffsetMinutes }, _options),
   nextInventoryItemCode: (_options?: CallOptions) => call<string>("next_inventory_item_code", {}, _options),
   nextPartnerCode: (kind: NextPartnerCodeArgs["kind"], _options?: CallOptions) => call<string>("next_partner_code", { kind }, _options),
+  postFinanceEntry: (id: PostFinanceEntryArgs["id"], input: PostFinanceEntryArgs["input"], _options?: CallOptions) => call<null>("post_finance_entry", { id, input }, _options),
+  postFinanceExpense: (id: PostFinanceExpenseArgs["id"], input: PostFinanceExpenseArgs["input"], supplierId: PostFinanceExpenseArgs["supplierId"], utcOffsetMinutes: PostFinanceExpenseArgs["utcOffsetMinutes"], _options?: CallOptions) => call<string>("post_finance_expense", { id, input, supplierId, utcOffsetMinutes }, _options),
+  postInventoryOpening: (utcOffsetMinutes: PostInventoryOpeningArgs["utcOffsetMinutes"], _options?: CallOptions) => call<string | null>("post_inventory_opening", { utcOffsetMinutes }, _options),
   postInventoryOpname: (id: PostInventoryOpnameArgs["id"], _options?: CallOptions) => call<null>("post_inventory_opname", { id }, _options),
   postPurchaseBill: (id: PostPurchaseBillArgs["id"], _options?: CallOptions) => call<null>("post_purchase_bill", { id }, _options),
   receiveGoodsReceipt: (id: ReceiveGoodsReceiptArgs["id"], _options?: CallOptions) => call<null>("receive_goods_receipt", { id }, _options),
   recordInventoryStockMovement: (id: RecordInventoryStockMovementArgs["id"], input: RecordInventoryStockMovementArgs["input"], _options?: CallOptions) => call<null>("record_inventory_stock_movement", { id, input }, _options),
   recordPaymentMade: (billId: RecordPaymentMadeArgs["billId"], input: RecordPaymentMadeArgs["input"], accountId: RecordPaymentMadeArgs["accountId"], utcOffsetMinutes: RecordPaymentMadeArgs["utcOffsetMinutes"], _options?: CallOptions) => call<PaymentMadeDto>("record_payment_made", { billId, input, accountId, utcOffsetMinutes }, _options),
   relatedPurchasingDocuments: (kind: RelatedPurchasingDocumentsArgs["kind"], id: RelatedPurchasingDocumentsArgs["id"], utcOffsetMinutes: RelatedPurchasingDocumentsArgs["utcOffsetMinutes"], _options?: CallOptions) => call<PurchaseSummaryDto[]>("related_purchasing_documents", { kind, id, utcOffsetMinutes }, _options),
+  reverseFinanceEntry: (id: ReverseFinanceEntryArgs["id"], date: ReverseFinanceEntryArgs["date"], utcOffsetMinutes: ReverseFinanceEntryArgs["utcOffsetMinutes"], _options?: CallOptions) => call<string>("reverse_finance_entry", { id, date, utcOffsetMinutes }, _options),
   salesAcceptQuotation: (id: SalesAcceptQuotationArgs["id"], _options?: CallOptions) => call<null>("sales_accept_quotation", { id }, _options),
   salesCancelOrder: (id: SalesCancelOrderArgs["id"], _options?: CallOptions) => call<null>("sales_cancel_order", { id }, _options),
   salesCreateDraft: (kind: SalesCreateDraftArgs["kind"], customerId: SalesCreateDraftArgs["customerId"], utcOffsetMinutes: SalesCreateDraftArgs["utcOffsetMinutes"], _options?: CallOptions) => call<string>("sales_create_draft", { kind, customerId, utcOffsetMinutes }, _options),
@@ -58,21 +79,67 @@ export const api = {
   salesVoidDelivery: (id: SalesVoidDeliveryArgs["id"], _options?: CallOptions) => call<null>("sales_void_delivery", { id }, _options),
   salesVoidInvoice: (id: SalesVoidInvoiceArgs["id"], _options?: CallOptions) => call<null>("sales_void_invoice", { id }, _options),
   salesVoidPayment: (id: SalesVoidPaymentArgs["id"], _options?: CallOptions) => call<null>("sales_void_payment", { id }, _options),
+  saveFinanceEntry: (id: SaveFinanceEntryArgs["id"], input: SaveFinanceEntryArgs["input"], _options?: CallOptions) => call<null>("save_finance_entry", { id, input }, _options),
+  saveFinanceExpense: (id: SaveFinanceExpenseArgs["id"], input: SaveFinanceExpenseArgs["input"], supplierId: SaveFinanceExpenseArgs["supplierId"], _options?: CallOptions) => call<null>("save_finance_expense", { id, input, supplierId }, _options),
   saveGoodsReceipt: (id: SaveGoodsReceiptArgs["id"], input: SaveGoodsReceiptArgs["input"], _options?: CallOptions) => call<null>("save_goods_receipt", { id, input }, _options),
   saveInventoryOpname: (id: SaveInventoryOpnameArgs["id"], input: SaveInventoryOpnameArgs["input"], _options?: CallOptions) => call<null>("save_inventory_opname", { id, input }, _options),
   savePurchaseBill: (id: SavePurchaseBillArgs["id"], input: SavePurchaseBillArgs["input"], _options?: CallOptions) => call<null>("save_purchase_bill", { id, input }, _options),
   savePurchaseOrder: (id: SavePurchaseOrderArgs["id"], input: SavePurchaseOrderArgs["input"], _options?: CallOptions) => call<null>("save_purchase_order", { id, input }, _options),
   sendPurchaseOrder: (id: SendPurchaseOrderArgs["id"], _options?: CallOptions) => call<null>("send_purchase_order", { id }, _options),
+  setFinanceAccountActive: (id: SetFinanceAccountActiveArgs["id"], active: SetFinanceAccountActiveArgs["active"], _options?: CallOptions) => call<AccountDto>("set_finance_account_active", { id, active }, _options),
+  setFinanceOpeningBalance: (id: SetFinanceOpeningBalanceArgs["id"], date: SetFinanceOpeningBalanceArgs["date"], amountSen: SetFinanceOpeningBalanceArgs["amountSen"], utcOffsetMinutes: SetFinanceOpeningBalanceArgs["utcOffsetMinutes"], _options?: CallOptions) => call<string>("set_finance_opening_balance", { id, date, amountSen, utcOffsetMinutes }, _options),
   setPartnerActive: (id: SetPartnerActiveArgs["id"], active: SetPartnerActiveArgs["active"], _options?: CallOptions) => call<PartnerDto>("set_partner_active", { id, active }, _options),
+  updateFinanceAccount: (id: UpdateFinanceAccountArgs["id"], input: UpdateFinanceAccountArgs["input"], _options?: CallOptions) => call<AccountDto>("update_finance_account", { id, input }, _options),
   updateInventoryCategory: (name: UpdateInventoryCategoryArgs["name"], input: UpdateInventoryCategoryArgs["input"], expectedVersion: UpdateInventoryCategoryArgs["expectedVersion"], _options?: CallOptions) => call<null>("update_inventory_category", { name, input, expectedVersion }, _options),
   updateInventoryItem: (id: UpdateInventoryItemArgs["id"], input: UpdateInventoryItemArgs["input"], _options?: CallOptions) => call<ItemDto>("update_inventory_item", { id, input }, _options),
   updatePartner: (id: UpdatePartnerArgs["id"], input: UpdatePartnerArgs["input"], _options?: CallOptions) => call<PartnerDto>("update_partner", { id, input }, _options),
+  voidFinanceExpense: (id: VoidFinanceExpenseArgs["id"], date: VoidFinanceExpenseArgs["date"], utcOffsetMinutes: VoidFinanceExpenseArgs["utcOffsetMinutes"], _options?: CallOptions) => call<null>("void_finance_expense", { id, date, utcOffsetMinutes }, _options),
+  voidFinanceTransfer: (id: VoidFinanceTransferArgs["id"], date: VoidFinanceTransferArgs["date"], utcOffsetMinutes: VoidFinanceTransferArgs["utcOffsetMinutes"], _options?: CallOptions) => call<null>("void_finance_transfer", { id, date, utcOffsetMinutes }, _options),
   voidGoodsReceipt: (id: VoidGoodsReceiptArgs["id"], _options?: CallOptions) => call<null>("void_goods_receipt", { id }, _options),
   voidPaymentMade: (id: VoidPaymentMadeArgs["id"], _options?: CallOptions) => call<null>("void_payment_made", { id }, _options),
   voidPurchaseBill: (id: VoidPurchaseBillArgs["id"], _options?: CallOptions) => call<null>("void_purchase_bill", { id }, _options),
   whoami: (_options?: CallOptions) => call<WhoAmI>("whoami", {}, _options),
   wristbandMaterialStock: (wristbandId: WristbandMaterialStockArgs["wristbandId"], material: WristbandMaterialStockArgs["material"], quantity: WristbandMaterialStockArgs["quantity"], _options?: CallOptions) => call<WristbandMaterialDto | null>("wristband_material_stock", { wristbandId, material, quantity }, _options),
 }
+
+export type AccountDto = {
+	id: string,
+	code: string,
+	name: string,
+	accountType: AccountType,
+	normalBalance: NormalBalance,
+	parentId: string | null,
+	cashBank: boolean,
+	active: boolean,
+	role: AccountRole | null,
+	hasChildren: boolean,
+	hasPostings: boolean,
+	balanceSen: string,
+	version: number | null,
+};
+
+export type AccountInput = {
+	code: string,
+	name: string,
+	accountType: AccountType,
+	normalBalance: NormalBalance | null,
+	parentId: string | null,
+	cashBank: boolean,
+	/**  The version the editor loaded; `None` skips the check. */
+	expectedVersion?: number | null,
+};
+
+export type AccountRole = "cash" | "bank" | "receivable" | "inventory" | "vat_in" | "payable" | "unbilled_payable" | "vat_out" | "owner_equity" | "retained_earnings" | "opening_balance" | "sales" | "cogs";
+
+export type AccountType = "asset" | "liability" | "equity" | "revenue" | "expense";
+
+export type AddFinanceAccountArgs = {
+	input: AccountInput,
+};
+
+export type AddFinanceBankAccountArgs = {
+	name: string,
+};
 
 export type AddInventoryCategoryArgs = {
 	input: CategoryDto,
@@ -98,6 +165,11 @@ export type BillPaymentStatus = "unpaid" | "partlyPaid" | "paid" | "overdue";
 
 export type CancelPurchaseOrderArgs = {
 	id: string,
+};
+
+export type CashBankAccountDto = {
+	account: AccountDto,
+	opening: OpeningBalanceDto | null,
 };
 
 /**  Category details displayed in Inventory and supplied when creating one. */
@@ -131,6 +203,21 @@ export type CommandError =
 /**  The print engine could not compose or render (for example a preview). */
 { kind: "Render"; message: string; text: MessageDto };
 
+export type CreateFinanceEntryArgs = {
+	date: string,
+	utcOffsetMinutes: number,
+};
+
+export type CreateFinanceExpenseArgs = {
+	date: string,
+	utcOffsetMinutes: number,
+};
+
+export type CreateFinanceTransferArgs = {
+	input: TransferInput,
+	utcOffsetMinutes: number,
+};
+
 export type CreateGoodsReceiptArgs = {
 	orderId: string,
 	utcOffsetMinutes: number,
@@ -160,6 +247,23 @@ export type CustomerSnapshot = {
 	taxId: string,
 };
 
+export type DateRange = {
+	from: string | null,
+	to: string | null,
+};
+
+export type DeleteFinanceAccountArgs = {
+	id: string,
+};
+
+export type DeleteFinanceEntryArgs = {
+	id: string,
+};
+
+export type DeleteFinanceExpenseArgs = {
+	id: string,
+};
+
 export type DeleteInventoryCategoriesArgs = {
 	names: string[],
 };
@@ -179,6 +283,88 @@ export type DeletePartnersArgs = {
 export type DeletePurchasingDraftArgs = {
 	kind: PurchaseKind,
 	id: string,
+};
+
+export type EntryDto = {
+	entry: EntrySummaryDto,
+	lines: EntryLineDto[],
+};
+
+export type EntryLineDto = {
+	accountId: string | null,
+	debitSen: string,
+	creditSen: string,
+	memo: string,
+};
+
+export type EntryStatus = "draft" | "posted" | "reversed";
+
+export type EntrySummaryDto = {
+	id: string,
+	number: string,
+	date: string,
+	memo: string,
+	source: string,
+	sourceId: string | null,
+	status: EntryStatus,
+	reversalOf: string | null,
+	version: number | null,
+};
+
+export type ExpenseDto = {
+	id: string,
+	number: string,
+	status: ExpenseStatus,
+	date: string,
+	expenseAccountId: string | null,
+	paidFromId: string | null,
+	amountSen: string,
+	vatBp: number | null,
+	taxSen: string,
+	totalSen: string,
+	supplier: ExpenseSupplier | null,
+	reference: string,
+	notes: string,
+	entryId: string | null,
+	version: number | null,
+};
+
+export type ExpenseInput = {
+	date: string,
+	expenseAccountId: string | null,
+	paidFromId: string | null,
+	amountSen: string,
+	vatBp: number | null,
+	reference: string,
+	notes: string,
+	/**  The version the editor loaded; `None` skips the check. */
+	expectedVersion?: number | null,
+};
+
+export type ExpenseStatus = "draft" | "posted" | "void";
+
+export type ExpenseSupplier = {
+	id: string,
+	code: string,
+	name: string,
+};
+
+export type FinanceEntryForSourceArgs = {
+	source: string,
+	sourceId: string,
+};
+
+export type GetFinanceEntryArgs = {
+	id: string,
+};
+
+export type GetFinanceExpenseArgs = {
+	id: string,
+};
+
+export type GetFinanceStatementArgs = {
+	accountId: string,
+	dates: DateRange,
 };
 
 export type GetGoodsReceiptArgs = {
@@ -254,6 +440,39 @@ export type ItemInput = {
 	expectedVersion?: number | null,
 };
 
+export type JournalFilter = {
+	dates: DateRange,
+	status: EntryStatus | null,
+	source: string | null,
+};
+
+export type JournalInput = {
+	date: string,
+	memo: string,
+	lines: JournalLineInput[],
+	/**  The version the editor loaded; `None` skips the check. */
+	expectedVersion?: number | null,
+};
+
+export type JournalLineInput = {
+	accountId: string,
+	debitSen: string,
+	creditSen: string,
+	memo: string,
+};
+
+export type ListFinanceAccountsArgs = Record<string, never>;
+
+export type ListFinanceCashBankAccountsArgs = Record<string, never>;
+
+export type ListFinanceEntriesArgs = {
+	filter: JournalFilter,
+};
+
+export type ListFinanceExpensesArgs = Record<string, never>;
+
+export type ListFinanceTransfersArgs = Record<string, never>;
+
 export type ListInventoryCategoriesArgs = Record<string, never>;
 
 export type ListInventoryItemsArgs = Record<string, never>;
@@ -284,6 +503,13 @@ export type NextInventoryItemCodeArgs = Record<string, never>;
 
 export type NextPartnerCodeArgs = {
 	kind: PartnerKind,
+};
+
+export type NormalBalance = "debit" | "credit";
+
+export type OpeningBalanceDto = {
+	date: string,
+	amountSen: string,
 };
 
 /**  A Stock Opname with its lines. */
@@ -413,6 +639,22 @@ export type PaymentMadeInput = {
 };
 
 export type PaymentMethod = "cash" | "transfer" | "other";
+
+export type PostFinanceEntryArgs = {
+	id: string,
+	input: JournalInput,
+};
+
+export type PostFinanceExpenseArgs = {
+	id: string,
+	input: ExpenseInput,
+	supplierId: string | null,
+	utcOffsetMinutes: number,
+};
+
+export type PostInventoryOpeningArgs = {
+	utcOffsetMinutes: number,
+};
 
 export type PostInventoryOpnameArgs = {
 	id: string,
@@ -557,6 +799,12 @@ export type RecordPaymentMadeArgs = {
 export type RelatedPurchasingDocumentsArgs = {
 	kind: PurchaseKind,
 	id: string,
+	utcOffsetMinutes: number,
+};
+
+export type ReverseFinanceEntryArgs = {
+	id: string,
+	date: string,
 	utcOffsetMinutes: number,
 };
 
@@ -768,6 +1016,17 @@ export type SalesVoidPaymentArgs = {
 	id: string,
 };
 
+export type SaveFinanceEntryArgs = {
+	id: string,
+	input: JournalInput,
+};
+
+export type SaveFinanceExpenseArgs = {
+	id: string,
+	input: ExpenseInput,
+	supplierId: string | null,
+};
+
 export type SaveGoodsReceiptArgs = {
 	id: string,
 	input: GoodsReceiptInput,
@@ -792,9 +1051,38 @@ export type SendPurchaseOrderArgs = {
 	id: string,
 };
 
+export type SetFinanceAccountActiveArgs = {
+	id: string,
+	active: boolean,
+};
+
+export type SetFinanceOpeningBalanceArgs = {
+	id: string,
+	date: string,
+	amountSen: string,
+	utcOffsetMinutes: number,
+};
+
 export type SetPartnerActiveArgs = {
 	id: string,
 	active: boolean,
+};
+
+export type StatementDto = {
+	account: AccountDto,
+	broughtForwardSen: string,
+	closingSen: string,
+	lines: StatementLineDto[],
+};
+
+export type StatementLineDto = {
+	entryId: string,
+	number: string,
+	date: string,
+	memo: string,
+	debitSen: string,
+	creditSen: string,
+	balanceSen: string,
 };
 
 /**  A manual movement's direction. */
@@ -841,6 +1129,33 @@ export type SupplierSnapshot = {
 	paymentTermsDays: number,
 };
 
+export type TransferDto = {
+	id: string,
+	number: string,
+	date: string,
+	fromAccountId: string,
+	toAccountId: string,
+	amountSen: string,
+	memo: string,
+	entryId: string,
+	status: TransferStatus,
+};
+
+export type TransferInput = {
+	date: string,
+	fromAccountId: string,
+	toAccountId: string,
+	amountSen: string,
+	memo: string,
+};
+
+export type TransferStatus = "posted" | "void";
+
+export type UpdateFinanceAccountArgs = {
+	id: string,
+	input: AccountInput,
+};
+
 export type UpdateInventoryCategoryArgs = {
 	name: string,
 	input: CategoryDto,
@@ -858,6 +1173,18 @@ export type UpdatePartnerArgs = {
 };
 
 export type UserKind = "internal" | "organizer" | "organizerStaff" | "attendee";
+
+export type VoidFinanceExpenseArgs = {
+	id: string,
+	date: string,
+	utcOffsetMinutes: number,
+};
+
+export type VoidFinanceTransferArgs = {
+	id: string,
+	date: string,
+	utcOffsetMinutes: number,
+};
 
 export type VoidGoodsReceiptArgs = {
 	id: string,
