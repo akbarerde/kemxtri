@@ -54,10 +54,11 @@ import {
   useSaveOpname,
 } from "@/features/inventory/opname-queries"
 import { OpnameStatusBadge } from "@/features/inventory/opname-status-badge"
-import { commandErrorMessage } from "@/lib/ipc/errors"
 import { translate, useT } from "@/lib/i18n"
 import type { T } from "@/lib/i18n"
 import type { OpnameDto, OpnameInput } from "@workspace/api-client"
+import { toastError } from "@/lib/conflict"
+import { useBaseVersion } from "@/lib/base-version"
 
 export const Route = createFileRoute("/stock-opname/$opnameId")({
   loader: ({ context, params }) =>
@@ -102,6 +103,7 @@ function OpnameEditor({ opname }: { opname: OpnameDto }) {
   const [category, setCategory] = useState(ALL)
   const [filter, setFilter] = useState("")
   const [confirm, setConfirm] = useState<"post" | "delete" | null>(null)
+  const base = useBaseVersion(opname.version)
   const save = useSaveOpname()
   const post = usePostOpname()
   const remove = useDeleteOpname()
@@ -125,7 +127,7 @@ function OpnameEditor({ opname }: { opname: OpnameDto }) {
   )
   const input = (): OpnameInput => ({
     note: note.trim(),
-    expectedVersion: opname.version,
+    expectedVersion: base.get(),
     lines: opname.lines.flatMap((line) => {
       const counted = readCount(counts[line.itemId], line.uom, t)
       return typeof counted === "number"
@@ -184,8 +186,11 @@ function OpnameEditor({ opname }: { opname: OpnameDto }) {
                 save.mutate(
                   { id: opname.id, input: input() },
                   {
-                    onSuccess: () => toast.success(translate("opname.saved")),
-                    onError: (error) => toast.error(commandErrorMessage(error)),
+                    onSuccess: () => {
+                      base.saved()
+                      toast.success(translate("opname.saved"))
+                    },
+                    onError: (error) => toastError(error),
                   }
                 )
               }}
@@ -400,14 +405,14 @@ function OpnameEditor({ opname }: { opname: OpnameDto }) {
               onClick={() => {
                 if (confirm === "post") {
                   post.mutate(
-                    { id: opname.id, input: input() },
+                    { id: opname.id, input: input(), onSaved: base.saved },
                     {
                       onSuccess: () => {
                         toast.success(translate("opname.postedToast"))
                         setConfirm(null)
                       },
                       onError: (error) => {
-                        toast.error(commandErrorMessage(error))
+                        toastError(error)
                         setConfirm(null)
                       },
                     }
@@ -419,7 +424,7 @@ function OpnameEditor({ opname }: { opname: OpnameDto }) {
                       void navigate({ to: "/stock-opname" })
                     },
                     onError: (error) => {
-                      toast.error(commandErrorMessage(error))
+                      toastError(error)
                       setConfirm(null)
                     },
                   })

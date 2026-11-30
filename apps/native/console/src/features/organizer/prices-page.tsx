@@ -1,12 +1,12 @@
 import { useState } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import { Spinner } from "@workspace/ui/components/spinner"
 import { toast } from "sonner"
 
 import { useT } from "@/lib/i18n"
-import { api } from "@workspace/api-client"
+import { api, useWriteMutation } from "@workspace/api-client"
 import type { OrganizerPriceDraftDto } from "@workspace/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { PriceTableEditor } from "./price-table-editor"
@@ -51,7 +51,7 @@ function PriceForm({ draft }: { draft: OrganizerPriceDraftDto }) {
   const t = useT()
   const queryClient = useQueryClient()
   const [table, setTable] = useState(draft.table)
-  const save = useMutation({
+  const save = useWriteMutation({
     mutationFn: async (publish: boolean) => {
       // The Console assigns the timestamp and version when publishing.
       const input = { ...table, publishedAtMs: 0 }

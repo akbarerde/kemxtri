@@ -24,7 +24,6 @@ import type {
   ExpenseInput,
   PartnerDto,
 } from "@workspace/api-client"
-import { commandErrorMessage } from "@/lib/ipc/errors"
 import { DocumentJournal } from "./document-journal"
 import {
   MAX_SEN,
@@ -54,6 +53,8 @@ import {
   FinanceTable,
   StatusBadge,
 } from "./ui"
+import { toastError } from "@/lib/conflict"
+import { useBaseVersion } from "@/lib/base-version"
 
 const isExpense = (account: AccountDto) =>
   account.active && !account.hasChildren && account.accountType === "expense"
@@ -82,7 +83,7 @@ export function ExpensesPage() {
                   to: "/expenses/$expenseId",
                   params: { expenseId: expense.id },
                 }),
-              onError: (error) => toast.error(commandErrorMessage(error)),
+              onError: (error) => toastError(error),
             })
           }
         >
@@ -182,7 +183,7 @@ function ExpenseDocument({
           submit={(date) =>
             voidExpense.mutate(date, {
               onSuccess: () => setConfirm(null),
-              onError: (error) => toast.error(commandErrorMessage(error)),
+              onError: (error) => toastError(error),
             })
           }
         />
@@ -218,9 +219,12 @@ function ExpenseDraft({
   )
   const [reference, setReference] = useState(expense.reference)
   const [notes, setNotes] = useState(expense.notes)
-  const save = useFinanceMutation((input: ExpenseInput) =>
-    api.saveFinanceExpense(expense.id, input, supplierId)
-  )
+  const base = useBaseVersion(expense.version)
+  const save = useFinanceMutation(async (input: ExpenseInput) => {
+    const saved = await api.saveFinanceExpense(expense.id, input, supplierId)
+    base.saved()
+    return saved
+  })
   const post = useFinanceMutation((input: ExpenseInput) =>
     api.postFinanceExpense(expense.id, input, supplierId, localOffset())
   )
@@ -265,7 +269,7 @@ function ExpenseDraft({
           vatBp: vat ? Number(rateBp) : null,
           reference,
           notes,
-          expectedVersion: expense.version,
+          expectedVersion: base.get(),
         }
       : null
   const canPost =
@@ -296,7 +300,7 @@ function ExpenseDraft({
               input &&
               save.mutate(input, {
                 onSuccess: () => toast.success(t("common.saved")),
-                onError: (error) => toast.error(commandErrorMessage(error)),
+                onError: (error) => toastError(error),
               })
             }
           >
@@ -477,7 +481,7 @@ function ExpenseDraft({
           submit={() =>
             post.mutate(input, {
               onSuccess: () => setConfirm(null),
-              onError: (error) => toast.error(commandErrorMessage(error)),
+              onError: (error) => toastError(error),
             })
           }
         />
@@ -493,7 +497,7 @@ function ExpenseDraft({
           submit={() =>
             remove.mutate(undefined, {
               onSuccess: () => void navigate({ to: "/expenses" }),
-              onError: (error) => toast.error(commandErrorMessage(error)),
+              onError: (error) => toastError(error),
             })
           }
         />

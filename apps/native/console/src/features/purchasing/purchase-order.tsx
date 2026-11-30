@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react"
+import { useId, useState } from "react"
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { IconPlus, IconPrinter, IconTrash } from "@tabler/icons-react"
@@ -59,6 +59,7 @@ import {
 import { PurchaseOrderPrint } from "./purchase-order-print"
 import { SupplierPicker } from "./purchase-list"
 import { RecordPicker } from "./record-picker"
+import { useBaseVersion } from "@/lib/base-version"
 
 type DraftLine = {
   id: string
@@ -121,11 +122,7 @@ export function PurchaseOrderPage({ id }: { id: string }) {
 }
 
 function EditOrder({ order }: { order: PurchaseOrderDto }) {
-  // Saves read the version the server holds now (see the sales editor).
-  const version = useRef(order.version)
-  useEffect(() => {
-    version.current = order.version
-  }, [order.version])
+  const base = useBaseVersion(order.version)
   const t = useT()
   const form = useId()
   const supplierField = useId()
@@ -172,7 +169,7 @@ function EditOrder({ order }: { order: PurchaseOrderDto }) {
       expectedDate: draft.expectedDate || null,
       notes: draft.notes,
       taxRateBp: rate,
-      expectedVersion: version.current,
+      expectedVersion: base.get(),
       lines: draft.lines.map((line, i) => ({
         itemId: line.item.id,
         description: line.description,
@@ -182,6 +179,7 @@ function EditOrder({ order }: { order: PurchaseOrderDto }) {
       })),
     }
     await api.savePurchaseOrder(id, input)
+    base.saved()
     setDirty(false)
   }
 

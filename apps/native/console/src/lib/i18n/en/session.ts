@@ -7,6 +7,7 @@ export const session = {
   "user.signOut": "Sign out",
   "user.role.owner": "Owner",
   "user.role.staff": "Staff",
-  "user.signedInAs": "Signed in as {email}",
-  "user.offline": "Last data loaded; the server isn't reachable.",
+  "offline.banner":
+    "Offline — changes are paused. You're seeing the last data loaded.",
+  "conflict.reload": "Reload",
 } as const

@@ -1,7 +1,6 @@
 import { Fragment, useId, useState } from "react"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { IconCornerDownRight, IconDots, IconPlus } from "@tabler/icons-react"
-import { toast } from "sonner"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -25,7 +24,6 @@ import type {
   AccountType,
   NormalBalance,
 } from "@workspace/api-client"
-import { commandErrorMessage } from "@/lib/ipc/errors"
 import { accountName, rupiah } from "./format"
 import { accountsQuery, useFinanceMutation } from "./queries"
 import {
@@ -35,6 +33,7 @@ import {
   FinanceSelect,
   FinanceTable,
 } from "./ui"
+import { toastError } from "@/lib/conflict"
 
 const types: Array<AccountType> = [
   "asset",
@@ -111,8 +110,7 @@ export function AccountsPage() {
                       setActive.mutate(
                         { id: account.id, active: !account.active },
                         {
-                          onError: (error) =>
-                            toast.error(commandErrorMessage(error)),
+                          onError: (error) => toastError(error),
                         }
                       )
                     }
@@ -217,7 +215,7 @@ export function AccountsPage() {
           submit={() =>
             remove.mutate(deleting.id, {
               onSuccess: () => setDeleting(null),
-              onError: (error) => toast.error(commandErrorMessage(error)),
+              onError: (error) => toastError(error),
             })
           }
         />
@@ -281,7 +279,7 @@ function AccountDialog({
       submit={() =>
         save.mutate(input, {
           onSuccess: close,
-          onError: (error) => toast.error(commandErrorMessage(error)),
+          onError: (error) => toastError(error),
         })
       }
     >
@@ -407,7 +405,7 @@ export function BankAccountDialog({ close }: { close: () => void }) {
       submit={() =>
         create.mutate(name, {
           onSuccess: close,
-          onError: (error) => toast.error(commandErrorMessage(error)),
+          onError: (error) => toastError(error),
         })
       }
     >

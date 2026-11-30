@@ -7,8 +7,10 @@ import {
   useRouterState,
   useSearch,
 } from "@tanstack/react-router"
+import { useQueryClient } from "@tanstack/react-query"
 import type { QueryClient } from "@tanstack/react-query"
-import { useEffect, useRef } from "react"
+import { toast } from "sonner"
+import { useEffect, useRef, useState } from "react"
 import type { CSSProperties } from "react"
 import { SidebarInset, SidebarProvider } from "@workspace/ui/components/sidebar"
 import { Toaster } from "@workspace/ui/components/sonner"
@@ -17,8 +19,11 @@ import { TooltipProvider } from "@workspace/ui/components/tooltip"
 import { useSession } from "@workspace/session"
 
 import { AppSidebar } from "@/components/app-sidebar"
+import { OfflineBanner } from "@/components/offline-banner"
 import { SignInShell } from "@/components/sign-in-shell"
+import { CONFLICT_TOAST, setReloadHandler } from "@/lib/conflict"
 import { safeNext } from "@/lib/next-path"
+import { useServerEvents } from "@/lib/server-events"
 import { LaunchScreen } from "@/components/launch/launch-screen"
 import { SiteHeader } from "@/components/site-header"
 import { useTheme } from "@/lib/theme"
@@ -53,6 +58,17 @@ function RootLayout() {
   const onSignIn = location.pathname === "/sign-in"
   const next = safeNext(useSearch({ strict: false }).next)
   const signedIn = session.status === "signedIn"
+  const queryClient = useQueryClient()
+  // Reload (after a lost race): refetch everything and start the page over.
+  const [reloadKey, setReloadKey] = useState(0)
+  useEffect(() => {
+    setReloadHandler(() => {
+      toast.dismiss(CONFLICT_TOAST)
+      void queryClient.invalidateQueries()
+      setReloadKey((key) => key + 1)
+    })
+  }, [queryClient])
+  useServerEvents()
 
   // Signed out (first start, Sign out, a session the server ended): go to
   // sign-in and remember the page. After signing in, open it again.
@@ -101,7 +117,8 @@ function RootLayout() {
               put and only the page scrolls, inside RouteContent. */}
             <SidebarInset className="h-svh overflow-hidden md:h-[calc(100svh-1rem)]">
               <SiteHeader />
-              <RouteContent />
+              <OfflineBanner />
+              <RouteContent key={reloadKey} />
             </SidebarInset>
           </SidebarProvider>
         )}

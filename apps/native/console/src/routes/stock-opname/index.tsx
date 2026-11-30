@@ -1,7 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router"
 import { IconClipboardCheck, IconPlus } from "@tabler/icons-react"
-import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 import {
   Empty,
@@ -27,8 +26,8 @@ import {
   opnamesQuery,
   useCreateOpname,
 } from "@/features/inventory/opname-queries"
-import { commandErrorMessage } from "@/lib/ipc/errors"
 import { useT } from "@/lib/i18n"
+import { toastError } from "@/lib/conflict"
 
 export const Route = createFileRoute("/stock-opname/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(opnamesQuery),
@@ -52,7 +51,7 @@ function StockOpnamePage() {
               to: "/stock-opname/$opnameId",
               params: { opnameId: opname.id },
             }),
-          onError: (error) => toast.error(commandErrorMessage(error)),
+          onError: (error) => toastError(error),
         })
       }
     >

@@ -8,4 +8,5 @@ export {
   configureQueries,
   invalidateTopic,
   useServerMutation,
+  useWriteMutation,
 } from "./query.js"

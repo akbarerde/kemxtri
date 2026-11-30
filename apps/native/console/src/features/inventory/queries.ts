@@ -1,10 +1,6 @@
-import {
-  queryOptions,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query"
+import { queryOptions, useQueryClient } from "@tanstack/react-query"
 
-import { api } from "@workspace/api-client"
+import { api, useWriteMutation } from "@workspace/api-client"
 import type {
   CategoryDto,
   ItemDto,
@@ -62,7 +58,7 @@ export const inventoryCategoriesQuery = queryOptions({
 
 export function useSaveCategory() {
   const client = useQueryClient()
-  return useMutation({
+  return useWriteMutation({
     mutationFn: ({
       originalName,
       input,
@@ -91,7 +87,7 @@ export function useSaveCategory() {
 
 export function useDeleteCategories() {
   const client = useQueryClient()
-  return useMutation({
+  return useWriteMutation({
     mutationFn: (names: Array<string>) => api.deleteInventoryCategories(names),
     onSuccess: () =>
       client.invalidateQueries({ queryKey: inventoryCategoriesQuery.queryKey }),
@@ -116,7 +112,7 @@ function useInvalidate() {
 
 export function useAddItem() {
   const onSuccess = useInvalidate()
-  return useMutation({
+  return useWriteMutation({
     mutationFn: (input: ItemInput) => api.addInventoryItem(input),
     onSuccess,
   })
@@ -124,7 +120,7 @@ export function useAddItem() {
 
 export function useUpdateItem() {
   const onSuccess = useInvalidate()
-  return useMutation({
+  return useWriteMutation({
     mutationFn: ({ id, input }: { id: string; input: ItemInput }) =>
       api.updateInventoryItem(id, input),
     onSuccess,
@@ -133,7 +129,7 @@ export function useUpdateItem() {
 
 export function useDeleteItems() {
   const onSuccess = useInvalidate()
-  return useMutation({
+  return useWriteMutation({
     mutationFn: (ids: Array<string>) => api.deleteInventoryItems(ids),
     onSuccess,
   })
@@ -142,7 +138,7 @@ export function useDeleteItems() {
 export function useRecordStockMovement() {
   const invalidateItems = useInvalidate()
   const queryClient = useQueryClient()
-  return useMutation({
+  return useWriteMutation({
     mutationFn: ({ id, input }: { id: string; input: StockMovementInput }) =>
       api.recordInventoryStockMovement(id, input),
     onSuccess: () =>

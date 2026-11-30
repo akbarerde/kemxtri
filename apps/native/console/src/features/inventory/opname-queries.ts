@@ -1,10 +1,6 @@
-import {
-  queryOptions,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query"
+import { queryOptions, useQueryClient } from "@tanstack/react-query"
 
-import { api } from "@workspace/api-client"
+import { api, useWriteMutation } from "@workspace/api-client"
 import type { OpnameInput } from "@workspace/api-client"
 
 /** Every Stock Opname, newest first. Under ["inventory"], so stock changes refresh it. */
@@ -27,7 +23,7 @@ function useInvalidateInventory() {
 /** A new draft, numbered in this PC's local year. */
 export function useCreateOpname() {
   const onSuccess = useInvalidateInventory()
-  return useMutation({
+  return useWriteMutation({
     mutationFn: (note: string) =>
       api.createInventoryOpname(note, -new Date().getTimezoneOffset()),
     onSuccess,
@@ -36,7 +32,7 @@ export function useCreateOpname() {
 
 export function useSaveOpname() {
   const onSuccess = useInvalidateInventory()
-  return useMutation({
+  return useWriteMutation({
     mutationFn: ({ id, input }: { id: string; input: OpnameInput }) =>
       api.saveInventoryOpname(id, input),
     onSuccess,
@@ -47,9 +43,19 @@ export function useSaveOpname() {
 export function usePostOpname() {
   const onSuccess = useInvalidateInventory()
   const client = useQueryClient()
-  return useMutation({
-    mutationFn: async ({ id, input }: { id: string; input: OpnameInput }) => {
+  return useWriteMutation({
+    mutationFn: async ({
+      id,
+      input,
+      onSaved,
+    }: {
+      id: string
+      input: OpnameInput
+      /** The counts are saved; posting follows (a failure there leaves them saved). */
+      onSaved?: () => void
+    }) => {
       await api.saveInventoryOpname(id, input)
+      onSaved?.()
       await api.postInventoryOpname(id)
     },
     onSuccess: () =>
@@ -62,7 +68,7 @@ export function usePostOpname() {
 
 export function useDeleteOpname() {
   const onSuccess = useInvalidateInventory()
-  return useMutation({
+  return useWriteMutation({
     mutationFn: (id: string) => api.deleteInventoryOpname(id),
     onSuccess,
   })

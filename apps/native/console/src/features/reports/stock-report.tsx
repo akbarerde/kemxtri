@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import {
   AlertDialog,
@@ -29,9 +29,8 @@ import {
 } from "@/features/inventory/format"
 import { useT } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n"
-import { api } from "@workspace/api-client"
+import { api, useWriteMutation } from "@workspace/api-client"
 import type { MovementKindDto, StockReportDto } from "@workspace/api-client"
-import { commandErrorMessage } from "@/lib/ipc/errors"
 import { ReportPage } from "./report-page"
 import {
   ReportSection,
@@ -39,6 +38,7 @@ import {
   ReportTable,
   Snapshot,
 } from "./report-ui"
+import { toastError } from "@/lib/conflict"
 
 const kindLabels = {
   in: "inventory.stockIn",
@@ -208,7 +208,7 @@ function OpeningAction({ difference }: { difference: string }) {
   const t = useT()
   const client = useQueryClient()
   const [open, setOpen] = useState(false)
-  const posting = useMutation({
+  const posting = useWriteMutation({
     networkMode: "always",
     mutationFn: () => api.postInventoryOpening(localOffset()),
     onSuccess: async (id) => {
@@ -219,7 +219,7 @@ function OpeningAction({ difference }: { difference: string }) {
         client.invalidateQueries({ queryKey: ["finance"] }),
       ])
     },
-    onError: (error) => toast.error(commandErrorMessage(error)),
+    onError: (error) => toastError(error),
   })
   return (
     <AlertDialog

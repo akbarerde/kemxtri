@@ -82,6 +82,8 @@ interface Props {
   /** The HTTP client to send with; desktop apps pass Tauri's, which sends no `Origin`. */
   fetch: typeof fetch
   t: SessionTranslate
+  /** Removes what the app saved of the last user's data (its query cache). */
+  clearCache?: () => Promise<void> | void
   children: ReactNode
 }
 
@@ -101,6 +103,7 @@ export function SessionProvider({
   storage,
   fetch: send,
   t,
+  clearCache,
   children,
 }: Props) {
   const queryClient = useQueryClient()
@@ -127,7 +130,10 @@ export function SessionProvider({
     (user: SessionUser | null) => {
       const before = lastUser()
       // Another person's data must never show to this one.
-      if (before && before.userId !== user?.userId) queryClient.clear()
+      if (before && before.userId !== user?.userId) {
+        queryClient.clear()
+        void clearCache?.()
+      }
       try {
         if (user) localStorage.setItem(userKey, JSON.stringify(user))
         else localStorage.removeItem(userKey)
@@ -135,7 +141,7 @@ export function SessionProvider({
         // Without storage the app just starts from sign-in next time.
       }
     },
-    [lastUser, queryClient, userKey]
+    [clearCache, lastUser, queryClient, userKey]
   )
 
   /** Forgets the session on this PC (the server's copy is not touched). */
@@ -149,9 +155,10 @@ export function SessionProvider({
       }
       rememberUser(null)
       queryClient.clear()
+      await clearCache?.()
       setPhase({ status: "signedOut", problem })
     },
-    [queryClient, rememberUser, storage]
+    [clearCache, queryClient, rememberUser, storage]
   )
 
   const dropRef = useRef(dropSession)

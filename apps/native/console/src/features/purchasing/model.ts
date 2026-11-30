@@ -1,11 +1,10 @@
 import { queryOptions, useQueryClient } from "@tanstack/react-query"
-import { toast } from "sonner"
 
 import { parseNumber } from "@/features/inventory/format"
 import type { T } from "@/lib/i18n"
 import { api, useServerMutation } from "@workspace/api-client"
 import type { PurchaseKind } from "@workspace/api-client"
-import { commandErrorMessage } from "@/lib/ipc/errors"
+import { toastError } from "@/lib/conflict"
 
 const pages = {
   order: {
@@ -139,7 +138,7 @@ export function usePurchaseMutation() {
     },
     {
       onSuccess: () => client.invalidateQueries({ queryKey: ["finance"] }),
-      onError: (error) => toast.error(commandErrorMessage(error)),
+      onError: (error) => toastError(error),
     }
   )
 }

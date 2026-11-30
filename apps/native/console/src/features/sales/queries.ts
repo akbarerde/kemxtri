@@ -1,11 +1,10 @@
 import { queryOptions, useQueryClient } from "@tanstack/react-query"
-import { toast } from "sonner"
 
 import { api, useServerMutation } from "@workspace/api-client"
 import type { SalesKind } from "@workspace/api-client"
-import { commandErrorMessage } from "@/lib/ipc/errors"
 
 import { utcOffsetMinutes } from "./documents"
+import { toastError } from "@/lib/conflict"
 
 export function salesListQuery(kind: SalesKind) {
   return queryOptions({
@@ -42,7 +41,7 @@ export function useSalesMutation<T>() {
       // A save that went through before a later step failed moved the
       // document's version on: reload it, or the next save is a conflict.
       void queryClient.invalidateQueries({ queryKey: ["sales"] })
-      toast.error(commandErrorMessage(error))
+      toastError(error)
     },
   })
 }

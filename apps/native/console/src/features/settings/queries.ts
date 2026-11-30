@@ -1,10 +1,6 @@
-import {
-  queryOptions,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query"
+import { queryOptions, useQueryClient } from "@tanstack/react-query"
 
-import { api } from "@workspace/api-client"
+import { api, useWriteMutation } from "@workspace/api-client"
 import type { BackupInfoDto, BackupSummaryDto } from "@workspace/api-client"
 
 /** The data and backup folders and the newest backup. */
@@ -21,7 +17,7 @@ export const backupInfoQuery = queryOptions({
 /** Writes a backup of all data to a `.zip` path. */
 export function useBackupNow() {
   const queryClient = useQueryClient()
-  return useMutation({
+  return useWriteMutation({
     mutationFn: (path: string) => api.backupNow(path),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: backupInfoQuery.queryKey }),
@@ -30,7 +26,7 @@ export function useBackupNow() {
 
 /** Checks that a file is a backup this version can restore. */
 export function useInspectBackup() {
-  return useMutation({
+  return useWriteMutation({
     mutationFn: (path: string) => api.inspectBackup(path),
   })
 }
@@ -38,7 +34,7 @@ export function useInspectBackup() {
 /** Replaces all data with a backup (the current data is backed up first). */
 export function useRestoreBackup() {
   const queryClient = useQueryClient()
-  return useMutation({
+  return useWriteMutation({
     mutationFn: (path: string) => api.restoreBackup(path),
     // Every page's data may have changed: drop it all and refetch.
     onSuccess: () => queryClient.resetQueries(),

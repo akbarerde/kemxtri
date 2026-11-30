@@ -1,10 +1,6 @@
-import {
-  queryOptions,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query"
+import { queryOptions, useQueryClient } from "@tanstack/react-query"
 
-import { api } from "@workspace/api-client"
+import { api, useWriteMutation } from "@workspace/api-client"
 import type { PartnerInput, PartnerKind } from "@workspace/api-client"
 
 export function partnersQuery(kind: PartnerKind) {
@@ -33,7 +29,7 @@ function useInvalidatePartners() {
 
 export function useSavePartner(kind: PartnerKind) {
   const onSuccess = useInvalidatePartners()
-  return useMutation({
+  return useWriteMutation({
     networkMode: "always",
     mutationFn: ({ id, input }: { id?: string; input: PartnerInput }) =>
       id ? api.updatePartner(id, input) : api.addPartner(kind, input),
@@ -43,7 +39,7 @@ export function useSavePartner(kind: PartnerKind) {
 
 export function useSetPartnerActive() {
   const onSuccess = useInvalidatePartners()
-  return useMutation({
+  return useWriteMutation({
     networkMode: "always",
     mutationFn: ({ id, active }: { id: string; active: boolean }) =>
       api.setPartnerActive(id, active),
@@ -53,7 +49,7 @@ export function useSetPartnerActive() {
 
 export function useDeletePartners() {
   const onSuccess = useInvalidatePartners()
-  return useMutation({
+  return useWriteMutation({
     networkMode: "always",
     mutationFn: (ids: Array<string>) => api.deletePartners(ids),
     onSuccess,

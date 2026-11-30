@@ -44,6 +44,7 @@ import { translate, useT } from "@/lib/i18n"
 import type { T } from "@/lib/i18n"
 import type { PartnerDto } from "@workspace/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
+import { toastError } from "@/lib/conflict"
 
 const columnHelper = createColumnHelper<DataTableFeatures, PartnerDto>()
 type View = "all" | "active" | "inactive"
@@ -193,7 +194,7 @@ export function PartnersTable({
                       : "partners.deactivated"
                   )
                 ),
-              onError: (error) => toast.error(commandErrorMessage(error)),
+              onError: (error) => toastError(error),
             }
           ),
         setToDelete,

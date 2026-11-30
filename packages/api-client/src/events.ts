@@ -15,13 +15,19 @@ export type Topic = (typeof topics)[number]
 interface Subscription {
   onTopic: (topic: Topic) => void
   onReconnect: () => void
+  /** Called with `true` when the stream is open and `false` when it ends or fails. */
+  onStatus?: (connected: boolean) => void
 }
 
 const FIRST_RETRY_MS = 3000
 const MAX_RETRY_MS = 30_000
 const IDLE_TIMEOUT_MS = 60_000
 
-export function subscribe({ onTopic, onReconnect }: Subscription): () => void {
+export function subscribe({
+  onTopic,
+  onReconnect,
+  onStatus,
+}: Subscription): () => void {
   const config = clientConfig()
   const subscription = new AbortController()
 
@@ -55,6 +61,7 @@ export function subscribe({ onTopic, onReconnect }: Subscription): () => void {
           response.body &&
           response.headers.get("content-type")?.startsWith("text/event-stream")
         ) {
+          onStatus?.(true)
           if (gap) onReconnect()
           retryMs = FIRST_RETRY_MS
           await readEvents(response.body, onTopic, () => {
@@ -67,6 +74,7 @@ export function subscribe({ onTopic, onReconnect }: Subscription): () => void {
       } finally {
         clearTimeout(idle)
         connection.abort()
+        if (!subscription.signal.aborted) onStatus?.(false)
       }
 
       gap = true

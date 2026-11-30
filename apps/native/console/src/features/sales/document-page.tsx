@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useState } from "react"
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { toast } from "sonner"
@@ -45,6 +45,7 @@ import { SalesPrint, canPrint } from "./print/sales-print"
 import { salesDocumentQuery, useSalesMutation } from "./queries"
 import { RelatedDocuments } from "./related-documents"
 import { SalesTotals } from "./totals"
+import { useBaseVersion } from "@/lib/base-version"
 
 const finalization = {
   quotation: "sales.send",
@@ -67,12 +68,9 @@ export function DocumentPage({ kind, id }: { kind: SalesKind; id: string }) {
 }
 
 function DocumentEditor({ document }: { document: SalesDocumentDto }) {
-  // A confirmation can outlive the render it was made in: saves read the
-  // version the server holds now, not the one this render loaded.
-  const version = useRef(document.version)
-  useEffect(() => {
-    version.current = document.version
-  }, [document.version])
+  // The version this editor started from (a confirmation can outlive the
+  // render it was made in, so it is kept outside the render).
+  const base = useBaseVersion(document.version)
   const t = useT()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -104,7 +102,7 @@ function DocumentEditor({ document }: { document: SalesDocumentDto }) {
       date: draft.date,
       notes: draft.notes,
       taxRateBp: taxRate,
-      expectedVersion: version.current,
+      expectedVersion: base.get(),
     }
     if (kind === "delivery" || kind === "invoice") {
       if (kind === "invoice" && !draft.dueDate)
@@ -132,6 +130,7 @@ function DocumentEditor({ document }: { document: SalesDocumentDto }) {
       }
       if (kind === "delivery") await api.salesSaveDelivery(id, input)
       else await api.salesSaveInvoice(id, input)
+      base.saved()
     } else if (kind === "quotation" || kind === "order") {
       const lines = draft.lines.map((line, index) => {
         const position = index + 1
@@ -155,6 +154,7 @@ function DocumentEditor({ document }: { document: SalesDocumentDto }) {
           draft.projectId || null,
           input
         )
+      base.saved()
     }
   }
 

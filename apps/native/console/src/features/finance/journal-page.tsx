@@ -20,7 +20,6 @@ import type {
   JournalFilter,
   JournalInput,
 } from "@workspace/api-client"
-import { commandErrorMessage } from "@/lib/ipc/errors"
 import {
   accountName,
   accountOptions,
@@ -53,6 +52,8 @@ import {
   QueryFailure,
   StatusBadge,
 } from "./ui"
+import { toastError } from "@/lib/conflict"
+import { useBaseVersion } from "@/lib/base-version"
 
 const sources = [
   "manual",
@@ -116,7 +117,7 @@ export function JournalPage() {
                   to: "/journal/$entryId",
                   params: { entryId: entry.id },
                 }),
-              onError: (error) => toast.error(commandErrorMessage(error)),
+              onError: (error) => toastError(error),
             })
           }
         >
@@ -277,9 +278,12 @@ function EntryDocument({
         }))
       : [blankLine(), blankLine()]
   )
-  const save = useFinanceMutation((input: JournalInput) =>
-    api.saveFinanceEntry(entry.id, input)
-  )
+  const base = useBaseVersion(entry.version)
+  const save = useFinanceMutation(async (input: JournalInput) => {
+    const saved = await api.saveFinanceEntry(entry.id, input)
+    base.saved()
+    return saved
+  })
   const post = useFinanceMutation((input: JournalInput) =>
     api.postFinanceEntry(entry.id, input)
   )
@@ -333,7 +337,7 @@ function EntryDocument({
   )
   const input: JournalInput | null =
     date && complete.length === populated.length
-      ? { date, memo, lines: complete, expectedVersion: entry.version }
+      ? { date, memo, lines: complete, expectedVersion: base.get() }
       : null
   const sums = (
     journalLines: Array<{ debitSen: string | null; creditSen: string | null }>
@@ -429,7 +433,7 @@ function EntryDocument({
                 input &&
                 save.mutate(input, {
                   onSuccess: () => toast.success(t("common.saved")),
-                  onError: (error) => toast.error(commandErrorMessage(error)),
+                  onError: (error) => toastError(error),
                 })
               }
             >
@@ -626,7 +630,7 @@ function EntryDocument({
           submit={() =>
             post.mutate(input, {
               onSuccess: () => setConfirm(null),
-              onError: (error) => toast.error(commandErrorMessage(error)),
+              onError: (error) => toastError(error),
             })
           }
         />
@@ -642,7 +646,7 @@ function EntryDocument({
           submit={() =>
             remove.mutate(undefined, {
               onSuccess: () => void navigate({ to: "/journal" }),
-              onError: (error) => toast.error(commandErrorMessage(error)),
+              onError: (error) => toastError(error),
             })
           }
         />
@@ -661,7 +665,7 @@ function EntryDocument({
                   to: "/journal/$entryId",
                   params: { entryId: reversalId },
                 }),
-              onError: (error) => toast.error(commandErrorMessage(error)),
+              onError: (error) => toastError(error),
             })
           }
         />

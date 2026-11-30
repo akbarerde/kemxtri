@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react"
+import { useId, useState } from "react"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { toast } from "sonner"
@@ -52,6 +52,7 @@ import {
   usePurchaseMutation,
 } from "./model"
 import { PaymentDialog } from "./payment-made"
+import { useBaseVersion } from "@/lib/base-version"
 
 type OrderChildProps =
   | { kind: "receipt"; doc: GoodsReceiptDto }
@@ -82,11 +83,7 @@ function EditChild(props: OrderChildProps) {
   const pending = mutation.isPending
   const { doc, kind } = props
   const bill = props.kind === "bill" ? props.doc : null
-  // Saves read the version the server holds now (see the sales editor).
-  const version = useRef(doc.version)
-  useEffect(() => {
-    version.current = doc.version
-  }, [doc.version])
+  const base = useBaseVersion(doc.version)
   const { id, number, supplier } = doc.summary
   const form = useId()
   const invoiceField = useId()
@@ -135,17 +132,18 @@ function EditChild(props: OrderChildProps) {
         notes,
         invoiceNumber,
         dueDate: dueDate || null,
-        expectedVersion: version.current,
+        expectedVersion: base.get(),
         lines,
       })
     } else {
       await api.saveGoodsReceipt(id, {
         date,
         notes,
-        expectedVersion: version.current,
+        expectedVersion: base.get(),
         lines,
       })
     }
+    base.saved()
     setDirty(false)
   }
 

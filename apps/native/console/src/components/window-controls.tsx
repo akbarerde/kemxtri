@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react"
 import { IconMinus, IconSquare, IconSquares, IconX } from "@tabler/icons-react"
-import { toast } from "sonner"
 import { cn } from "@workspace/ui/lib/utils"
 
 import { HeaderButton } from "@/components/header-button"
 import { useT } from "@/lib/i18n"
-import { commandErrorMessage } from "@/lib/ipc/errors"
 import {
   closeWindow,
   isWindowMaximized,
@@ -13,6 +11,7 @@ import {
   onWindowResized,
   toggleMaximizeWindow,
 } from "@/lib/ipc/window"
+import { toastError } from "@/lib/conflict"
 
 /** Whether the window is maximized, kept in sync with resizes. */
 function useWindowMaximized() {
@@ -45,7 +44,7 @@ function useWindowMaximized() {
 }
 
 const run = (action: () => Promise<void>) => () => {
-  action().catch((error: unknown) => toast.error(commandErrorMessage(error)))
+  action().catch((error: unknown) => toastError(error))
 }
 
 /** Square minimize, maximize/restore and close buttons for the header. */

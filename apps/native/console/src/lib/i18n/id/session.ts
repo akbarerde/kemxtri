@@ -31,6 +31,7 @@ export const session = {
   "user.signOut": "Keluar",
   "user.role.owner": "Pemilik",
   "user.role.staff": "Staf",
-  "user.signedInAs": "Masuk sebagai {email}",
-  "user.offline": "Data terakhir yang dimuat; server tidak dapat dihubungi.",
+  "offline.banner":
+    "Offline — perubahan dijeda. Anda melihat data terakhir yang dimuat.",
+  "conflict.reload": "Muat ulang",
 } as const satisfies Record<keyof typeof en, string>

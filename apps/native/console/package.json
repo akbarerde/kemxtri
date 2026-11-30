@@ -17,6 +17,8 @@
   "dependencies": {
     "@tabler/icons-react": "catalog:",
     "@tailwindcss/vite": "catalog:",
+    "@tanstack/query-async-storage-persister": "catalog:",
+    "@tanstack/query-persist-client-core": "catalog:",
     "@tanstack/react-form": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
@@ -27,6 +29,7 @@
     "@workspace/api-client": "workspace:*",
     "@workspace/session": "workspace:*",
     "@workspace/ui": "workspace:*",
+    "idb-keyval": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "recharts": "catalog:",

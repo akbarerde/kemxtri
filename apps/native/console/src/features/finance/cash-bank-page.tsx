@@ -2,7 +2,6 @@ import { useId, useState } from "react"
 import { Link } from "@tanstack/react-router"
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { IconPlus } from "@tabler/icons-react"
-import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 import {
   Field,
@@ -22,7 +21,6 @@ import type {
   TransferDto,
   TransferInput,
 } from "@workspace/api-client"
-import { commandErrorMessage } from "@/lib/ipc/errors"
 import { BankAccountDialog } from "./accounts-page"
 import {
   accountName,
@@ -55,6 +53,7 @@ import {
   QueryFailure,
   StatusBadge,
 } from "./ui"
+import { toastError } from "@/lib/conflict"
 
 export function CashBankPage() {
   const t = useT()
@@ -255,7 +254,7 @@ export function CashBankPage() {
               { id: voiding.id, date },
               {
                 onSuccess: () => setVoiding(null),
-                onError: (error) => toast.error(commandErrorMessage(error)),
+                onError: (error) => toastError(error),
               }
             )
           }
@@ -301,7 +300,7 @@ function OpeningDialog({
         amountSen !== null &&
         save.mutate(amountSen, {
           onSuccess: close,
-          onError: (error) => toast.error(commandErrorMessage(error)),
+          onError: (error) => toastError(error),
         })
       }
     >
@@ -369,7 +368,7 @@ function TransferDialog({
       { date, fromAccountId: from, toAccountId: to, amountSen, memo },
       {
         onSuccess: close,
-        onError: (error) => toast.error(commandErrorMessage(error)),
+        onError: (error) => toastError(error),
       }
     )
   }

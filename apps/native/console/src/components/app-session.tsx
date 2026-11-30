@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { SessionProvider } from "@workspace/session"
 
 import { useT } from "@/lib/i18n"
+import { clearPersistedCache } from "@/lib/query-cache"
 import { serverFetch, sessionStorage } from "@/lib/server"
 
 /** Signs the app in to the server; its copy follows the UI language. */
@@ -13,6 +14,7 @@ export function AppSession({ children }: { children: ReactNode }) {
       storage={sessionStorage}
       fetch={serverFetch}
       t={t}
+      clearCache={clearPersistedCache}
     >
       {children}
     </SessionProvider>
