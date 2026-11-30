@@ -4,25 +4,26 @@ use std::collections::HashMap;
 
 use kemxtri_kernel::clock::Clock;
 use kemxtri_kernel::uuid::Uuid;
-use rusqlite::Connection;
+use kemxtri_postgres::{Audit, Tx, expected_version};
 
 use crate::domain::{self, Amounts, date, rupiah, text, units};
 use crate::infrastructure::lines::OrderLine;
-use crate::infrastructure::sqlite::{Documents, Header, NewDetails};
+use crate::infrastructure::postgres::{Documents, Header, NewDetails};
 use crate::{
     PurchaseItemSnapshot, PurchaseKind, PurchaseOrderDto, PurchaseOrderInput, PurchaseOrderLineDto,
     PurchaseStatus, PurchaseSummaryDto, PurchasingError, SupplierSnapshot,
 };
 
-pub struct Purchasing<'a> {
-    pub(super) repo: Documents<'a>,
+pub struct Purchasing<'a, 'b> {
+    pub(super) repo: Documents<'a, 'b>,
     clock: &'a dyn Clock,
 }
 
-impl<'a> Purchasing<'a> {
-    pub fn new(conn: &'a Connection, clock: &'a dyn Clock) -> Self {
+impl<'a, 'b> Purchasing<'a, 'b> {
+    /// The facade over `tx`; writes record `audit` as who changed them.
+    pub fn new(tx: &'a Tx<'b>, clock: &'a dyn Clock, audit: &'a Audit) -> Self {
         Self {
-            repo: Documents(conn),
+            repo: Documents { tx, audit },
             clock,
         }
     }
@@ -51,6 +52,7 @@ impl<'a> Purchasing<'a> {
             expected_date,
             amounts: amounts.dto(),
             lines: order_line_dtos(lines)?,
+            version: header.version as f64,
         })
     }
 
@@ -86,13 +88,19 @@ impl<'a> Purchasing<'a> {
         supplier: SupplierSnapshot,
         items: &[PurchaseItemSnapshot],
     ) -> Result<(), PurchasingError> {
+        let expected = expected_version(input.expected_version);
         self.repo.atomically(|| {
             let mut header = self.draft(PurchaseKind::Order, id)?;
             let order = OrderDraft::parse(input, &supplier, items)?;
             header.date = order.date;
             header.notes = order.notes;
             header.supplier = supplier;
-            self.repo.update_header(PurchaseKind::Order, &header)?;
+            if !self
+                .repo
+                .update_header(PurchaseKind::Order, &header, expected)?
+            {
+                return Err(PurchasingError::VersionConflict);
+            }
             self.repo.save_order_fields(
                 id,
                 order.expected_date.as_deref(),
@@ -118,7 +126,7 @@ impl<'a> Purchasing<'a> {
 
     pub fn cancel_order(&self, id: &str) -> Result<(), PurchasingError> {
         self.repo.atomically(|| {
-            let order = self.repo.get(PurchaseKind::Order, id)?;
+            let order = self.repo.get_locked(PurchaseKind::Order, id)?;
             if self
                 .repo
                 .order_lines(id)?
@@ -251,19 +259,32 @@ impl<'a> Purchasing<'a> {
             total_sen,
             paid_sen: 0,
             due_date: None,
+            version: 1,
         };
         self.repo.insert(&header, year, sequence, details)?;
         Ok(header)
     }
 
+    /// The draft with its row locked. A receipt or bill is locked after its
+    /// order, so every flow takes the two in one order.
     pub(super) fn draft(&self, kind: PurchaseKind, id: &str) -> Result<Header, PurchasingError> {
-        let header = self.repo.get(kind, id)?;
+        let header = self.locked(kind, id)?;
         require_status(
             &header,
             PurchaseStatus::Draft,
             "error.purchasing.draftRequired",
         )?;
         Ok(header)
+    }
+
+    /// The document with its row locked, after its order's.
+    pub(super) fn locked(&self, kind: PurchaseKind, id: &str) -> Result<Header, PurchasingError> {
+        self.repo.get(kind, id)?;
+        if matches!(kind, PurchaseKind::Receipt | PurchaseKind::Bill) {
+            let order = self.repo.order_of(kind, id)?;
+            self.repo.lock(PurchaseKind::Order, &order)?;
+        }
+        self.repo.get_locked(kind, id)
     }
 
     pub(super) fn issue(
@@ -276,7 +297,8 @@ impl<'a> Purchasing<'a> {
         same_supplier(&header.supplier.id, &supplier)?;
         header.supplier = supplier;
         header.status = status;
-        Ok(self.repo.update_header(kind, &header)?)
+        self.repo.update_header(kind, &header, None)?;
+        Ok(())
     }
 
     pub(super) fn refresh_order_status(&self, order_id: &str) -> Result<(), PurchasingError> {

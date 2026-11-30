@@ -1,6 +1,6 @@
 use crate::{
     PurchaseItemSnapshot, PurchaseKind, PurchaseStatus, Purchasing, PurchasingError,
-    domain::Amounts, infrastructure::sqlite::Header,
+    domain::Amounts, infrastructure::postgres::Header,
 };
 
 pub struct BillPosting {
@@ -63,7 +63,7 @@ pub struct BillReportLine {
     pub amount_sen: i64,
 }
 
-impl Purchasing<'_> {
+impl Purchasing<'_, '_> {
     pub fn bill_posting(&self, id: &str) -> Result<BillPosting, PurchasingError> {
         let header = self.repo.get(PurchaseKind::Bill, id)?;
         let order_id = self.repo.order_of(PurchaseKind::Bill, id)?;

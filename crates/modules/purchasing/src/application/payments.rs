@@ -2,13 +2,13 @@ use kemxtri_kernel::message::Message;
 
 use super::facade::{require_status, same_supplier};
 use crate::domain::{date, money, rupiah, text};
-use crate::infrastructure::sqlite::NewDetails;
+use crate::infrastructure::postgres::NewDetails;
 use crate::{
     PaymentMadeDto, PaymentMadeInput, PurchaseKind, PurchaseStatus, Purchasing, PurchasingError,
     SupplierSnapshot,
 };
 
-impl Purchasing<'_> {
+impl Purchasing<'_, '_> {
     pub fn get_payment(&self, id: &str) -> Result<PaymentMadeDto, PurchasingError> {
         let kind = PurchaseKind::Payment;
         let header = self.repo.get(kind, id)?;
@@ -19,6 +19,7 @@ impl Purchasing<'_> {
             method,
             reference,
             notes: header.notes,
+            version: header.version as f64,
         })
     }
 
@@ -30,7 +31,7 @@ impl Purchasing<'_> {
         utc_offset_minutes: i32,
     ) -> Result<PaymentMadeDto, PurchasingError> {
         self.repo.atomically(|| {
-            let bill = self.repo.get(PurchaseKind::Bill, bill_id)?;
+            let bill = self.repo.get_locked(PurchaseKind::Bill, bill_id)?;
             require_status(
                 &bill,
                 PurchaseStatus::Posted,
@@ -66,7 +67,7 @@ impl Purchasing<'_> {
     pub fn void_payment(&self, id: &str) -> Result<(), PurchasingError> {
         self.repo.atomically(|| {
             let kind = PurchaseKind::Payment;
-            let header = self.repo.get(kind, id)?;
+            let header = self.repo.get_locked(kind, id)?;
             require_status(
                 &header,
                 PurchaseStatus::Recorded,

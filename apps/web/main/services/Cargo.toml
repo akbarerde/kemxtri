@@ -43,6 +43,7 @@ kemxtri-postgres.workspace = true
 kemxtri-partners.workspace = true
 kemxtri-inventory.workspace = true
 kemxtri-sales.workspace = true
+kemxtri-purchasing.workspace = true
 kemxtri-studio-directory.workspace = true
 kemxtri-production.workspace = true
 kemxtri-export.workspace = true

@@ -3,6 +3,7 @@
 //! caller's transaction.
 
 pub mod partners;
+pub mod purchasing;
 pub mod sales;
 pub mod stock;
 pub mod studio_directory;
@@ -19,6 +20,7 @@ pub fn migrations() -> Vec<ModuleMigrations> {
         kemxtri_studio_directory::migrations(),
         kemxtri_inventory::migrations(),
         kemxtri_sales::migrations(),
+        kemxtri_purchasing::migrations(),
     ]
 }
 

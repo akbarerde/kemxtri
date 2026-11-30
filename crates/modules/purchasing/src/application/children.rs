@@ -3,11 +3,12 @@
 use std::collections::HashMap;
 
 use kemxtri_kernel::message::Message;
+use kemxtri_postgres::expected_version;
 
 use super::facade::{require_status, same_supplier};
 use crate::domain::{self, Amounts, date, due_date, rupiah, text, units};
 use crate::infrastructure::lines::OrderLine;
-use crate::infrastructure::sqlite::{Header, NewDetails};
+use crate::infrastructure::postgres::{Header, NewDetails};
 use crate::{
     GoodsReceiptDto, GoodsReceiptInput, PurchaseBillDto, PurchaseBillInput, PurchaseKind,
     PurchaseQuantityDto, PurchaseQuantityInput, PurchaseStatus, Purchasing, PurchasingError,
@@ -16,7 +17,7 @@ use crate::{
 
 type Quantities = HashMap<String, i64>;
 
-impl Purchasing<'_> {
+impl Purchasing<'_, '_> {
     pub fn receipt_from_order(
         &self,
         order_id: &str,
@@ -58,10 +59,12 @@ impl Purchasing<'_> {
             order_id,
             notes: header.notes,
             lines,
+            version: header.version as f64,
         })
     }
 
     pub fn save_receipt(&self, id: &str, input: GoodsReceiptInput) -> Result<(), PurchasingError> {
+        let expected = expected_version(input.expected_version);
         self.repo.atomically(|| {
             let kind = PurchaseKind::Receipt;
             let mut header = self.draft(kind, id)?;
@@ -70,7 +73,9 @@ impl Purchasing<'_> {
             let quantities = parse_quantities(kind, &lines, &input.lines)?;
             header.date = date(&input.date, "date")?.to_string();
             header.notes = text(&input.notes, "notes", 500, false)?;
-            self.repo.update_header(kind, &header)?;
+            if !self.repo.update_header(kind, &header, expected)? {
+                return Err(PurchasingError::VersionConflict);
+            }
             Ok(self.repo.replace_quantities(kind, id, &quantities)?)
         })
     }
@@ -102,7 +107,7 @@ impl Purchasing<'_> {
     pub fn void_receipt(&self, id: &str) -> Result<ReceiptStockMoves, PurchasingError> {
         self.repo.atomically(|| {
             let kind = PurchaseKind::Receipt;
-            let header = self.repo.get(kind, id)?;
+            let header = self.locked(kind, id)?;
             require_status(
                 &header,
                 PurchaseStatus::Received,
@@ -184,10 +189,12 @@ impl Purchasing<'_> {
             paid: rupiah(header.paid_sen),
             outstanding: rupiah(outstanding),
             lines,
+            version: header.version as f64,
         })
     }
 
     pub fn save_bill(&self, id: &str, input: PurchaseBillInput) -> Result<(), PurchasingError> {
+        let expected = expected_version(input.expected_version);
         self.repo.atomically(|| {
             let kind = PurchaseKind::Bill;
             let mut header = self.draft(kind, id)?;
@@ -210,7 +217,9 @@ impl Purchasing<'_> {
             header.date = bill_date.to_string();
             header.notes = text(&input.notes, "notes", 500, false)?;
             let amounts = bill_amounts(&lines, &quantities, rate)?;
-            self.repo.update_header(kind, &header)?;
+            if !self.repo.update_header(kind, &header, expected)? {
+                return Err(PurchasingError::VersionConflict);
+            }
             self.repo
                 .save_bill_fields(id, &due.to_string(), &invoice_number, amounts.total)?;
             Ok(self.repo.replace_quantities(kind, id, &quantities)?)
@@ -242,7 +251,7 @@ impl Purchasing<'_> {
     pub fn void_bill(&self, id: &str) -> Result<(), PurchasingError> {
         self.repo.atomically(|| {
             let kind = PurchaseKind::Bill;
-            let header = self.repo.get(kind, id)?;
+            let header = self.locked(kind, id)?;
             require_status(
                 &header,
                 PurchaseStatus::Posted,
@@ -261,7 +270,7 @@ impl Purchasing<'_> {
     }
 
     fn sent_order(&self, order_id: &str) -> Result<Header, PurchasingError> {
-        let order = self.repo.get(PurchaseKind::Order, order_id)?;
+        let order = self.repo.get_locked(PurchaseKind::Order, order_id)?;
         require_status(
             &order,
             PurchaseStatus::Sent,

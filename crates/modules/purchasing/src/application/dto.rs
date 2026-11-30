@@ -72,6 +72,9 @@ pub struct PurchaseOrderInput {
     /// None means PPN is off, Some(0) is a zero rate.
     pub tax_rate_bp: Option<u32>,
     pub lines: Vec<PurchaseOrderLineInput>,
+    /// The version the editor loaded; `None` skips the check.
+    #[serde(default)]
+    pub expected_version: Option<f64>,
 }
 
 #[derive(Debug, Clone, Deserialize, specta::Type)]
@@ -97,6 +100,9 @@ pub struct GoodsReceiptInput {
     pub date: String,
     pub notes: String,
     pub lines: Vec<PurchaseQuantityInput>,
+    /// The version the editor loaded; `None` skips the check.
+    #[serde(default)]
+    pub expected_version: Option<f64>,
 }
 
 #[derive(Debug, Clone, Deserialize, specta::Type)]
@@ -107,6 +113,9 @@ pub struct PurchaseBillInput {
     pub invoice_number: String,
     pub notes: String,
     pub lines: Vec<PurchaseQuantityInput>,
+    /// The version the editor loaded; `None` skips the check.
+    #[serde(default)]
+    pub expected_version: Option<f64>,
 }
 
 #[derive(Debug, Clone, Deserialize, specta::Type)]
@@ -149,6 +158,7 @@ pub struct PurchaseOrderDto {
     pub expected_date: Option<String>,
     pub amounts: PurchaseAmountsDto,
     pub lines: Vec<PurchaseOrderLineDto>,
+    pub version: f64,
 }
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
@@ -185,6 +195,7 @@ pub struct GoodsReceiptDto {
     pub order_id: String,
     pub notes: String,
     pub lines: Vec<PurchaseQuantityDto>,
+    pub version: f64,
 }
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
@@ -199,6 +210,7 @@ pub struct PurchaseBillDto {
     pub paid: f64,
     pub outstanding: f64,
     pub lines: Vec<PurchaseQuantityDto>,
+    pub version: f64,
 }
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
@@ -209,6 +221,7 @@ pub struct PaymentMadeDto {
     pub method: PurchasePaymentMethod,
     pub reference: String,
     pub notes: String,
+    pub version: f64,
 }
 
 /// Rust-only output. The composition root applies these to the warehouse.

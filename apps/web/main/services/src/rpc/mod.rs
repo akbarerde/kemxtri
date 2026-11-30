@@ -3,6 +3,7 @@ mod client;
 mod http;
 mod inventory;
 mod partners;
+mod purchasing;
 mod sales;
 mod system;
 
@@ -15,6 +16,9 @@ use serde_json::Value;
 
 use kemxtri_inventory::{CategoryDto, ItemInput, OpnameInput, StockMovementInput};
 use kemxtri_partners::{PartnerInput, PartnerKind};
+use kemxtri_purchasing::{
+    GoodsReceiptDto, PaymentMadeDto, PurchaseBillDto, PurchaseOrderDto, PurchaseSummaryDto,
+};
 use kemxtri_sales::{SalesCompany, SalesDocumentDto, SalesOrderProgressDto, SalesSummaryDto};
 
 use crate::events::Topic;
@@ -488,6 +492,174 @@ commands![
         sales::sales_save_company,
         &[Topic::Sales],
         SalesSaveCompanyArgs { input: kemxtri_sales::SalesCompany },
+        ()
+    ),
+    (
+        list_purchasing_documents,
+        Internal,
+        purchasing::list_purchasing_documents,
+        &[],
+        ListPurchasingDocumentsArgs { kind: kemxtri_purchasing::PurchaseKind, utc_offset_minutes: i32 },
+        Vec<PurchaseSummaryDto>
+    ),
+    (
+        related_purchasing_documents,
+        Internal,
+        purchasing::related_purchasing_documents,
+        &[],
+        RelatedPurchasingDocumentsArgs { kind: kemxtri_purchasing::PurchaseKind, id: String, utc_offset_minutes: i32 },
+        Vec<PurchaseSummaryDto>
+    ),
+    (
+        delete_purchasing_draft,
+        Internal,
+        purchasing::delete_purchasing_draft,
+        &[Topic::Purchasing],
+        DeletePurchasingDraftArgs { kind: kemxtri_purchasing::PurchaseKind, id: String },
+        ()
+    ),
+    (
+        get_purchase_order,
+        Internal,
+        purchasing::get_purchase_order,
+        &[],
+        GetPurchaseOrderArgs { id: String },
+        PurchaseOrderDto
+    ),
+    (
+        create_purchase_order,
+        Internal,
+        purchasing::create_purchase_order,
+        &[Topic::Purchasing],
+        CreatePurchaseOrderArgs { input: kemxtri_purchasing::PurchaseOrderInput, utc_offset_minutes: i32 },
+        PurchaseOrderDto
+    ),
+    (
+        save_purchase_order,
+        Internal,
+        purchasing::save_purchase_order,
+        &[Topic::Purchasing],
+        SavePurchaseOrderArgs { id: String, input: kemxtri_purchasing::PurchaseOrderInput },
+        ()
+    ),
+    (
+        send_purchase_order,
+        Internal,
+        purchasing::send_purchase_order,
+        &[Topic::Purchasing],
+        SendPurchaseOrderArgs { id: String },
+        ()
+    ),
+    (
+        cancel_purchase_order,
+        Internal,
+        purchasing::cancel_purchase_order,
+        &[Topic::Purchasing],
+        CancelPurchaseOrderArgs { id: String },
+        ()
+    ),
+    (
+        get_goods_receipt,
+        Internal,
+        purchasing::get_goods_receipt,
+        &[],
+        GetGoodsReceiptArgs { id: String },
+        GoodsReceiptDto
+    ),
+    (
+        create_goods_receipt,
+        Internal,
+        purchasing::create_goods_receipt,
+        &[Topic::Purchasing],
+        CreateGoodsReceiptArgs { order_id: String, utc_offset_minutes: i32 },
+        GoodsReceiptDto
+    ),
+    (
+        save_goods_receipt,
+        Internal,
+        purchasing::save_goods_receipt,
+        &[Topic::Purchasing],
+        SaveGoodsReceiptArgs { id: String, input: kemxtri_purchasing::GoodsReceiptInput },
+        ()
+    ),
+    (
+        receive_goods_receipt,
+        Internal,
+        purchasing::receive_goods_receipt,
+        &[Topic::Purchasing, Topic::Inventory, Topic::Finance],
+        ReceiveGoodsReceiptArgs { id: String },
+        ()
+    ),
+    (
+        void_goods_receipt,
+        Internal,
+        purchasing::void_goods_receipt,
+        &[Topic::Purchasing, Topic::Inventory, Topic::Finance],
+        VoidGoodsReceiptArgs { id: String },
+        ()
+    ),
+    (
+        get_purchase_bill,
+        Internal,
+        purchasing::get_purchase_bill,
+        &[],
+        GetPurchaseBillArgs { id: String, utc_offset_minutes: i32 },
+        PurchaseBillDto
+    ),
+    (
+        create_purchase_bill,
+        Internal,
+        purchasing::create_purchase_bill,
+        &[Topic::Purchasing],
+        CreatePurchaseBillArgs { order_id: String, utc_offset_minutes: i32 },
+        PurchaseBillDto
+    ),
+    (
+        save_purchase_bill,
+        Internal,
+        purchasing::save_purchase_bill,
+        &[Topic::Purchasing],
+        SavePurchaseBillArgs { id: String, input: kemxtri_purchasing::PurchaseBillInput },
+        ()
+    ),
+    (
+        post_purchase_bill,
+        Internal,
+        purchasing::post_purchase_bill,
+        &[Topic::Purchasing, Topic::Finance],
+        PostPurchaseBillArgs { id: String },
+        ()
+    ),
+    (
+        void_purchase_bill,
+        Internal,
+        purchasing::void_purchase_bill,
+        &[Topic::Purchasing, Topic::Finance],
+        VoidPurchaseBillArgs { id: String },
+        ()
+    ),
+    (
+        get_payment_made,
+        Internal,
+        purchasing::get_payment_made,
+        &[],
+        GetPaymentMadeArgs { id: String },
+        PaymentMadeDto
+    ),
+    (
+        record_payment_made,
+        Internal,
+        purchasing::record_payment_made,
+        &[Topic::Purchasing, Topic::Finance],
+        RecordPaymentMadeArgs { bill_id: String, input: kemxtri_purchasing::PaymentMadeInput, account_id: String, utc_offset_minutes: i32 },
+        PaymentMadeDto
+    ),
+    (
+        void_payment_made,
+        Internal,
+        purchasing::void_payment_made,
+        &[Topic::Purchasing, Topic::Finance],
+        VoidPaymentMadeArgs { id: String },
         ()
     ),
 ];

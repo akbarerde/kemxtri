@@ -228,14 +228,14 @@ pub fn update_category(
     Ok(())
 }
 
-/// Deletes items that are unused by wristbands (and, once purchasing is
-/// ported, by purchasing documents).
+/// Deletes items that are unused by wristbands and purchasing documents.
 pub fn delete_items(
     tx: &Tx<'_>,
     clock: &dyn Clock,
     audit: &Audit,
     ids: &[String],
 ) -> Result<(), CommandError> {
+    super::purchasing::ensure_items_unused(tx, clock, audit, ids)?;
     let inventory = Inventory::new(tx, clock, audit);
     for item in inventory
         .list_items()?
