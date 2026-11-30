@@ -7,7 +7,7 @@ mod reports;
 pub use reports::{InvoiceAmounts, InvoiceReportRow, PaymentPosting};
 
 use kemxtri_kernel::clock::Clock;
-use rusqlite::Connection;
+use kemxtri_postgres::{Audit, Tx, expected_version};
 
 use super::{
     dto::*,
@@ -18,12 +18,21 @@ use crate::{
         Amounts, QUANTITY_MAX, SalesId, check_rate, line_amount, local_date, money, not_before,
         parse_date, rupiah, text, totals, valid_until,
     },
-    infrastructure::sqlite::{Header, Line, SqliteSales},
+    infrastructure::postgres::{Header, Line, PgSales},
 };
 
-pub struct Sales<'a> {
-    repo: SqliteSales<'a>,
+pub struct Sales<'a, 'b> {
+    repo: PgSales<'a, 'b>,
     clock: &'a dyn Clock,
+}
+
+/// What saving a draft changes in its header.
+struct DraftEdit {
+    date: String,
+    notes: String,
+    tax_rate_bp: Option<u32>,
+    /// The version the editor loaded; `None` skips the check.
+    expected: Option<i64>,
 }
 
 struct NewDocument {
@@ -52,10 +61,11 @@ impl NewDocument {
     }
 }
 
-impl<'a> Sales<'a> {
-    pub fn new(conn: &'a Connection, clock: &'a dyn Clock) -> Self {
+impl<'a, 'b> Sales<'a, 'b> {
+    /// The facade over `tx`; writes record `audit` as who changed them.
+    pub fn new(tx: &'a Tx<'b>, clock: &'a dyn Clock, audit: &'a Audit) -> Self {
         Self {
-            repo: SqliteSales(conn),
+            repo: PgSales { tx, audit },
             clock,
         }
     }
@@ -95,6 +105,7 @@ impl<'a> Sales<'a> {
             valid_until: doc.valid_until,
             due_date: doc.due_date,
             tax_rate_bp: doc.tax_rate_bp,
+            version: doc.version as f64,
             notes: doc.notes,
             created_at_ms: doc.created_at_ms as f64,
             updated_at_ms: doc.updated_at_ms as f64,
@@ -230,8 +241,9 @@ impl<'a> Sales<'a> {
             })
             .collect::<Result<Vec<_>, SalesError>>()?;
 
+        let expected = expected_version(input.expected_version);
         self.repo.atomically(|| {
-            let mut doc = self.header(kind, id)?;
+            let mut doc = self.header_locked(kind, id)?;
             expect(&doc, SalesStatus::Draft)?;
             if doc.source_id.is_some() && customer.id != doc.customer.id {
                 return Err(invalid("customer", "error.sales.sourceCustomer"));
@@ -242,9 +254,12 @@ impl<'a> Sales<'a> {
             self.save_draft(
                 kind,
                 doc,
-                input.date,
-                input.notes,
-                input.tax_rate_bp,
+                DraftEdit {
+                    date: input.date,
+                    notes: input.notes,
+                    tax_rate_bp: input.tax_rate_bp,
+                    expected,
+                },
                 &lines,
             )
         })
@@ -252,7 +267,7 @@ impl<'a> Sales<'a> {
 
     pub fn delete_draft(&self, kind: SalesKind, id: &str) -> Result<(), SalesError> {
         self.repo.atomically(|| {
-            expect(&self.header(kind, id)?, SalesStatus::Draft)?;
+            expect(&self.header_locked(kind, id)?, SalesStatus::Draft)?;
             Ok(self.repo.delete_draft(kind, id)?)
         })
     }
@@ -286,7 +301,7 @@ impl<'a> Sales<'a> {
         utc_offset_minutes: i32,
     ) -> Result<String, SalesError> {
         self.repo.atomically(|| {
-            let quote = self.header(SalesKind::Quotation, id)?;
+            let quote = self.header_locked(SalesKind::Quotation, id)?;
             expect(&quote, SalesStatus::Accepted)?;
             same_customer(&quote, &customer)?;
             if !self.repo.children(SalesKind::Order, id)?.is_empty() {
@@ -347,6 +362,11 @@ impl<'a> Sales<'a> {
         self.repo.find(kind, id)?.ok_or(SalesError::NotFound)
     }
 
+    /// The document with its row locked, for a change that reads it first.
+    fn header_locked(&self, kind: SalesKind, id: &str) -> Result<Header, SalesError> {
+        self.repo.find_locked(kind, id)?.ok_or(SalesError::NotFound)
+    }
+
     fn today(&self, utc_offset_minutes: i32) -> Result<String, SalesError> {
         local_date(self.clock.now_unix_ms(), utc_offset_minutes)
     }
@@ -370,6 +390,7 @@ impl<'a> Sales<'a> {
             paid_sen: 0,
             method: None,
             reference: String::new(),
+            version: 1,
         }
     }
 
@@ -407,11 +428,15 @@ impl<'a> Sales<'a> {
         &self,
         kind: SalesKind,
         mut doc: Header,
-        date: String,
-        notes: String,
-        tax_rate_bp: Option<u32>,
+        edit: DraftEdit,
         lines: &[Line],
     ) -> Result<(), SalesError> {
+        let DraftEdit {
+            date,
+            notes,
+            tax_rate_bp,
+            expected,
+        } = edit;
         parse_date(&date, "date")?;
         if let Some(rate) = tax_rate_bp {
             check_rate(rate, "taxRateBp")?;
@@ -421,7 +446,9 @@ impl<'a> Sales<'a> {
         doc.notes = text(&notes, "notes", "error.label.notes", 0, 500)?;
         doc.updated_at_ms = self.clock.now_unix_ms();
         doc.amounts = totals(lines.iter().map(|l| l.amount_sen), tax_rate_bp)?;
-        self.repo.save_draft(kind, &doc)?;
+        if !self.repo.save_draft(kind, &doc, expected)? {
+            return Err(SalesError::VersionConflict);
+        }
         Ok(self.repo.replace_lines(kind, &doc.id, lines)?)
     }
 
@@ -433,7 +460,7 @@ impl<'a> Sales<'a> {
         customer: CustomerSnapshot,
     ) -> Result<(), SalesError> {
         self.repo.atomically(|| {
-            let mut doc = self.header(kind, id)?;
+            let mut doc = self.header_locked(kind, id)?;
             expect(&doc, SalesStatus::Draft)?;
             same_customer(&doc, &customer)?;
             require_lines(&self.repo.lines(kind, id)?)?;
@@ -450,7 +477,7 @@ impl<'a> Sales<'a> {
         next: SalesStatus,
     ) -> Result<(), SalesError> {
         self.repo.atomically(|| {
-            let doc = self.header(kind, id)?;
+            let doc = self.header_locked(kind, id)?;
             expect(&doc, current)?;
             self.status(kind, &doc, next)
         })

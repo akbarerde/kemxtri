@@ -3,6 +3,7 @@ mod client;
 mod http;
 mod inventory;
 mod partners;
+mod sales;
 mod system;
 
 use std::collections::HashMap;
@@ -14,6 +15,7 @@ use serde_json::Value;
 
 use kemxtri_inventory::{CategoryDto, ItemInput, OpnameInput, StockMovementInput};
 use kemxtri_partners::{PartnerInput, PartnerKind};
+use kemxtri_sales::{SalesCompany, SalesDocumentDto, SalesOrderProgressDto, SalesSummaryDto};
 
 use crate::events::Topic;
 
@@ -326,6 +328,166 @@ commands![
         inventory::delete_inventory_opname,
         &[Topic::Inventory],
         DeleteInventoryOpnameArgs { id: String },
+        ()
+    ),
+    (
+        sales_list_documents,
+        Internal,
+        sales::sales_list_documents,
+        &[],
+        SalesListDocumentsArgs { kind: kemxtri_sales::SalesKind, utc_offset_minutes: i32 },
+        Vec<SalesSummaryDto>
+    ),
+    (
+        sales_get_document,
+        Internal,
+        sales::sales_get_document,
+        &[],
+        SalesGetDocumentArgs { kind: kemxtri_sales::SalesKind, id: String, utc_offset_minutes: i32 },
+        SalesDocumentDto
+    ),
+    (
+        sales_create_draft,
+        Internal,
+        sales::sales_create_draft,
+        &[Topic::Sales],
+        SalesCreateDraftArgs { kind: kemxtri_sales::SalesKind, customer_id: String, utc_offset_minutes: i32 },
+        String
+    ),
+    (
+        sales_create_from,
+        Internal,
+        sales::sales_create_from,
+        &[Topic::Sales],
+        SalesCreateFromArgs { kind: kemxtri_sales::SalesKind, source_id: String, utc_offset_minutes: i32 },
+        String
+    ),
+    (
+        sales_save_quotation,
+        Internal,
+        sales::sales_save_quotation,
+        &[Topic::Sales],
+        SalesSaveQuotationArgs { id: String, customer_id: String, input: kemxtri_sales::SalesDraftInput },
+        ()
+    ),
+    (
+        sales_save_order,
+        Internal,
+        sales::sales_save_order,
+        &[Topic::Sales],
+        SalesSaveOrderArgs { id: String, customer_id: String, project_id: Option<String>, input: kemxtri_sales::SalesDraftInput },
+        ()
+    ),
+    (
+        sales_save_delivery,
+        Internal,
+        sales::sales_save_delivery,
+        &[Topic::Sales],
+        SalesSaveDeliveryArgs { id: String, input: kemxtri_sales::SalesChildDraftInput },
+        ()
+    ),
+    (
+        sales_save_invoice,
+        Internal,
+        sales::sales_save_invoice,
+        &[Topic::Sales],
+        SalesSaveInvoiceArgs { id: String, input: kemxtri_sales::SalesChildDraftInput },
+        ()
+    ),
+    (
+        sales_delete_draft,
+        Internal,
+        sales::sales_delete_draft,
+        &[Topic::Sales],
+        SalesDeleteDraftArgs { kind: kemxtri_sales::SalesKind, id: String },
+        ()
+    ),
+    (
+        sales_finalize,
+        Internal,
+        sales::sales_finalize,
+        &[Topic::Sales, Topic::Finance],
+        SalesFinalizeArgs { kind: kemxtri_sales::SalesKind, id: String },
+        ()
+    ),
+    (
+        sales_order_progress,
+        Internal,
+        sales::sales_order_progress,
+        &[],
+        SalesOrderProgressArgs { id: String },
+        Vec<SalesOrderProgressDto>
+    ),
+    (
+        sales_record_payment,
+        Internal,
+        sales::sales_record_payment,
+        &[Topic::Sales, Topic::Finance],
+        SalesRecordPaymentArgs { invoice_id: String, input: kemxtri_sales::SalesPaymentInput, account_id: String, utc_offset_minutes: i32 },
+        String
+    ),
+    (
+        sales_accept_quotation,
+        Internal,
+        sales::sales_accept_quotation,
+        &[Topic::Sales],
+        SalesAcceptQuotationArgs { id: String },
+        ()
+    ),
+    (
+        sales_reject_quotation,
+        Internal,
+        sales::sales_reject_quotation,
+        &[Topic::Sales],
+        SalesRejectQuotationArgs { id: String },
+        ()
+    ),
+    (
+        sales_cancel_order,
+        Internal,
+        sales::sales_cancel_order,
+        &[Topic::Sales],
+        SalesCancelOrderArgs { id: String },
+        ()
+    ),
+    (
+        sales_void_delivery,
+        Internal,
+        sales::sales_void_delivery,
+        &[Topic::Sales],
+        SalesVoidDeliveryArgs { id: String },
+        ()
+    ),
+    (
+        sales_void_invoice,
+        Internal,
+        sales::sales_void_invoice,
+        &[Topic::Sales, Topic::Finance],
+        SalesVoidInvoiceArgs { id: String },
+        ()
+    ),
+    (
+        sales_void_payment,
+        Internal,
+        sales::sales_void_payment,
+        &[Topic::Sales, Topic::Finance],
+        SalesVoidPaymentArgs { id: String },
+        ()
+    ),
+    (
+        sales_get_company,
+        Internal,
+        sales::sales_get_company,
+        &[],
+        SalesGetCompanyArgs {},
+        SalesCompany
+    ),
+    (
+        sales_save_company,
+        Internal,
+        sales::sales_save_company,
+        &[Topic::Sales],
+        SalesSaveCompanyArgs { input: kemxtri_sales::SalesCompany },
         ()
     ),
 ];

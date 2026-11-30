@@ -35,7 +35,7 @@ pub struct InvoiceReportRow {
     pub status: SalesStatus,
 }
 
-impl Sales<'_> {
+impl Sales<'_, '_> {
     pub fn invoice_amounts(&self, id: &str) -> Result<InvoiceAmounts, SalesError> {
         let invoice = self.header(SalesKind::Invoice, id)?;
         Ok(InvoiceAmounts {

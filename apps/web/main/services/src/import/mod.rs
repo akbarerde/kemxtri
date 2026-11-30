@@ -9,6 +9,7 @@
 mod copy;
 mod inventory;
 mod partners;
+mod sales;
 mod studio;
 
 use std::path::{Path, PathBuf};
@@ -69,10 +70,15 @@ const MODULES: &[Module] = &[
         tables: inventory::TABLES,
         import: inventory::import_inventory,
     },
+    Module {
+        name: "sales",
+        tables: sales::TABLES,
+        import: sales::import_sales,
+    },
 ];
 
 const USAGE: &str =
-    "Usage: kemxtri-server import --sqlite <copy.db> [--modules partners,studio,inventory]";
+    "Usage: kemxtri-server import --sqlite <copy.db> [--modules partners,studio,inventory,sales]";
 
 pub struct Args {
     sqlite: PathBuf,

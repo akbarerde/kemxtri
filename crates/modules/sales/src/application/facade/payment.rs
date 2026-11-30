@@ -6,7 +6,7 @@ use crate::{
     domain::{money, parse_date, rupiah, text},
 };
 
-impl Sales<'_> {
+impl Sales<'_, '_> {
     pub fn record_payment(
         &self,
         invoice_id: &str,
@@ -28,7 +28,7 @@ impl Sales<'_> {
         )?;
         let notes = text(&input.notes, "notes", "error.label.notes", 0, 500)?;
         self.repo.atomically(|| {
-            let invoice = self.header(SalesKind::Invoice, invoice_id)?;
+            let invoice = self.header_locked(SalesKind::Invoice, invoice_id)?;
             expect(&invoice, SalesStatus::Issued)?;
             same_customer(&invoice, &customer)?;
             let outstanding = invoice.amounts.total - invoice.paid_sen;

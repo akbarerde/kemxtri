@@ -106,6 +106,21 @@ impl<'a, 'b> StudioDirectory<'a, 'b> {
             .transpose()
     }
 
+    /// Every project, oldest name first, as bytes (like SQLite did).
+    pub fn projects(&self) -> Result<Vec<ProjectRow>, postgres::Error> {
+        self.tx
+            .query(
+                &format!(
+                    "SELECT {PROJECT_COLUMNS} FROM studio.projects
+                     ORDER BY name COLLATE \"C\", id COLLATE \"C\""
+                ),
+                &[],
+            )?
+            .iter()
+            .map(read_project)
+            .collect()
+    }
+
     pub fn wristband(&self, id: &str) -> Result<Option<WristbandRow>, postgres::Error> {
         self.tx
             .query_opt(

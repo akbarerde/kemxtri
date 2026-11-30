@@ -11,8 +11,15 @@ pub use application::{
 };
 pub use domain::local_date;
 
+/// Module name.
 pub const MODULE: &str = "sales";
+/// PostgreSQL schema of the module's tables.
+pub const SCHEMA: &str = "sales";
 
-pub fn migrations() -> &'static [(u32, &'static str)] {
-    infrastructure::migrations::MIGRATIONS
+pub fn migrations() -> kemxtri_postgres::ModuleMigrations {
+    kemxtri_postgres::ModuleMigrations {
+        module: MODULE,
+        schema: SCHEMA,
+        steps: infrastructure::migrations::MIGRATIONS,
+    }
 }

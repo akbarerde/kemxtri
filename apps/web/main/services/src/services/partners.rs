@@ -3,6 +3,8 @@
 
 use kemxtri_kernel::clock::Clock;
 use kemxtri_partners::Partners;
+
+use super::sales;
 use kemxtri_postgres::{Audit, Tx, error::CommandError};
 
 pub fn delete(
@@ -11,6 +13,7 @@ pub fn delete(
     audit: &Audit,
     ids: &[String],
 ) -> Result<(), CommandError> {
+    sales::ensure_customers_unused(tx, clock, audit, ids)?;
     Partners::new(tx, clock, audit).delete(ids)?;
     Ok(())
 }

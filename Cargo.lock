@@ -1302,7 +1302,8 @@ name = "kemxtri-sales"
 version = "0.1.0"
 dependencies = [
  "kemxtri-kernel",
- "rusqlite",
+ "kemxtri-postgres",
+ "postgres",
  "serde",
  "specta",
  "thiserror",
@@ -1325,6 +1326,7 @@ dependencies = [
  "kemxtri-partners",
  "kemxtri-postgres",
  "kemxtri-production",
+ "kemxtri-sales",
  "kemxtri-studio-directory",
  "libc",
  "postgres",

@@ -99,6 +99,7 @@ pub struct SalesDocumentDto {
     pub tax: f64,
     pub paid: f64,
     pub outstanding: f64,
+    pub version: f64,
     pub method: Option<PaymentMethod>,
     pub reference: String,
     pub lines: Vec<SalesLineDto>,
@@ -153,6 +154,9 @@ pub struct SalesDraftInput {
     pub tax_rate_bp: Option<u32>,
     pub notes: String,
     pub lines: Vec<SalesLineInput>,
+    /// The version the editor loaded; `None` skips the check.
+    #[serde(default)]
+    pub expected_version: Option<f64>,
 }
 
 #[derive(Debug, Deserialize, Type)]
@@ -163,6 +167,9 @@ pub struct SalesChildDraftInput {
     pub tax_rate_bp: Option<u32>,
     pub notes: String,
     pub lines: Vec<OrderQuantityInput>,
+    /// The version the editor loaded; `None` skips the check.
+    #[serde(default)]
+    pub expected_version: Option<f64>,
 }
 
 #[derive(Debug, Deserialize, Type)]

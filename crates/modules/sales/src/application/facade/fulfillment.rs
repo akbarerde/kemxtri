@@ -2,17 +2,20 @@
 
 use std::collections::{HashMap, HashSet};
 
+use kemxtri_postgres::expected_version;
+
 use super::{
-    NewDocument, Sales, expect, invalid, line_dto, require_lines, same_customer, source_id,
+    DraftEdit, NewDocument, Sales, expect, invalid, line_dto, require_lines, same_customer,
+    source_id,
 };
 use crate::{
     CustomerSnapshot, OrderQuantityInput, SalesChildDraftInput, SalesError, SalesKind,
     SalesOrderProgressDto, SalesStatus,
     domain::{SalesId, due_date, line_amount, not_before, parse_date},
-    infrastructure::sqlite::Line,
+    infrastructure::postgres::Line,
 };
 
-impl Sales<'_> {
+impl Sales<'_, '_> {
     pub fn order_progress(&self, id: &str) -> Result<Vec<SalesOrderProgressDto>, SalesError> {
         self.header(SalesKind::Order, id)?;
         Ok(self
@@ -29,7 +32,7 @@ impl Sales<'_> {
 
     pub fn cancel_order(&self, id: &str) -> Result<(), SalesError> {
         self.repo.atomically(|| {
-            let order = self.header(SalesKind::Order, id)?;
+            let order = self.header_locked(SalesKind::Order, id)?;
             expect(&order, SalesStatus::Confirmed)?;
             if self
                 .repo
@@ -116,7 +119,8 @@ impl Sales<'_> {
         utc_offset_minutes: i32,
     ) -> Result<String, SalesError> {
         self.repo.atomically(|| {
-            let order = self.header(SalesKind::Order, id)?;
+            // The order's row serializes everything that takes its quantities.
+            let order = self.header_locked(SalesKind::Order, id)?;
             expect(&order, SalesStatus::Confirmed)?;
             same_customer(&order, &customer)?;
             let mut lines = Vec::new();
@@ -162,8 +166,11 @@ impl Sales<'_> {
         id: &str,
         input: SalesChildDraftInput,
     ) -> Result<(), SalesError> {
+        let expected = expected_version(input.expected_version);
         self.repo.atomically(|| {
-            let mut doc = self.header(kind, id)?;
+            let order_id = source_id(&self.header(kind, id)?)?.to_owned();
+            self.repo.lock(SalesKind::Order, &order_id)?;
+            let mut doc = self.header_locked(kind, id)?;
             expect(&doc, SalesStatus::Draft)?;
             let order_id = source_id(&doc)?;
             let lines = self.child_lines(kind, order_id, &input.lines)?;
@@ -179,9 +186,12 @@ impl Sales<'_> {
             self.save_draft(
                 kind,
                 doc,
-                input.date,
-                input.notes,
-                input.tax_rate_bp,
+                DraftEdit {
+                    date: input.date,
+                    notes: input.notes,
+                    tax_rate_bp: input.tax_rate_bp,
+                    expected,
+                },
                 &lines,
             )
         })
@@ -233,11 +243,11 @@ impl Sales<'_> {
         customer: CustomerSnapshot,
     ) -> Result<(), SalesError> {
         self.repo.atomically(|| {
-            let mut doc = self.header(kind, id)?;
+            let order_id = source_id(&self.header(kind, id)?)?.to_owned();
+            let order = self.header_locked(SalesKind::Order, &order_id)?;
+            let mut doc = self.header_locked(kind, id)?;
             expect(&doc, SalesStatus::Draft)?;
             same_customer(&doc, &customer)?;
-            let order_id = source_id(&doc)?.to_owned();
-            let order = self.header(SalesKind::Order, &order_id)?;
             expect(&order, SalesStatus::Confirmed)?;
             let lines = self.repo.lines(kind, id)?;
             require_lines(&lines)?;
@@ -259,7 +269,9 @@ impl Sales<'_> {
 
     fn void_child(&self, kind: SalesKind, id: &str, status: SalesStatus) -> Result<(), SalesError> {
         self.repo.atomically(|| {
-            let doc = self.header(kind, id)?;
+            let order_id = source_id(&self.header(kind, id)?)?.to_owned();
+            self.repo.lock(SalesKind::Order, &order_id)?;
+            let doc = self.header_locked(kind, id)?;
             expect(&doc, status)?;
             if doc.paid_sen > 0 {
                 return Err(invalid("invoice", "error.sales.invoiceHasPayments"));

@@ -24,6 +24,26 @@ export const api = {
   nextPartnerCode: (kind: NextPartnerCodeArgs["kind"], _options?: CallOptions) => call<string>("next_partner_code", { kind }, _options),
   postInventoryOpname: (id: PostInventoryOpnameArgs["id"], _options?: CallOptions) => call<null>("post_inventory_opname", { id }, _options),
   recordInventoryStockMovement: (id: RecordInventoryStockMovementArgs["id"], input: RecordInventoryStockMovementArgs["input"], _options?: CallOptions) => call<null>("record_inventory_stock_movement", { id, input }, _options),
+  salesAcceptQuotation: (id: SalesAcceptQuotationArgs["id"], _options?: CallOptions) => call<null>("sales_accept_quotation", { id }, _options),
+  salesCancelOrder: (id: SalesCancelOrderArgs["id"], _options?: CallOptions) => call<null>("sales_cancel_order", { id }, _options),
+  salesCreateDraft: (kind: SalesCreateDraftArgs["kind"], customerId: SalesCreateDraftArgs["customerId"], utcOffsetMinutes: SalesCreateDraftArgs["utcOffsetMinutes"], _options?: CallOptions) => call<string>("sales_create_draft", { kind, customerId, utcOffsetMinutes }, _options),
+  salesCreateFrom: (kind: SalesCreateFromArgs["kind"], sourceId: SalesCreateFromArgs["sourceId"], utcOffsetMinutes: SalesCreateFromArgs["utcOffsetMinutes"], _options?: CallOptions) => call<string>("sales_create_from", { kind, sourceId, utcOffsetMinutes }, _options),
+  salesDeleteDraft: (kind: SalesDeleteDraftArgs["kind"], id: SalesDeleteDraftArgs["id"], _options?: CallOptions) => call<null>("sales_delete_draft", { kind, id }, _options),
+  salesFinalize: (kind: SalesFinalizeArgs["kind"], id: SalesFinalizeArgs["id"], _options?: CallOptions) => call<null>("sales_finalize", { kind, id }, _options),
+  salesGetCompany: (_options?: CallOptions) => call<SalesCompany>("sales_get_company", {}, _options),
+  salesGetDocument: (kind: SalesGetDocumentArgs["kind"], id: SalesGetDocumentArgs["id"], utcOffsetMinutes: SalesGetDocumentArgs["utcOffsetMinutes"], _options?: CallOptions) => call<SalesDocumentDto>("sales_get_document", { kind, id, utcOffsetMinutes }, _options),
+  salesListDocuments: (kind: SalesListDocumentsArgs["kind"], utcOffsetMinutes: SalesListDocumentsArgs["utcOffsetMinutes"], _options?: CallOptions) => call<SalesSummaryDto[]>("sales_list_documents", { kind, utcOffsetMinutes }, _options),
+  salesOrderProgress: (id: SalesOrderProgressArgs["id"], _options?: CallOptions) => call<SalesOrderProgressDto[]>("sales_order_progress", { id }, _options),
+  salesRecordPayment: (invoiceId: SalesRecordPaymentArgs["invoiceId"], input: SalesRecordPaymentArgs["input"], accountId: SalesRecordPaymentArgs["accountId"], utcOffsetMinutes: SalesRecordPaymentArgs["utcOffsetMinutes"], _options?: CallOptions) => call<string>("sales_record_payment", { invoiceId, input, accountId, utcOffsetMinutes }, _options),
+  salesRejectQuotation: (id: SalesRejectQuotationArgs["id"], _options?: CallOptions) => call<null>("sales_reject_quotation", { id }, _options),
+  salesSaveCompany: (input: SalesSaveCompanyArgs["input"], _options?: CallOptions) => call<null>("sales_save_company", { input }, _options),
+  salesSaveDelivery: (id: SalesSaveDeliveryArgs["id"], input: SalesSaveDeliveryArgs["input"], _options?: CallOptions) => call<null>("sales_save_delivery", { id, input }, _options),
+  salesSaveInvoice: (id: SalesSaveInvoiceArgs["id"], input: SalesSaveInvoiceArgs["input"], _options?: CallOptions) => call<null>("sales_save_invoice", { id, input }, _options),
+  salesSaveOrder: (id: SalesSaveOrderArgs["id"], customerId: SalesSaveOrderArgs["customerId"], projectId: SalesSaveOrderArgs["projectId"], input: SalesSaveOrderArgs["input"], _options?: CallOptions) => call<null>("sales_save_order", { id, customerId, projectId, input }, _options),
+  salesSaveQuotation: (id: SalesSaveQuotationArgs["id"], customerId: SalesSaveQuotationArgs["customerId"], input: SalesSaveQuotationArgs["input"], _options?: CallOptions) => call<null>("sales_save_quotation", { id, customerId, input }, _options),
+  salesVoidDelivery: (id: SalesVoidDeliveryArgs["id"], _options?: CallOptions) => call<null>("sales_void_delivery", { id }, _options),
+  salesVoidInvoice: (id: SalesVoidInvoiceArgs["id"], _options?: CallOptions) => call<null>("sales_void_invoice", { id }, _options),
+  salesVoidPayment: (id: SalesVoidPaymentArgs["id"], _options?: CallOptions) => call<null>("sales_void_payment", { id }, _options),
   saveInventoryOpname: (id: SaveInventoryOpnameArgs["id"], input: SaveInventoryOpnameArgs["input"], _options?: CallOptions) => call<null>("save_inventory_opname", { id, input }, _options),
   setPartnerActive: (id: SetPartnerActiveArgs["id"], active: SetPartnerActiveArgs["active"], _options?: CallOptions) => call<PartnerDto>("set_partner_active", { id, active }, _options),
   updateInventoryCategory: (name: UpdateInventoryCategoryArgs["name"], input: UpdateInventoryCategoryArgs["input"], expectedVersion: UpdateInventoryCategoryArgs["expectedVersion"], _options?: CallOptions) => call<null>("update_inventory_category", { name, input, expectedVersion }, _options),
@@ -89,6 +109,15 @@ export type CreateInventoryOpnameArgs = {
 	utcOffsetMinutes: number,
 };
 
+export type CustomerSnapshot = {
+	id: string,
+	code: string,
+	name: string,
+	address: string,
+	city: string,
+	taxId: string,
+};
+
 export type DeleteInventoryCategoriesArgs = {
 	names: string[],
 };
@@ -108,6 +137,8 @@ export type DeletePartnersArgs = {
 export type GetInventoryOpnameArgs = {
 	id: string,
 };
+
+export type InvoicePaymentStatus = "unpaid" | "partlyPaid" | "paid" | "overdue";
 
 /**  One item in the warehouse, with its stock and value. */
 export type ItemDto = {
@@ -232,6 +263,11 @@ export type OpnameSummaryDto = {
 	version: number | null,
 };
 
+export type OrderQuantityInput = {
+	orderLineId: string,
+	quantity: number,
+};
+
 /**
  *  One slot's value: shown as is, a number for the UI's locale, or another
  *  message translated in turn.
@@ -274,8 +310,15 @@ export type PartnerInput = {
 
 export type PartnerKind = "customer" | "supplier";
 
+export type PaymentMethod = "cash" | "transfer" | "other";
+
 export type PostInventoryOpnameArgs = {
 	id: string,
+};
+
+export type ProjectSnapshot = {
+	id: string,
+	name: string,
 };
 
 export type RecordInventoryStockMovementArgs = {
@@ -284,6 +327,212 @@ export type RecordInventoryStockMovementArgs = {
 };
 
 export type Role = "owner" | "staff";
+
+export type SalesAcceptQuotationArgs = {
+	id: string,
+};
+
+export type SalesCancelOrderArgs = {
+	id: string,
+};
+
+export type SalesChildDraftInput = {
+	date: string,
+	dueDate: string | null,
+	taxRateBp: number | null,
+	notes: string,
+	lines: OrderQuantityInput[],
+	/**  The version the editor loaded; `None` skips the check. */
+	expectedVersion?: number | null,
+};
+
+export type SalesCompany = {
+	name: string,
+	address: string,
+	phone: string,
+	email: string,
+	taxId: string,
+	bankDetails: string,
+	invoiceFooter: string,
+};
+
+export type SalesCreateDraftArgs = {
+	kind: SalesKind,
+	customerId: string,
+	utcOffsetMinutes: number,
+};
+
+export type SalesCreateFromArgs = {
+	kind: SalesKind,
+	sourceId: string,
+	utcOffsetMinutes: number,
+};
+
+export type SalesDeleteDraftArgs = {
+	kind: SalesKind,
+	id: string,
+};
+
+export type SalesDocumentDto = {
+	summary: SalesSummaryDto,
+	sourceId: string | null,
+	validUntil: string | null,
+	dueDate: string | null,
+	taxRateBp: number | null,
+	notes: string,
+	createdAtMs: number | null,
+	updatedAtMs: number | null,
+	subtotal: number | null,
+	tax: number | null,
+	paid: number | null,
+	outstanding: number | null,
+	version: number | null,
+	method: PaymentMethod | null,
+	reference: string,
+	lines: SalesLineDto[],
+	progress: SalesOrderProgressDto[],
+	related: SalesLinkDto[],
+};
+
+export type SalesDraftInput = {
+	date: string,
+	validUntil: string | null,
+	taxRateBp: number | null,
+	notes: string,
+	lines: SalesLineInput[],
+	/**  The version the editor loaded; `None` skips the check. */
+	expectedVersion?: number | null,
+};
+
+export type SalesFinalizeArgs = {
+	kind: SalesKind,
+	id: string,
+};
+
+export type SalesGetCompanyArgs = Record<string, never>;
+
+export type SalesGetDocumentArgs = {
+	kind: SalesKind,
+	id: string,
+	utcOffsetMinutes: number,
+};
+
+export type SalesKind = "quotation" | "order" | "delivery" | "invoice" | "payment";
+
+export type SalesLineDto = {
+	id: string,
+	description: string,
+	quantity: number,
+	price: number | null,
+	discountBp: number,
+	amount: number | null,
+	wristband: WristbandSnapshot | null,
+	wristbandDeleted: boolean,
+	orderLineId: string | null,
+};
+
+export type SalesLineInput = {
+	description: string,
+	quantity: number,
+	price: number | null,
+	discountBp: number,
+	wristbandId: string | null,
+};
+
+export type SalesLinkDto = {
+	id: string,
+	kind: SalesKind,
+	number: string,
+	status: SalesStatus,
+};
+
+export type SalesListDocumentsArgs = {
+	kind: SalesKind,
+	utcOffsetMinutes: number,
+};
+
+export type SalesOrderProgressArgs = {
+	id: string,
+};
+
+export type SalesOrderProgressDto = {
+	line: SalesLineDto,
+	delivered: number,
+	invoiced: number,
+};
+
+export type SalesPaymentInput = {
+	date: string,
+	amount: number | null,
+	method: PaymentMethod,
+	reference: string,
+	notes: string,
+};
+
+export type SalesRecordPaymentArgs = {
+	invoiceId: string,
+	input: SalesPaymentInput,
+	accountId: string,
+	utcOffsetMinutes: number,
+};
+
+export type SalesRejectQuotationArgs = {
+	id: string,
+};
+
+export type SalesSaveCompanyArgs = {
+	input: SalesCompany,
+};
+
+export type SalesSaveDeliveryArgs = {
+	id: string,
+	input: SalesChildDraftInput,
+};
+
+export type SalesSaveInvoiceArgs = {
+	id: string,
+	input: SalesChildDraftInput,
+};
+
+export type SalesSaveOrderArgs = {
+	id: string,
+	customerId: string,
+	projectId: string | null,
+	input: SalesDraftInput,
+};
+
+export type SalesSaveQuotationArgs = {
+	id: string,
+	customerId: string,
+	input: SalesDraftInput,
+};
+
+export type SalesStatus = "draft" | "sent" | "accepted" | "rejected" | "confirmed" | "closed" | "cancelled" | "delivered" | "issued" | "recorded" | "void";
+
+export type SalesSummaryDto = {
+	id: string,
+	kind: SalesKind,
+	number: string,
+	status: SalesStatus,
+	date: string,
+	customer: CustomerSnapshot,
+	project: ProjectSnapshot | null,
+	projectDeleted: boolean,
+	total: number | null,
+	paymentStatus: InvoicePaymentStatus | null,
+};
+
+export type SalesVoidDeliveryArgs = {
+	id: string,
+};
+
+export type SalesVoidInvoiceArgs = {
+	id: string,
+};
+
+export type SalesVoidPaymentArgs = {
+	id: string,
+};
 
 export type SaveInventoryOpnameArgs = {
 	id: string,
@@ -370,4 +619,9 @@ export type WristbandMaterialStockArgs = {
 	wristbandId: string | null,
 	material: string,
 	quantity: number,
+};
+
+export type WristbandSnapshot = {
+	id: string,
+	name: string,
 };
