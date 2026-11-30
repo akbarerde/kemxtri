@@ -79,6 +79,10 @@ export function SharingHelpSection() {
   return (
     <SettingsSection id="sharing" title={t("help.sharing.title")}>
       <SettingRow
+        label={t("help.sharing.signIn")}
+        description={t("help.sharing.signInText")}
+      />
+      <SettingRow
         label={t("help.sharing.projects")}
         description={t("help.sharing.projectsText")}
       />
@@ -89,6 +93,10 @@ export function SharingHelpSection() {
       <SettingRow
         label={t("help.sharing.locks")}
         description={t("help.sharing.locksText")}
+      />
+      <SettingRow
+        label={t("help.sharing.update")}
+        description={t("help.sharing.updateText")}
       />
       <SettingRow
         label={t("help.sharing.codes")}

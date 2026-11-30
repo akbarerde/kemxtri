@@ -17,6 +17,12 @@ export const help = {
   "help.team.offline": "When the server can’t be reached",
   "help.team.offlineText":
     "A banner says Offline. You can still read the last data you loaded, but every change is paused until the connection is back.",
+  "help.team.update": "When the app asks for an update",
+  "help.team.updateText":
+    "If the server was updated beyond this version of Console, the app shows “Update KEMXTRI Console” and sends nothing until you install the new version. The check runs at every start and every time the connection comes back.",
+  "help.team.backups": "Backups",
+  "help.team.backupsText":
+    "The server backs itself up every night. An Owner’s Console keeps a copy of the newest backup on this PC (Settings → Backups, Pull now).",
   "help.roles.title": "Owner and Staff",
   "help.roles.description":
     "Staff can do everything except the settings that move money or change who can sign in.",

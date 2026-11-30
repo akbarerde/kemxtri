@@ -45,6 +45,22 @@ pnpm tauri dev
 
 `pnpm tauri dev` starts the Vite dev server on port 3000 and opens the KEMXTRI Console window. To run the organizer dashboard at [http://localhost:3001](http://localhost:3001) and the marketplace at [http://localhost:3002](http://localhost:3002), start the Hub server first. [Local setup](deploy/prod/README.md#local-development)
 
+## Platform
+
+KEMXTRI is one server and two desktop apps:
+
+| Part | Where | What it is |
+| --- | --- | --- |
+| **kemxtri-server** | `apps/web/main/services` | The one Rust process on the VPS: ERP and Studio-directory API, accounts, the organizer dashboard, the ticket marketplace, nightly backups. PostgreSQL 17 holds the data; uploaded project bundles live in a content-addressed file store. |
+| **KEMXTRI Console** | `apps/native/console` | The ERP app (sales, purchasing, inventory, finance, reports). It keeps no business data on the PC and shows the last data it loaded while the server cannot be reached. |
+| **KEMXTRI Studio** | `apps/native/studio` | The wristband app. Projects are checked out to one PC at a time and can be edited and printed offline within reserved stock. |
+
+**Signing in and offline.** Both apps sign in with an internal account and ask the server for its API version at every start and every reconnect; when the server is newer than the app, the app shows "Update KEMXTRI …" and sends nothing. Offline, Console is read-only and Studio works on the projects it has checked out. Each app's Help page has the details.
+
+**Backups.** The server dumps its database every night at 02:00 (Asia/Jakarta) together with a list of its files and keeps 14. An Owner's Console copies the newest pair and the files it lacks to `%APPDATA%\KEMXTRI Console\server-backups\` (Settings → Backups). Restoring is described in [deploy/prod/README.md](deploy/prod/README.md#backups-and-restore).
+
+**Moving from the one-PC app.** `kemxtri-server import` copies a backup copy of the old `kemxtri.db` (and its artwork folder) into PostgreSQL and the file store, compares every table, stock figure, document total, trial balance, report and code count with the old data, and stops on any difference. The ordered steps, with placeholders for the VPS, the domain and the keys, are in [deploy/prod/GO-LIVE.md](deploy/prod/GO-LIVE.md). Build the installers with `pnpm console:build` and `pnpm studio:build`.
+
 ## KEMXTRI Hub
 
 Hub stage 1 provides the Axum server, PostgreSQL migrations, shared accounts
@@ -85,10 +101,11 @@ Reconnect to generate new UIDs, reserve a new number range, or take more stock.
 ### Build the installer
 
 ```bash
-pnpm tauri build
+pnpm console:build
+pnpm studio:build
 ```
 
-This writes `target\release\bundle\nsis\KEMXTRI Console_<version>_x64-setup.exe`; `pnpm tauri:studio build` writes the same for KEMXTRI Studio. The installer is unsigned. It installs for the current Windows user, so it doesn't need administrator rights, and adds a Start menu shortcut. It carries the WebView2 bootstrapper: on a PC without WebView2 (rare on Windows 10, never on Windows 11), the installer downloads WebView2. Uninstalling keeps the data folder.
+These write `target\release\bundle\nsis\KEMXTRI Console_<version>_x64-setup.exe` and `KEMXTRI Studio_<version>_x64-setup.exe`; the version is the root `package.json`'s. A release build takes the server address from `KEMXTRI_SERVER_URL` when it is built. The installer is unsigned. It installs for the current Windows user, so it doesn't need administrator rights, and adds a Start menu shortcut. It carries the WebView2 bootstrapper: on a PC without WebView2 (rare on Windows 10, never on Windows 11), the installer downloads WebView2. Uninstalling keeps the data folder.
 
 ## Data, backups and logs
 

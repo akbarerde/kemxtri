@@ -22,6 +22,8 @@ const TEAM: ReadonlyArray<{ title: MessageKey; text: MessageKey }> = [
   { title: "help.team.live", text: "help.team.liveText" },
   { title: "help.team.conflict", text: "help.team.conflictText" },
   { title: "help.team.offline", text: "help.team.offlineText" },
+  { title: "help.team.update", text: "help.team.updateText" },
+  { title: "help.team.backups", text: "help.team.backupsText" },
 ]
 
 const ROLES: ReadonlyArray<{ title: MessageKey; text: MessageKey }> = [

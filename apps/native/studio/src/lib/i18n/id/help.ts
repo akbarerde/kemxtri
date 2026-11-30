@@ -3,6 +3,9 @@ import type { Messages } from "../translator"
 
 export const help: Messages<typeof en> = {
   "help.sharing.title": "Berbagi proyek dan bekerja offline",
+  "help.sharing.signIn": "Masuk",
+  "help.sharing.signInText":
+    "Saat terhubung ke server, masuk dengan akun yang diberikan Pemilik. Studio mengingat akun Anda di PC ini sampai Anda keluar.",
   "help.sharing.projects": "Ambil proyek untuk diedit",
   "help.sharing.projectsText":
     "Buka proyek bersama untuk melihat versi terbaru. Saat online, pilih Edit untuk mengambil proyek ke PC ini. Studio mengirim perubahan secara berkala saat online. Pilih Selesai mengedit untuk membagikan versi terbaru dan melepas kunci.",
@@ -12,6 +15,9 @@ export const help: Messages<typeof en> = {
   "help.sharing.locks": "Pulihkan kunci proyek",
   "help.sharing.locksText":
     "Pemilik dapat membuka paksa kunci di Console melalui Pengaturan → Kunci Studio. Saat proyek dikirim kembali, Studio menyimpan perubahan yang belum tersinkron dari PC sebelumnya sebagai salinan konflik. Riwayat cetak yang sudah selesai tetap disinkronkan.",
+  "help.sharing.update": "Saat aplikasi meminta pembaruan",
+  "help.sharing.updateText":
+    "Jika server diperbarui melebihi versi Studio ini, aplikasi menampilkan “Perbarui KEMXTRI Studio” dan tidak mengirim apa pun: proyek yang Anda check-out tetap aman di PC ini dan dikirim setelah versi baru dipasang. Pengecekan berjalan setiap kali aplikasi dibuka dan setiap kali koneksi pulih.",
   "help.sharing.codes": "Gunakan registri kode",
   "help.sharing.codesText":
     "Sambungkan ke server untuk membuat UID baru atau mencadangkan rentang nomor urut. Kirim perubahan proyek untuk memeriksa kode impor atau manual. Jika halaman Data menampilkan kode yang bentrok, ganti kode tersebut sebelum membuat file cetak. Saat offline, pencarian registri menggunakan catatan lokal.",

@@ -19,6 +19,12 @@ export const help = {
   "help.team.offline": "Saat server tidak dapat dihubungi",
   "help.team.offlineText":
     "Sebuah spanduk menyatakan Offline. Anda masih dapat membaca data terakhir yang dimuat, tetapi semua perubahan dijeda sampai koneksi kembali.",
+  "help.team.update": "Saat aplikasi meminta pembaruan",
+  "help.team.updateText":
+    "Jika server diperbarui melebihi versi Console ini, aplikasi menampilkan “Perbarui KEMXTRI Console” dan tidak mengirim apa pun sampai versi baru dipasang. Pengecekan berjalan setiap kali aplikasi dibuka dan setiap kali koneksi pulih.",
+  "help.team.backups": "Cadangan",
+  "help.team.backupsText":
+    "Server mencadangkan dirinya setiap malam. Console milik Owner menyimpan salinan cadangan terbaru di PC ini (Pengaturan → Cadangan, Tarik sekarang).",
   "help.roles.title": "Pemilik dan Staf",
   "help.roles.description":
     "Staf dapat melakukan semuanya kecuali pengaturan yang menyangkut uang atau siapa yang boleh masuk.",

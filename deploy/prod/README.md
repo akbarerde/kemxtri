@@ -21,7 +21,7 @@ docker compose --env-file /opt/kemxtri/.env -f deploy/prod/compose.yaml exec web
   kemxtri-server create-owner --email owner@example.com --name "Shop Owner"
 ```
 
-The command creates a verified internal Owner and prints the generated password once. Save it securely before closing the terminal. (The go-live import creates the first Owner itself with `--owner-email`; use `create-owner` only for a server that is not importing.)
+The command creates a verified internal Owner and prints the generated password once. Save it securely before closing the terminal. A one-step import can also create the first Owner with `--owner-email` and `--owner-name`.
 
 ## Backups and restore
 
@@ -46,10 +46,11 @@ Use the newest `kemxtri-<date>.dump` and its files. They are on the VPS in `/dat
 2. Restore the database. `--clean` drops what is there first; `--role` makes the restored objects belong to the server's login:
    ```sh
    $C cp /path/to/kemxtri-<date>.dump postgres:/tmp/restore.dump
-   $C exec postgres pg_restore -U kemxtri -d kemxtri --clean --if-exists --no-owner --role=kemxtri_server /tmp/restore.dump
+   $C exec postgres pg_restore -U kemxtri -d kemxtri --clean --if-exists --no-owner --role=kemxtri_server --single-transaction /tmp/restore.dump
    ```
 3. Copy the files back by SHA-256. A file is `<sha256>.kemxtri` and goes into `/data/files/bundles/`. On a new VPS copy them all from the Owner's `server-backups\files` folder; on the same VPS the file store is usually intact already.
    ```sh
+   $C run --rm --no-deps --user root --entrypoint mkdir web -p /data/files/bundles
    $C cp ./files/. web:/data/files/bundles/
    $C run --rm --no-deps --user root --entrypoint chown web -R 1000:1000 /data/files
    ```

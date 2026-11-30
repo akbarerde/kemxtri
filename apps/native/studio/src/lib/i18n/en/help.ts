@@ -1,6 +1,9 @@
 /** The Help page. */
 export const help = {
   "help.sharing.title": "Sharing and offline work",
+  "help.sharing.signIn": "Signing in",
+  "help.sharing.signInText":
+    "Sign in while connected to the server using the account your Owner gave you. Studio remembers your account on this PC until you sign out.",
   "help.sharing.projects": "Check out a project",
   "help.sharing.projectsText":
     "Open a shared project to view the latest version. Select Edit while online to check it out to this PC. Studio checks in changes periodically while online. Select Done editing to share the latest version and release the lock.",
@@ -10,6 +13,9 @@ export const help = {
   "help.sharing.locks": "Recover a project lock",
   "help.sharing.locksText":
     "An Owner can break a lock in Console under Settings → Studio locks. If the previous PC has unsynced edits, Studio saves them as a conflict copy on check-in. Completed print runs still sync.",
+  "help.sharing.update": "When the app asks for an update",
+  "help.sharing.updateText":
+    "If the server was updated beyond this version of Studio, the app shows “Update KEMXTRI Studio” and sends nothing: your checked-out projects stay safe on this PC and are sent after you install the new version. The check runs at every start and every time the connection comes back.",
   "help.sharing.codes": "Use the code registry",
   "help.sharing.codesText":
     "Connect to draw new UIDs or reserve a new sequential number range. Check in imported or manually entered codes to verify them. If the Data page lists clashing codes, replace them before generating print files. Registry search uses the local records while offline.",

@@ -163,11 +163,12 @@ attendee). Internal users are created by an Owner (no public sign-up).
 
 # Part B — project 1: the hub
 
-**Status** — Hub stages 1–3 are merged into `feat/hub`. The ERP runs on
-PostgreSQL, Console uses the Hub API, and Studio runs as its own app.
-Hub stage 4 is implemented on `feat/hub-4-studio` and awaits integration
-review. It adds versioned project bundles, check-out, offline production
-within reserved stock, and a server-wide code registry.
+**Status** — Hub built. Stages 1–5 are merged into `master`. Stage 6 adds the
+complete import with its verification report, nightly server backups pulled to
+an Owner's PC, the Console and Studio installers and the go-live runbook
+(`deploy/prod/GO-LIVE.md`). Going live on the VPS (the real data import) is the
+one step that remains, and waits for the VPS, the domain, the email key and a
+quiet moment.
 
 **Revision after stage 1 (user decisions, 2026-11-30).** This part and the
 hub plans 2–6 were updated to match:

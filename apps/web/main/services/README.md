@@ -10,7 +10,7 @@ sync is gone: `/api/console/*` answers 410 `error.organizer.updateConsole`.
 
 ## Local development
 
-Copy [the development environment example](../../../deploy/dev/.env.example) to
+Copy [the development environment example](../../../../deploy/dev/.env.example) to
 `deploy/dev/.env` and set two distinct development passwords. Use URL-safe
 characters for the server password or percent-encode it in the connection
 string. Run `pnpm dev:db` from the repository root. PostgreSQL listens on
@@ -60,23 +60,31 @@ cargo run --locked -p kemxtri-server -- create-owner --email owner@example.com -
 `create-owner` creates a verified internal Owner and prints a generated password
 once.
 
-### Importing Console data
+### Importing the one-PC app's data
 
 ```powershell
-cargo run --locked -p kemxtri-server -- import --sqlite <copy.db> [--modules partners,studio,codes,inventory,sales,purchasing,finance,organizer]
+cargo run --locked -p kemxtri-server -- import --sqlite <copy.db> --assets <copy of the assets folder> `
+  [--modules all|partners,studio,codes,inventory,sales,purchasing,finance,organizer] `
+  [--owner-email <email> --owner-name <name>] [--seed-studio <new folder>] `
+  [--wipe [--i-understand-this-is-the-live-server]]
+cargo run --locked -p kemxtri-server -- verify --sqlite <copy.db> [--modules …]
+cargo run --locked -p kemxtri-server -- verify-files
 ```
 
-`import` copies each ERP module's tables from a SQLite copy of Console's
-`kemxtri.db` into PostgreSQL, in one transaction (a failed import changes
-nothing), and prints `module: table rows` per table. Take the copy with SQLite's
-backup API (`sqlite3 kemxtri.db ".backup copy.db"`), never by copying the file of
-a running app. The command refuses a path inside `%APPDATA%\KEMXTRI` and a target
-database that already holds rows of a requested module. Imported rows record
-`import` as `changed_by` where the destination has that column. The `studio`
-module fills the directory from Studio's projects, wristbands and export runs.
-The `codes` module populates the central registry from `dataset_issued_codes`,
-including retired entries. The `inventory` module rebuilds sheet reservations
-from the directory. The `organizer` module copies the price tables.
+`import` copies a SQLite copy of the old `kemxtri.db` into PostgreSQL and the file store and proves it arrived. The ordered go-live steps are in [deploy/prod/GO-LIVE.md](../../../../deploy/prod/GO-LIVE.md).
+
+- **The source.** Use SQLite's backup API to copy a running app's database. The command requires the database and `--assets` paths to be outside `%APPDATA%\KEMXTRI` and opens the database copy read-only. The destination module tables must be empty. Imported rows record `import` as `changed_by`.
+- **One transaction.** The import and its verification run in one transaction. When anything fails, or any figure differs, the transaction rolls back, the bundle files written to the file store are removed again, the target is as before, and the report says why. A killed process leaves nothing committed either (the bundle files it had already copied stay as unreferenced orphans; `--wipe` clears them).
+- **Studio.** Every project becomes a bundle (the `.kemxtri` file, built with the same code Studio uses for a check-in) in the file store and `studio.bundles` version 1, plus its directory rows. The artwork files come from `--assets`. A missing or damaged file stops the import and reports its name. `--seed-studio <new folder>` writes the importing PC's Studio store (`kemxtri.db` and `assets/`) with each project checked in at version 1. Move the store to `%APPDATA%\KEMXTRI Studio` while Studio is closed.
+- **`codes`** fills the central registry from `dataset_issued_codes`, retired entries included; a code issued to two wristbands keeps its active (else newest) row. **`inventory`** rebuilds the sheet reservations from the studio directory. **`organizer`** copies the price tables.
+- **`--owner-email`/`--owner-name`** creates the first Owner (as `create-owner` does) inside the same transaction and prints the generated password once.
+- **The report** `import-report-<date>.txt` and `.json` are written next to the copy: the rows imported per table, what was **skipped on purpose** with its count and reason (orphan export runs, codes issued twice, rows of deleted projects), and one line per comparison, `old | new`: row counts, stock per item, reservations per wristband, totals per document series and status (drafts, voided and deleted documents included), the trial balance per account, the Sales, Purchasing, Stock, Profit & Loss and Balance Sheet reports for each of the last twelve months (the new side runs the server's own report code), the code registry by status, projects and wristbands by status, and that each bundle file in the store is whole. Any table of the copy no rule covers is itself a difference. Exit code 0 only with 0 differences.
+- **`--wipe`** drops and recreates the module schemas of an earlier import (accounts stay). It is refused for a database host that is not local unless `--i-understand-this-is-the-live-server` is given, and, because an SSH tunnel looks local, refused whenever a person wrote to one of those schemas (`changed_by` other than `import` or the seeded rows).
+- **`verify`** runs the same comparison on a database as it is, for example one restored from a backup, and changes nothing. **`verify-files`** checks that every bundle the database lists is in the file store, with the right SHA-256 and size.
+
+### Backups
+
+`DATA_DIR/backups/` holds `kemxtri-<date>.dump` (`pg_dump -Fc`, the `pg_dump` 17 of the server image; override the program with `PG_DUMP`) and `files-<date>.json` (the file store's SHA-256 list, taken after the dump). The first minute from 02:00 Asia/Jakarta that finds the day's pair missing makes it; a failed run waits 30 minutes; 14 are kept. Owner-only commands `backups_list` and `files_since { after }` (pages of 500) and the routes `GET /api/v1/backups/{name}` and `GET /api/v1/files/{sha}` (streams, `Range` supported, 404 for any other name) let the Owner's Console copy them. For a local check, `HUB_JOBS_NOW=<seconds>` makes one backup that many seconds after the start; it is honoured only when both site origins are local.
 
 ### Accounts
 
