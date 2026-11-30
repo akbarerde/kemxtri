@@ -15,7 +15,7 @@ use kemxtri_server::{
     auth,
     config::{Config, Sites},
     events::Events,
-    organizer, price, rpc,
+    organizer, rpc,
 };
 use serde_json::json;
 use tokio::net::TcpListener;
@@ -102,7 +102,6 @@ async fn serve(
         .route("/health", get(health))
         .with_state(pool.clone())
         .merge(api)
-        .merge(price::router())
         .merge(Router::new().fallback(frontend).with_state(web));
     let listener = TcpListener::bind((config.host, config.port)).await?;
     let purge = tokio::spawn(purge_expired(pool));

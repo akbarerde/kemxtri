@@ -1,6 +1,5 @@
 use axum::{
     Json,
-    extract::rejection::JsonRejection,
     http::StatusCode,
     response::{IntoResponse, Response},
 };
@@ -10,33 +9,9 @@ use serde_json::{Map, Value, json};
 
 pub(crate) struct ApiError(StatusCode, Message);
 
-impl ApiError {
-    pub(crate) fn timeout() -> Self {
-        Self(
-            StatusCode::REQUEST_TIMEOUT,
-            Message::new("error.organizer.requestTimeout"),
-        )
-    }
-}
-
 impl From<PriceError> for ApiError {
     fn from(error: PriceError) -> Self {
         Self(StatusCode::UNPROCESSABLE_ENTITY, error.message())
-    }
-}
-
-impl From<JsonRejection> for ApiError {
-    fn from(rejection: JsonRejection) -> Self {
-        if rejection.status() == StatusCode::PAYLOAD_TOO_LARGE {
-            return Self(
-                StatusCode::PAYLOAD_TOO_LARGE,
-                PriceError::TooLarge.message(),
-            );
-        }
-        Self(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            Message::new("error.organizer.invalidRequest"),
-        )
     }
 }
 

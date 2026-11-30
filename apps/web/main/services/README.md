@@ -78,10 +78,6 @@ both public origins.
 Cookie-authenticated writes must send the `Origin` of the site they came from. The RPC
 endpoint accepts bearer tokens only.
 
-If an earlier build created Better Auth accounts in the `auth` schema, run
-[import-legacy-accounts.sql](../../../../deploy/prod/import-legacy-accounts.sql)
-once as the database administrator after the server has started.
-
 For scratch verification, create databases named `kemxtri_scratch_*`, give
 `kemxtri_server` CREATE on the database and the `public` schema, and drop the
 scratch databases after use. The server builds on Rust 1.92. Use Rust 1.93 or
