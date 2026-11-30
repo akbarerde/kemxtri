@@ -2,13 +2,15 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **Revised 2026-11-30 after hub stage 1** (see the spec's Part B "Revision after stage 1"): `kemxtri-server` lives in `apps/web/main/services`, accounts are in Rust (schema `accounts`, no Better Auth), "portal" is now "organizer", the shared crate is `kemxtri-postgres`, and deploy files are in `deploy/dev` and `deploy/prod`.
+
 **Goal:** The ERP modules (partners, inventory, sales, purchasing, finance, reports and the ERP dashboard) run on `kemxtri-server` over PostgreSQL, with one RPC command per current Tauri command. On real-shaped data they give the same results as today's Console.
 
 **Architecture:**
 
-- **Module crates:** each ERP crate keeps its domain and application code. `infrastructure/sqlite.rs` is replaced by `infrastructure/postgres.rs` on `kemxtri_pg::Tx`, and each module's migrations become one PostgreSQL step 1 that equals today's final SQLite schema.
-- **Server:** the composition-root workflows from `apps/native/console/src-tauri/src/workflows` move to `apps/server/src/services`, and the Tauri commands become RPC commands with the same names.
-- **Import tool:** `kemxtri-import` copies each module's tables from a SQLite file, and each port is checked by comparing outputs.
+- **Module crates:** each ERP crate keeps its domain and application code. `infrastructure/sqlite.rs` is replaced by `infrastructure/postgres.rs` on `kemxtri_postgres::Tx`, and each module's migrations become one PostgreSQL step 1 that equals today's final SQLite schema.
+- **Server:** the composition-root workflows from `apps/native/console/src-tauri/src/workflows` move to `apps/web/main/services/src/services`, and the Tauri commands become RPC commands with the same names.
+- **Import:** the `kemxtri-server import` subcommand copies each module's tables from a SQLite file, and each port is checked by comparing outputs.
 
 **Tech Stack:** as hub stage 1.
 
@@ -41,10 +43,10 @@
   Table names drop the module prefix inside the module schema: `partners_partners` → `partners.partners`.
 
 - **Audit and concurrency:**
-  - Every table gains `changed_by TEXT NOT NULL` and `changed_at_ms BIGINT NOT NULL`, written by the facade from an `Actor` the service passes in (`kemxtri_pg::Audit { user_id, at_ms }`).
+  - Every table gains `changed_by TEXT NOT NULL` and `changed_at_ms BIGINT NOT NULL`, written by the facade from an `Actor` the service passes in (`kemxtri_postgres::Audit { user_id, at_ms }`).
   - Editable records (partners, items, categories, sales and purchasing drafts, accounts, cash/bank accounts, expenses drafts) gain `version BIGINT NOT NULL DEFAULT 1`. Their DTOs gain `version: f64`, and save inputs gain `expected_version: Option<f64>`. `None` skips the check, until stage 3 sends it everywhere.
 - **Document numbers:** series counters are read with `SELECT … FOR UPDATE` inside the finalize transaction.
-- **Access:** every ERP command is `Access::Internal`. These are `Access::Owner`: finance settings, account create/edit/delete, opening balances, and portal price publish.
+- **Access:** every ERP command is `Access::Internal`. These are `Access::Owner`: finance settings, account create/edit/delete, opening balances, and organizer price publish.
 - **Topics:** each command publishes its module topic. Commands that post journals also publish `finance`. Stock-moving commands also publish `inventory`.
 
 ## Review Focus
@@ -61,8 +63,8 @@
 
 **Files:**
 
-- New `apps/import` (`kemxtri-import` binary):
-  - `kemxtri-import --sqlite <copy.db> --database-url <url> [--modules partners,…]`;
+- New subcommand `kemxtri-server import` in `apps/web/main/services/src/import/` (no separate app; same binary as `create-owner`):
+  - `kemxtri-server import --sqlite <copy.db> [--modules partners,…]`, using `DATABASE_URL` like the server;
   - refuses a path inside `%APPDATA%\KEMXTRI`, and refuses a target database whose module tables are non-empty;
   - one function per module, `fn import_<module>(src: &rusqlite::Connection, tx: &Tx, audit: &Audit) -> Result<ImportCount, ImportError>`;
   - prints `module: table rows` per table.
@@ -70,7 +72,7 @@
   - `infrastructure/postgres.rs` with step 1 in schema `partners`;
   - facade on `Tx`;
   - remove the rusqlite dependency.
-- `apps/server/src/rpc/partners.rs`: the 6 commands of `apps/native/console/src-tauri/src/commands/partners.rs`, same names and arguments.
+- `apps/web/main/services/src/rpc/partners.rs`: the 6 commands of `apps/native/console/src-tauri/src/commands/partners.rs`, same names and arguments.
 
 - [ ] **Step 1:** Implement, clippy.
 - [ ] **Step 2:** Scratch comparison harness, outside the repo:
@@ -89,10 +91,10 @@
   - `studio.projects(id, name, customer_id, sales_order_id, status, updated_at_ms, changed_by, changed_at_ms)`;
   - `studio.wristbands(id, project_id, name, material, quantity, printed_last_row, export_locked, status, issued_codes, updated_at_ms, changed_by, changed_at_ms)`.
 
-  Owned by a new server module `apps/server/src/services/studio_directory.rs`. Its migrations live in a new crate `crates/modules/studio-directory` (`kemxtri-studio-directory`, domain-free storage + DTOs).
+  Owned by a new server module `apps/web/main/services/src/services/studio_directory.rs`. Its migrations live in a new crate `crates/modules/studio-directory` (`kemxtri-studio-directory`, domain-free storage + DTOs).
 
 - **New pure crate `crates/production`** (`kemxtri-production`): move `sheets_to_reserve(quantity: u32, printed_last_row: Option<u32>) -> u32` here from `workflows/stock.rs`, unchanged. Studio uses it in stage 4.
-- `apps/server/src/services/stock.rs`:
+- `apps/web/main/services/src/services/stock.rs`:
   - `sync_reservation(tx, wristband_id)` reads the directory row instead of Studio modules;
   - `rebuild_reservations(tx)`;
   - `wristband_material(...)`, as today's `workflows/stock.rs`.
@@ -115,7 +117,7 @@
 **Files:**
 
 - `crates/modules/sales`: as Task 1, schema `sales`, keeping `tax_rounding` and every existing column.
-- `apps/server/src/services/sales.rs`: today's `workflows/sales.rs`, with project and wristband lookups through `studio_directory`. Then the 20 commands.
+- `apps/web/main/services/src/services/sales.rs`: today's `workflows/sales.rs`, with project and wristband lookups through `studio_directory`. Then the 20 commands.
 - Number allocation `FOR UPDATE` and `version` on drafts, as in Global Constraints.
 
 - [ ] **Step 1:** Implement, clippy.
@@ -149,13 +151,13 @@
   - void → reversal exact.
 - [ ] **Step 3:** Commit `feat(server): finance and ledger on PostgreSQL`.
 
-### Task 6: Reports, ERP dashboard and the portal module
+### Task 6: Reports, ERP dashboard and the organizer module
 
 **Files:**
 
 - `services/reports/` from `workflows/reports`; the 5 report commands with the same `utc_offset` arguments.
 - `services/dashboard.rs`: the ERP dashboard command, reading the studio directory for its project figures.
-- `crates/modules/portal` storage on PostgreSQL, schema `portal`, with its 7 commands. The Console ↔ portal sync commands stay out; stage 5 retires them.
+- `crates/modules/organizer` (`kemxtri-organizer`, Console's price-table module) storage on PostgreSQL, schema `organizer`, with the price-table commands of `commands/organizer.rs`. The Console ↔ organizer sync and settings commands stay in Console; stage 5 retires them. The server's own organizer SQLite (`apps/web/main/services/src/organizer.rs`, profiles and the published copy) stays as it is until stage 5.
 
 - [ ] **Step 1:** Implement, clippy.
 - [ ] **Step 2:** Scratch: every report for each of the last 12 months, plus the dashboard overview, equals `master` on the copy (JSON diff empty).
@@ -163,6 +165,6 @@
 
 ### Task 7: Docs, gate, merge
 
-- [ ] **Step 1:** Write `apps/server/README.md` (module schemas, import usage) and update the spec Status line.
+- [ ] **Step 1:** Update `apps/web/main/services/README.md` (module schemas, import usage) and update the spec Status line.
 - [ ] **Step 2:** `pnpm check`. Expected: green. List any Console exclusion from Global Constraints in the commit.
 - [ ] **Step 3:** Whole-branch review + fix pass, then merge into `feat/hub`.

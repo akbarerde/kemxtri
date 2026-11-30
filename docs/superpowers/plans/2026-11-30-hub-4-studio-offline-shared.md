@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **Revised 2026-11-30 after hub stage 1** (see the spec's Part B "Revision after stage 1"): `kemxtri-server` lives in `apps/web/main/services`, accounts are in Rust (schema `accounts`, no Better Auth), "portal" is now "organizer", the shared crate is `kemxtri-postgres`, and deploy files are in `deploy/dev` and `deploy/prod`.
+
 **Goal:**
 
 - **Shared projects:** any Studio PC can open any project. One PC at a time edits it after checking it out.
@@ -12,7 +14,7 @@
 
 - **Projects on the server:** each project is a directory row plus a versioned **bundle** in the server's file store. The bundle is today's `.kemxtri` project file from `workflows/project_file.rs`.
 - **Studio's local store:** it records which projects it holds, at which base version, and whether they are dirty.
-- **Outbox:** facts and production events go into a Studio outbox, reusing portal stage 1's outbox + backoff pattern, and are sent in order with idempotency keys.
+- **Outbox:** facts and production events go into a Studio outbox, reusing the organizer sync's outbox + backoff pattern, and are sent in order with idempotency keys.
 - **Codes:** the code registry moves to the server. Studio registers the codes it draws before using them.
 
 **Tech Stack:** as hub stages 1–3.
@@ -62,7 +64,7 @@
   - `sync_projects(project_id PRIMARY KEY, held BOOLEAN, base_version INTEGER, dirty BOOLEAN, read_only_version INTEGER, conflict_of TEXT)`;
   - `sync_outbox(id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT UNIQUE, kind TEXT, body TEXT, created_at_ms, attempts, last_error)`;
   - `sync_reserved(wristband_id PRIMARY KEY, material, sheets INTEGER, synced_at_ms)`.
-- `src-tauri/src/sync/`, with the loop copied from portal stage 1's `workflows/portal/sync.rs` design: worker mutex, wake, a 30 s interval, backoff up to 10 min, and outbox draining in id order.
+- `src-tauri/src/sync/`, with the loop copied from the organizer sync's `workflows/organizer/sync.rs` design: worker mutex, wake, a 30 s interval, backoff up to 10 min, and outbox draining in id order.
   - A permanent error (422, or 409 other than a lock conflict) marks the item failed, and the item is shown in Studio's status popover with Retry/Discard.
   - Later items of **other wristbands** keep sending. Items of the same wristband wait.
 - `server_link.rs` from stage 3: when offline, enqueue the facts instead of failing.
@@ -138,7 +140,7 @@
   - generated-code creation needs the server ("Connect to the server to make new codes");
   - imported and manual codes are registered locally as pending and sent at check-in; any `taken` marks the wristband `codeClash` with the clashing codes listed on the Data page;
   - Codes page search reads the server while online and the local registry while offline.
-- Import support for stage 6: `kemxtri-import --modules codes` copies `dataset_issued_codes`.
+- Import support for stage 6: `kemxtri-server import --modules codes` copies `dataset_issued_codes`.
 
 - [ ] **Step 1:** Implement, clippy, typecheck, lint.
 - [ ] **Step 2:** Scratch:

@@ -33,8 +33,8 @@ the shop's internet is down.
 Success for the hub (project 1): two people on two PCs work in Console at
 the same time and see each other's changes; Studio on a third PC prints
 offline and its production shows up in stock and journals once it is online;
-all of today's real data is on the server; the organizer portal from portal
-stage 1 runs on the same server and accounts.
+all of today's real data is on the server; the Organizer dashboard (portal
+stage 1, renamed) runs on the same server and accounts.
 
 ## Decided by the user (2026-11-30)
 
@@ -76,10 +76,10 @@ shows the last data it saw while offline.
 
 ```
 Central server (Hostinger VPS)
-  kemxtri-server  Rust/Axum API, owns all business data   ─┐
-  web             TanStack Start: organizer + attendee site │ PostgreSQL
-  auth            Better Auth (inside web): one account     │ file store
-                  system for every app                     ─┘
+  kemxtri-server  one Rust/Axum process: API, accounts,    ─┐
+                  all business data, and both web          │ PostgreSQL
+                  frontends (Organizer dashboard, Ticket   │ file store
+                  Marketplace), chosen by Host             ─┘
      ▲            ▲              ▲                 ▲
   Console      Studio          browsers         Venue (Android)
   (Windows)    (Windows)       organizers,      organizer staff:
@@ -94,18 +94,17 @@ Central server (Hostinger VPS)
 | ------- | ------------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | Console | Windows, Tauri           | Internal team                 | Inventory, partners, sales, purchasing, finance, reports, incoming web orders, price tables, payouts, organizer accounts        | Read-only view of the last data seen; changes need server |
 | Studio  | Windows, Tauri           | Internal team (production)    | Projects, wristbands, artwork, datasets and codes, canvas, Generate/export PDF                                                  | Full, for projects it has checked out                     |
-| Web     | Browser (TanStack Start) | Organizers, attendees, public | Wristband ordering (portal), events and ticket types, online ticket sales, sales reports, balance and payouts; attendee tickets | No                                                        |
+| Web     | Browser: two React apps served by `kemxtri-server` | Organizer dashboard (`apps/web/organizer`): organizers. Ticket Marketplace (`apps/web/main`): attendees, public | Dashboard: wristband ordering, events and ticket types, sales reports, balance and payouts. Marketplace: online ticket sales, attendee tickets | No |
 | Venue   | Android, Tauri           | Organizer's event staff       | POS (cash, QRIS), e-ticket exchange, gate scanning                                                                              | Full, with device-to-device sync over local Wi-Fi         |
 
 ## Platform rules
 
-- **One source of truth.** Only `kemxtri-server` (and Better Auth for its
-  own tables) writes to PostgreSQL. Every app reads and writes through its
-  API, including the web app: its TypeScript server keeps no business
-  tables of its own (profiles, orders and price tables are server data).
-  No app opens another app's database.
+- **One source of truth.** Only `kemxtri-server` writes to PostgreSQL,
+  including accounts. Every app reads and writes through its API.
+  TypeScript runs only in browsers and the Tauri webviews; there is no
+  TypeScript server. No app opens another app's database.
 - **Business logic stays in Rust.** The pure crates
-  (`kemxtri-engine`, `kemxtri-portal-core`, module domain code) are shared by
+  (`kemxtri-engine`, `kemxtri-organizer-core`, module domain code) are shared by
   the server, Studio and Venue so a rule is written once.
 - **Money is whole Rupiah** in integers (`BIGINT`), as today.
 - **Every write is idempotent** with a client-made key, because offline apps
@@ -156,32 +155,58 @@ Central server (Hostinger VPS)
 | Organizer staff  | Venue           | POS / exchange / gate for the events they are assigned to                |
 | Attendee         | Web             | Buy tickets, see their e-tickets                                         |
 
-One Better Auth user table holds everyone; a user has one kind (internal,
-organizer, organizer staff, attendee). Internal users are created by an
-Owner (no public sign-up).
+One user table (`accounts.users`, owned by `kemxtri-server`) holds
+everyone; a user has one kind (internal, organizer, organizer staff,
+attendee). Internal users are created by an Owner (no public sign-up).
 
 ---
 
 # Part B — project 1: the hub
 
-**Status** — Hub stage 1 built. Design change after the build: the web app
-and the server are one application in `apps/web/main` (React frontend in `src/`,
-the Rust `kemxtri-server` in `services/`), and accounts are implemented in Rust
-on the `accounts` schema instead of Better Auth. Later stage plans that mention
-`apps/server`, Better Auth or the `web` TypeScript server apply to this layout.
+**Status** — Hub stage 1 built and merged into `feat/hub` (1f23e60).
+
+**Revision after stage 1 (user decisions, 2026-11-30).** This part and the
+hub plans 2–6 were updated to match:
+
+- **No separate backend.** One Rust process, `kemxtri-server` in
+  `apps/web/main/services`, serves the RPC API, SSE, accounts, the Console
+  sync routes and both built web frontends, choosing the site by `Host`.
+  TypeScript is frontend only.
+- **Accounts in Rust**, schema `accounts` (scrypt passwords, sessions,
+  verification and reset links, Google sign-in). Better Auth is gone.
+  `kemxtri-server create-owner` makes the first Owner.
+- **Two web apps:** `apps/web/main` is the **Ticket Marketplace**
+  (attendees), `apps/web/organizer` the **Organizer dashboard** (the former
+  portal pages). Each site has its own origin, session cookie and account
+  kind.
+- **"Portal" is now "organizer"** in code, routes, error keys, topics and
+  docs (`kemxtri-organizer-core`, Console module `kemxtri-organizer`,
+  `/api/organizer/*`, topic `organizer`). Console's existing SQLite tables
+  and module name stay `portal_*` / `"portal"` because they are in the real
+  data.
+- **Crates:** `crates/postgres` (`kemxtri-postgres`: pool, `Tx`, `run`,
+  module migrations, shared `CommandError`) and `crates/organizer-core`.
+- **Deploy:** `deploy/dev` (PostgreSQL 17 for development in Docker,
+  `pnpm dev:db`) and `deploy/prod` (Caddy, `web` = the `kemxtri-server`
+  image with both frontends, PostgreSQL; `pnpm prod:deploy`).
+- The organizer data (profiles, price tables) is still in a SQLite file in
+  `ORGANIZER_DATA_DIR`; stage 5 moves it to PostgreSQL.
+- My call: the import tool is a `kemxtri-server import` subcommand, not a
+  separate app.
 
 ## Goals
 
 1. `kemxtri-server`: an Axum API on PostgreSQL that owns the ERP modules
-   (inventory, partners, sales, purchasing, finance, reports) and the portal
-   data, with the same rules and results as today's Console.
+   (inventory, partners, sales, purchasing, finance, reports) and the
+   organizer data, with the same rules and results as today's Console.
 2. **Console** becomes a client of that API: same screens, many users at
    once, live updates when another user changes something.
 3. **Studio** becomes its own Windows app with the Studio modules (projects,
    wristbands, artwork, datasets, merge, canvas, Generate/export) on a local
    SQLite store, synced with the server, working offline.
-4. One account system: internal users sign in to Console and Studio; the
-   portal's organizer accounts move to PostgreSQL unchanged.
+4. One account system in `kemxtri-server`: internal users sign in to
+   Console and Studio, organizers to the dashboard, attendees to the
+   marketplace.
 5. A one-time import of today's real data (`%APPDATA%\KEMXTRI\kemxtri.db`
    and its asset files) into the server and Studio, with a check that every
    total matches.
@@ -191,7 +216,7 @@ on the `accounts` schema instead of Better Auth. Later stage plans that mention
 ## Non-goals (project 1)
 
 - Tickets, POS, payouts, gate, the Venue app (projects 3–4).
-- New portal ordering features (project 2 — the revised portal stages 2–5).
+- New wristband ordering features (project 2 — the revised portal stages 2–5).
 - Finer roles than Owner/Staff.
 - Offline editing in Console.
 - macOS/Linux builds.
@@ -215,13 +240,13 @@ on the `accounts` schema instead of Better Auth. Later stage plans that mention
 ## Constraints
 
 - Existing stack: Tauri 2, React 19, TanStack Router/Query/Form/Table,
-  `@workspace/ui`, Rust 2024 (1.92), Axum 0.8, Better Auth, Docker Compose +
+  `@workspace/ui`, Rust 2024 (1.92), Axum 0.8, Docker Compose +
   Caddy on the Hostinger VPS, pnpm + Turborepo, `pnpm check` gate.
 - No test files or test tooling in the repo (scratch checks only).
 - Never touch the real data (`%APPDATA%\KEMXTRI`) except through the import,
   after a backup.
 - Copy in English with Indonesian translations; KEMXTRI in caps.
-- One VPS: PostgreSQL, server, web and Caddy share it. Size the VPS for
+- One VPS: PostgreSQL, `kemxtri-server` and Caddy share it. Size the VPS for
   that (at least 4 GB RAM recommended).
 
 ## Approaches
@@ -245,21 +270,24 @@ on the `accounts` schema instead of Better Auth. Later stage plans that mention
 apps/
   native/console     Tauri app: ERP screens, API client (was the combined app)
   native/studio      Tauri app: Studio screens + local store and sync (new)
-  web/main           Organizer/attendee site + Better Auth
-  server             kemxtri-server (Axum; replaces apps/web/engine)
+  web/main           Ticket Marketplace (React SPA)
+  web/main/services  kemxtri-server (Axum): API, accounts, sync, serves both
+                     web apps; subcommands create-owner, device-token, import
+  web/organizer      Organizer dashboard (React SPA)
 crates/
-  kernel, engine, portal-core           pure, shared (unchanged)
-  modules/<erp module>                  domain + PostgreSQL storage (sqlx)
+  kernel, engine, organizer-core        pure, shared
+  postgres                              pool, Tx, migrations, CommandError
+  production                            pure Studio/ERP rules (sheets_to_reserve)
+  modules/<erp module>                  domain + PostgreSQL storage
+  modules/studio-directory              studio.* directory tables + DTOs
   modules/<studio module>               domain + SQLite storage (rusqlite, unchanged)
-  api-types                             request/response types shared by server
-                                        and clients, TypeScript generated
 packages/
   ui, documents                         shared React
-  api-client                            typed fetch client + TanStack Query helpers
+  api-client                            generated typed client (pnpm api:client)
 ```
 
 ERP modules: inventory, partners, sales, purchasing, finance (+ reports,
-portal). Studio modules: projects, dataset, artwork, merge, export. The
+organizer). Studio modules: projects, dataset, artwork, merge, export. The
 module crates keep their domain code; each ERP crate's
 `infrastructure/sqlite.rs` is replaced by `infrastructure/postgres.rs`.
 
@@ -271,7 +299,8 @@ module crates keep their domain code; each ERP crate's
   rusqlite, so the port changes storage code, not use-case code.
 - **The composition root moves here.** Today's cross-module workflows in
   `apps/native/console/src-tauri/src/workflows` (sales ↔ partners,
-  ledger/auto-journal, reports, dashboard, portal) become server services.
+  ledger/auto-journal, reports, dashboard, organizer) become server services
+  in `apps/web/main/services/src/services`.
   Each command runs in one PostgreSQL transaction, as each Tauri command ran
   in one SQLite transaction.
 - **API shape:** JSON over HTTPS, `POST /api/v1/rpc/<command>` with the
@@ -288,31 +317,30 @@ module crates keep their domain code; each ERP crate's
   from the same per-series counters, taken inside the finalize transaction
   (row lock), so numbers never repeat.
 - **Live updates:** a server-sent-events stream `/api/v1/events` tells
-  clients which resources changed (`{ resource: "sales.order", id }`);
+  clients which module topic changed (`{ "topic": "sales" }`);
   Console invalidates the matching TanStack Query keys.
 - **Audit:** every write stores `changed_by` (user) and `device_id`.
 - **Idempotency:** writes accept an `Idempotency-Key` header; repeats
   return the first result (used by Studio sync now and Venue later).
-- The portal engine (`apps/web/engine`) becomes part of `kemxtri-server`;
-  the portal's TypeScript server calls it the same way it calls the engine
-  today.
+- The former portal engine is part of `kemxtri-server`; the Organizer
+  dashboard calls its `/api/organizer/*` routes directly.
 
 ### Auth
 
-- **Better Auth stays in `web`**, moved to PostgreSQL. It is the one
-  account system.
-- Console and Studio sign in with email + password against Better Auth
-  (bearer plugin) and keep the session token in the OS keychain (Windows
-  Credential Manager). No database credentials on any PC.
-- `kemxtri-server` verifies each request's token by looking up the session
-  in the shared PostgreSQL `session` table (read-only access to Better
-  Auth's tables), and reads the user's kind and role.
+- **Accounts are part of `kemxtri-server`** (schema `accounts`, built in
+  stage 1). It is the one account system.
+- Console and Studio sign in with email + password at
+  `/api/auth/sign-in/email` without an `Origin`, receive a bearer token and
+  keep it in the OS keychain (Windows Credential Manager). No database
+  credentials on any PC. Stage 3 restricts native sign-in to internal
+  accounts.
+- Each RPC request's bearer token is looked up in `accounts.sessions`; the
+  actor carries the user's kind and role.
 - Internal users: created by an Owner in Console → Settings → Users
-  (invitation email to set a password). The first Owner is created on the
-  server with a CLI command, as the device token is today.
-- Organizer sign-in on the web is unchanged. Portal stage 1 was never
-  deployed, so there are no organizer accounts to migrate; the portal's
-  tables are simply created on PostgreSQL.
+  (invitation email with a set-password link, reusing the reset-link
+  mechanism). The first Owner is created with `kemxtri-server create-owner`.
+- Browsers sign in on their own site with a per-site `HttpOnly` cookie.
+  Portal stage 1 was never deployed, so there are no accounts to migrate.
 
 ### Console as an API client
 
@@ -361,7 +389,7 @@ module crates keep their domain code; each ERP crate's
 - **Projects from web orders (project 2):** the server never writes
   bundles. A paid order becomes a "project to build" in the directory;
   Studio builds the bundle locally from the order snapshot (with the
-  shared `portal-studio` crate) when a user accepts it, then checks it in.
+  shared `organizer-studio` crate) when a user accepts it, then checks it in.
 - **Studio ↔ ERP facts** replace today's in-transaction workflows:
   - Studio sends **wristband facts** (material, quantity, printed rows, lock
     state) when they change; the server recomputes the **reservation** with
@@ -395,16 +423,16 @@ module crates keep their domain code; each ERP crate's
 ### Data store
 
 - **PostgreSQL 17** in Docker on the VPS, one database `kemxtri`, schemas
-  per module (`inventory.*`, `sales.*`, …) plus Better Auth's tables in
-  `auth`. Migrations per module in the module crate, run by
+  per module (`inventory.*`, `sales.*`, …) plus `system` and `accounts`.
+  Migrations per module in the module crate, run by
   `kemxtri-server` on start, tracked like today's per-module versions.
 - **File store:** content-addressed files (SHA-256) on a Docker volume
-  (artwork, datasets, canvases, exports, portal uploads), served through
-  the API with auth. Same layout as the portal's file mirror.
+  (artwork, datasets, canvases, exports, organizer uploads), served through
+  the API with auth. Same layout as the organizer file mirror.
 
 ### Migration of today's data
 
-- A one-time `kemxtri-import` CLI reads a copy of `kemxtri.db` and its
+- A one-time `kemxtri-server import` subcommand reads a copy of `kemxtri.db` and its
   assets:
   - ERP tables → PostgreSQL via the server's storage code;
   - Studio projects → uploaded to the server's project store, and the
@@ -421,13 +449,14 @@ module crates keep their domain code; each ERP crate's
 - Nightly `pg_dump` (custom format) + file store snapshot at 02:00 Jakarta,
   14 kept on the VPS.
 - Console on an Owner's PC pulls the latest dump and new files, as it pulls
-  portal backups today.
+  organizer backups today.
 - A documented restore procedure tested once on a scratch VPS/container.
 
 ### Deploy
 
-- Docker Compose: `caddy`, `web`, `server`, `postgres`. Only Caddy is
-  public; PostgreSQL has no host port.
+- Docker Compose (`deploy/prod`): `caddy`, `web` (the `kemxtri-server`
+  image with both frontends), `postgres`. Only Caddy is public; PostgreSQL
+  has no host port.
 - Console and Studio installers (Windows) built by `pnpm tauri build` per
   app; each app checks the server's API version on sign-in and asks for an
   update when it is too old.
@@ -448,9 +477,10 @@ module crates keep their domain code; each ERP crate's
 4. **Studio offline and shared projects:** project directory and bundles,
    check-out/in, facts and production events, offline Generate within
    reservations, server code registry.
-5. **Portal on the hub:** the portal's SQLite and device-token sync replaced
-   by PostgreSQL and direct server calls; portal stage 1 features unchanged.
-6. **Import, backups, deploy:** `kemxtri-import` with its verification
+5. **Organizer data on PostgreSQL:** the server's organizer SQLite and the
+   device-token sync replaced by PostgreSQL and RPC; portal stage 1
+   features unchanged.
+6. **Import, backups, deploy:** `kemxtri-server import` with its verification
    report, backups, installers, go-live on the VPS.
 
 ## My calls (the user can overrule any)
@@ -458,7 +488,8 @@ module crates keep their domain code; each ERP crate's
 - Midtrans for collection, Midtrans Iris for payouts (projects 3–4).
 - ID numbers encrypted at rest, shown masked, deleted 90 days after the
   event (UU PDP).
-- One Better Auth account system for every kind of user.
+- One account system for every kind of user (in Rust since stage 1, user
+  decision).
 - Internal roles Owner and Staff to start.
 - Console needs the server to change data; offline it is read-only from
   cache. Studio is fully offline for projects it has checked out.
@@ -473,10 +504,8 @@ module crates keep their domain code; each ERP crate's
   refuses Generate, as decided for inventory.
 - **A broken lock never loses work:** production events always count, and
   unsynced edits become a conflict copy.
-- **The web app keeps no business tables**; all its data goes through
-  `kemxtri-server`.
-- Better Auth stays in the Node web app; the Rust server verifies sessions
-  from the shared table rather than re-implementing auth.
+- **One server process** (user decision after stage 1): API, accounts and
+  both web frontends in `kemxtri-server`.
 - PostgreSQL 17 on the same VPS (no managed database), schemas per module.
 - The synchronous `postgres` crate + `r2d2` pool in `spawn_blocking`
   (facades stay synchronous), instead of async sqlx.
@@ -485,20 +514,20 @@ module crates keep their domain code; each ERP crate's
   `master` keeps today's one-PC app working until stage 6 imports the real
   data and goes live. Studio is moved out of Console in stage 3 (calling
   the server for stock while online) and gets offline sync in stage 4.
-- The import tool grows module by module from stage 2 (it is also how
+- The import subcommand grows module by module from stage 2 (it is also how
   each port is checked against real-shaped data); stage 6 adds Studio,
   the verification report and the real run.
-- Portal stage 1's device token and Console ↔ portal sync are retired in
-  stage 5; the portal plans for stages 2–5 are rewritten as project 2 on
-  the hub.
+- Portal stage 1's device token and Console ↔ organizer sync are retired
+  in stage 5; the portal plans for stages 2–5 are rewritten as project 2
+  on the hub.
 - Optimistic concurrency with a `version` per record and 409 on conflict.
 
 ## Left to the builder
 
 - Exact endpoint list and naming per module, as long as each current Tauri
   command has an equivalent.
-- sqlx query style and how module crates expose async storage.
-- How Studio's sync loop schedules uploads (reuse portal stage 1's
+- Query style inside each module's `infrastructure/postgres.rs`.
+- How Studio's sync loop schedules uploads (reuse the organizer sync's
   backoff/outbox pattern).
 - Keychain crate choice on Windows.
 - How the verification report is formatted.

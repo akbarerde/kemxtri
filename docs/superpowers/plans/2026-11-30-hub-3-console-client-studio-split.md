@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **Revised 2026-11-30 after hub stage 1** (see the spec's Part B "Revision after stage 1"): `kemxtri-server` lives in `apps/web/main/services`, accounts are in Rust (schema `accounts`, no Better Auth), "portal" is now "organizer", the shared crate is `kemxtri-postgres`, and deploy files are in `deploy/dev` and `deploy/prod`.
+
 **Goal:**
 
 - **Console:** becomes the ERP app on `kemxtri-server`. Team members sign in, see each other's changes live, and keep a read-only view when offline. An Owner manages users.
@@ -35,7 +37,7 @@
   - Studio's data folder is `%APPDATA%\KEMXTRI Studio`, overridable with `KEMXTRI_DATA_DIR` as today.
   - Neither app ever opens `%APPDATA%\KEMXTRI`.
 - **Server settings:**
-  - The server URL is a setting in both apps: default `https://<domain from PUBLIC_ORIGIN>`, `http://localhost:8080` in dev.
+  - The server URL is a setting in both apps: default `https://<ORGANIZER_DOMAIN>` (the server answers the API on either site), `http://localhost:8080` in dev.
   - Each app makes a device id (UUID v7) on first start, stored in its settings file and sent as `X-Device-Id`.
 - **Copy:**
   - Sign-in screen title: "Sign in to KEMXTRI Console" / "Sign in to KEMXTRI Studio".
@@ -67,7 +69,7 @@
   - `device_id(data_dir: &Path) -> String`.
 - `packages/session` (`@workspace/session`):
   - `<SessionProvider app="console" | "studio">` with `useSession() → { user, signIn(email, password), signOut() }`;
-  - signs in through `POST <server>/api/auth/sign-in/email` and reads the bearer token from the `set-auth-token` header (the Better Auth bearer plugin; verify the header name in the docs);
+  - signs in through `POST <server>/api/auth/sign-in/email` without an `Origin` header and reads `{ token }` from the JSON body (stage 1's Rust accounts);
   - then `api.whoami()` refuses non-internal users;
   - configures `@workspace/api-client` (`getToken`, `deviceId`, `onSignedOut` → clears the session and goes to `/sign-in?next=<route>`);
   - `<SignInPage />` with email, password, and a server URL field under "Server settings";
@@ -79,7 +81,7 @@
   - the user menu in the sidebar footer (name, role, Sign out).
 
 - [ ] **Step 1:** Implement, then run `pnpm bindings`, clippy, typecheck and lint.
-- [ ] **Step 2:** CDP + scratch with a local server (`pnpm hub:db` and the server and web from stage 1):
+- [ ] **Step 2:** CDP + scratch with a local server (`pnpm dev:db` and `kemxtri-server` from stage 1):
   - an owner signs in, restarts the app, and is still signed in (token in Credential Manager);
   - an organizer account → "This account can't sign in here.";
   - with `disabled = true` set while open → the next action goes to sign-in, and after signing in again it returns to the same route;
@@ -90,11 +92,11 @@
 
 **Files:**
 
-- Every file under `apps/native/console/src/features/{partners,inventory,sales,purchasing,finance,reports,erp-dashboard,portal}`, plus the ERP routes. Their `queries.ts` call `api.<command>` with the same arguments.
+- Every file under `apps/native/console/src/features/{partners,inventory,sales,purchasing,finance,reports,erp-dashboard,organizer}`, plus the ERP routes. Their `queries.ts` call `api.<command>` with the same arguments.
 - **Mutations:** each mutation makes one `crypto.randomUUID()` idempotency key per user action and reuses it on retry. Add `packages/api-client/src/query.ts` with `useServerMutation(fn, { topics })`, which keeps the key for the life of the mutation attempt.
 - **Forms:** forms that edit versioned records send `expectedVersion` (the loaded `version`).
 - **Errors:** `src/lib/ipc/errors.ts` handles server `CommandError`s the same way. Network failure shows "Couldn't reach the server — try again".
-- **Cleanup:** remove the ERP Tauri commands from `src-tauri/src/commands`, the ERP and portal workflows, and the ERP module crates and `kemxtri-portal` from Console's `Cargo.toml`. Run `pnpm bindings`.
+- **Cleanup:** remove the ERP Tauri commands from `src-tauri/src/commands`, the ERP and organizer workflows, and the ERP module crates and `kemxtri-organizer` from Console's `Cargo.toml`. Settings → Organizer (device token sync) stays until stage 5. Run `pnpm bindings`.
 
 - [ ] **Step 1:** Implement, `pnpm bindings`, clippy, typecheck, lint, build.
 - [ ] **Step 2:** CDP on a scratch import (stage 2's tool):
@@ -127,9 +129,9 @@
 
 **Files:**
 
-- Server `services/users.rs` (Access::Owner). It reads `auth.user` through a new grant for updating only `role` and `disabled`. Commands:
-  - `list_users`;
-  - `invite_user { email, name, role }`: calls the web's internal endpoint `POST /api/internal/invite`, authenticated with `INTERNAL_TOKEN` (env, shared by `server` and `web`), which creates the internal user and sends Better Auth's reset-password email as the invitation;
+- Server `services/users.rs` (Access::Owner), on `accounts.users` (same process, no extra grant). Commands:
+  - `list_users` (internal accounts);
+  - `invite_user { email, name, role }`: creates the internal user without a password and sends the existing reset link (`accounts.links`, purpose `reset`) as the invitation, on the organizer origin's `/reset-password` page;
   - `set_user_role`;
   - `set_user_disabled`, which also deletes that user's sessions.
 
@@ -155,7 +157,7 @@
   - features `projects`, `artwork`, `canvas`, `dataset`, `codes`, `generate`, `history`, `dashboard`;
   - commands `projects`, `artwork`, `canvas`, `dataset`, `generate`, `history`, `preview`, `project_file`, `backup`;
   - workflows `canvas`, `cascade`, `dataset`, `generate`, `history`, `preview`, `project_file`, `status`, `wristband`, `backup`;
-  - `db.rs`, with only the Studio module migrations plus `system`. The ERP modules (inventory, partners, sales, purchasing, finance, portal) are **retired** in Studio's runner: their recorded versions are ignored, not `NewerData`, and their tables are left untouched. A scratch copy of today's full database therefore opens in Studio.
+  - `db.rs`, with only the Studio module migrations plus `system`. The ERP modules (inventory, partners, sales, purchasing, finance, and the organizer module, whose recorded name is still `portal`) are **retired** in Studio's runner: their recorded versions are ignored, not `NewerData`, and their tables are left untouched. A scratch copy of today's full database therefore opens in Studio.
 - **Sidebar tabs:**
   - Console keeps `erp` and `chat`, and its home becomes `/erp`.
   - Studio has `studio` only.
