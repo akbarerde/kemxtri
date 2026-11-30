@@ -54,8 +54,8 @@ pub fn delete_project(state: &AppState, id: &str) -> Result<(), CommandError> {
         layouts.remove(&wristband.id)?;
     }
     Exports::new(&conn, &SystemClock).remove_project(id)?;
+    crate::server_link::delete_project(&conn, id)?;
     tx.commit()?;
-    crate::server_link::delete_project(id);
     Ok(())
 }
 

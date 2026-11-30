@@ -3,45 +3,43 @@
 //! are (facts, from which the server keeps the material reservations) and
 //! asks it to take the sheets a Generate run prints.
 //!
-//! Facts go through a queue, saved in the data folder, that a background
-//! thread sends, so editing never waits for the network and a missed send is
-//! retried, even after a restart. The sheets are taken synchronously: a run
-//! that can't reach the server does not print (stage 4 adds offline
-//! printing); sheets that must go back are queued until the server has them.
+//! Facts and deletes go through the outbox (`sync`), written in the same
+//! transaction as the change they report and sent by a background thread, so
+//! editing never waits for the network and a missed send is retried, even
+//! after a restart. The sheets of an online Generate run are taken
+//! synchronously; a run that can't reach the server prints offline within the
+//! sheets already reserved for its wristband (see `workflows::generate`).
 
 use std::collections::BTreeSet;
-use std::path::PathBuf;
-use std::sync::{Condvar, Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
 
 use kemxtri_desktop_session as session;
 use kemxtri_export::{Exports, ScopeDto};
-use kemxtri_kernel::clock::SystemClock;
+use kemxtri_kernel::clock::{Clock, SystemClock};
 use kemxtri_kernel::message::Message;
 use kemxtri_postgres::error::{CommandError as SharedCommandError, MessageDto, ParamDto};
 use kemxtri_projects::{Projects, WristbandStatusDto};
-use rusqlite::Connection;
-use serde::{Deserialize, Serialize};
+use rusqlite::{Connection, params};
 use serde_json::{Value, json};
-use tauri::{AppHandle, Manager};
 
 use crate::error::CommandError;
 use crate::startup;
 use crate::state::AppState;
+use crate::sync;
+use crate::sync::outbox::{self, DELETE_FACTS, PRODUCTION_RETURN, PROJECT_FACTS, WRISTBAND_FACTS};
 
 const TIMEOUT: Duration = Duration::from_secs(30);
-const RETRY: Duration = Duration::from_secs(15);
-const FLUSH_AFTER: Duration = Duration::from_millis(800);
+const PING_TIMEOUT: Duration = Duration::from_secs(4);
 
 /// Reaching the server, signed in as the person using this PC.
-struct Link {
+pub(crate) struct Link {
     base_url: String,
     token: String,
     device_id: String,
 }
 
 impl Link {
-    fn open(state: &AppState) -> Result<Self, CommandError> {
+    pub(crate) fn open(state: &AppState) -> Result<Self, CommandError> {
         let token = session::get_session(&state.keychain_id)
             .ok()
             .flatten()
@@ -55,17 +53,40 @@ impl Link {
         })
     }
 
+    /// Whether the server answers at all (it needs no sign-in to).
+    pub(crate) fn reachable(&self) -> bool {
+        let agent: ureq::Agent = ureq::Agent::config_builder()
+            .timeout_global(Some(PING_TIMEOUT))
+            .http_status_as_error(false)
+            .build()
+            .into();
+        agent
+            .get(format!("{}/api/health", self.base_url))
+            .call()
+            .is_ok_and(|response| response.status().is_success())
+    }
+
     /// One RPC call. `key` makes a retry of a write answer as the first did.
-    fn call(&self, command: &str, args: Value, key: Option<&str>) -> Result<Value, CommandError> {
+    pub(crate) fn call(
+        &self,
+        command: &str,
+        args: Value,
+        key: Option<&str>,
+    ) -> Result<Value, CommandError> {
         self.attempt(command, args, key)
             .map_err(|failure| match failure {
-                Failure::Retry(error) | Failure::Refused(error) => error,
+                Failure::Retry(error) | Failure::Refused(error) | Failure::Locked(error) => error,
             })
     }
 
     /// [`Self::call`], telling a refusal of this request apart from a
     /// failure worth retrying.
-    fn attempt(&self, command: &str, args: Value, key: Option<&str>) -> Result<Value, Failure> {
+    pub(crate) fn attempt(
+        &self,
+        command: &str,
+        args: Value,
+        key: Option<&str>,
+    ) -> Result<Value, Failure> {
         let agent: ureq::Agent = ureq::Agent::config_builder()
             .timeout_global(Some(TIMEOUT))
             .http_status_as_error(false)
@@ -87,24 +108,35 @@ impl Link {
             .body_mut()
             .read_json()
             .map_err(|_| Failure::Retry(connect_error()))?;
-        match status {
-            200..300 => Ok(body),
-            // Signed out, not allowed, or too busy: may pass later.
-            401 | 403 | 408 | 429 => Err(Failure::Retry(server_error(&body))),
-            400..500 => Err(Failure::Refused(server_error(&body))),
-            _ => Err(Failure::Retry(server_error(&body))),
-        }
+        classify(status, &body)
     }
 }
 
-enum Failure {
+/// How a reply is told apart: done, worth retrying, or a refusal.
+pub(crate) fn classify(status: u16, body: &Value) -> Result<Value, Failure> {
+    match status {
+        200..300 => Ok(body.clone()),
+        // Signed out, not allowed, or too busy: may pass later.
+        401 | 403 | 408 | 429 => Err(Failure::Retry(server_error(body))),
+        // Another PC holds the project: it may be released.
+        409 if body["text"]["key"].as_str() == Some("error.studio.locked") => {
+            Err(Failure::Locked(server_error(body)))
+        }
+        400..500 => Err(Failure::Refused(server_error(body))),
+        _ => Err(Failure::Retry(server_error(body))),
+    }
+}
+
+pub(crate) enum Failure {
     /// The connection, the session or the server failed: try again later.
     Retry(CommandError),
     /// The server refused this request itself; resending won't help.
     Refused(CommandError),
+    /// Another PC holds the project: wait until it lets go.
+    Locked(CommandError),
 }
 
-fn connect_error() -> CommandError {
+pub(crate) fn connect_error() -> CommandError {
     SharedCommandError::Database {
         message: "Connect to the server to print.".into(),
         text: Message::new("error.studio.connect").into(),
@@ -112,7 +144,7 @@ fn connect_error() -> CommandError {
     .into()
 }
 
-fn signed_out() -> CommandError {
+pub(crate) fn signed_out() -> CommandError {
     SharedCommandError::Unauthorized {
         message: "Sign in to continue.".into(),
         text: Message::new("error.auth.signedOut").into(),
@@ -149,7 +181,7 @@ fn message_dto(value: &Value) -> MessageDto {
 }
 
 /// The server's `CommandError` JSON, as the same error here.
-fn server_error(body: &Value) -> CommandError {
+pub(crate) fn server_error(body: &Value) -> CommandError {
     let message = body
         .get("message")
         .and_then(Value::as_str)
@@ -219,127 +251,83 @@ fn return_sheets(state: &AppState, run_key: &str) -> Result<(), CommandError> {
     Ok(())
 }
 
-// ---- the queue: facts, deletes and sheets to give back -----------------
+// ---- facts, deletes and sheets to give back, through the outbox --------
 
-/// What the server still has to hear. Kept in `server-queue.json` in the
-/// data folder, so a change made offline (or just before closing) is sent
-/// at the next start instead of being lost.
-#[derive(Default, Serialize, Deserialize)]
-#[serde(default)]
-struct Pending {
-    /// Wristbands whose facts changed.
-    sync: BTreeSet<String>,
-    /// Projects whose facts changed (created, renamed).
-    projects: BTreeSet<String>,
-    delete_wristbands: BTreeSet<String>,
-    delete_projects: BTreeSet<String>,
-    /// Generate runs whose sheets go back to stock.
-    returns: BTreeSet<String>,
-    /// Generate runs between taking their sheets and publishing their files.
-    /// One still here at start never finished, so its sheets go back.
-    open_runs: BTreeSet<String>,
-    /// Send every project and wristband.
-    everything: bool,
+fn storage(error: rusqlite::Error) -> CommandError {
+    CommandError::from(error)
 }
 
-impl Pending {
-    fn is_empty(&self) -> bool {
-        self.sync.is_empty()
-            && self.projects.is_empty()
-            && self.delete_wristbands.is_empty()
-            && self.delete_projects.is_empty()
-            && self.returns.is_empty()
-            && !self.everything
+/// The wristband changed (material, quantity, what it printed): the server
+/// is told in the same transaction as the change.
+pub fn sync_wristband(conn: &Connection, wristband_id: &str) -> Result<(), CommandError> {
+    let facts = wristband_facts(conn, wristband_id)?;
+    // The wristband's project must be known on the server before it is.
+    if let Some(project) = facts["projectId"].as_str() {
+        let project = project.to_owned();
+        outbox::enqueue_unless_same(
+            conn,
+            PROJECT_FACTS,
+            &project,
+            &project_facts(conn, &project)?,
+        )
+        .map_err(storage)?;
     }
-
-    /// Puts back work that could not be sent.
-    fn merge(&mut self, work: Pending) {
-        self.sync.extend(work.sync);
-        self.projects.extend(work.projects);
-        self.delete_wristbands.extend(work.delete_wristbands);
-        self.delete_projects.extend(work.delete_projects);
-        self.returns.extend(work.returns);
-        self.open_runs.extend(work.open_runs);
-        self.everything |= work.everything;
-    }
+    outbox::enqueue_unless_same(conn, WRISTBAND_FACTS, wristband_id, &facts).map_err(storage)?;
+    sync::wake();
+    Ok(())
 }
 
-static PENDING: Mutex<Pending> = Mutex::new(Pending {
-    sync: BTreeSet::new(),
-    projects: BTreeSet::new(),
-    delete_wristbands: BTreeSet::new(),
-    delete_projects: BTreeSet::new(),
-    returns: BTreeSet::new(),
-    open_runs: BTreeSet::new(),
-    everything: false,
-});
-static WAKE: Condvar = Condvar::new();
-static QUEUE_FILE: OnceLock<PathBuf> = OnceLock::new();
-const QUEUE_FILE_NAME: &str = "server-queue.json";
-
-fn pending() -> MutexGuard<'static, Pending> {
-    PENDING.lock().unwrap_or_else(|e| e.into_inner())
-}
-
-/// Writes the queue to disk (replacing the file in one step). Failures are
-/// logged: the queue in memory still works until the app closes.
-fn save(pending: &Pending) {
-    let Some(path) = QUEUE_FILE.get() else {
-        return;
-    };
-    let saved = serde_json::to_vec(pending)
-        .map_err(std::io::Error::other)
-        .and_then(|bytes| {
-            let part = path.with_extension("json.part");
-            std::fs::write(&part, bytes)?;
-            std::fs::rename(&part, path)
-        });
-    if let Err(error) = saved {
-        startup::log(&format!("Couldn't save the server queue: {error}"));
-    }
-}
-
-fn queue(change: impl FnOnce(&mut Pending)) {
-    let mut pending = pending();
-    change(&mut pending);
-    save(&pending);
-    WAKE.notify_one();
-}
-
-/// The wristband changed (material, quantity, what it printed): tell the server.
-pub fn sync_wristband(wristband_id: &str) {
-    queue(|p| {
-        p.delete_wristbands.remove(wristband_id);
-        p.sync.insert(wristband_id.to_owned());
-    });
-}
-
-/// The project was created or renamed: tell the server.
-pub fn sync_project(project_id: &str) {
-    queue(|p| {
-        p.projects.insert(project_id.to_owned());
-    });
+/// The project was created or renamed.
+pub fn sync_project(conn: &Connection, project_id: &str) -> Result<(), CommandError> {
+    outbox::enqueue_unless_same(
+        conn,
+        PROJECT_FACTS,
+        project_id,
+        &project_facts(conn, project_id)?,
+    )
+    .map_err(storage)?;
+    sync::wake();
+    Ok(())
 }
 
 /// The wristband was deleted: the server frees its reservation.
-pub fn delete_wristband(wristband_id: &str) {
-    queue(|p| {
-        p.sync.remove(wristband_id);
-        p.delete_wristbands.insert(wristband_id.to_owned());
-    });
+pub fn delete_wristband(conn: &Connection, wristband_id: &str) -> Result<(), CommandError> {
+    outbox::cancel(conn, WRISTBAND_FACTS, wristband_id).map_err(storage)?;
+    outbox::enqueue(
+        conn,
+        DELETE_FACTS,
+        wristband_id,
+        &json!({ "wristbandId": wristband_id }),
+    )
+    .map_err(storage)?;
+    sync::wake();
+    Ok(())
 }
 
 /// The project (and its wristbands) was deleted.
-pub fn delete_project(project_id: &str) {
-    queue(|p| {
-        p.projects.remove(project_id);
-        p.delete_projects.insert(project_id.to_owned());
-    });
+pub fn delete_project(conn: &Connection, project_id: &str) -> Result<(), CommandError> {
+    outbox::cancel(conn, PROJECT_FACTS, project_id).map_err(storage)?;
+    outbox::enqueue(
+        conn,
+        DELETE_FACTS,
+        project_id,
+        &json!({ "projectId": project_id }),
+    )
+    .map_err(storage)?;
+    sync::wake();
+    Ok(())
 }
 
-/// Sends every project and wristband (at start).
-pub fn sync_everything() {
-    queue(|p| p.everything = true);
+/// Sends every project and wristband (at start, after a restore).
+pub fn sync_everything(conn: &Connection) -> Result<(), CommandError> {
+    let ids = local_ids(conn)?;
+    for project in &ids.projects {
+        sync_project(conn, project)?;
+    }
+    for wristband in &ids.wristbands {
+        sync_wristband(conn, wristband)?;
+    }
+    Ok(())
 }
 
 /// The project and wristband ids on this PC, to compare across a restore.
@@ -366,33 +354,45 @@ pub fn local_ids(conn: &Connection) -> Result<LocalIds, CommandError> {
 
 /// The data was replaced (a restore): what is gone is deleted on the server,
 /// and everything else is sent again.
-pub fn replaced(before: LocalIds, after: &LocalIds) {
-    queue(|p| {
-        for id in before.wristbands.difference(&after.wristbands) {
-            p.sync.remove(id);
-            p.delete_wristbands.insert(id.clone());
-        }
-        for id in before.projects.difference(&after.projects) {
-            p.projects.remove(id);
-            p.delete_projects.insert(id.clone());
-        }
-        p.everything = true;
-    });
+pub fn replaced(
+    conn: &Connection,
+    before: &LocalIds,
+    after: &LocalIds,
+) -> Result<(), CommandError> {
+    for id in before.wristbands.difference(&after.wristbands) {
+        delete_wristband(conn, id)?;
+    }
+    for id in before.projects.difference(&after.projects) {
+        delete_project(conn, id)?;
+    }
+    sync_everything(conn)
 }
 
 /// A Generate run is about to take sheets: until [`finish_run`], it counts
 /// as unfinished, so a crash gives its sheets back at the next start.
-pub fn begin_run(run_key: &str) {
-    queue(|p| {
-        p.open_runs.insert(run_key.to_owned());
-    });
+pub fn begin_run(state: &AppState, wristband_id: &str, run_key: &str) -> Result<(), CommandError> {
+    state
+        .lock_db()?
+        .execute(
+            "INSERT OR REPLACE INTO sync_pending_takes (run_key, wristband_id, started_at_ms)
+             VALUES (?1, ?2, ?3)",
+            params![run_key, wristband_id, SystemClock.now_unix_ms()],
+        )
+        .map_err(storage)?;
+    Ok(())
 }
 
 /// The run's files are published: its sheets stay taken.
-pub fn finish_run(run_key: &str) {
-    queue(|p| {
-        p.open_runs.remove(run_key);
+pub fn finish_run(state: &AppState, run_key: &str) {
+    let removed = state.lock_db().map(|conn| {
+        conn.execute(
+            "DELETE FROM sync_pending_takes WHERE run_key = ?1",
+            [run_key],
+        )
     });
+    if !matches!(removed, Ok(Ok(_))) {
+        startup::log(&format!("Couldn't close run {run_key}"));
+    }
 }
 
 /// The run printed nothing: its sheets go back now, or as soon as the
@@ -402,12 +402,95 @@ pub fn return_run(state: &AppState, run_key: &str) {
         startup::log(&format!(
             "Couldn't return the sheets of run {run_key} yet; queued: {error}"
         ));
-        queue(|p| {
-            p.open_runs.remove(run_key);
-            p.returns.insert(run_key.to_owned());
-        });
+        queue_return(state, run_key);
     } else {
-        finish_run(run_key);
+        finish_run(state, run_key);
+    }
+}
+
+/// Queues the return of a run's sheets and closes the run, together.
+fn queue_return(state: &AppState, run_key: &str) {
+    let queued = state.lock_db().and_then(|conn| {
+        let tx = conn.unchecked_transaction().map_err(storage)?;
+        outbox::enqueue(
+            &tx,
+            PRODUCTION_RETURN,
+            &format!("run:{run_key}"),
+            &json!({ "runKey": run_key }),
+        )
+        .map_err(storage)?;
+        tx.execute(
+            "DELETE FROM sync_pending_takes WHERE run_key = ?1",
+            [run_key],
+        )
+        .map_err(storage)?;
+        tx.commit().map_err(storage)?;
+        Ok(())
+    });
+    match queued {
+        Ok(()) => sync::wake(),
+        Err(error) => startup::log(&format!(
+            "Couldn't queue the return of run {run_key}: {error}"
+        )),
+    }
+}
+
+/// At start: runs cut off between taking and publishing never printed, so
+/// their sheets go back (queued, then sent with the rest).
+pub fn return_unfinished_runs(state: &AppState) {
+    let keys: Vec<String> = state
+        .lock_db()
+        .ok()
+        .and_then(|conn| {
+            let mut statement = conn
+                .prepare("SELECT run_key FROM sync_pending_takes ORDER BY started_at_ms")
+                .ok()?;
+            statement
+                .query_map([], |row| row.get(0))
+                .ok()?
+                .collect::<Result<_, _>>()
+                .ok()
+        })
+        .unwrap_or_default();
+    for key in keys {
+        queue_return(state, &key);
+    }
+}
+
+/// Hub stage 3 kept its queue in `server-queue.json`: the sheets it still had
+/// to give back move to the outbox, and the file goes. (Facts in it are sent
+/// again at every start anyway.)
+pub fn import_old_queue(state: &AppState) {
+    let path = state.data_dir.join("server-queue.json");
+    let Ok(bytes) = std::fs::read(&path) else {
+        return;
+    };
+    let queue: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+    let keys: Vec<String> = ["returns", "open_runs"]
+        .iter()
+        .filter_map(|name| queue[name].as_array())
+        .flatten()
+        .filter_map(|key| key.as_str().map(str::to_owned))
+        .collect();
+    let moved = state.lock_db().and_then(|conn| {
+        let tx = conn.unchecked_transaction().map_err(storage)?;
+        for key in &keys {
+            outbox::enqueue(
+                &tx,
+                PRODUCTION_RETURN,
+                &format!("run:{key}"),
+                &json!({ "runKey": key }),
+            )
+            .map_err(storage)?;
+        }
+        tx.commit().map_err(storage)?;
+        Ok(())
+    });
+    match moved {
+        Ok(()) => {
+            let _ = std::fs::remove_file(&path);
+        }
+        Err(error) => startup::log(&format!("Couldn't move the old server queue: {error}")),
     }
 }
 
@@ -478,139 +561,13 @@ fn project_facts(conn: &Connection, id: &str) -> Result<Value, CommandError> {
     }))
 }
 
-/// Sends everything queued. A failure leaves it queued for the next try.
-fn flush(app: &AppHandle) -> Result<(), CommandError> {
-    let state = app.state::<AppState>();
-    let work = {
-        let mut pending = pending();
-        let open_runs = std::mem::take(&mut pending.open_runs);
-        let work = std::mem::take(&mut *pending);
-        pending.open_runs = open_runs;
-        work
-    };
-    if work.is_empty() {
-        return Ok(());
-    }
-    let sent = send(&state, &work);
-    let mut pending = pending();
-    if sent.is_err() {
-        pending.merge(work);
-    }
-    save(&pending);
-    sent
-}
-
-/// One call whose refusal concerns only this item: it is logged and
-/// skipped, so one bad fact can't hold up the rest. A connection problem
-/// (or being signed out) stops the send, and everything is tried again.
-fn deliver(link: &Link, command: &str, args: Value, key: Option<&str>) -> Result<(), CommandError> {
-    match link.attempt(command, args, key) {
-        Ok(_) => Ok(()),
-        Err(Failure::Refused(error)) => {
-            startup::log(&format!("The server refused {command}; skipped: {error}"));
-            Ok(())
-        }
-        Err(Failure::Retry(error)) => Err(error),
-    }
-}
-
-fn send(state: &AppState, work: &Pending) -> Result<(), CommandError> {
-    let link = Link::open(state)?;
-    let mut wristbands = work.sync.clone();
-    let mut projects = work.projects.clone();
-    if work.everything {
-        let ids = local_ids(&*state.lock_db()?)?;
-        wristbands.extend(ids.wristbands);
-        projects.extend(ids.projects);
-    }
-    for id in &work.delete_wristbands {
-        deliver(
-            &link,
-            "studio_delete_facts",
-            json!({ "wristbandId": id }),
-            None,
-        )?;
-    }
-    for id in &work.delete_projects {
-        deliver(
-            &link,
-            "studio_delete_facts",
-            json!({ "projectId": id }),
-            None,
-        )?;
-    }
-    // Read under the lock, send outside it. Anything deleted since it was
-    // queued has nothing to tell (its delete is queued too).
-    let wristband_facts: Vec<Value> = {
-        let conn = state.lock_db()?;
-        wristbands
-            .iter()
-            .filter_map(|id| wristband_facts(&conn, id).ok())
-            .collect()
-    };
-    // A wristband's project must be known on the server before it is.
-    projects.extend(
-        wristband_facts
-            .iter()
-            .filter_map(|facts| facts["projectId"].as_str().map(str::to_owned)),
-    );
-    let project_facts: Vec<Value> = {
-        let conn = state.lock_db()?;
-        projects
-            .iter()
-            .filter_map(|id| project_facts(&conn, id).ok())
-            .collect()
-    };
-    for facts in project_facts {
-        deliver(&link, "studio_project_facts", facts, None)?;
-    }
-    for facts in wristband_facts {
-        deliver(&link, "studio_wristband_facts", facts, None)?;
-    }
-    for run_key in &work.returns {
-        deliver(
-            &link,
-            "production_return",
-            json!({ "runKey": run_key }),
-            Some(&format!("return:{run_key}")),
-        )?;
-    }
-    Ok(())
-}
-
-/// Loads the saved queue and starts the thread that sends it.
-pub fn start(app: AppHandle) {
-    let path = app.state::<AppState>().data_dir.join(QUEUE_FILE_NAME);
-    let saved: Option<Pending> = std::fs::read(&path)
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok());
-    let _ = QUEUE_FILE.set(path);
-    queue(|p| {
-        if let Some(saved) = saved {
-            p.merge(saved);
-        }
-        // Runs still open were cut off by the app closing: nothing was
-        // published, so their sheets go back.
-        let open = std::mem::take(&mut p.open_runs);
-        p.returns.extend(open);
-        p.everything = true;
-    });
-    std::thread::spawn(move || {
-        loop {
-            {
-                let mut pending = pending();
-                while pending.is_empty() {
-                    pending = WAKE.wait(pending).unwrap_or_else(|e| e.into_inner());
-                }
-            }
-            std::thread::sleep(FLUSH_AFTER);
-            if let Err(error) = flush(&app) {
-                // Offline or signed out: try again in a while.
-                startup::log(&format!(
-                    "Couldn't send wristband facts to the server: {error}"
-                ));
-                std::thread::sleep(RETRY);
-            }
-        }
-    });
+/// The command and arguments that send an outbox item.
+pub(crate) fn request_of(item: &outbox::Item) -> Option<&'static str> {
+    Some(match item.kind.as_str() {
+        PROJECT_FACTS => "studio_project_facts",
+        WRISTBAND_FACTS => "studio_wristband_facts",
+        DELETE_FACTS => "studio_delete_facts",
+        PRODUCTION_RETURN => "production_return",
+        _ => return None,
+    })
 }

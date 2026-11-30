@@ -20,6 +20,14 @@ export const commands = {
 	serverUrlGet: (options?: InvokeOptions) => __TAURI_INVOKE<string>("server_url_get", undefined, options),
 	/**  IPC: saves the server URL setting (empty goes back to the default). */
 	serverUrlSet: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("server_url_set", { url }, options),
+	/**  IPC: online or offline, the items waiting, and the failed ones. */
+	syncStatus: (options?: InvokeOptions) => __TAURI_INVOKE<SyncStatusDto_Serialize>("sync_status", undefined, options),
+	/**  IPC: looks for the server and sends what waits, now. */
+	syncNow: (options?: InvokeOptions) => __TAURI_INVOKE<null>("sync_now", undefined, options),
+	/**  IPC: sends a failed item again. */
+	syncRetry: (id: number | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("sync_retry", { id }, options),
+	/**  IPC: drops a failed item. */
+	syncDiscard: (id: number | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("sync_discard", { id }, options),
 	/**  The data and backup folders and the newest backup. */
 	backupInfo: (options?: InvokeOptions) => __TAURI_INVOKE<BackupInfoDto_Serialize>("backup_info", undefined, options),
 	/**  Writes a backup of all data to `path` (a `.zip`). */
@@ -574,6 +582,18 @@ export type ElementShapeDto_Serialize = {
 	problem: MessageDto | null,
 };
 
+/**  An item the server refused, shown with Retry and Discard. */
+export type FailedItemDto = {
+	id: number | null,
+	/**  What it was about: `projectFacts`, `wristbandFacts`, … */
+	kind: string,
+	/**  The wristband or project it is about, by name when known. */
+	label: string,
+	/**  The server's reason, in English. */
+	error: string,
+	createdAtMs: number | null,
+};
+
 export type FontDto = "geistMonoBold" | "geistBold";
 
 /**  What Generate would do for a wristband. */
@@ -898,6 +918,32 @@ export type SecurityCutDto = "left" | "right";
 export type SheetRangeDto = {
 	first: number,
 	last: number,
+};
+
+export type SyncStatusDto = SyncStatusDto_Serialize | SyncStatusDto_Deserialize;
+
+export type SyncStatusDto_Deserialize = {
+	/**  The server was reachable at the last look. */
+	online: boolean,
+	/**  The loop has looked at the server at least once. */
+	checked: boolean,
+	signedIn: boolean,
+	/**  Items waiting to be sent. */
+	pending: number,
+	failed: FailedItemDto[],
+	lastSyncMs?: number | null,
+};
+
+export type SyncStatusDto_Serialize = {
+	/**  The server was reachable at the last look. */
+	online: boolean,
+	/**  The loop has looked at the server at least once. */
+	checked: boolean,
+	signedIn: boolean,
+	/**  Items waiting to be sent. */
+	pending: number,
+	failed: FailedItemDto[],
+	lastSyncMs: number | null,
 };
 
 /**  A data file as the import dialog shows it. */

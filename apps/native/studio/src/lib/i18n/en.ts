@@ -18,6 +18,7 @@ import { history } from "./en/history"
 import { help } from "./en/help"
 import { settings } from "./en/settings"
 import { session } from "./en/session"
+import { sync } from "./en/sync"
 
 export const en = {
   ...shell,
@@ -35,6 +36,7 @@ export const en = {
   ...help,
   ...settings,
   ...session,
+  ...sync,
 } as const
 
 export type MessageKey = keyof typeof en

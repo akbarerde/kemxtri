@@ -18,6 +18,7 @@ import { history } from "./id/history"
 import { help } from "./id/help"
 import { settings } from "./id/settings"
 import { session } from "./id/session"
+import { sync } from "./id/sync"
 import type { Messages } from "./translator"
 
 export const id: Messages<typeof en> = {
@@ -36,4 +37,5 @@ export const id: Messages<typeof en> = {
   ...help,
   ...settings,
   ...session,
+  ...sync,
 }

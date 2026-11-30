@@ -180,6 +180,9 @@ pub fn restore(state: &AppState, path: &Path) -> Result<(), CommandError> {
     let mut conn = state.lock_db()?;
     write_backup_locked(state, &conn, &safety)?;
     let before = server_link::local_ids(&conn)?;
+    // The outbox is this PC's own state, not part of a backup: what waits to
+    // be sent stays, whatever the backup held.
+    let own = crate::sync::keep(&conn)?;
     // SQLite's backup API copies the pages into the open connection in one
     // transaction: every later command sees the restored data, and a
     // failure leaves the current data as it was.
@@ -187,14 +190,17 @@ pub fn restore(state: &AppState, path: &Path) -> Result<(), CommandError> {
         .map_err(DbError::from)?;
     // Only now, on the restored data: what it lacks is deleted on the
     // server, the rest is sent again (the reservations follow).
-    match server_link::local_ids(&conn) {
-        Ok(after) => server_link::replaced(before, &after),
-        Err(error) => {
-            startup::log(&format!(
-                "Couldn't list the restored data for the server: {error}"
-            ));
-            server_link::sync_everything();
-        }
+    crate::sync::put_back(&conn, own)?;
+    let told = server_link::local_ids(&conn).and_then(|after| {
+        let tx = conn.unchecked_transaction()?;
+        server_link::replaced(&tx, &before, &after)?;
+        tx.commit()?;
+        Ok(())
+    });
+    if let Err(error) = told {
+        startup::log(&format!(
+            "Couldn't list the restored data for the server: {error}"
+        ));
     }
     drop(conn);
     startup::log(&format!(

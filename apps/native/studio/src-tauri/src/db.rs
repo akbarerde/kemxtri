@@ -56,10 +56,58 @@ pub const RETIRED_MODULES: &[&str] = &[
 /// The composition root's own tables.
 pub const SYSTEM_MIGRATIONS: ModuleMigrations = ModuleMigrations {
     module: "system",
-    steps: &[(
-        1,
-        "CREATE TABLE system_settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL) STRICT;",
-    )],
+    steps: &[
+        (
+            1,
+            "CREATE TABLE system_settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL) STRICT;",
+        ),
+        (
+            2,
+            // Hub stage 4: what Studio keeps to work with the server. These
+            // tables are this PC's own state: a project file, a backup's
+            // restore and the server never carry them.
+            "-- Which projects this PC holds (checked out), at which server
+            -- version, and whether they changed since the last check-in.
+            CREATE TABLE sync_projects (
+                project_id TEXT PRIMARY KEY NOT NULL,
+                held INTEGER NOT NULL DEFAULT 0 CHECK (held IN (0, 1)),
+                base_version INTEGER NOT NULL DEFAULT 0,
+                dirty INTEGER NOT NULL DEFAULT 0 CHECK (dirty IN (0, 1)),
+                read_only_version INTEGER,
+                conflict_of TEXT
+            ) STRICT;
+            -- What the server still has to hear, sent in id order. `scope`
+            -- is the wristband or project an item is about: a failed item
+            -- holds back its own scope, never the others.
+            CREATE TABLE sync_outbox (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                key TEXT NOT NULL UNIQUE,
+                kind TEXT NOT NULL,
+                scope TEXT NOT NULL,
+                body TEXT NOT NULL,
+                state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'failed')),
+                created_at_ms INTEGER NOT NULL,
+                attempts INTEGER NOT NULL DEFAULT 0,
+                retries INTEGER NOT NULL DEFAULT 0,
+                last_error TEXT
+            ) STRICT;
+            -- The sheets the server reserves for each wristband, as of the
+            -- last sync: what Generate may use while offline.
+            CREATE TABLE sync_reserved (
+                wristband_id TEXT PRIMARY KEY NOT NULL,
+                material TEXT NOT NULL,
+                sheets INTEGER NOT NULL,
+                synced_at_ms INTEGER NOT NULL
+            ) STRICT;
+            -- Generate runs between taking their sheets and publishing their
+            -- files. One still here at start never finished: its sheets go back.
+            CREATE TABLE sync_pending_takes (
+                run_key TEXT PRIMARY KEY NOT NULL,
+                wristband_id TEXT NOT NULL,
+                started_at_ms INTEGER NOT NULL
+            ) STRICT;",
+        ),
+    ],
 };
 
 /// Every module's migrations, in the order they are applied.

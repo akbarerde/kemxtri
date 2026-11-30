@@ -42,8 +42,11 @@ pub async fn create_project(
     state: State<'_, AppState>,
     input: ProjectInput,
 ) -> Result<ProjectDto, CommandError> {
-    let project = with_projects(&state, |p| p.create_project(input))?;
-    crate::server_link::sync_project(&project.id);
+    let conn = state.lock_db()?;
+    let tx = conn.unchecked_transaction()?;
+    let project = Projects::new(&conn, &SystemClock).create_project(input)?;
+    crate::server_link::sync_project(&conn, &project.id)?;
+    tx.commit()?;
     Ok(project)
 }
 
@@ -54,8 +57,11 @@ pub async fn update_project(
     id: String,
     input: ProjectInput,
 ) -> Result<ProjectDto, CommandError> {
-    let project = with_projects(&state, |p| p.update_project(&id, input))?;
-    crate::server_link::sync_project(&project.id);
+    let conn = state.lock_db()?;
+    let tx = conn.unchecked_transaction()?;
+    let project = Projects::new(&conn, &SystemClock).update_project(&id, input)?;
+    crate::server_link::sync_project(&conn, &project.id)?;
+    tx.commit()?;
     Ok(project)
 }
 

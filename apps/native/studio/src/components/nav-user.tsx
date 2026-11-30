@@ -16,6 +16,7 @@ import {
   SidebarMenuItem,
 } from "@workspace/ui/components/sidebar"
 
+import { SyncStatus } from "@/features/sync/sync-status"
 import { useT } from "@/lib/i18n"
 
 /** The signed-in user (name, role) with Sign out, at the sidebar's foot. */
@@ -27,6 +28,7 @@ export function NavUser() {
   return (
     <SidebarFooter>
       <SidebarMenu>
+        <SyncStatus />
         <SidebarMenuItem>
           <DropdownMenu>
             <DropdownMenuTrigger

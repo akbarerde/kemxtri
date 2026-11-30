@@ -383,7 +383,7 @@ pub async fn generate(
         let reference = stock_reference(&project_name, &job.wristband.name, &pages);
         // Open until the files are published: should the app close before
         // that, the sheets go back at the next start.
-        server_link::begin_run(&run_key);
+        server_link::begin_run(state, id, &run_key)?;
         if let Err(error) = server_link::take_sheets(
             state,
             id,
@@ -496,7 +496,7 @@ pub async fn generate(
         return Err(error);
     }
     drop(conn);
-    server_link::finish_run(&run_key);
+    server_link::finish_run(state, &run_key);
     Ok(GenerateResultDto {
         pdf_path: job.pdf_path.to_string_lossy().into_owned(),
         data_path: job

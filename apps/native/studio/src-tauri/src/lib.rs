@@ -8,6 +8,7 @@ pub mod ipc;
 pub mod server_link;
 pub mod startup;
 pub mod state;
+pub mod sync;
 pub mod workflows;
 
 use std::sync::Mutex;
@@ -109,7 +110,7 @@ pub fn run() {
                 keychain_id,
                 default_server_url: DEFAULT_SERVER_URL,
             });
-            server_link::start(app.handle().clone());
+            sync::start(app.handle().clone());
             let handle = app.handle().clone();
             std::thread::spawn(move || workflows::backup::daily(&handle.state::<AppState>()));
             // The window starts hidden; the launch screen shows it once it
