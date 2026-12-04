@@ -10,7 +10,7 @@
 //! night, plus the files it does not have yet. The last 14 dumps are kept.
 //!
 //! Every download is cut into ranges of [`CHUNK`] bytes, each its own request
-//! with a short timeout. A stalled line therefore fails within a minute and
+//! with a timeout on each read. A stalled line therefore fails within a minute and
 //! resumes where it stopped, while a slow but moving transfer is never cut by
 //! a total time limit.
 
@@ -36,7 +36,7 @@ pub const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 pub const RETRY: Duration = Duration::from_secs(30 * 60);
 /// Bytes per ranged request.
 const CHUNK: u64 = 4 * 1024 * 1024;
-/// A request that does not finish in this time failed (it is retried).
+/// Maximum wait for the next bytes of a download.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
 const RETRIES: u32 = 5;
 /// Dumps (and their file lists) kept on this PC.
@@ -124,9 +124,8 @@ fn dumps_in(dir: &Path) -> Vec<String> {
         .flatten()
         .filter_map(|entry| {
             let name = entry.file_name().to_string_lossy().into_owned();
-            name.strip_prefix("kemxtri-")?
-                .strip_suffix(".dump")
-                .map(str::to_owned)
+            let date = name.strip_prefix("kemxtri-")?.strip_suffix(".dump")?;
+            (valid_date(date) && dir.join(manifest_name(date)).is_file()).then(|| date.to_owned())
         })
         .collect();
     dates.sort();
@@ -150,14 +149,13 @@ struct Link {
 
 impl Link {
     fn open(state: &AppState) -> Result<Self, Stop> {
-        let token = session::get_session(&state.keychain_id)
+        let base_url = session::server_url(&state.data_dir, state.default_server_url);
+        let token = session::get_session(&state.keychain_id, &base_url)
             .ok()
             .flatten()
             .ok_or(Stop::SignedOut)?;
         Ok(Self {
-            base_url: session::server_url(&state.data_dir, state.default_server_url)
-                .trim_end_matches('/')
-                .to_owned(),
+            base_url: base_url.trim_end_matches('/').to_owned(),
             token,
             device_id: session::device_id(&state.data_dir),
         })
@@ -165,7 +163,9 @@ impl Link {
 
     fn agent() -> ureq::Agent {
         ureq::Agent::config_builder()
-            .timeout_global(Some(REQUEST_TIMEOUT))
+            .timeout_connect(Some(REQUEST_TIMEOUT))
+            .timeout_recv_response(Some(REQUEST_TIMEOUT))
+            .timeout_per_read(Some(REQUEST_TIMEOUT))
             .http_status_as_error(false)
             .build()
             .into()
@@ -198,14 +198,8 @@ impl Link {
     }
 
     /// Downloads `path` (`size` bytes) into `target`, resuming a `.part` file,
-    /// and checks its SHA-256 against `sha` when given.
-    fn download(
-        &self,
-        path: &str,
-        target: &Path,
-        size: u64,
-        sha: Option<&str>,
-    ) -> Result<(), Stop> {
+    /// and checks its SHA-256 against `sha`.
+    fn download(&self, path: &str, target: &Path, size: u64, sha: &str) -> Result<(), Stop> {
         let mut part_name = target.file_name().unwrap_or_default().to_os_string();
         part_name.push(".part");
         let part = target.with_file_name(part_name);
@@ -227,12 +221,13 @@ impl Link {
                 }
                 // Only a cut line is worth trying again, from where it stopped.
                 Err(Stop::Offline(detail)) => {
-                    failures += 1;
+                    let saved = fs::metadata(&part).map_or(0, |meta| meta.len().min(size));
+                    failures = if saved > have { 0 } else { failures + 1 };
+                    have = saved;
                     if failures > RETRIES {
                         return Err(Stop::Offline(detail));
                     }
                     std::thread::sleep(Duration::from_secs(1 << failures.min(4)));
-                    have = fs::metadata(&part).map_or(0, |meta| meta.len().min(have));
                 }
                 Err(stop) => return Err(stop),
             }
@@ -240,12 +235,10 @@ impl Link {
         if size == 0 {
             File::create(&part).map_err(|e| Stop::Failed(e.to_string()))?;
         }
-        if let Some(sha) = sha {
-            let (actual, _) = sha256_of(&part).map_err(|e| Stop::Failed(e.to_string()))?;
-            if actual != sha {
-                let _ = fs::remove_file(&part);
-                return Err(Stop::Failed(format!("{path} arrived damaged")));
-            }
+        let (actual, _) = sha256_of(&part).map_err(|e| Stop::Failed(e.to_string()))?;
+        if actual != sha {
+            let _ = fs::remove_file(&part);
+            return Err(Stop::Failed(format!("{path} arrived damaged")));
         }
         fs::rename(&part, target).map_err(|e| Stop::Failed(e.to_string()))
     }
@@ -282,7 +275,7 @@ impl Link {
             .map_err(|e| Stop::Failed(e.to_string()))?;
         file.seek(SeekFrom::Start(start))
             .map_err(|e| Stop::Failed(e.to_string()))?;
-        let mut reader = response.body_mut().as_reader();
+        let mut reader = response.body_mut().as_reader().take(end - start + 1);
         let mut buffer = vec![0_u8; 64 * 1024];
         let mut read_total = 0_u64;
         loop {
@@ -324,8 +317,39 @@ fn hex_of(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn as_u64(value: &Value) -> u64 {
-    value.as_f64().map_or(0, |n| n as u64)
+fn valid_sha(sha: &str) -> bool {
+    sha.len() == 64
+        && sha
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+fn valid_date(date: &str) -> bool {
+    date.len() == 10
+        && date.bytes().enumerate().all(|(i, b)| match i {
+            4 | 7 => b == b'-',
+            _ => b.is_ascii_digit(),
+        })
+}
+
+#[derive(Deserialize)]
+struct StoredFile {
+    sha256: String,
+    size: u64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Manifest {
+    dump: String,
+    dump_sha256: String,
+    dump_size: u64,
+    files: Vec<StoredFile>,
+}
+
+fn matches_file(path: &Path, sha: &str, size: u64) -> bool {
+    fs::metadata(path).is_ok_and(|m| m.len() == size)
+        && sha256_of(path).is_ok_and(|(digest, _)| digest == sha)
 }
 
 /// One pull: the newest dump, the missing files, then the pruning.
@@ -338,31 +362,47 @@ fn pull_inner(state: &AppState) -> Result<String, Stop> {
     let dir = folder(state);
     fs::create_dir_all(dir.join("files")).map_err(|e| Stop::Failed(e.to_string()))?;
     let listed = link.rpc("backups_list", json!({}))?;
-    let Some(newest) = listed.as_array().and_then(|list| list.first()) else {
+    let invalid = || Stop::Failed("Invalid backup metadata from the server.".into());
+    let Some(newest) = listed.as_array().ok_or_else(invalid)?.first() else {
         return Ok("The server has no backup yet.".into());
     };
-    let date = newest["date"].as_str().unwrap_or_default().to_owned();
-    let dump = dir.join(dump_name(&date));
-    let sha = newest["dumpSha256"].as_str().unwrap_or_default().to_owned();
-    let size = as_u64(&newest["dumpSize"]);
-    let have_dump = fs::metadata(&dump).is_ok_and(|meta| meta.len() == size);
-    if !have_dump {
+    let date = newest["date"]
+        .as_str()
+        .filter(|d| valid_date(d))
+        .ok_or_else(invalid)?;
+    let dump = dir.join(dump_name(date));
+    let sha = newest["dumpSha256"]
+        .as_str()
+        .filter(|s| valid_sha(s))
+        .ok_or_else(invalid)?;
+    let size = newest["dumpSize"].as_u64().ok_or_else(invalid)?;
+    if !matches_file(&dump, sha, size) {
         link.download(
-            &format!("/api/v1/backups/{}", dump_name(&date)),
+            &format!("/api/v1/backups/{}", dump_name(date)),
             &dump,
             size,
-            Some(&sha),
+            sha,
         )?;
     }
-    let manifest = dir.join(manifest_name(&date));
-    if !manifest.is_file() {
-        // The list is small; the server sends its size in the dump listing only
-        // through the file itself, so ask for the whole of it in one go.
+    let manifest = dir.join(manifest_name(date));
+    let parse = |bytes: &[u8]| {
+        serde_json::from_slice::<Manifest>(bytes).ok().filter(|m| {
+            m.dump == dump_name(date)
+                && m.dump_sha256 == sha
+                && m.dump_size == size
+                && m.files.iter().all(|f| valid_sha(&f.sha256))
+        })
+    };
+    let saved = fs::read(&manifest).ok().and_then(|bytes| parse(&bytes));
+    let publish = saved.is_none();
+    let snapshot = if let Some(saved) = saved {
+        saved
+    } else {
         let mut response = Link::agent()
             .get(format!(
                 "{}/api/v1/backups/{}",
                 link.base_url,
-                manifest_name(&date)
+                manifest_name(date)
             ))
             .header("authorization", format!("Bearer {}", link.token))
             .header("x-device-id", &link.device_id)
@@ -377,28 +417,49 @@ fn pull_inner(state: &AppState) -> Result<String, Stop> {
             .body_mut()
             .read_to_vec()
             .map_err(|e| Stop::Offline(e.to_string()))?;
-        fs::write(&manifest, text).map_err(|e| Stop::Failed(e.to_string()))?;
-    }
+        let checked = parse(&text).ok_or_else(invalid)?;
+        let part = manifest.with_extension("json.part");
+        fs::write(&part, text).map_err(|e| Stop::Failed(e.to_string()))?;
+        checked
+    };
 
-    // The file store, page by page: what is missing here is fetched.
+    // The dump can refer to a version already evicted from the live Studio store.
     let mut live: BTreeSet<String> = BTreeSet::new();
     let mut after = Value::Null;
     let mut fetched = 0;
+    let mut mirror = |file: StoredFile| -> Result<(), Stop> {
+        let sha = file.sha256;
+        if !valid_sha(&sha) {
+            return Err(invalid());
+        }
+        if live.insert(sha.clone()) {
+            let target = dir.join("files").join(format!("{sha}.kemxtri"));
+            if !matches_file(&target, &sha, file.size) {
+                link.download(&format!("/api/v1/files/{sha}"), &target, file.size, &sha)?;
+                fetched += 1;
+            }
+        }
+        Ok(())
+    };
+    for file in snapshot.files {
+        mirror(file)?;
+    }
+    if publish {
+        fs::rename(manifest.with_extension("json.part"), &manifest)
+            .map_err(|e| Stop::Failed(e.to_string()))?;
+    }
     loop {
         let page = link.rpc("files_since", json!({ "after": after }))?;
-        for file in page["files"].as_array().into_iter().flatten() {
-            let sha = file["sha256"].as_str().unwrap_or_default().to_owned();
-            let size = as_u64(&file["size"]);
-            let target = dir.join("files").join(format!("{sha}.kemxtri"));
-            live.insert(sha.clone());
-            if fs::metadata(&target).is_ok_and(|meta| meta.len() == size) {
-                continue;
-            }
-            link.download(&format!("/api/v1/files/{sha}"), &target, size, Some(&sha))?;
-            fetched += 1;
+        let files: Vec<StoredFile> =
+            serde_json::from_value(page["files"].clone()).map_err(|_| invalid())?;
+        for file in files {
+            mirror(file)?;
         }
         match page["next"].as_str() {
-            Some(next) => after = Value::String(next.to_owned()),
+            Some(next) if valid_sha(next) && after.as_str().is_none_or(|prev| prev < next) => {
+                after = Value::String(next.to_owned())
+            }
+            Some(_) => return Err(invalid()),
             None => break,
         }
     }
@@ -426,15 +487,13 @@ fn prune(dir: &Path, live: &BTreeSet<String>) {
     }
     let mut keep = live.clone();
     for date in dumps_in(dir) {
-        if let Ok(bytes) = fs::read(dir.join(manifest_name(&date)))
-            && let Ok(manifest) = serde_json::from_slice::<Value>(&bytes)
-        {
-            for file in manifest["files"].as_array().into_iter().flatten() {
-                if let Some(sha) = file["sha256"].as_str() {
-                    keep.insert(sha.to_owned());
-                }
-            }
-        }
+        let Some(manifest) = fs::read(dir.join(manifest_name(&date)))
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<Manifest>(&bytes).ok())
+        else {
+            return;
+        };
+        keep.extend(manifest.files.into_iter().map(|file| file.sha256));
     }
     for entry in fs::read_dir(dir.join("files"))
         .into_iter()

@@ -9,15 +9,36 @@ use crate::state::AppState;
 /// IPC: the saved session token, if any.
 #[tauri::command]
 #[specta::specta]
-pub fn session_get(state: State<'_, AppState>) -> Result<Option<String>, String> {
-    session::get_session(&state.keychain_id)
+pub fn session_get(
+    state: State<'_, AppState>,
+    server_url: Option<String>,
+) -> Result<Option<String>, String> {
+    let current = session::server_url(&state.data_dir, state.default_server_url);
+    if server_url
+        .as_deref()
+        .is_some_and(|expected| expected != current)
+    {
+        return Ok(None);
+    }
+    session::get_session(&state.keychain_id, &current)
 }
 
 /// IPC: saves the session token.
 #[tauri::command]
 #[specta::specta]
-pub fn session_set(state: State<'_, AppState>, token: String) -> Result<(), String> {
-    session::set_session(&state.keychain_id, &token)
+pub fn session_set(
+    state: State<'_, AppState>,
+    token: String,
+    server_url: Option<String>,
+) -> Result<(), String> {
+    let current = session::server_url(&state.data_dir, state.default_server_url);
+    if server_url
+        .as_deref()
+        .is_some_and(|expected| expected != current)
+    {
+        return Err("The server address changed during sign-in.".into());
+    }
+    session::set_session(&state.keychain_id, &current, &token)
 }
 
 /// IPC: removes the saved session token.
@@ -45,5 +66,10 @@ pub fn server_url_get(state: State<'_, AppState>) -> String {
 #[tauri::command]
 #[specta::specta]
 pub fn server_url_set(state: State<'_, AppState>, url: String) -> Result<(), String> {
-    session::set_server_url(&state.data_dir, &url)
+    session::set_server_url(
+        &state.data_dir,
+        &state.keychain_id,
+        state.default_server_url,
+        &url,
+    )
 }

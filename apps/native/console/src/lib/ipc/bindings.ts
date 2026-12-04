@@ -12,9 +12,9 @@ export const commands = {
 	/**  IPC: pulls the newest backup now (Settings → Backups → Pull now). */
 	pullBackupsNow: (options?: InvokeOptions) => __TAURI_INVOKE<BackupStatus_Serialize>("pull_backups_now", undefined, options),
 	/**  IPC: the saved session token, if any. */
-	sessionGet: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("session_get", undefined, options),
+	sessionGet: (serverUrl: string | null, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("session_get", { serverUrl }, options),
 	/**  IPC: saves the session token. */
-	sessionSet: (token: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("session_set", { token }, options),
+	sessionSet: (token: string, serverUrl: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("session_set", { token, serverUrl }, options),
 	/**  IPC: removes the saved session token. */
 	sessionClear: (options?: InvokeOptions) => __TAURI_INVOKE<null>("session_clear", undefined, options),
 	/**  IPC: this PC's device id (made on first use). */

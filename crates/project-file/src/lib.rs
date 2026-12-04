@@ -207,6 +207,16 @@ fn asset_names(
     let mut names = Vec::new();
     for id in wristbands {
         if let Some(artwork) = artworks.get(id)? {
+            if artwork.sha256.len() != 64
+                || !artwork
+                    .sha256
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+            {
+                return Err(ExportError::File(
+                    "Invalid artwork SHA-256 in the project.".into(),
+                ));
+            }
             let extension = match artwork.kind {
                 ArtworkKindDto::Pdf => "pdf",
                 ArtworkKindDto::Png => "png",

@@ -25,8 +25,6 @@ mod studio;
 mod verify;
 mod wipe;
 
-pub use wipe::wipe;
-
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -35,7 +33,7 @@ use kemxtri_postgres::{Audit, Pool, Tx, error::CommandError, run};
 use rusqlite::{Connection, OpenFlags};
 use serde::Serialize;
 
-use crate::{auth, config::Config};
+use crate::{auth, bundle_store, config::Config};
 
 /// The user recorded in `changed_by` of imported rows.
 pub const IMPORT_USER: &str = "import";
@@ -156,17 +154,17 @@ const USAGE: &str = "Usage: kemxtri-server import|verify --sqlite <copy.db> [--m
 
 pub struct Args {
     sqlite: PathBuf,
-    modules: Option<Vec<String>>,
+    modules: Vec<&'static Module>,
     assets: Option<PathBuf>,
     owner: Option<(String, String)>,
     seed_studio: Option<PathBuf>,
-    pub wipe: bool,
-    pub live_server: bool,
+    wipe: bool,
+    live_server: bool,
 }
 
 impl Args {
     /// Parses the flags of `import` (see [`USAGE`]).
-    pub fn parse(args: &[String]) -> Result<Self, String> {
+    pub fn parse(args: &[String], verify: bool) -> Result<Self, String> {
         let mut sqlite = None;
         let mut modules = None;
         let mut assets = None;
@@ -189,19 +187,37 @@ impl Args {
                         }
                         "--owner-email" if email.is_none() => email = Some(value.clone()),
                         "--owner-name" if name.is_none() => name = Some(value.clone()),
-                        "--modules" if modules.is_none() => {
-                            modules = (value != "all").then(|| {
-                                value
-                                    .split(',')
-                                    .map(|name| name.trim().to_owned())
-                                    .collect()
-                            });
-                        }
+                        "--modules" if modules.is_none() => modules = Some(value.as_str()),
                         _ => return Err(USAGE.into()),
                     }
                 }
             }
         }
+        if verify
+            && (assets.is_some()
+                || email.is_some()
+                || name.is_some()
+                || seed_studio.is_some()
+                || wipe
+                || live_server)
+        {
+            return Err(
+                "Usage: kemxtri-server verify --sqlite <copy.db> [--modules all|<list>]".into(),
+            );
+        }
+        let modules = match modules {
+            None | Some("all") => MODULES.iter().collect(),
+            Some(list) => {
+                let names: Vec<_> = list.split(',').map(str::trim).collect();
+                if let Some(name) = names
+                    .iter()
+                    .find(|name| !MODULES.iter().any(|m| m.name == **name))
+                {
+                    return Err(format!("Unknown module “{name}”."));
+                }
+                MODULES.iter().filter(|m| names.contains(&m.name)).collect()
+            }
+        };
         let owner = match (email, name) {
             (Some(email), Some(name)) => {
                 auth::owner_details(&email, &name)?;
@@ -230,6 +246,8 @@ struct Report {
     sqlite: String,
     modules: Vec<String>,
     ok: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    error: Option<String>,
     differences: usize,
     imported: Vec<(String, String, u64)>,
     skipped: Vec<Skipped>,
@@ -247,6 +265,9 @@ impl Report {
             self.differences,
             self.lines.len(),
         );
+        if let Some(error) = &self.error {
+            out.push_str(&format!("Error: {error}\n\n"));
+        }
         out.push_str("Imported rows\n");
         for (module, table, rows) in &self.imported {
             out.push_str(&format!("  {module}.{table}: {rows}\n"));
@@ -288,7 +309,7 @@ impl Report {
         let dir = sqlite.parent().unwrap_or_else(|| Path::new("."));
         let json = dir.join(format!("{stem}-report-{date}.json"));
         let text = dir.join(format!("{stem}-report-{date}.txt"));
-        std::fs::write(&json, serde_json::to_vec_pretty(self).unwrap_or_default())?;
+        std::fs::write(&json, serde_json::to_vec_pretty(self)?)?;
         std::fs::write(&text, self.text())?;
         Ok((json, text))
     }
@@ -301,30 +322,73 @@ pub async fn run_import(
     args: Args,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     refuse_real_data(&args.sqlite)?;
+    let today = time::OffsetDateTime::now_utc().date();
+    let sqlite = args.sqlite.clone();
+    let report = Arc::new(Mutex::new(Report {
+        generated_at: format!("{:?}", time::OffsetDateTime::now_utc()),
+        sqlite: sqlite.display().to_string(),
+        modules: args.modules.iter().map(|m| m.name.to_owned()).collect(),
+        ..Default::default()
+    }));
+    let outcome = apply_import(pool, config, args, today, report.clone()).await;
+    let mut report = report.lock().unwrap_or_else(|e| e.into_inner());
+    report.ok = outcome.is_ok();
+    report.error = outcome.as_ref().err().map(ToString::to_string);
+    if report.ok {
+        for (module, table, rows) in &report.imported {
+            println!("{module}: {table} {rows}");
+        }
+        for skip in &report.skipped {
+            println!("skipped {}: {} ({})", skip.what, skip.rows, skip.reason);
+        }
+        println!(
+            "Verification: {} lines compared, {} differences",
+            report.lines.len(),
+            report.differences
+        );
+    } else {
+        for line in report.lines.iter().filter(|line| !line.equal).take(20) {
+            eprintln!("DIFF {}: old {} / new {}", line.check, line.old, line.new);
+        }
+    }
+    match report.write(&sqlite, "import", &today.to_string()) {
+        Ok((json, text)) => println!("Report: {}\nReport: {}", json.display(), text.display()),
+        Err(error) if outcome.is_ok() => {
+            return Err(
+                format!("Import committed, but the report could not be written: {error}").into(),
+            );
+        }
+        Err(error) => eprintln!("Could not write verification report: {error}"),
+    }
+    outcome
+}
+
+async fn apply_import(
+    pool: &Pool,
+    config: &Config,
+    args: Args,
+    today: time::Date,
+    report: Arc<Mutex<Report>>,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     if let Some(assets) = &args.assets {
         refuse_real_data(assets)?;
     }
     // Modules always run in `MODULES` order (each one reads what the
     // earlier ones wrote), whatever order `--modules` lists them in.
-    let selected: Vec<&'static Module> = match &args.modules {
-        None => MODULES.iter().collect(),
-        Some(names) => {
-            if let Some(name) = names
-                .iter()
-                .find(|name| !MODULES.iter().any(|module| module.name == name.as_str()))
-            {
-                return Err(format!("Unknown module “{name}”.").into());
-            }
-            MODULES
-                .iter()
-                .filter(|module| names.iter().any(|name| name == module.name))
-                .collect()
-        }
-    };
+    let selected = args.modules;
+    if args.wipe {
+        wipe::check_host(&config.database_url, args.live_server)?;
+    }
     let names: Vec<&'static str> = selected.iter().map(|module| module.name).collect();
     let has_studio = names.contains(&"studio");
+    if has_studio {
+        refuse_real_destination(&config.files_dir)?;
+    }
     if args.seed_studio.is_some() && !has_studio {
         return Err("--seed-studio needs the studio module.".into());
+    }
+    if let Some(dir) = &args.seed_studio {
+        refuse_real_destination(dir)?;
     }
     if let Some(dir) = &args.seed_studio
         && dir.exists()
@@ -341,23 +405,30 @@ pub async fn run_import(
         None
     };
 
-    let written: Arc<Mutex<Vec<PathBuf>>> = Arc::default();
-    let report: Arc<Mutex<Option<Report>>> = Arc::default();
-    let password: Arc<Mutex<Option<String>>> = Arc::default();
+    let written: Arc<Mutex<Vec<String>>> = Arc::default();
     let files_dir = config.files_dir.clone();
-    let seed_dir = args.seed_studio.clone();
+    // Build the local store beside its destination. A failed or interrupted
+    // import must never claim or remove the caller's directory.
+    let staging = args
+        .seed_studio
+        .as_ref()
+        .map(|dir| dir.with_file_name(format!(".kemxtri-seed-{}", uuid::Uuid::now_v7())));
+    let seed_dir = staging.clone();
     let sqlite = args.sqlite.clone();
     let owner = args.owner.clone();
     let assets = args.assets.clone();
-    let today = time::OffsetDateTime::now_utc().date();
 
     let outcome = run(pool, {
-        let (written, report, password) = (written.clone(), report.clone(), password.clone());
+        let written = written.clone();
         let (files_dir, names) = (files_dir.clone(), names.clone());
         move |tx| {
             let src = Connection::open_with_flags(&sqlite, OpenFlags::SQLITE_OPEN_READ_ONLY)
                 .map_err(ImportError::from)?;
             let audit = Audit::new(IMPORT_USER, SystemClock.now_unix_ms());
+            tx.batch("SELECT pg_advisory_xact_lock(4208)")?;
+            if args.wipe {
+                wipe::reset(tx, &names)?;
+            }
             for module in &selected {
                 for (table, content) in module.tables {
                     let filled = tx
@@ -384,14 +455,13 @@ pub async fn run_import(
                     (None, None) => unreachable!("the studio plan is built with the module"),
                 });
             }
-            if let Some((email, name)) = &owner {
+            let password = if let Some((email, name)) = &owner {
                 let (email, name) = auth::owner_details(email, name)
                     .map_err(ImportError::Refused)?;
-                *password.lock().unwrap_or_else(|e| e.into_inner()) =
-                    Some(auth::insert_owner(tx, &email, &name)?.ok_or_else(|| {
+                Some(auth::insert_owner(tx, &email, &name)?.ok_or_else(|| {
                         ImportError::Refused("An account with this email already exists.".into())
-                    })?);
-            }
+                    })?)
+            } else { None };
 
             let context = verify::Context {
                 modules: &names,
@@ -410,13 +480,10 @@ pub async fn run_import(
                     skipped.push(extra);
                 }
             }
-            let done = Report {
-                generated_at: format!("{:?}", time::OffsetDateTime::now_utc()),
-                sqlite: sqlite.display().to_string(),
-                modules: names.iter().map(|name| (*name).to_owned()).collect(),
-                ok: differences == 0,
-                differences,
-                imported: counts
+            {
+                let mut report = report.lock().unwrap_or_else(|e| e.into_inner());
+                report.differences = differences;
+                report.imported = counts
                     .iter()
                     .flat_map(|count| {
                         count
@@ -424,11 +491,10 @@ pub async fn run_import(
                             .iter()
                             .map(|(table, rows)| (count.module.to_owned(), (*table).to_owned(), *rows))
                     })
-                    .collect(),
-                skipped,
-                lines,
-            };
-            *report.lock().unwrap_or_else(|e| e.into_inner()) = Some(done);
+                    .collect();
+                report.skipped = skipped;
+                report.lines = lines;
+            }
             if differences > 0 {
                 return Err(ImportError::Refused(format!(
                     "The verification found {differences} difference(s); nothing was imported."
@@ -438,59 +504,63 @@ pub async fn run_import(
             if let (Some(dir), Some(plan)) = (&seed_dir, &plan) {
                 seed::seed_studio(dir, plan, assets.as_deref())?;
             }
-            Ok(())
+            Ok(password)
         }
     })
     .await;
 
-    let date = today.to_string();
-    let taken = report.lock().unwrap_or_else(|e| e.into_inner()).take();
-    if let Err(error) = outcome {
-        // Rolled back: take back what the run put outside the database.
-        for file in written.lock().unwrap_or_else(|e| e.into_inner()).iter() {
-            let _ = std::fs::remove_file(file);
-        }
-        if let Some(dir) = &args.seed_studio {
-            let _ = std::fs::remove_dir_all(dir);
-        }
-        if let Some(taken) = taken.filter(|report| !report.ok) {
-            for line in taken.lines.iter().filter(|line| !line.equal).take(20) {
-                eprintln!("DIFF {}: old {} / new {}", line.check, line.old, line.new);
+    let dir = files_dir.join("bundles");
+    let password = match outcome {
+        Ok(password) => password,
+        Err(error) => {
+            let hashes = std::mem::take(&mut *written.lock().unwrap_or_else(|e| e.into_inner()));
+            if let Err(cleanup) = bundle_store::remove_unreferenced(pool, &dir, hashes).await {
+                eprintln!("Could not clean up unused import files: {cleanup}");
             }
-            match taken.write(&args.sqlite, "import", &date) {
-                Ok((_, text)) => eprintln!("Report: {}", text.display()),
-                Err(error) => eprintln!("Could not write verification report: {error}"),
+            if let Some(dir) = &staging {
+                let _ = std::fs::remove_dir_all(dir);
             }
+            return Err(Box::new(error));
         }
-        return Err(Box::new(error));
-    }
-
-    let Some(taken) = taken else {
-        return Ok(());
     };
-    for (module, table, rows) in &taken.imported {
-        println!("{module}: {table} {rows}");
-    }
-    for skip in &taken.skipped {
-        println!("skipped {}: {} ({})", skip.what, skip.rows, skip.reason);
-    }
-    println!(
-        "Verification: {} lines compared, {} differences",
-        taken.lines.len(),
-        taken.differences
-    );
-    if let Some(password) = password.lock().unwrap_or_else(|e| e.into_inner()).take()
+    if let Some(password) = password
         && let Some((email, _)) = &args.owner
     {
         println!("Owner created for {email}\nPassword: {password}");
     }
-    let (json, text) = taken
-        .write(&args.sqlite, "import", &date)
-        .map_err(|error| {
-            format!("Import committed, but the report could not be written: {error}")
-        })?;
-    println!("Report: {}\nReport: {}", json.display(), text.display());
+    if let (Some(stage), Some(dir)) = (staging, args.seed_studio) {
+        let publish = || -> std::io::Result<()> {
+            if dir.exists() {
+                std::fs::remove_dir(&dir)?;
+            }
+            std::fs::rename(&stage, &dir)
+        };
+        publish().map_err(|error| format!(
+            "Import committed. The completed Studio store is at {}; could not move it to {}: {error}",
+            stage.display(), dir.display()
+        ))?;
+    }
+    if args.wipe && has_studio {
+        match crate::backups::stored_files(&files_dir) {
+            Ok(files) => {
+                let hashes = files.into_iter().map(|f| f.sha256).collect();
+                if let Err(e) = bundle_store::remove_unreferenced(pool, &dir, hashes).await {
+                    eprintln!("Could not clean up files from the previous import: {e}");
+                }
+            }
+            Err(e) => eprintln!("Could not list files from the previous import: {e}"),
+        }
+    }
     Ok(())
+}
+
+fn refuse_real_destination(path: &Path) -> Result<(), String> {
+    let absolute = std::path::absolute(path).map_err(|e| e.to_string())?;
+    let parent = absolute
+        .ancestors()
+        .find(|p| p.exists())
+        .ok_or("No accessible parent directory")?;
+    refuse_real_data(parent)
 }
 
 fn refuse_real_data(path: &Path) -> Result<(), String> {
@@ -539,7 +609,10 @@ pub async fn verify_files(
             .files_dir
             .join("bundles")
             .join(format!("{sha}.kemxtri"));
-        if !path.is_file() || studio::sha256_of(&path)? != (sha.clone(), *size as u64) {
+        if !bundle_store::is_sha256(sha)
+            || !path.is_file()
+            || studio::sha256_of(&path)? != (sha.clone(), *size as u64)
+        {
             bad.push(format!("{project} v{version} ({sha})"));
         }
     }
@@ -569,19 +642,12 @@ pub async fn run_verify(
     args: Args,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     refuse_real_data(&args.sqlite)?;
-    let names: Vec<&'static str> = MODULES
-        .iter()
-        .filter(|module| {
-            args.modules
-                .as_ref()
-                .is_none_or(|names| names.iter().any(|name| name == module.name))
-        })
-        .map(|module| module.name)
-        .collect();
+    let names: Vec<_> = args.modules.iter().map(|module| module.name).collect();
     let today = time::OffsetDateTime::now_utc().date();
     let (sqlite, files_dir) = (args.sqlite.clone(), config.files_dir.clone());
     let modules = names.clone();
     let (lines, skipped) = run(pool, move |tx| {
+        tx.batch("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")?;
         let src = Connection::open_with_flags(&sqlite, OpenFlags::SQLITE_OPEN_READ_ONLY)
             .map_err(ImportError::from)?;
         let context = verify::Context {
@@ -599,6 +665,7 @@ pub async fn run_verify(
         sqlite: args.sqlite.display().to_string(),
         modules: names.iter().map(|name| (*name).to_owned()).collect(),
         ok: differences == 0,
+        error: None,
         differences,
         imported: Vec::new(),
         skipped,

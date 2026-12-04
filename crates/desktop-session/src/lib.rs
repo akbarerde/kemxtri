@@ -5,6 +5,7 @@
 
 use std::fs;
 use std::path::Path;
+use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -14,6 +15,13 @@ pub const SETTINGS_FILE: &str = "settings.json";
 
 /// The keychain account that holds the token.
 const ACCOUNT: &str = "session";
+static SETTINGS_WRITE: Mutex<()> = Mutex::new(());
+
+#[derive(Serialize, Deserialize)]
+struct Credential {
+    server: String,
+    token: String,
+}
 
 #[derive(Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -29,18 +37,29 @@ fn entry(app_id: &str) -> Result<keyring::Entry, String> {
 }
 
 /// The saved session token of `app_id` (`"Console"`, `"Studio"`), if any.
-pub fn get_session(app_id: &str) -> Result<Option<String>, String> {
+pub fn get_session(app_id: &str, server: &str) -> Result<Option<String>, String> {
     match entry(app_id)?.get_password() {
-        Ok(token) => Ok(Some(token)),
+        Ok(saved) if saved.starts_with('{') => {
+            let credential: Credential = serde_json::from_str(&saved).map_err(|e| e.to_string())?;
+            Ok((credential.server == server).then_some(credential.token))
+        }
+        // A bare token from an earlier build has no issuing server. The next
+        // sign-in replaces it with a credential bound to the current address.
+        Ok(_) => Ok(None),
         Err(keyring::Error::NoEntry) => Ok(None),
         Err(e) => Err(e.to_string()),
     }
 }
 
 /// Saves the session token of `app_id`, replacing the old one.
-pub fn set_session(app_id: &str, token: &str) -> Result<(), String> {
+pub fn set_session(app_id: &str, server: &str, token: &str) -> Result<(), String> {
+    let saved = serde_json::to_string(&Credential {
+        server: server.to_owned(),
+        token: token.to_owned(),
+    })
+    .map_err(|e| e.to_string())?;
     entry(app_id)?
-        .set_password(token)
+        .set_password(&saved)
         .map_err(|e| e.to_string())
 }
 
@@ -70,6 +89,9 @@ fn write(data_dir: &Path, settings: &Settings) -> Result<(), String> {
 /// This PC's device id (a UUID v7), made on first use and kept in the
 /// settings file. Sent to the server as `X-Device-Id`.
 pub fn device_id(data_dir: &Path) -> String {
+    let _guard = SETTINGS_WRITE
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
     let mut settings = read(data_dir);
     if let Some(id) = settings
         .device_id
@@ -94,9 +116,21 @@ pub fn server_url(data_dir: &Path, default: &str) -> String {
 }
 
 /// Saves the server URL setting; an empty value goes back to the default.
-pub fn set_server_url(data_dir: &Path, url: &str) -> Result<(), String> {
+pub fn set_server_url(
+    data_dir: &Path,
+    app_id: &str,
+    default: &str,
+    url: &str,
+) -> Result<(), String> {
+    let _guard = SETTINGS_WRITE
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
     let mut settings = read(data_dir);
     let url = url.trim().trim_end_matches('/');
+    let next = if url.is_empty() { default } else { url };
+    if settings.server_url.as_deref().unwrap_or(default) != next {
+        clear_session(app_id)?;
+    }
     settings.server_url = (!url.is_empty()).then(|| url.to_owned());
     write(data_dir, &settings)
 }

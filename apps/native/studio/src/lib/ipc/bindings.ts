@@ -9,9 +9,9 @@ export const commands = {
 	appInfo: (options?: InvokeOptions) => __TAURI_INVOKE<AppInfo>("app_info", undefined, options),
 	dashboardOverview: (utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<DashboardOverview>("dashboard_overview", { utcOffsetMinutes }, options),
 	/**  IPC: the saved session token, if any. */
-	sessionGet: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("session_get", undefined, options),
+	sessionGet: (serverUrl: string | null, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("session_get", { serverUrl }, options),
 	/**  IPC: saves the session token. */
-	sessionSet: (token: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("session_set", { token }, options),
+	sessionSet: (token: string, serverUrl: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("session_set", { token, serverUrl }, options),
 	/**  IPC: removes the saved session token. */
 	sessionClear: (options?: InvokeOptions) => __TAURI_INVOKE<null>("session_clear", undefined, options),
 	/**  IPC: this PC's device id (made on first use). */

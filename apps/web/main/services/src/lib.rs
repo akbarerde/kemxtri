@@ -1,5 +1,6 @@
 pub mod auth;
 pub mod backups;
+mod bundle_store;
 pub mod config;
 mod error;
 pub mod events;

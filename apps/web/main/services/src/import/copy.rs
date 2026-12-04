@@ -168,14 +168,17 @@ pub(super) fn copy_table(
     }
     flush(&mut pending, &mut pending_rows)?;
     if table.identity {
-        tx.query_one(
-            &format!(
-                "SELECT setval(pg_get_serial_sequence('{dst}', 'id'),
-                    COALESCE(MAX(id), 1), MAX(id) IS NOT NULL) FROM {dst}",
-                dst = table.dst
-            ),
-            &[],
-        )?;
+        let last: Option<i64> = tx
+            .query_one(&format!("SELECT MAX(id) FROM {}", table.dst), &[])?
+            .try_get(0)?;
+        let next = last.unwrap_or(0).checked_add(1).ok_or_else(|| {
+            ImportError::Refused(format!("No identity values left in {}", table.dst))
+        })?;
+        // RESTART rolls back with the imported rows if a later check fails.
+        tx.batch(&format!(
+            "ALTER TABLE {} ALTER COLUMN id RESTART WITH {next}",
+            table.dst
+        ))?;
     }
     Ok(count)
 }

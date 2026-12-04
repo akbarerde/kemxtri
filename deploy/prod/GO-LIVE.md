@@ -110,7 +110,7 @@ The import runs on this PC, writes to the VPS PostgreSQL through an SSH tunnel (
 
    - It stops with a message, changing nothing, if an artwork file is missing, a row cannot be copied, or **any** figure differs. The report is written next to the copy: `import-report-<DATE>.txt` and `.json`. Read the `Differences` and `Skipped on purpose` parts.
    - Success looks like `Verification: N lines compared, 0 differences`. Keep the report.
-   - After a failed import transaction, correct the reported issue and rerun the import. For a successful import with an interrupted file copy, resume at step 4.
+   - After a failed import transaction, correct the reported issue and rerun the import. If the command reports `Import committed` and gives a temporary Studio store path, move that completed store to the requested seed folder and continue with step 4. An interrupted bundle upload can also resume at step 4.
 4. Copy the bundle files to the VPS and check them (still on this PC):
 
    ```powershell

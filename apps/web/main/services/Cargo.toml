@@ -52,6 +52,7 @@ kemxtri-project-file.workspace = true
 kemxtri-export.workspace = true
 postgres.workspace = true
 thiserror.workspace = true
+tempfile.workspace = true
 kemxtri-organizer-core.workspace = true
 
 [target.'cfg(unix)'.dependencies]

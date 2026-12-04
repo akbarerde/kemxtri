@@ -3,10 +3,9 @@
 //! Every night from 02:00 Asia/Jakarta (the first tick that finds the day's
 //! backup missing makes it), `pg_dump -Fc` writes
 //! `DATA_DIR/backups/kemxtri-<date>.dump` (one consistent snapshot, even
-//! while people write) and, **after** the dump, `files-<date>.json`: the
-//! SHA-256 and size of every file in the file store. Because the list is
-//! taken after the dump, every file the dump refers to is on it (a file is
-//! stored before the row that refers to it). Fourteen of each are kept.
+//! while people write) and then `files-<date>.json`. The dump and the
+//! bundle list share a PostgreSQL snapshot. Each retained backup has its
+//! own links to the bundle bytes, independent of Studio's version history.
 //!
 //! An Owner's Console pulls them: `backups_list` and `files_since` (RPC) say
 //! what exists; `GET /api/v1/backups/{name}` and `GET /api/v1/files/{sha}`
@@ -39,6 +38,7 @@ use tokio_util::io::ReaderStream;
 
 use crate::{
     auth,
+    bundle_store::is_sha256,
     config::Config,
     rpc::{Access, Actor},
 };
@@ -71,14 +71,6 @@ fn dirs() -> Option<&'static Dirs> {
 pub fn configure(config: &Config) {
     let backups = config.data_dir.join("backups");
     let _ = fs::create_dir_all(&backups);
-    // A dump cut off by a stopped server is never a backup.
-    if let Ok(entries) = fs::read_dir(&backups) {
-        for entry in entries.flatten() {
-            if entry.file_name().to_string_lossy().starts_with(".part-") {
-                let _ = fs::remove_file(entry.path());
-            }
-        }
-    }
     let _ = DIRS.set(Dirs {
         backups,
         files: config.files_dir.clone(),
@@ -118,13 +110,6 @@ fn is_backup_name(name: &str) -> bool {
         })
 }
 
-fn is_sha256(value: &str) -> bool {
-    value.len() == 64
-        && value
-            .bytes()
-            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-}
-
 fn jakarta(now: OffsetDateTime) -> OffsetDateTime {
     now.to_offset(UtcOffset::from_hms(JAKARTA_HOURS, 0, 0).unwrap_or(UtcOffset::UTC))
 }
@@ -145,29 +130,27 @@ pub struct StoredFile {
 }
 
 /// The file store's content-addressed files, sorted by SHA-256.
-fn stored_files(files: &Path) -> Vec<StoredFile> {
+pub(crate) fn stored_files(files: &Path) -> std::io::Result<Vec<StoredFile>> {
     let mut found = Vec::new();
-    if let Ok(entries) = fs::read_dir(files.join("bundles")) {
-        for entry in entries.flatten() {
-            let name = entry.file_name().to_string_lossy().into_owned();
-            let Some(sha) = name.strip_suffix(".kemxtri") else {
-                continue;
-            };
-            if !is_sha256(sha) {
-                continue;
-            }
-            if let Ok(meta) = entry.metadata()
-                && meta.is_file()
-            {
-                found.push(StoredFile {
-                    sha256: sha.to_owned(),
-                    size: meta.len() as i64,
-                });
-            }
+    for entry in fs::read_dir(files.join("bundles"))? {
+        let entry = entry?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let Some(sha) = name.strip_suffix(".kemxtri") else {
+            continue;
+        };
+        if !is_sha256(sha) {
+            continue;
+        }
+        let meta = entry.metadata()?;
+        if meta.is_file() {
+            found.push(StoredFile {
+                sha256: sha.to_owned(),
+                size: meta.len() as i64,
+            });
         }
     }
     found.sort_by(|a, b| a.sha256.cmp(&b.sha256));
-    found
+    Ok(found)
 }
 
 fn file_path(files: &Path, sha: &str) -> PathBuf {
@@ -186,39 +169,40 @@ struct Manifest {
     files: Vec<StoredFile>,
 }
 
-fn pg_environment(database_url: &str) -> Result<Vec<(&'static str, String)>, String> {
-    let url = url::Url::parse(database_url).map_err(|_| "DATABASE_URL is not a URL".to_owned())?;
-    let decode = |value: &str| {
-        let bytes = value.as_bytes();
-        let mut out = Vec::with_capacity(bytes.len());
-        let mut index = 0;
-        while index < bytes.len() {
-            let hex = bytes
-                .get(index + 1..index + 3)
-                .and_then(|pair| u8::from_str_radix(std::str::from_utf8(pair).ok()?, 16).ok());
-            match (bytes[index], hex) {
-                (b'%', Some(byte)) => {
-                    out.push(byte);
-                    index += 3;
-                }
-                (byte, _) => {
-                    out.push(byte);
-                    index += 1;
-                }
-            }
-        }
-        String::from_utf8_lossy(&out).into_owned()
-    };
-    let mut environment = vec![
-        ("PGHOST", url.host_str().unwrap_or("localhost").to_owned()),
-        ("PGPORT", url.port().unwrap_or(5432).to_string()),
-        ("PGUSER", decode(url.username())),
-        ("PGDATABASE", url.path().trim_start_matches('/').to_owned()),
+fn pg_environment(
+    config: &postgres::Config,
+) -> Result<Vec<(&'static str, String)>, axum::BoxError> {
+    let hosts = config
+        .get_hosts()
+        .iter()
+        .map(|host| match host {
+            postgres::config::Host::Tcp(host) => host.clone(),
+            #[cfg(unix)]
+            postgres::config::Host::Unix(path) => path.display().to_string(),
+        })
+        .collect::<Vec<_>>();
+    let join = |values: Vec<String>| values.join(",");
+    let mut env = vec![
+        ("PGHOST", join(hosts)),
+        (
+            "PGHOSTADDR",
+            join(
+                config
+                    .get_hostaddrs()
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect(),
+            ),
+        ),
+        (
+            "PGPORT",
+            join(config.get_ports().iter().map(ToString::to_string).collect()),
+        ),
     ];
-    if let Some(password) = url.password() {
-        environment.push(("PGPASSWORD", decode(password)));
+    if let Some(password) = config.get_password() {
+        env.push(("PGPASSWORD", std::str::from_utf8(password)?.to_owned()));
     }
-    Ok(environment)
+    Ok(env)
 }
 
 fn sha256_of(path: &Path) -> std::io::Result<(String, u64)> {
@@ -239,44 +223,129 @@ fn sha256_of(path: &Path) -> std::io::Result<(String, u64)> {
 
 /// Writes the day's dump and file list, then drops the oldest beyond
 /// [`KEPT`].
-fn make_backup(database_url: &str, dirs: &Dirs, date: &str, now_ms: i64) -> Result<(), String> {
-    let environment = pg_environment(database_url)?;
-    let part = dirs.backups.join(format!(".part-{}", dump_name(date)));
-    let target = dirs.backups.join(dump_name(date));
+fn make_backup(
+    database_url: &str,
+    dirs: &Dirs,
+    date: &str,
+    now_ms: i64,
+) -> Result<(), axum::BoxError> {
+    let config: postgres::Config = database_url.parse()?;
+    let mut client = config.connect(postgres::NoTls)?;
+    let mut tx = client
+        .build_transaction()
+        .isolation_level(postgres::IsolationLevel::RepeatableRead)
+        .read_only(true)
+        .start()?;
+    let locked: bool = tx
+        .query_one("SELECT pg_try_advisory_xact_lock(4210)", &[])?
+        .try_get(0)?;
+    let manifest_path = dirs.backups.join(manifest_name(date));
+    let dump_path = dirs.backups.join(dump_name(date));
+    if !locked || (dump_path.is_file() && manifest_path.is_file()) {
+        return Ok(());
+    }
+
+    fs::create_dir_all(&dirs.backups)?;
+    // A stopped job can leave its unpublished directory. No other backup
+    // writer holds the database lock while these staging files are removed.
+    for entry in fs::read_dir(&dirs.backups)? {
+        let entry = entry?;
+        if entry.file_name().to_string_lossy().starts_with(".part-") {
+            if entry.file_type()?.is_dir() {
+                fs::remove_dir_all(entry.path())?;
+            } else {
+                fs::remove_file(entry.path())?;
+            }
+        }
+    }
+    let staging = tempfile::Builder::new()
+        .prefix(".part-backup-")
+        .tempdir_in(&dirs.backups)?;
+    let archive = staging.path().join("bundles");
+    fs::create_dir(&archive)?;
+    let session = tx.query_one(
+        "SELECT pg_export_snapshot(), current_database(), current_user::text",
+        &[],
+    )?;
+    let snapshot: &str = session.try_get(0)?;
+    let db: &str = session.try_get(1)?;
+    let user: &str = session.try_get(2)?;
+    let refs = tx.query(
+        "SELECT DISTINCT sha256, size FROM studio.bundles ORDER BY sha256",
+        &[],
+    )?;
+    let mut files = Vec::with_capacity(refs.len());
+    for row in refs {
+        let sha: String = row.try_get(0)?;
+        let size: i64 = row.try_get(1)?;
+        if !is_sha256(&sha) || size < 0 {
+            return Err("Invalid bundle metadata in the database".into());
+        }
+        let source = file_path(&dirs.files, &sha);
+        let saved = archive.join(format!("{sha}.kemxtri"));
+        match fs::hard_link(&source, &saved) {
+            Ok(()) => {}
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    std::io::ErrorKind::CrossesDevices | std::io::ErrorKind::Unsupported
+                ) =>
+            {
+                fs::copy(&source, &saved)
+                    .map_err(|error| format!("Cannot archive bundle {sha}: {error}"))?;
+            }
+            Err(e) => return Err(format!("Cannot archive bundle {sha}: {e}").into()),
+        }
+        let (actual_sha, actual_size) = sha256_of(&saved)?;
+        if actual_sha != sha || actual_size != size as u64 {
+            return Err(format!("Bundle {sha} is damaged").into());
+        }
+        files.push(StoredFile { sha256: sha, size });
+    }
+
+    let dump = staging.path().join(dump_name(date));
     let program = std::env::var("PG_DUMP").unwrap_or_else(|_| "pg_dump".to_owned());
     let output = Command::new(&program)
-        .args(["--format=custom", "--no-owner", "--file"])
-        .arg(&part)
-        .envs(environment)
+        .args(["--format=custom", "--snapshot", snapshot, "--file"])
+        .arg(&dump)
+        .envs(pg_environment(&config)?)
+        .env("PGUSER", user)
+        .env("PGDATABASE", db)
         .stdin(Stdio::null())
         .output()
         .map_err(|error| format!("cannot run {program}: {error}"))?;
     if !output.status.success() {
-        let _ = fs::remove_file(&part);
         return Err(format!(
             "pg_dump failed: {}",
             String::from_utf8_lossy(&output.stderr).trim()
-        ));
+        )
+        .into());
     }
-    fs::rename(&part, &target).map_err(|error| error.to_string())?;
-    let (dump_sha256, dump_size) = sha256_of(&target).map_err(|error| error.to_string())?;
-
-    // After the dump: every file it refers to exists by now.
+    let (dump_sha256, dump_size) = sha256_of(&dump)?;
     let manifest = Manifest {
         created_at_ms: now_ms,
         dump: dump_name(date),
         dump_sha256,
         dump_size: dump_size as i64,
-        files: stored_files(&dirs.files),
+        files,
     };
-    let part = dirs.backups.join(format!(".part-{}", manifest_name(date)));
-    fs::write(
-        &part,
-        serde_json::to_vec_pretty(&manifest).map_err(|error| error.to_string())?,
-    )
-    .map_err(|error| error.to_string())?;
-    fs::rename(&part, dirs.backups.join(manifest_name(date))).map_err(|error| error.to_string())?;
+    let json = staging.path().join(manifest_name(date));
+    fs::write(&json, serde_json::to_vec_pretty(&manifest)?)?;
+
+    // The manifest publishes the set. Replace any unpublished files left
+    // by a previous crash before making this snapshot visible to readers.
+    if manifest_path.exists() {
+        fs::remove_file(&manifest_path)?;
+    }
+    let bundles = dirs.backups.join(format!("files-{date}"));
+    if bundles.exists() {
+        fs::remove_dir_all(&bundles)?;
+    }
+    fs::rename(archive, bundles)?;
+    fs::rename(dump, dump_path)?;
+    fs::rename(json, manifest_path)?;
     prune(&dirs.backups);
+    tx.commit()?;
     Ok(())
 }
 
@@ -299,12 +368,11 @@ fn dates_of(backups: &Path, prefix: &str, suffix: &str) -> Vec<String> {
 }
 
 fn prune(backups: &Path) {
-    for (prefix, suffix) in [("kemxtri-", ".dump"), ("files-", ".json")] {
-        let dates = dates_of(backups, prefix, suffix);
-        if dates.len() > KEPT {
-            for date in &dates[..dates.len() - KEPT] {
-                let _ = fs::remove_file(backups.join(format!("{prefix}{date}{suffix}")));
-            }
+    let dates = dates_of(backups, "files-", ".json");
+    for date in dates.iter().take(dates.len().saturating_sub(KEPT)) {
+        if fs::remove_file(backups.join(manifest_name(date))).is_ok() {
+            let _ = fs::remove_file(backups.join(dump_name(date)));
+            let _ = fs::remove_dir_all(backups.join(format!("files-{date}")));
         }
     }
 }
@@ -450,7 +518,7 @@ pub fn files_since(after: Option<&str>) -> Result<FilesPageDto, CommandError> {
             next: None,
         });
     };
-    let all = stored_files(&dirs.files);
+    let all = stored_files(&dirs.files).map_err(CommandError::storage_failure)?;
     let mut page: Vec<StoredFile> = all
         .into_iter()
         .filter(|file| after.is_none_or(|after| file.sha256.as_str() > after))
@@ -524,12 +592,19 @@ async fn download_file(
     let Some(dirs) = dirs().filter(|_| is_sha256(&sha)) else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    send(
-        file_path(&dirs.files, &sha),
-        &headers,
-        "application/octet-stream",
-    )
-    .await
+    let live = file_path(&dirs.files, &sha);
+    let response = send(live, &headers, "application/octet-stream").await;
+    if response.status() != StatusCode::NOT_FOUND {
+        return response;
+    }
+    for date in dates_of(&dirs.backups, "files-", ".json").into_iter().rev() {
+        let saved = dirs.backups.join(format!("files-{date}/{sha}.kemxtri"));
+        let response = send(saved, &headers, "application/octet-stream").await;
+        if response.status() != StatusCode::NOT_FOUND {
+            return response;
+        }
+    }
+    StatusCode::NOT_FOUND.into_response()
 }
 
 /// Parses `bytes=start-` or `bytes=start-end` against a file of `size`.

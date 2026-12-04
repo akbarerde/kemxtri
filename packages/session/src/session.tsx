@@ -19,8 +19,8 @@ export const API_VERSION = 1
 
 /** Where a desktop app keeps what it needs to sign in (Tauri commands). */
 export interface SessionStorage {
-  getToken: () => Promise<string | null>
-  setToken: (token: string) => Promise<void>
+  getToken: (serverUrl: string) => Promise<string | null>
+  setToken: (token: string, serverUrl: string) => Promise<void>
   clearToken: () => Promise<void>
   deviceId: () => Promise<string>
   getServerUrl: () => Promise<string>
@@ -166,16 +166,16 @@ export function SessionProvider({
 
   const load = useCallback(async () => {
     setPhase({ status: "loading" })
-    let savedToken: string | null = null
-    try {
-      savedToken = await storage.getToken()
-    } catch {
-      // A broken keychain means signing in again.
-    }
     const [baseUrl, deviceId] = await Promise.all([
       storage.getServerUrl(),
       storage.deviceId(),
     ])
+    let savedToken: string | null = null
+    try {
+      savedToken = await storage.getToken(baseUrl)
+    } catch {
+      // A broken keychain means signing in again.
+    }
     url.current = baseUrl
     device.current = deviceId
     token.current = savedToken
@@ -184,7 +184,7 @@ export function SessionProvider({
       baseUrl,
       deviceId,
       fetch: send,
-      getToken: () => token.current,
+      getToken: () => (url.current === baseUrl ? token.current : null),
       onSignedOut: () => {
         if (latest.current.status === "signedIn") {
           void dropRef.current("session.expired")
@@ -249,6 +249,7 @@ export function SessionProvider({
 
   const signIn = useCallback(
     async (email: string, password: string) => {
+      const server = url.current
       try {
         if ((await api.appInfo()).apiVersion !== API_VERSION) {
           setPhase({ status: "outdated" })
@@ -261,7 +262,7 @@ export function SessionProvider({
       }
       let response: Response
       try {
-        response = await send(`${url.current}/api/auth/sign-in/email`, {
+        response = await send(`${server}/api/auth/sign-in/email`, {
           method: "POST",
           headers: {
             "content-type": "application/json",
@@ -295,6 +296,7 @@ export function SessionProvider({
       if (typeof value !== "string" || !value) {
         throw new SessionError("session.failed")
       }
+      if (url.current !== server) throw new SessionError("session.failed")
       token.current = value
       let me
       try {
@@ -306,7 +308,7 @@ export function SessionProvider({
         )
       }
       if (me.kind !== "internal" || !me.role) {
-        await send(`${url.current}/api/auth/sign-out`, {
+        await send(`${server}/api/auth/sign-out`, {
           method: "POST",
           headers: {
             authorization: `Bearer ${value}`,
@@ -317,7 +319,7 @@ export function SessionProvider({
         throw new SessionError("error.auth.internalOnly")
       }
       try {
-        await storage.setToken(value)
+        await storage.setToken(value, server)
       } catch {
         token.current = null
         throw new SessionError("session.failed")
@@ -397,9 +399,13 @@ export function SessionProvider({
         if (!valid) throw new SessionError("session.serverUrlInvalid")
       }
       await storage.setServerUrl(trimmed)
+      if ((await storage.getServerUrl()) !== url.current) {
+        token.current = null
+        rememberUser(null)
+      }
       await load()
     },
-    [load, storage]
+    [load, rememberUser, storage]
   )
 
   const value = useMemo<SessionValue>(

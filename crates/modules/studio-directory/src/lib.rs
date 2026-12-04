@@ -129,6 +129,7 @@ const STEPS: &[(u32, &str)] = &[
         );
         CREATE INDEX studio_issued_codes_by_wristband ON studio.issued_codes (wristband_id, status);",
     ),
+    (6, "ALTER TABLE studio.issued_codes ADD COLUMN changed_by TEXT NOT NULL DEFAULT 'legacy'"),
 ];
 
 pub fn migrations() -> ModuleMigrations {
@@ -830,16 +831,23 @@ impl StudioDirectory<'_, '_> {
         let sorted: Vec<String> = sorted.into_iter().cloned().collect();
         self.tx.execute(
             "INSERT INTO studio.issued_codes
-                (code, wristband_id, project_id, source, status, issued_at_ms)
-             SELECT code, $2, $3, $4, 'active', $5 FROM unnest($1::text[]) AS code ORDER BY code
+                (code, wristband_id, project_id, source, status, issued_at_ms, changed_by)
+             SELECT code, $2, $3, $4, 'active', $5, $6 FROM unnest($1::text[]) AS code ORDER BY code
              ON CONFLICT (code) DO UPDATE SET status = 'active', retired_at_ms = NULL,
                 issued_at_ms = EXCLUDED.issued_at_ms, source = EXCLUDED.source,
-                project_id = EXCLUDED.project_id
+                project_id = EXCLUDED.project_id, changed_by = EXCLUDED.changed_by
              WHERE studio.issued_codes.wristband_id = EXCLUDED.wristband_id
                AND studio.issued_codes.status = 'retired'
                AND studio.issued_codes.source <> 'generated'
                AND EXCLUDED.source <> 'generated'",
-            &[&sorted, &wristband_id, &project_id, &source, &now_ms],
+            &[
+                &sorted,
+                &wristband_id,
+                &project_id,
+                &source,
+                &now_ms,
+                &self.audit.user_id,
+            ],
         )?;
         // What is not this wristband's now belongs to another one.
         let mine: Vec<String> = self
@@ -869,14 +877,14 @@ impl StudioDirectory<'_, '_> {
     ) -> Result<u64, postgres::Error> {
         match codes {
             Some(codes) => self.tx.execute(
-                "UPDATE studio.issued_codes SET status = 'retired', retired_at_ms = $3
+                "UPDATE studio.issued_codes SET status = 'retired', retired_at_ms = $3, changed_by = $4
                  WHERE wristband_id = $1 AND status = 'active' AND code = ANY($2::text[])",
-                &[&wristband_id, &codes.to_vec(), &now_ms],
+                &[&wristband_id, &codes.to_vec(), &now_ms, &self.audit.user_id],
             ),
             None => self.tx.execute(
-                "UPDATE studio.issued_codes SET status = 'retired', retired_at_ms = $2
+                "UPDATE studio.issued_codes SET status = 'retired', retired_at_ms = $2, changed_by = $3
                  WHERE wristband_id = $1 AND status = 'active'",
-                &[&wristband_id, &now_ms],
+                &[&wristband_id, &now_ms, &self.audit.user_id],
             ),
         }
     }

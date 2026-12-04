@@ -112,12 +112,12 @@ const NOT_IMPORTED: &[(&str, &str)] = &[
     ("portal_outbox", "the retired Console sync queue"),
     ("portal_settings", "the retired Console sync device token"),
     ("system_settings", "the old app's local settings"),
-    (
-        "inventory_reservations",
-        "rebuilt from the wristbands (compared below)",
-    ),
-    ("dataset_issued_codes", "the code registry (compared below)"),
-    ("export_runs", "the studio directory (compared below)"),
+];
+// These have dedicated comparisons instead of a one-to-one table copy.
+const REBUILT: &[&str] = &[
+    "inventory_reservations",
+    "dataset_issued_codes",
+    "export_runs",
 ];
 
 /// A document table: its rows are grouped by status and series.
@@ -495,9 +495,7 @@ pub(super) fn verify(
             )?,
             count_new(tx, "SELECT COUNT(*) FROM studio.export_runs")?,
         );
-        if let Some(plan) = context.studio {
-            studio_lines(&mut lines, &mut skipped, plan, tx, context.files_dir)?;
-        }
+        studio_lines(&mut lines, &mut skipped, src, tx, context)?;
     }
 
     if context.has("sales") || context.has("purchasing") || context.has("finance") {
@@ -509,6 +507,7 @@ pub(super) fn verify(
         .iter()
         .map(|(old, ..)| *old)
         .chain(NOT_IMPORTED.iter().map(|(name, _)| *name))
+        .chain(REBUILT.iter().copied())
         .chain(project_file::tables().iter().map(|t| t.table))
         .collect();
     let mut statement = src.prepare("SELECT name FROM sqlite_master WHERE type = 'table'")?;
@@ -517,13 +516,23 @@ pub(super) fn verify(
         .collect::<Result<_, _>>()?;
     for name in names {
         if !covered.contains(name.as_str()) {
-            let rows = count_old(src, &format!("SELECT COUNT(*) FROM \"{name}\""))?;
+            let quoted = name.replace('"', "\"\"");
+            let rows = count_old(src, &format!("SELECT COUNT(*) FROM \"{quoted}\""))?;
             scalar(
                 &mut lines,
                 format!("table {name} is accounted for"),
                 format!("{rows} rows, no rule"),
                 "—",
             );
+        } else if let Some((_, reason)) = NOT_IMPORTED.iter().find(|(table, _)| *table == name) {
+            let rows = count_old(src, &format!("SELECT COUNT(*) FROM \"{name}\""))?;
+            if rows > 0 {
+                skipped.push(Skipped {
+                    what: name,
+                    rows: rows as u64,
+                    reason: (*reason).into(),
+                });
+            }
         }
     }
     Ok((lines, skipped))
@@ -532,12 +541,11 @@ pub(super) fn verify(
 fn studio_lines(
     lines: &mut Vec<Line>,
     skipped: &mut Vec<Skipped>,
-    plan: &studio::Plan,
+    src: &Connection,
     tx: &Tx<'_>,
-    files_dir: &Path,
+    context: &Context<'_>,
 ) -> Result<(), ImportError> {
-    let work = &plan.work;
-    let projects = count_old(work, "SELECT COUNT(*) FROM projects_projects")?;
+    let projects = count_old(src, "SELECT COUNT(*) FROM projects_projects")?;
     scalar(
         lines,
         "projects with a first bundle (version 1)",
@@ -554,17 +562,27 @@ fn studio_lines(
         &[],
     )? {
         let (sha, size): (String, i64) = (row.try_get(0)?, row.try_get(1)?);
-        let path = files_dir.join("bundles").join(format!("{sha}.kemxtri"));
-        if path.is_file() && studio::sha256_of(&path)? == (sha, size as u64) {
+        let path = context
+            .files_dir
+            .join("bundles")
+            .join(format!("{sha}.kemxtri"));
+        if crate::bundle_store::is_sha256(&sha)
+            && path.is_file()
+            && studio::sha256_of(&path)? == (sha, size as u64)
+        {
             sound += 1;
         }
     }
     scalar(
         lines,
         "bundle files in the file store (SHA-256 and size match)",
-        projects,
+        count_new(tx, "SELECT COUNT(*) FROM studio.bundles")?,
         sound,
     );
+    let Some(plan) = context.studio else {
+        return Ok(());
+    };
+    let work = &plan.work;
     scalar(
         lines,
         "artwork files in the bundles",

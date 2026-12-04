@@ -35,11 +35,11 @@ async fn start() -> Result<(), BoxError> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let config = Config::from_env()?;
     let import = match args.as_slice() {
-        [command, rest @ ..] if command == "import" => Some(import::Args::parse(rest)?),
+        [command, rest @ ..] if command == "import" => Some(import::Args::parse(rest, false)?),
         _ => None,
     };
     let verify = match args.as_slice() {
-        [command, rest @ ..] if command == "verify" => Some(import::Args::parse(rest)?),
+        [command, rest @ ..] if command == "verify" => Some(import::Args::parse(rest, true)?),
         _ => None,
     };
     let verify_files = matches!(args.as_slice(), [command] if command == "verify-files");
@@ -53,16 +53,11 @@ async fn start() -> Result<(), BoxError> {
     let database_url = config.database_url.clone();
     let pool =
         tokio::task::spawn_blocking(move || Pool::connect_with_retry(&database_url)).await??;
-    if let Some(args) = &import
-        && args.wipe
-    {
-        let wiped = import::wipe(&pool, &config.database_url, &config.files_dir, args).await;
-        if let Err(error) = wiped {
-            close(pool).await?;
-            return Err(error.to_string().into());
-        }
-    }
+    let migrate_database = verify.is_none() && !verify_files;
     let pool = tokio::task::spawn_blocking(move || {
+        if !migrate_database {
+            return Ok(pool);
+        }
         let mut modules = vec![SYSTEM_MIGRATIONS, auth::MIGRATIONS];
         modules.extend(services::migrations());
         for entry in migrate(&pool, &modules)? {

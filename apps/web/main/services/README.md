@@ -74,17 +74,19 @@ cargo run --locked -p kemxtri-server -- verify-files
 `import` copies a SQLite copy of the old `kemxtri.db` into PostgreSQL and the file store and proves it arrived. The ordered go-live steps are in [deploy/prod/GO-LIVE.md](../../../../deploy/prod/GO-LIVE.md).
 
 - **The source.** Use SQLite's backup API to copy a running app's database. The command requires the database and `--assets` paths to be outside `%APPDATA%\KEMXTRI` and opens the database copy read-only. The destination module tables must be empty. Imported rows record `import` as `changed_by`.
-- **One transaction.** The import and its verification run in one transaction. When anything fails, or any figure differs, the transaction rolls back, the bundle files written to the file store are removed again, the target is as before, and the report says why. A killed process leaves nothing committed either (the bundle files it had already copied stay as unreferenced orphans; `--wipe` clears them).
+- **One transaction.** Resetting selected modules, importing rows and verifying them share one transaction. Any difference rolls back the replacement and preserves the previous rows and referenced bundles. The importer writes the failure to the report beside the source copy. A process interruption can leave unreferenced files. A successful Studio reimport with `--wipe` cleans them up.
 - **Studio.** Every project becomes a bundle (the `.kemxtri` file, built with the same code Studio uses for a check-in) in the file store and `studio.bundles` version 1, plus its directory rows. The artwork files come from `--assets`. A missing or damaged file stops the import and reports its name. `--seed-studio <new folder>` writes the importing PC's Studio store (`kemxtri.db` and `assets/`) with each project checked in at version 1. Move the store to `%APPDATA%\KEMXTRI Studio` while Studio is closed.
 - **`codes`** fills the central registry from `dataset_issued_codes`, retired entries included; a code issued to two wristbands keeps its active (else newest) row. **`inventory`** rebuilds the sheet reservations from the studio directory. **`organizer`** copies the price tables.
 - **`--owner-email`/`--owner-name`** creates the first Owner (as `create-owner` does) inside the same transaction and prints the generated password once.
 - **The report** `import-report-<date>.txt` and `.json` are written next to the copy: the rows imported per table, what was **skipped on purpose** with its count and reason (orphan export runs, codes issued twice, rows of deleted projects), and one line per comparison, `old | new`: row counts, stock per item, reservations per wristband, totals per document series and status (drafts, voided and deleted documents included), the trial balance per account, the Sales, Purchasing, Stock, Profit & Loss and Balance Sheet reports for each of the last twelve months (the new side runs the server's own report code), the code registry by status, projects and wristbands by status, and that each bundle file in the store is whole. Any table of the copy no rule covers is itself a difference. Exit code 0 only with 0 differences.
-- **`--wipe`** drops and recreates the module schemas of an earlier import (accounts stay). It is refused for a database host that is not local unless `--i-understand-this-is-the-live-server` is given, and, because an SSH tunnel looks local, refused whenever a person wrote to one of those schemas (`changed_by` other than `import` or the seeded rows).
+- **`--wipe`** resets only the selected modules. Studio projects and the code registry can be selected separately. A remote database host requires `--i-understand-this-is-the-live-server`. Every host, including one reached through an SSH tunnel, is checked for user edits, Studio checkouts and codes of unknown origin before replacement.
 - **`verify`** runs the same comparison on a database as it is, for example one restored from a backup, and changes nothing. **`verify-files`** checks that every bundle the database lists is in the file store, with the right SHA-256 and size.
 
 ### Backups
 
-`DATA_DIR/backups/` holds `kemxtri-<date>.dump` (`pg_dump -Fc`, the `pg_dump` 17 of the server image; override the program with `PG_DUMP`) and `files-<date>.json` (the file store's SHA-256 list, taken after the dump). The first minute from 02:00 Asia/Jakarta that finds the day's pair missing makes it; a failed run waits 30 minutes; 14 are kept. Owner-only commands `backups_list` and `files_since { after }` (pages of 500) and the routes `GET /api/v1/backups/{name}` and `GET /api/v1/files/{sha}` (streams, `Range` supported, 404 for any other name) let the Owner's Console copy them. For a local check, `HUB_JOBS_NOW=<seconds>` makes one backup that many seconds after the start; it is honoured only when both site origins are local.
+Each completed date in `DATA_DIR/backups/` has a `kemxtri-<date>.dump`, a `files-<date>/` bundle archive and a `files-<date>.json` manifest with sizes and SHA-256 hashes. PostgreSQL 17's `pg_dump -Fc` and the bundle list share one exported snapshot. The archive preserves the bytes when Studio rotates older versions. The service keeps 14 sets, runs from 02:00 Asia/Jakarta and retries failures after 30 minutes. The deployment guide covers [restoring a dated set](../../../../deploy/prod/README.md#restore).
+
+An Owner's Console uses `backups_list`, `files_since { after }` (500 files per page), `GET /api/v1/backups/{name}` and `GET /api/v1/files/{sha}`. Both download routes support byte ranges. A pull verifies the dump, its referenced bundles and the current file mirror. For a local check, set `HUB_JOBS_NOW=<seconds>` to trigger a backup after startup when both site origins are local. Set `PG_DUMP` to override the PostgreSQL 17 executable.
 
 ### Accounts
 
@@ -200,6 +202,10 @@ A desktop app signs in at `/api/auth/sign-in/email` without an `Origin` header,
 and the server picks the site by the request's `Host`, so for a local server set
 `ORGANIZER_ORIGIN` to the address the apps use (for example
 `http://localhost:8080`).
+
+Console and Studio bind the saved session to that server address. Changing it
+requires signing in again. Upgrading from a build that saved only a token also
+requires one new sign-in.
 
 ### Idempotency and versioning
 

@@ -14,7 +14,6 @@ use std::fs::{self, File};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use kemxtri_export::Exports;
 use kemxtri_kernel::clock::{Clock, SystemClock};
@@ -56,41 +55,15 @@ pub(super) struct Built {
     pub rows: BTreeMap<&'static str, u64>,
 }
 
-/// A private folder in the system temp folder, removed when dropped.
-pub(super) struct Scratch(PathBuf);
-
-impl Scratch {
-    pub(super) fn new(label: &str) -> Result<Self, ImportError> {
-        let nanos = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |d| d.as_nanos());
-        let path = std::env::temp_dir().join(format!(
-            "kemxtri-import-{label}-{}-{nanos}",
-            std::process::id()
-        ));
-        fs::create_dir_all(&path).map_err(io)?;
-        Ok(Self(path))
-    }
-
-    pub(super) fn path(&self) -> &Path {
-        &self.0
-    }
-}
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
-
 /// Everything the transaction needs from the Studio module.
 pub(super) struct Plan {
-    _scratch: Scratch,
     /// A migrated copy of the source: the Studio modules at this build's
     /// schema, whatever version the copy was saved at.
     pub work: Connection,
     pub work_path: PathBuf,
     pub bundles: Vec<Built>,
+    // Drop the SQLite connection before removing its directory on Windows.
+    _scratch: tempfile::TempDir,
 }
 
 fn io(error: std::io::Error) -> ImportError {
@@ -131,7 +104,10 @@ pub(super) fn sha256_of(path: &Path) -> Result<(String, u64), ImportError> {
 /// Refuses (naming the files) when an artwork file is missing from
 /// `assets`, or does not hold the content its name (its SHA-256) says.
 pub(super) fn prepare(sqlite: &Path, assets: Option<&Path>) -> Result<Plan, ImportError> {
-    let scratch = Scratch::new("studio")?;
+    let scratch = tempfile::Builder::new()
+        .prefix("kemxtri-import-studio-")
+        .tempdir()
+        .map_err(io)?;
     let work_path = scratch.path().join("work.db");
     {
         let src = Connection::open_with_flags(sqlite, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
@@ -181,7 +157,14 @@ pub(super) fn prepare(sqlite: &Path, assets: Option<&Path>) -> Result<Plan, Impo
             }
         }
         let file = scratch.path().join(format!("{project_id}.kemxtri"));
-        snapshot.write(&assets_dir, &file).map_err(export)?;
+        if !missing.is_empty() {
+            continue;
+        }
+        let omitted = snapshot.write(&assets_dir, &file).map_err(export)?;
+        if !omitted.is_empty() {
+            missing.extend(omitted);
+            continue;
+        }
         let (sha256, size) = sha256_of(&file)?;
         let rows = bundled_rows(snapshot.database())?;
         bundles.push(Built {
@@ -244,7 +227,7 @@ pub(super) fn import_studio(
     tx: &Tx<'_>,
     audit: &Audit,
     files_dir: &Path,
-    written: &Mutex<Vec<PathBuf>>,
+    written: &Mutex<Vec<String>>,
 ) -> Result<ImportCount, ImportError> {
     let src = &plan.work;
     let directory = StudioDirectory::new(tx, audit);
@@ -343,13 +326,20 @@ pub(super) fn import_studio(
     let now = SystemClock.now_unix_ms();
     let mut bundles = 0;
     for built in &plan.bundles {
+        crate::bundle_store::lock(tx, &built.sha256)?;
         let target = dir.join(format!("{}.kemxtri", built.sha256));
         if !target.exists() {
-            fs::copy(&built.file, &target).map_err(io)?;
+            let partial = dir.join(format!(".part-{}", uuid::Uuid::now_v7()));
+            let install =
+                fs::copy(&built.file, &partial).and_then(|_| fs::rename(&partial, &target));
+            if let Err(error) = install {
+                let _ = fs::remove_file(partial);
+                return Err(io(error));
+            }
             written
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
-                .push(target);
+                .push(built.sha256.clone());
         }
         directory.insert_bundle(&BundleRow {
             project_id: built.project_id.clone(),

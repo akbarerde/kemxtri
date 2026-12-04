@@ -2890,6 +2890,7 @@ dependencies = [
  "specta-serde",
  "specta-typescript",
  "subtle",
+ "tempfile",
  "thiserror 2.0.21",
  "time",
  "tokio",

@@ -35,7 +35,7 @@ use tokio_util::io::ReaderStream;
 
 use super::{Access, Actor};
 use crate::{
-    auth,
+    auth, bundle_store,
     events::{Events, Topic},
     services::studio_projects::{self, CheckIn},
 };
@@ -91,13 +91,6 @@ fn authenticate(tx: &Tx<'_>, headers: &HeaderMap) -> Result<Actor, CommandError>
     let actor = auth::authenticate(tx, headers, "")?;
     Access::Internal.authorize(Some(&actor))?;
     Ok(actor)
-}
-
-fn is_sha256(value: &str) -> bool {
-    value.len() == 64
-        && value
-            .bytes()
-            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 fn is_project_id(value: &str) -> bool {
@@ -177,7 +170,10 @@ async fn check_in(
     headers: HeaderMap,
     body: Body,
 ) -> Response {
-    if !is_project_id(&project_id) || !is_sha256(&query.sha256) || query.base_version < 0 {
+    if !is_project_id(&project_id)
+        || !bundle_store::is_sha256(&query.sha256)
+        || query.base_version < 0
+    {
         return invalid("error.rpc.invalidArguments", "args");
     }
     // Signed in and allowed, before the body is read at all.
@@ -198,20 +194,13 @@ async fn check_in(
         return invalid("error.studio.bundleDamaged", "sha256");
     }
     let target = bundle_path(&bundles.dir, &sha);
-    if tokio::fs::metadata(&target).await.is_ok() {
-        let _ = tokio::fs::remove_file(&temp).await;
-    } else if let Err(error) = tokio::fs::rename(&temp, &target).await {
-        let _ = tokio::fs::remove_file(&temp).await;
-        return error_response(io_failure(error));
-    }
-
     let recorded = run(&bundles.pool, {
-        let (project_id, sha) = (project_id.clone(), sha.clone());
+        let (sha, temp) = (sha.clone(), temp.clone());
         move |tx| {
             let actor = authenticate(tx, &headers)?;
             let clock = SystemClock;
             let audit = Audit::new(actor.user_id.clone(), clock.now_unix_ms());
-            studio_projects::check_in(
+            let recorded = studio_projects::check_in(
                 tx,
                 &clock,
                 &audit,
@@ -225,41 +214,34 @@ async fn check_in(
                     size: size as i64,
                     device_name: &query.device_name,
                 },
-            )
+            )?;
+            bundle_store::lock(tx, &sha)?;
+            if !target.is_file() {
+                std::fs::rename(&temp, &target).map_err(io_failure)?;
+            }
+            Ok(recorded)
         }
     })
     .await;
+    let _ = tokio::fs::remove_file(&temp).await;
+    let obsolete = match &recorded {
+        Ok((_, orphans)) => orphans.clone(),
+        Err(_) => vec![sha],
+    };
+    if let Err(error) =
+        bundle_store::remove_unreferenced(&bundles.pool, &bundles.dir, obsolete).await
+    {
+        eprintln!("Could not clean up unused bundles: {error}");
+    }
     match recorded {
-        Ok((version, orphans)) => {
-            for orphan in orphans {
-                let _ = tokio::fs::remove_file(bundle_path(&bundles.dir, &orphan)).await;
-            }
+        Ok((version, _)) => {
             let response = Json(json!({ "version": version })).into_response();
             bundles
                 .events
                 .clone()
                 .notify_after(response, &[Topic::Studio])
         }
-        Err(error) => {
-            // Not recorded: the stored file stays only if some version uses it.
-            let used = run(&bundles.pool, {
-                let sha = sha.clone();
-                move |tx| {
-                    Ok(tx
-                        .query_opt(
-                            "SELECT 1 FROM studio.bundles WHERE sha256 = $1 LIMIT 1",
-                            &[&sha],
-                        )?
-                        .is_some())
-                }
-            })
-            .await
-            .unwrap_or(true);
-            if !used {
-                let _ = tokio::fs::remove_file(&target).await;
-            }
-            error_response(error)
-        }
+        Err(error) => error_response(error),
     }
 }
 

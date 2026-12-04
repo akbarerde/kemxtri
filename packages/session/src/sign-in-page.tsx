@@ -91,6 +91,8 @@ function SignInForm({ onSignedIn }: { onSignedIn?: () => void }) {
   }
 
   async function saveAddress() {
+    if (busy) return
+    setBusy(true)
     setAddressError(null)
     try {
       await session.saveServerUrl(address)
@@ -98,6 +100,8 @@ function SignInForm({ onSignedIn }: { onSignedIn?: () => void }) {
       setAddressError(
         error instanceof SessionError ? error.key : "session.failed"
       )
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -157,7 +161,12 @@ function SignInForm({ onSignedIn }: { onSignedIn?: () => void }) {
             )}
           </Button>
           {unreachable && (
-            <Button type="button" variant="outline" onClick={session.retry}>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={session.retry}
+            >
               {t("session.retry")}
             </Button>
           )}
@@ -183,7 +192,7 @@ function SignInForm({ onSignedIn }: { onSignedIn?: () => void }) {
               <Button
                 type="button"
                 variant="outline"
-                disabled={address.trim() === session.serverUrl}
+                disabled={busy || address.trim() === session.serverUrl}
                 onClick={() => void saveAddress()}
               >
                 {t("session.retry")}

@@ -34,10 +34,6 @@ use crate::sync::outbox::{
 
 /// The API version this app speaks (`@workspace/session` has the same).
 const API_VERSION: u64 = 1;
-/// Whether the server's API version was found right since the connection
-/// last failed. A server updated beyond this build is never written to.
-static VERSION_OK: AtomicBool = AtomicBool::new(false);
-
 const TIMEOUT: Duration = Duration::from_secs(30);
 const PING_TIMEOUT: Duration = Duration::from_secs(4);
 /// A bundle can be big and the line slow.
@@ -48,18 +44,19 @@ pub(crate) struct Link {
     base_url: String,
     token: String,
     device_id: String,
+    version_ok: AtomicBool,
 }
 
 impl Link {
     pub(crate) fn open(state: &AppState) -> Result<Self, CommandError> {
-        let token = session::get_session(&state.keychain_id)
+        let base_url = session::server_url(&state.data_dir, state.default_server_url);
+        let token = session::get_session(&state.keychain_id, &base_url)
             .ok()
             .flatten()
             .ok_or_else(signed_out)?;
         Ok(Self {
-            base_url: session::server_url(&state.data_dir, state.default_server_url)
-                .trim_end_matches('/')
-                .to_owned(),
+            base_url: base_url.trim_end_matches('/').to_owned(),
+            version_ok: AtomicBool::new(false),
             token,
             device_id: session::device_id(&state.data_dir),
         })
@@ -69,12 +66,10 @@ impl Link {
         &self.device_id
     }
 
-    /// Asks the server for its API version (once after each lost
-    /// connection) and refuses to go on when it is not the one this build
-    /// speaks: nothing is sent to a server that needs a newer Studio. The
-    /// refusal can be retried, so queued work waits for the update.
+    /// Each sync pass or interactive operation checks its own connection.
+    /// Losing it invalidates the check even when the same link is retried.
     fn ensure_current(&self) -> Result<(), Failure> {
-        if VERSION_OK.load(Ordering::Relaxed) {
+        if self.version_ok.load(Ordering::Relaxed) {
             return Ok(());
         }
         let agent: ureq::Agent = ureq::Agent::config_builder()
@@ -86,10 +81,13 @@ impl Link {
             .post(format!("{}/api/v1/rpc/app_info", self.base_url))
             .content_type("application/json")
             .send("{}")
-            .map_err(|_| offline())?;
-        let body: Value = response.body_mut().read_json().map_err(|_| offline())?;
+            .map_err(|_| self.offline())?;
+        let body: Value = response
+            .body_mut()
+            .read_json()
+            .map_err(|_| self.offline())?;
         if body["apiVersion"].as_u64() == Some(API_VERSION) {
-            VERSION_OK.store(true, Ordering::Relaxed);
+            self.version_ok.store(true, Ordering::Relaxed);
             Ok(())
         } else {
             Err(Failure::Retry(update_required()))
@@ -146,9 +144,12 @@ impl Link {
         let mut response = request
             .content_type("application/json")
             .send(args.to_string())
-            .map_err(|_| offline())?;
+            .map_err(|_| self.offline())?;
         let status = response.status().as_u16();
-        let body: Value = response.body_mut().read_json().map_err(|_| offline())?;
+        let body: Value = response
+            .body_mut()
+            .read_json()
+            .map_err(|_| self.offline())?;
         classify(status, &body)
     }
 }
@@ -186,9 +187,12 @@ impl Link {
         for (name, value) in query {
             request = request.query(*name, value.as_str());
         }
-        let mut response = request.send(file).map_err(|_| offline())?;
+        let mut response = request.send(file).map_err(|_| self.offline())?;
         let status = response.status().as_u16();
-        let body: Value = response.body_mut().read_json().map_err(|_| offline())?;
+        let body: Value = response
+            .body_mut()
+            .read_json()
+            .map_err(|_| self.offline())?;
         classify(status, &body)
     }
 
@@ -218,7 +222,7 @@ impl Link {
             .header("authorization", format!("Bearer {}", self.token))
             .header("x-device-id", &self.device_id)
             .call()
-            .map_err(|_| offline())?;
+            .map_err(|_| self.offline())?;
         let status = response.status().as_u16();
         if !(200..300).contains(&status) {
             let body: Value = response.body_mut().read_json().unwrap_or(Value::Null);
@@ -236,7 +240,7 @@ impl Link {
             .and_then(|value| value.to_str().ok())
             .and_then(|value| value.parse().ok())
             .unwrap_or(0);
-        let broken = |_| offline();
+        let broken = |_| self.offline();
         let mut file = std::fs::File::create(to).map_err(broken)?;
         let mut hash = Sha256::new();
         let mut reader = response.body_mut().as_reader();
@@ -253,7 +257,7 @@ impl Link {
         let sha: String = hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
         if sha != announced {
             let _ = std::fs::remove_file(to);
-            return Err(offline());
+            return Err(self.offline());
         }
         Ok((got_version, sha))
     }
@@ -291,10 +295,11 @@ pub(crate) fn error_key(error: &CommandError) -> String {
         .unwrap_or_else(|| error.to_string())
 }
 
-/// A connection failure: the server's version is looked at again next time.
-fn offline() -> Failure {
-    VERSION_OK.store(false, Ordering::Relaxed);
-    Failure::Retry(connect_error())
+impl Link {
+    fn offline(&self) -> Failure {
+        self.version_ok.store(false, Ordering::Relaxed);
+        Failure::Retry(connect_error())
+    }
 }
 
 /// The server speaks a newer API than this build: Studio must be updated.

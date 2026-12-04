@@ -21,8 +21,9 @@ export const serverFetch: typeof fetch = (input, init) => {
 }
 
 export const sessionStorage: SessionStorage = {
-  getToken: () => commands.sessionGet(),
-  setToken: async (token) => void (await commands.sessionSet(token)),
+  getToken: (serverUrl) => commands.sessionGet(serverUrl),
+  setToken: async (token, serverUrl) =>
+    void (await commands.sessionSet(token, serverUrl)),
   clearToken: async () => void (await commands.sessionClear()),
   deviceId: () => commands.deviceId(),
   getServerUrl: () => commands.serverUrlGet(),

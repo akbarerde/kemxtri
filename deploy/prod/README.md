@@ -25,39 +25,76 @@ The command creates a verified internal Owner and prints the generated password 
 
 ## Backups and restore
 
-Every night from 02:00 Asia/Jakarta the `web` container writes to `/data/backups/` (the `prod_data` volume):
+Every night from 02:00 Asia/Jakarta the `web` service takes a PostgreSQL snapshot and saves three items in `/data/backups/` on the `prod_data` volume.
 
-- `kemxtri-<date>.dump`: `pg_dump -Fc` of the whole database, one consistent snapshot even while people work;
-- `files-<date>.json`: the SHA-256 and size of every file in the file store, listed **after** the dump so every file the dump refers to is on it.
+- `kemxtri-<date>.dump` contains the whole database in PostgreSQL custom format.
+- `files-<date>/` holds the exact Studio bundles referenced by that snapshot, including versions that Studio subsequently removes. Bundles are hard-linked when the file system supports it or copied across volumes.
+- `files-<date>.json` records the size and SHA-256 of the dump and each referenced bundle. The service publishes this manifest last, after checking the bytes.
 
-Fourteen of each are kept. An Owner's Console pulls the newest pair and every file it does not have yet into `%APPDATA%\KEMXTRI Console\server-backups\` (Settings → Backups → **Pull now**; automatically every six hours). Keep that PC's copy: it is the off-server backup. A failed backup is logged by the `web` container (`docker compose logs web`) and tried again after 30 minutes.
-
-To check that backups work right after a deploy, without waiting for the night:
-
-```sh
-docker compose --env-file /opt/kemxtri/.env -f deploy/prod/compose.yaml exec web sh -c 'pg_dump -Fc "$DATABASE_URL" -f /tmp/check.dump && ls -l /tmp/check.dump && rm /tmp/check.dump'
-```
+The server keeps the latest 14 sets. Check `docker compose logs web` for failures. The job retries after 30 minutes. An Owner's Console pulls the newest set every six hours and on **Settings → Backups → Pull now**. It keeps up to 14 dated sets in `%APPDATA%\KEMXTRI Console\server-backups\`, with bundles shared across dates in `files\`. This folder is the off-server recovery copy.
 
 ### Restore
 
-Use the newest `kemxtri-<date>.dump` and its files. They are on the VPS in `/data/backups/` and in the Owner's `server-backups` folder. Run from `/opt/kemxtri/src`, with `C="docker compose --env-file /opt/kemxtri/.env -f deploy/prod/compose.yaml"`:
+Choose a completed backup date. Restoring replaces the Hub database with that day's contents. On a new VPS, complete the first deployment so the PostgreSQL roles and volumes exist. Run the following commands on the VPS, in one shell.
 
-1. Stop the web server (PostgreSQL keeps running): `$C stop web`
-2. Restore the database. `--clean` drops what is there first; `--role` makes the restored objects belong to the server's login:
-   ```sh
-   $C cp /path/to/kemxtri-<date>.dump postgres:/tmp/restore.dump
-   $C exec postgres pg_restore -U kemxtri -d kemxtri --clean --if-exists --no-owner --role=kemxtri_server --single-transaction /tmp/restore.dump
-   ```
-3. Copy the files back by SHA-256. A file is `<sha256>.kemxtri` and goes into `/data/files/bundles/`. On a new VPS copy them all from the Owner's `server-backups\files` folder; on the same VPS the file store is usually intact already.
-   ```sh
-   $C run --rm --no-deps --user root --entrypoint mkdir web -p /data/files/bundles
-   $C cp ./files/. web:/data/files/bundles/
-   $C run --rm --no-deps --user root --entrypoint chown web -R 1000:1000 /data/files
-   ```
-4. Check that every project bundle the database knows has its file: `$C run --rm --no-deps web verify-files` (it prints how many are damaged or missing and exits non-zero if any).
-5. Start: `$C start web`, then open the dashboard and sign in.
+```sh
+set -eu
+cd /opt/kemxtri/src
+hub() { docker compose --env-file /opt/kemxtri/.env -f deploy/prod/compose.yaml "$@"; }
+day=YYYY-MM-DD
+source_dir=/opt/kemxtri/restore
+mkdir -p "$source_dir/files"
+```
 
-A restore was tested on a scratch container: a dump taken while a script wrote through the API restored cleanly, and the verification report of the untouched modules showed 0 differences.
+For an off-server restore, upload the chosen dump and manifest from the Owner's `server-backups` folder to `$source_dir` and its `files` folder to `$source_dir/files`. To recover from this VPS's own archive, collect the dated set from the web volume instead.
+
+```sh
+hub cp "web:/data/backups/kemxtri-$day.dump" "$source_dir/"
+hub cp "web:/data/backups/files-$day.json" "$source_dir/"
+hub cp "web:/data/backups/files-$day/." "$source_dir/files/"
+```
+
+Check the dump and the required bundle bytes before stopping the service. Run this step with either source.
+
+```sh
+python3 - "$source_dir" "$day" <<'PY'
+import hashlib, json, re, sys
+from pathlib import Path
+root, day = Path(sys.argv[1]), sys.argv[2]
+manifest = json.loads((root / f"files-{day}.json").read_bytes())
+dump = f"kemxtri-{day}.dump"
+if manifest["dump"] != dump:
+    sys.exit("The dump and manifest dates differ")
+def check(path, size, sha):
+    with path.open("rb") as file:
+        if path.stat().st_size != size or hashlib.file_digest(file, "sha256").hexdigest() != sha:
+            sys.exit(f"Backup verification failed for {path}")
+check(root / dump, manifest["dumpSize"], manifest["dumpSha256"])
+for entry in manifest["files"]:
+    sha = entry["sha256"]
+    if not re.fullmatch("[0-9a-f]{64}", sha):
+        sys.exit("Invalid bundle name in manifest")
+    check(root / "files" / f"{sha}.kemxtri", entry["size"], sha)
+print(f"Verified {dump} and {len(manifest['files'])} bundle(s)")
+PY
+```
+
+Stop Hub writes, restore the bundle files, then restore the database in one transaction. The `kemxtri` bootstrap login can reapply the original object ownership so the service login can use its schemas.
+
+```sh
+hub stop web
+hub run --rm --no-deps --user root --volume "$source_dir/files:/restore-files:ro" --entrypoint sh web -ec '
+  mkdir -p /data/files/bundles
+  cp -a --remove-destination /restore-files/. /data/files/bundles/
+  chown -R 1000:1000 /data/files/bundles
+'
+hub cp "$source_dir/kemxtri-$day.dump" postgres:/tmp/restore.dump
+hub exec -T postgres pg_restore -U kemxtri -d kemxtri --clean --if-exists --single-transaction /tmp/restore.dump
+hub run --rm --no-deps web verify-files
+hub start web
+```
+
+`verify-files` reports the bundle count and must report zero damaged or missing files before restart. Sign in and check a project from the restored date.
 
 ## Local development
 

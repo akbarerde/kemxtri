@@ -26,7 +26,7 @@ fn insert(tx: &Tx<'_>, batch: &mut Vec<CodeRow>) -> Result<u64, ImportError> {
     let values: Vec<String> = (0..batch.len())
         .map(|row| {
             let cells: Vec<String> = (1..=7).map(|n| format!("${}", row * 7 + n)).collect();
-            format!("({})", cells.join(", "))
+            format!("({}, 'import')", cells.join(", "))
         })
         .collect();
     let mut params: Vec<&(dyn postgres::types::ToSql + Sync)> = Vec::new();
@@ -46,7 +46,7 @@ fn insert(tx: &Tx<'_>, batch: &mut Vec<CodeRow>) -> Result<u64, ImportError> {
     let added = tx.execute(
         &format!(
             "INSERT INTO studio.issued_codes
-                (code, wristband_id, project_id, source, status, issued_at_ms, retired_at_ms)
+                (code, wristband_id, project_id, source, status, issued_at_ms, retired_at_ms, changed_by)
              VALUES {} ON CONFLICT (code) DO NOTHING",
             values.join(", ")
         ),
