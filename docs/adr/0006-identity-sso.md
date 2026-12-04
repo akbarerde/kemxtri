@@ -1,0 +1,40 @@
+# ADR 0006 · SSO, login native dan otorisasi
+
+| Status dalam blueprint | Tanggal baseline | Pemilik tindak lanjut usulan |
+| --- | --- | --- |
+| Proposed | 2026-12-05 | Identity dan keamanan |
+
+## Konteks
+
+Satu akun mengakses aplikasi web dan Windows dengan izin efektif serta assignment yang berbeda per organizer.
+
+## Keputusan dalam blueprint
+
+Pusatkan identitas. Gunakan pola OAuth/OIDC teruji, cookie sesi web host-only dan login native melalui browser sistem dengan PKCE. Wajibkan MFA untuk seluruh staf Console/Studio dan izin organizer ke rekening/payout.
+
+## Keputusan implementasi
+
+Jawaban A pada pertanyaan 2 menetapkan layanan OpenID Connect (OIDC) terkelola untuk login web dan Windows selama pilot. Penyedia mengoperasikan layanan login. Core tetap memeriksa membership, peran dan izin per Activity.
+
+| Aplikasi | Kapan pengguna harus login ulang |
+| --- | --- |
+| Main | Ketika mencapai 7 hari sejak login pembeli. |
+| Organizer, Team, Console dan Studio | Ketika mencapai 8 jam sejak login atau 30 menit sejak aktivitas pengguna terakhir, mana yang tercapai lebih dahulu. Aktivitas selama sesi tidak memperpanjang batas 8 jam. |
+
+Jawaban A pada pertanyaan 3 menetapkan MFA berbasis passkey dengan PIN atau biometrik untuk seluruh staf Console/Studio dan pengguna organizer yang dapat mengubah rekening tujuan atau mengajukan pencairan. Pengguna mendaftarkan passkey cadangan pada perangkat lain atau kunci keamanan. Jika seluruh faktor hilang, petugas KEMXTRI memverifikasi pemilik akun dan mencabut sesi serta faktor lama. Akses sensitif dapat dibuka kembali setelah pengguna mendaftarkan MFA baru sesuai kebijakan tersebut. [Kebijakan MFA dan pemulihan](../SECURITY-AND-PRIVACY.md#mfa-dan-pemulihan-akses)
+
+## Pilihan dan batas penerapan
+
+Email/password dan Google tersedia untuk akun. Pemilihan penyedia OIDC terkelola dan verifikasi konfigurasinya masih menjadi tindak lanjut teknis O-05.
+
+## Konsekuensi
+
+Callback dan sesi perlu isolasi per aplikasi. Keanggotaan serta approval organizer harus diperiksa setelah login dan pada tindakan yang dilindungi.
+
+## Validasi dan tindak lanjut
+
+Uji redirect allowlist, rotasi dan pencabutan sesi, penolakan MFA yang belum terpenuhi serta izin dua organizer milik satu akun.
+
+[§9.1](../KEMXTRI.md#91-identity-model) · [§9.2](../KEMXTRI.md#92-authorization) · [§9.3](../KEMXTRI.md#93-login-and-sso) · [§23.2](../KEMXTRI.md#232-daftar-keputusan-terbuka) · [Register keputusan](../ROADMAP-AND-DECISIONS.md#keputusan-arsitektur)
+
+[Indeks dokumen](../README.md) · [Sumber KEMXTRI 1.1.0-draft.78](../KEMXTRI.md)
