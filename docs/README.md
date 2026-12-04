@@ -9,6 +9,7 @@ Paket ini menjabarkan blueprint KEMXTRI versi **1.1.0-draft.78**, 5 Desember 202
 | [BRD — kebutuhan bisnis](BRD.md) | Menilai masalah, pihak yang terlibat, batas pilot, delapan kebutuhan bisnis dan ukuran penerimaannya. |
 | [PRD — kebutuhan produk](PRD.md) | Menemukan perjalanan pengguna, 23 kebutuhan fungsional dan dua kebutuhan nonfungsional, fase serta bukti per kebutuhan. |
 | [Tugas implementasi](TASKS.md) | Memulai dari [kondisi monorepo](TASKS.md#kondisi-awal-monorepo), mengikuti [urutan migrasi](TASKS.md#urutan-migrasi) dan menjalankan 76 tugas dengan prasyarat, kriteria selesai, skenario UAT dan tindak lanjut rilis. |
+| [Thread implementasi](IMPLEMENTATION-THREADS.md) | Membuka thread kerja dan review untuk setiap ID tugas. |
 | [ERD — model data logis](ERD.md) | Membaca delapan diagram relasi serta batas keunikan untuk tenant, pesanan, identitas, gelang, hak, keuangan serta penjualan, stok dan retur POS. |
 | [Kamus data](DATA-DICTIONARY.md) | Menelusuri 16 schema, arti data penting, tipe, satuan, scope serta siklus data. |
 | [Aturan bisnis dan perhitungan](BUSINESS-RULES.md) | Memutus kasus tarif, kapasitas UID, pembatalan, penerbitan, refund, penggantian gelang, transaksi POS dan sengketa setelah koneksi pulih. |
