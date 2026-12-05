@@ -8,6 +8,7 @@ mod domain;
 mod infrastructure;
 pub mod tenant;
 pub mod shipping;
+pub mod late_confirmation;
 
 pub use application::{error::OrganizerError, facade::Organizer};
 pub use domain::verification;
