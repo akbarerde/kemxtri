@@ -1,0 +1,33 @@
+# Local lab only: plain HTTP on loopback, a mail sink and a first-instance
+# operator token. Use a new project name and synthetic values for every run.
+# Paths are relative to deploy/idp.
+services:
+  zitadel-api:
+    environment:
+      ZITADEL_FIRSTINSTANCE_PATPATH: /zitadel/bootstrap/operator.pat
+      ZITADEL_FIRSTINSTANCE_ORG_MACHINE_MACHINE_USERNAME: lab-operator
+      ZITADEL_FIRSTINSTANCE_ORG_MACHINE_MACHINE_NAME: Lab operator
+      ZITADEL_FIRSTINSTANCE_ORG_MACHINE_PAT_EXPIRATIONDATE: ${LOGIN_CLIENT_PAT_EXPIRATION}
+
+  lab-proxy:
+    image: caddy:2
+    mem_limit: 128m
+    ports:
+      - "127.0.0.1:${IDP_EXTERNAL_PORT:?Set IDP_EXTERNAL_PORT}:8080"
+    volumes:
+      - ./lab/Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      - idp_edge
+
+  smtp-sink:
+    image: node:26-slim
+    mem_limit: 96m
+    command: ["node", "/opt/lab/smtp-sink.mjs"]
+    volumes:
+      - ./lab/smtp-sink.mjs:/opt/lab/smtp-sink.mjs:ro
+      - idp_mail:/mail
+    networks:
+      - idp_edge
+
+volumes:
+  idp_mail:
