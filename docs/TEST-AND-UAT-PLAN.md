@@ -454,7 +454,7 @@ Gunakan dua gate venue pada Activity yang sama, gelang dengan satu hak masuk dan
 
 | Fase | Verifikasi tambahan dari kriteria keluar §22 |
 | --- | --- |
-| 07 · [FR-21](PRD.md#fr-21) | Uji entitlement pada periode dan scope yang berlaku, konsumsi sesuai limit, reversal berizin, audit dan konflik konsumsi serentak. |
+| 07 · [FR-21](PRD.md#fr-21) | Uji entitlement pada periode dan scope yang berlaku, konsumsi sesuai limit, reversal berizin, audit dan konflik konsumsi serentak. Sesudah periode berakhir, pembalikan oleh peran berwenang berhasil dan tercatat di audit, sedangkan petugas tanpa izin dan pemakaian baru ditolak. |
 | 08 · [FR-22](PRD.md#fr-22) | Buktikan satu penjualan dan satu pengurangan stok pada outlet yang benar. Cocokkan rincian struk, pembayaran dan retur dengan kas fisik atau laporan kanal. Uji retur lintas sesi, penerimaan barang, pengulangan operasi dan pemeriksaan selisih kas. [Uji katalog dan stok](#katalog-harga-dan-stok-pos) · [Uji harga dan struk](#harga-menu-promo-dan-struk-pos) · [Uji pembayaran dan retur](#pembayaran-retur-dan-kas-per-sesi-pos) |
 | 09 · [FR-23](PRD.md#fr-23) | Uji persiapan pada perangkat terdaftar, pembatasan penugasan, draf POS dan pemulihan hasil Core tanpa penggandaan. Buktikan sengketa diteruskan ke supervisor yang berizin dan koreksi berulang memulihkan paling banyak satu hak. [Uji putus koneksi](#operasi-saat-koneksi-terputus-pada-fase-09) · [Uji rekonsiliasi dan sengketa](#rekonsiliasi-dan-sengketa-setelah-koneksi-pulih) |
 

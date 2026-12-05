@@ -201,11 +201,21 @@ class ReversalTest(unittest.TestCase):
             ("ticket-D", "meal", "use-E", "cashier", 130, 1, None, None, None, None)
         ])
 
-    def test_expired_period_still_accepts_correction_but_refuses_new_consumption(self):
+    def test_after_period_only_authorized_roles_correct_and_each_correction_is_audited(self):
+        for actor in ("cashier", "auditor"):
+            self.assertEqual(self.reverse(actor=actor, now=200), ("forbidden", None, 0))
+        self.assertEqual(self.query("SELECT * FROM reversal"), [])
         self.assertEqual(self.reverse(now=200), ("reversed", 1, 1))
+        self.reverse_grants.remove(("supervisor", ORIGIN_SCOPE))
+        self.assertEqual(self.reverse("undo-2", origin="use-D", now=250), ("forbidden", None, 0))
+        self.assertEqual(self.reverse("undo-2", actor="second-supervisor", origin="use-D", now=250,
+                                      reason="Salah titik"), ("reversed", 2, 2))
+        self.assertEqual(self.audit(), [
+            ("ticket-A", "drink", "use-A", "cashier", 120, 1, 1, "supervisor", 200, "Benefit belum diberikan"),
+            ("ticket-D", "meal", "use-D", "cashier", 120, 2, 2, "second-supervisor", 250, "Salah titik"),
+        ])
         self.assertEqual(self.consume_probe("redeem-2", now=200), "outside_period")
         self.assertEqual(self.balance(), 1)
-        self.assertEqual(self.audit()[0][8], 200)
 
     def test_audit_shows_both_records_with_scope_and_read_permission(self):
         self.assertEqual(self.reverse(), ("reversed", 1, 1))

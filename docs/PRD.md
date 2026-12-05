@@ -299,7 +299,7 @@ Fase 05–06 · [BR-06](BRD.md#br-06) · [§13.2](KEMXTRI.md#132-ticket-marketpl
 
 Petugas titik redemption menukar voucher atau benefit yang menjadi hak tiket dan masih berlaku.
 
-**Penerimaan.** Periksa assignment, kelayakan dan sisa penggunaan. Dua permintaan pada jatah terakhir hanya menghasilkan satu konsumsi. Penggantian gelang mempertahankan sisa manfaat. Reversal memerlukan izin, alasan dan audit.
+**Penerimaan.** Periksa assignment, kelayakan dan sisa penggunaan. Dua permintaan pada jatah terakhir hanya menghasilkan satu konsumsi. Penggantian gelang mempertahankan sisa manfaat. Reversal memerlukan izin, alasan dan audit. Setelah periode benefit berakhir, peran berwenang tetap dapat membalik pemakaian yang sah dengan audit yang sama, sedangkan pemakaian baru ditolak.
 
 Fase 07 · [BR-08](BRD.md#br-08) · [§13.1](KEMXTRI.md#131-common-credential-and-entitlement-model) · [§13.4](KEMXTRI.md#134-redemption) · [§22](KEMXTRI.md#22-implementation-roadmap-and-acceptance-criteria)
 

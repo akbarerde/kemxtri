@@ -83,6 +83,14 @@ Blueprint mencatat 15 tindak lanjut. Wawancara kesiapan implementasi menutup O-0
 
 O-02 baru memerlukan keputusan jika ada rencana migrasi domain. O-06 memerlukan sampel cetak dan data printer dari tim produksi. O-16 memerlukan kontrak dan hasil uji versi produk provider. Hasil uji batas UID, refund per kanal, layanan penerbit identitas, beban dan pemulihan juga tetap perlu dicatat oleh tim terkait. Kebijakan penerimaan kiriman O-09 sudah diputuskan.
 
+## Keputusan produk saat implementasi
+
+| Tanggal | Keputusan pengguna | Kebutuhan |
+| --- | --- | --- |
+| 5 Desember 2026 | **A disetujui.** Setelah periode benefit berakhir, peran berwenang tetap boleh membalik pemakaian yang sah. Setiap koreksi tercatat di audit. Pemakaian baru tetap ditolak. | [FR-21](PRD.md#fr-21) · [F07-03](TASKS.md#f07-03) |
+
+Salinan acuan [§13.4](KEMXTRI.md#134-redemption) versi 1.1.0-draft.78 belum memuat keputusan 5 Desember 2026 di atas. Masukkan saat versi acuan berikutnya diterbitkan.
+
 ## Keputusan arsitektur
 
 | ADR | Topik | Status dalam sumber |
