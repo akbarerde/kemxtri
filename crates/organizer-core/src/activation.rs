@@ -36,6 +36,8 @@ pub struct Order<'a> {
     pub receiver_id: &'a str,
     pub order_confirmed: bool,
     /// Monotonic across designation, allocations and changes to reconciled receipt evidence.
+    /// Storage damage reports and changes that touch only storage replacements, including
+    /// revoking their batch or UID, leave it unchanged.
     pub receipt_revision: u64,
     /// The stored review of the entire order.
     pub review: Option<ReceiptReview<'a>>,
@@ -377,9 +379,13 @@ pub fn check_new_code(
 /// in place. Confirmation reads it and leaves the damaged unit out of the plan, so each
 /// planned unit must still be `ReceivedFit` when the plan is written. A report that commits
 /// after confirmation follows the post-activation path and handles an active credential.
+/// Revoking a storage replacement's batch or UID takes the lock without raising the revision
+/// either.
 /// Verify against the protected verifier of the latest challenge. Commit failure counters and
 /// their idempotency outcome on failure. On success commit the code consumption, confirmation,
-/// activation plan and outbox together. A replay does not write stock or outbox again.
+/// activation plan and outbox together. That confirmation transaction also calls the F04-08
+/// `activate_replacements` and stores its audit record and held units. A replay does not
+/// write stock, audit or outbox again.
 pub fn confirm<'a>(
     order: &Order<'a>,
     access: &ReceiverAccess<'_>,

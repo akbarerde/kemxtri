@@ -66,6 +66,24 @@ impl Fixture {
         }
     }
 
+    /// A fit, QC-passed storage replacement in its own batch, appended last.
+    fn add_storage_replacement(&mut self) {
+        self.batches.insert(
+            "replacement-batch".into(),
+            Batch {
+                item_id: "printed".into(),
+                state: BatchState::InactiveQcPassed,
+            },
+        );
+        self.units.push(Unit {
+            id: "storage-replacement".into(),
+            batch_id: "replacement-batch".into(),
+            physical: PhysicalState::ReceivedFit,
+            credential: Credential::Inactive,
+            storage_replacement: true,
+        });
+    }
+
     fn record_remaining_fit(&mut self) {
         for unit in &mut self.units[600..] {
             unit.physical = PhysicalState::ReceivedFit;
@@ -512,20 +530,7 @@ fn storage_replacement_cannot_mask_a_real_shortage() {
     fixture.record_remaining_fit();
     fixture.units[0].physical = PhysicalState::DamagedInStorage;
     fixture.units[1].physical = PhysicalState::AwaitingFitReceipt;
-    fixture.batches.insert(
-        "replacement-batch".into(),
-        Batch {
-            item_id: "printed".into(),
-            state: BatchState::InactiveQcPassed,
-        },
-    );
-    fixture.units.push(Unit {
-        id: "storage-replacement".into(),
-        batch_id: "replacement-batch".into(),
-        physical: PhysicalState::ReceivedFit,
-        credential: Credential::Inactive,
-        storage_replacement: true,
-    });
+    fixture.add_storage_replacement();
     {
         let order = fixture.order();
         let access = fixture.access("receiver-a");
@@ -548,6 +553,43 @@ fn storage_replacement_cannot_mask_a_real_shortage() {
     assert_eq!(plan.unit_ids.len(), 999);
     assert!(!plan.unit_ids.contains(&"storage-replacement"));
     assert_eq!(plan.batch_ids, BTreeSet::from(["batch-a", "batch-b"]));
+}
+
+#[test]
+fn revoking_a_storage_replacement_keeps_the_issued_code_valid() {
+    let mut fixture = Fixture::split_order();
+    fixture.record_remaining_fit();
+    fixture.units[0].physical = PhysicalState::DamagedInStorage;
+    fixture.add_storage_replacement();
+    let scope = fixture.scope.clone();
+    let issued = Challenge {
+        id: "challenge-a",
+        scope: &scope,
+        receiver_id: "receiver-a",
+        receipt_revision: fixture.receipt_revision,
+        issued_at_ms: START,
+        failed_attempts: 0,
+    };
+
+    // Revoked after the code went out, without a new receipt revision.
+    for (credential, batch_state) in [
+        (Credential::Revoked, BatchState::InactiveQcPassed),
+        (Credential::Inactive, BatchState::Revoked),
+        (Credential::Revoked, BatchState::Revoked),
+    ] {
+        fixture.units.last_mut().unwrap().credential = credential;
+        fixture.batches.get_mut("replacement-batch").unwrap().state = batch_state;
+        let order = fixture.order();
+        let access = fixture.access("receiver-a");
+        let Ok(ConfirmationDecision::Activate(plan)) =
+            submit(&order, &access, &issued, &request(SYNTHETIC_CODE), START)
+        else {
+            panic!("a revoked replacement must not hold the order");
+        };
+        assert_eq!(plan.unit_ids.len(), 999);
+        assert!(!plan.unit_ids.contains(&"storage-replacement"));
+        assert_eq!(plan.batch_ids, BTreeSet::from(["batch-a", "batch-b"]));
+    }
 }
 
 #[test]
