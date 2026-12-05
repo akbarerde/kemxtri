@@ -2,6 +2,7 @@
 //! PostgreSQL through the `kemxtri-organizer` module.
 
 mod web;
+pub(crate) use web::{latest_prices, quote_items_valid};
 
 use crate::config::Config;
 use axum::{

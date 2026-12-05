@@ -1,12 +1,14 @@
 import { queryOptions, useQueryClient } from "@tanstack/react-query"
 
 import { api, useWriteMutation } from "@workspace/api-client"
+import type { ItemInput as CreateItemInput } from "@workspace/core-api-client"
 import type {
   CategoryDto,
   ItemDto,
   ItemInput,
   StockMovementInput,
 } from "@workspace/api-client"
+import { createItem } from "./create-item"
 
 export const UOM_OPTIONS = [
   { value: "pcs", label: "Pcs" },
@@ -113,7 +115,7 @@ function useInvalidate() {
 export function useAddItem() {
   const onSuccess = useInvalidate()
   return useWriteMutation({
-    mutationFn: (input: ItemInput) => api.addInventoryItem(input),
+    mutationFn: (input: CreateItemInput) => createItem(input),
     onSuccess,
   })
 }

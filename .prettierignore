@@ -13,6 +13,8 @@ apps/native/console/src/routeTree.gen.ts
 apps/web/*/src/routeTree.gen.ts
 apps/web/organizer/src/lib/protocol.gen.ts
 packages/api-client/src/commands.gen.ts
+contracts/openapi/core.v1.json
+packages/sdk/api-client/src/generated/
 apps/native/console/src/lib/ipc/bindings.ts
 apps/native/console/src-tauri/gen/
 apps/native/studio/src/routeTree.gen.ts

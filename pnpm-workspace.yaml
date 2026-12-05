@@ -26,6 +26,7 @@ catalog:
   "@fontsource-variable/bricolage-grotesque": "^5.3.0"
   "@fontsource-variable/geist": "^5.3.0"
   "@fontsource-variable/geist-mono": "^5.3.0"
+  "@hey-api/openapi-ts": "0.99.0"
   "@tabler/icons-react": "^3.52.0"
   "@tailwindcss/vite": "^4"
   "@tanstack/eslint-config": "^0.5.0"

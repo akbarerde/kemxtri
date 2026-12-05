@@ -84,9 +84,11 @@ Untuk mengulang pembanding Studio, gunakan proyek `Baseline F01`, gelang `Admiss
 
   **Bukti lokal, 5 Desember 2026.** Core API dan Worker pada basis `fca0e9e` lulus uji dengan PostgreSQL 17.12. Migrasi dari database kosong lulus. Salinan Hub lama yang tersamar cocok pada 46 tabel, 83 baris, referensi dan saldo persis. Uji rollback, pengulangan migrasi, isolasi dua tenant di repositori, audit dan kompatibilitas klien lama lulus. Review independen pascaintegrasi lulus. [Rincian uji dan checksum](HUB-DATA-MIGRATION.md).
 
-- [ ] <a id="f01-04"></a>**F01-04 · Tambahkan kontrak Core dan SDK sambil menjaga klien RPC** · Core dan tim aplikasi · Setelah [F01-02](#f01-02), [F01-03](#f01-03)
+- [x] <a id="f01-04"></a>**F01-04 · Tambahkan kontrak Core dan SDK sambil menjaga klien RPC** · Core dan tim aplikasi · Setelah [F01-02](#f01-02), [F01-03](#f01-03)
 
   Hasilkan `contracts/openapi/core.v1.json` dan SDK di `packages/sdk/api-client` dari resource `/v1`. Hubungkan resource dan RPC lama ke use case yang sama untuk operasi yang setara. Pertahankan `packages/api-client`, `/api/v1/rpc/{command}`, `/api/v1/events` dan binding IPC Tauri selama dipakai. Migrasikan konsumen per operasi dan gunakan komponen `packages/ui` untuk formulir, navigasi keyboard serta tampilan memuat, menunggu, berhasil dan ditolak. **Selesai bila** klien web dan Windows dapat membuka satu alur lewat SDK dengan validasi, format error serta request ID yang sama. Ulangi operasi yang setara dari klien RPC lama dan cocokkan hasilnya. CI menolak perubahan kontrak yang memutus klien serta mendeteksi drift pada OpenAPI dan hasil `pnpm api:client`, `pnpm organizer:types` serta `pnpm bindings` selama generator itu dipakai. [Konvensi HTTP dan kontrak](API-AND-INTEGRATIONS.md#konvensi-http-dan-kontrak) · [ADR kontrak API](adr/0007-api-contracts.md) · [Lapisan pengujian](TEST-AND-UAT-PLAN.md#lapisan-pengujian)
+
+  **Bukti lokal, 5 Desember 2026.** Organizer dan Console Windows lulus alur SDK pada basis `b373544`. Hasil, validasi dan request ID diperiksa bersama replay RPC, satu notifikasi SSE untuk request serentak, serta regenerasi dan pemeriksaan kompatibilitas OpenAPI. Pemeriksaan workspace dan review independen lulus. [Rincian uji, build dan review](../tests/contract/README.md#pemeriksaan-kandidat-pada-b373544).
 
 - [ ] <a id="f01-05"></a>**F01-05 · Alihkan deployment, backup dan pemantauan per layanan** · Platform · Setelah [F01-02](#f01-02), [F01-03](#f01-03)
 

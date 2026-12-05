@@ -22,9 +22,10 @@ pub struct AppliedMigration {
 pub const SYSTEM_MIGRATIONS: ModuleMigrations = ModuleMigrations {
     module: "system",
     schema: "system",
-    steps: &[(
-        1,
-        "CREATE TABLE system.settings (
+    steps: &[
+        (
+            1,
+            "CREATE TABLE system.settings (
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL
         );
@@ -37,7 +38,12 @@ pub const SYSTEM_MIGRATIONS: ModuleMigrations = ModuleMigrations {
             created_at_ms BIGINT NOT NULL,
             PRIMARY KEY (user_id, key)
         );",
-    )],
+        ),
+        (
+            2,
+            "ALTER TABLE system.idempotency ADD COLUMN request_fingerprint BYTEA;",
+        ),
+    ],
 };
 
 pub fn migrate(

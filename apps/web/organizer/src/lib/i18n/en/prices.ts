@@ -16,6 +16,7 @@ export const prices = {
   "products.taxNote": "PPN of {rate}% is rounded down to whole Rupiah.",
   "products.taxOff": "PPN does not apply.",
   "products.calculator": "Price calculator",
+  "products.requestReference": "Request reference {id}",
   "products.material": "Material",
   "products.quantity": "Quantity",
   "products.calculate": "Calculate price",

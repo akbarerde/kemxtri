@@ -27,6 +27,7 @@
     "@tauri-apps/plugin-dialog": "catalog:",
     "@tauri-apps/plugin-http": "catalog:",
     "@workspace/api-client": "workspace:*",
+    "@workspace/core-api-client": "workspace:*",
     "@workspace/session": "workspace:*",
     "@workspace/ui": "workspace:*",
     "idb-keyval": "catalog:",

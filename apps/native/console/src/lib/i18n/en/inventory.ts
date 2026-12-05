@@ -25,6 +25,7 @@ export const inventory = {
   "inventory.namePlaceholder": "For example Art Paper",
   "inventory.chooseCategory": "Choose a category",
   "inventory.added": "Item added",
+  "inventory.requestReference": "Request reference {id}",
   "inventory.emptyTitle": "No items yet",
   "inventory.emptyDescription":
     "Add what the warehouse keeps. Items in the Material category are the materials a wristband can be made of.",

@@ -1,4 +1,5 @@
 import { redirect } from "@tanstack/react-router"
+import { quoteWristbands } from "@workspace/core-api-client"
 import { safeNext } from "./auth-client"
 import type { StoredProfile } from "./profile"
 import type { PriceItem, PriceTable, Quote } from "./protocol.gen"
@@ -54,31 +55,58 @@ export function getPriceTable() {
   return api<PriceTable | null>("/api/organizer/prices")
 }
 
-type QuoteResult =
+type QuoteResult = (
   | { ok: true; quote: Quote }
   | {
       ok: false
       key: string
       params: Record<string, number | string>
     }
+) & { requestId?: string }
 
 export async function quote({
   data,
 }: {
   data: Array<PriceItem>
 }): Promise<QuoteResult> {
-  const response = await fetch("/api/organizer/quote", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
+  const {
+    data: estimate,
+    error: problem,
+    response,
+  } = await quoteWristbands({
+    baseUrl: "/api/v1",
+    body: data,
+    signal: AbortSignal.timeout(30_000),
+    redirect: "error",
   })
-  if (response.status === 422) {
-    const body = (await response.json()) as {
-      key: string
-      params: Record<string, number | string>
-    }
-    return { ...body, ok: false }
+  if (!response) throw new Error("Pricing request failed")
+  const requestId = response.headers.get("x-request-id") ?? undefined
+  if (
+    response.ok &&
+    estimate &&
+    typeof estimate.needsQuote === "boolean" &&
+    Array.isArray(estimate.lines) &&
+    [
+      estimate.shippingRp,
+      estimate.subtotalRp,
+      estimate.taxRp,
+      estimate.totalRp,
+    ].every(Number.isFinite)
+  ) {
+    return { ok: true, quote: estimate, requestId }
   }
-  if (!response.ok) throw new Error("Pricing request failed")
-  return (await response.json()) as QuoteResult
+  return {
+    ok: false,
+    key:
+      typeof problem?.code === "string"
+        ? problem.code
+        : "error.organizer.engineUnavailable",
+    requestId: problem?.request_id ?? requestId,
+    params: Object.fromEntries(
+      Object.entries(problem?.params ?? {}).filter(
+        (entry): entry is [string, number | string] =>
+          typeof entry[1] === "number" || typeof entry[1] === "string"
+      )
+    ),
+  }
 }

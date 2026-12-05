@@ -27,6 +27,7 @@ export const inventory: Messages<typeof en> = {
   "inventory.namePlaceholder": "Misalnya Art Paper",
   "inventory.chooseCategory": "Pilih kategori",
   "inventory.added": "Barang ditambahkan",
+  "inventory.requestReference": "Referensi permintaan {id}",
   "inventory.emptyTitle": "Belum ada barang",
   "inventory.emptyDescription":
     "Tambahkan barang yang disimpan di gudang. Barang berkategori Material menjadi pilihan bahan gelang.",

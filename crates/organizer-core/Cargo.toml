@@ -8,12 +8,14 @@ publish.workspace = true
 
 [features]
 default = ["specta"]
+openapi = ["dep:utoipa"]
 
 [dependencies]
 kemxtri-kernel.workspace = true
 serde.workspace = true
 specta = { workspace = true, optional = true }
 thiserror.workspace = true
+utoipa = { workspace = true, optional = true }
 
 [dev-dependencies]
 specta-serde.workspace = true

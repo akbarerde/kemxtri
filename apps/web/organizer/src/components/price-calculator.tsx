@@ -164,6 +164,11 @@ export function PriceCalculator({ table }: { table: PriceTable }) {
               className="text-sm text-destructive"
             >
               {t(errorKey, failed?.params)}
+              {failed?.requestId && (
+                <span className="mt-1 block text-xs break-all">
+                  {t("products.requestReference", { id: failed.requestId })}
+                </span>
+              )}
             </p>
           )}
           {estimate.data?.ok && <Estimate result={estimate.data.quote} />}

@@ -35,13 +35,14 @@ time.workspace = true
 uuid.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+utoipa.workspace = true
 specta = { workspace = true, optional = true }
 specta-serde = { workspace = true, optional = true }
 specta-typescript = { workspace = true, optional = true }
 kemxtri-kernel.workspace = true
 kemxtri-postgres.workspace = true
 kemxtri-partners.workspace = true
-kemxtri-inventory.workspace = true
+kemxtri-inventory = { workspace = true, features = ["openapi"] }
 kemxtri-sales.workspace = true
 kemxtri-purchasing.workspace = true
 kemxtri-finance.workspace = true
@@ -53,7 +54,7 @@ kemxtri-export.workspace = true
 postgres.workspace = true
 thiserror.workspace = true
 tempfile.workspace = true
-kemxtri-organizer-core.workspace = true
+kemxtri-organizer-core = { workspace = true, features = ["openapi"] }
 
 [target.'cfg(unix)'.dependencies]
 libc.workspace = true

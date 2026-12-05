@@ -27,11 +27,7 @@ pub(super) async fn quote(
     State(organizer): State<Organizer>,
     Json(items): Json<Vec<PriceItem>>,
 ) -> Reply {
-    if !(1..=20).contains(&items.len())
-        || items
-            .iter()
-            .any(|item| item.material.is_empty() || item.material.chars().count() > 80)
-    {
+    if !quote_items_valid(&items) {
         return Err(invalid());
     }
     let table = run(&organizer.pool, latest_prices).await.map_err(failed)?;
@@ -44,9 +40,16 @@ pub(super) async fn quote(
     })
 }
 
+pub(crate) fn quote_items_valid(items: &[PriceItem]) -> bool {
+    (1..=20).contains(&items.len())
+        && items
+            .iter()
+            .all(|item| !item.material.is_empty() && item.material.chars().count() <= 80)
+}
+
 /// The newest published price table. Visitors read it without signing in, so
 /// the module's audit names the site, not a user (a read writes nothing).
-fn latest_prices(tx: &Tx<'_>) -> Result<Option<PriceTable>, CommandError> {
+pub(crate) fn latest_prices(tx: &Tx<'_>) -> Result<Option<PriceTable>, CommandError> {
     let clock = SystemClock;
     let audit = Audit::new("organizer-site", clock.now_unix_ms());
     Ok(Organizers::new(tx, &clock, &audit).latest_published()?)

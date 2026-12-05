@@ -46,3 +46,6 @@ INSERT INTO finance.entry_lines (entry_id, position, account_id, debit_sen, cred
 SELECT 'journal-a', 0, id, 9007199254740993, 0, '', 'import', 0 FROM finance.accounts WHERE role = 'cash'
 UNION ALL
 SELECT 'journal-a', 1, id, 0, 9007199254740993, '', 'import', 0 FROM finance.accounts WHERE role = 'opening_balance';
+INSERT INTO system.idempotency (key, user_id, command, status, body, created_at_ms)
+VALUES ('f01-04-legacy-replay', 'legacy-user-b', 'add_inventory_item', 200,
+        '{"id":"synthetic-cached-item","minStock":0}'::jsonb, 1764547200000);

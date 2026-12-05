@@ -6,5 +6,6 @@ mod error;
 pub mod events;
 pub mod import;
 pub mod organizer;
+pub mod rest;
 pub mod rpc;
 pub mod services;

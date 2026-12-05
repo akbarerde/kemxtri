@@ -26,6 +26,7 @@ fn null_as_zero<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<f64
 
 /// Editable fields of an item.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[serde(rename_all = "camelCase")]
 pub struct ItemInput {
     pub code: String,
@@ -41,6 +42,7 @@ pub struct ItemInput {
 
 /// One item in the warehouse, with its stock and value.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[serde(rename_all = "camelCase")]
 pub struct ItemDto {
     pub specifications: String,

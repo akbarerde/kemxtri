@@ -20,21 +20,34 @@ export interface CallOptions {
 // per command and arguments until the server has answered for good (any
 // answer below 500, or a replay): a call whose outcome is unknown — no
 // connection, a timeout, a server failure — keeps it for the retry.
-const pendingKeys = new Map<string, string>()
+interface PendingWrite {
+  key: string
+  useRpc: boolean
+}
+
+const pendingKeys = new Map<string, PendingWrite>()
 const MAX_PENDING_KEYS = 200
 
-function writeKey(command: string, payload: string): [string, () => void] {
+function writeKey(
+  command: string,
+  payload: string
+): [PendingWrite, () => void] {
   const id = `${command} ${payload}`
-  let key = pendingKeys.get(id)
-  if (!key) {
-    key = crypto.randomUUID()
-    pendingKeys.set(id, key)
+  let write = pendingKeys.get(id)
+  if (!write) {
+    write = { key: crypto.randomUUID(), useRpc: false }
+    pendingKeys.set(id, write)
     if (pendingKeys.size > MAX_PENDING_KEYS) {
       const oldest = pendingKeys.keys().next().value
       if (oldest !== undefined) pendingKeys.delete(oldest)
     }
   }
-  return [key, () => pendingKeys.delete(id)]
+  return [
+    write,
+    () => {
+      if (pendingKeys.get(id) === write) pendingKeys.delete(id)
+    },
+  ]
 }
 
 let options: ClientConfig | undefined
@@ -74,38 +87,77 @@ export async function call<T>(
   args: Record<string, unknown>,
   request: CallOptions = {}
 ): Promise<T> {
+  const { response } = await withCommandRequest(
+    command,
+    args,
+    async (context) => ({
+      response: await fetchRpc(command, context),
+    }),
+    request
+  )
+  return readRpcResponse<T>(response)
+}
+
+interface CommandRequest {
+  config: ClientConfig
+  headers: Headers
+  payload: string
+  retry?: Pick<PendingWrite, "useRpc">
+}
+
+export function fetchRpc(
+  command: string,
+  { config, headers, payload }: CommandRequest
+) {
+  return (config.fetch ?? fetch)(
+    `${config.baseUrl}/api/v1/rpc/${encodeURIComponent(command)}`,
+    {
+      method: "POST",
+      headers,
+      body: payload,
+      signal: AbortSignal.timeout(30_000),
+      redirect: "error",
+    }
+  )
+}
+
+/** Share the session, write key and retry lifecycle across RPC and Core. */
+export async function withCommandRequest<T extends { response?: Response }>(
+  command: string,
+  args: Record<string, unknown>,
+  send: (context: CommandRequest) => Promise<T>,
+  request: CallOptions = {}
+): Promise<T> {
   await whenConfigured()
   const config = clientConfig()
   const headers = requestHeaders(config)
   headers.set("content-type", "application/json")
   const payload = JSON.stringify(args)
+  let retry: PendingWrite | undefined
   let settle = () => {}
   if (request.idempotencyKey !== undefined) {
     headers.set("idempotency-key", request.idempotencyKey)
   } else if (writeCommands.has(command)) {
-    const [key, forget] = writeKey(command, payload)
-    headers.set("idempotency-key", key)
+    const [write, forget] = writeKey(command, payload)
+    retry = write
+    headers.set("idempotency-key", write.key)
     settle = forget
   }
 
-  let response: Response
+  let result: T
   try {
-    response = await (config.fetch ?? fetch)(
-      `${config.baseUrl}/api/v1/rpc/${encodeURIComponent(command)}`,
-      {
-        method: "POST",
-        headers,
-        body: payload,
-        signal: AbortSignal.timeout(30_000),
-        redirect: "error",
-      }
-    )
+    result = await send({ config, headers, payload, retry })
   } catch {
     throw offline()
   }
+  const { response } = result
+  if (!response) throw offline()
   if (response.status < 500) settle()
   if (response.status === 401) config.onSignedOut()
+  return result
+}
 
+export async function readRpcResponse<T>(response: Response): Promise<T> {
   const body: unknown = await response.json().catch(() => undefined)
   if (response.ok && body !== undefined) return body as T
   if (!response.ok && isCommandError(body)) throw body

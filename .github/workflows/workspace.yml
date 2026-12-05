@@ -19,6 +19,56 @@ jobs:
       - run: rustup toolchain install 1.100.0 --profile minimal --component clippy,rustfmt
       - run: rustup override set 1.100.0
       - run: pnpm install --frozen-lockfile
+      - run: pnpm api:core
+      - run: pnpm api:client
+      - run: pnpm organizer:types
+      - run: pnpm bindings
+      - name: Check generated contract drift
+        shell: pwsh
+        run: |
+          $generated = @(
+            'contracts/openapi/core.v1.json'
+            'packages/sdk/api-client/src/generated'
+            'packages/api-client/src/commands.gen.ts'
+            'apps/web/organizer/src/lib/protocol.gen.ts'
+            'apps/native/console/src/lib/ipc/bindings.ts'
+            'apps/native/studio/src/lib/ipc/bindings.ts'
+          )
+          $drift = git status --porcelain --untracked-files=all -- $generated
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($drift) {
+            $drift
+            throw 'Generated API or IPC artifacts differ from the committed files.'
+          }
+      - run: node --test tests/contract/f01-04-console-retry.mjs tests/contract/f01-04-organizer-response.mjs
       - run: pnpm check
       - run: pnpm console:build
       - run: pnpm studio:build
+
+  openapi-compatibility:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Read OpenAPI contract from the base commit
+        id: base
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          spec=contracts/openapi/core.v1.json
+          git cat-file -e "$BASE_SHA^{commit}"
+          if git cat-file -e "$BASE_SHA:$spec" 2>/dev/null; then
+            git show "$BASE_SHA:$spec" > .git/core.v1.base.json
+            echo 'exists=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: oasdiff/oasdiff-action/breaking@4f50425ca28af94d3ece0bd23d5a59bc321eacd8 # v0
+        if: steps.base.outputs.exists == 'true'
+        with:
+          base: .git/core.v1.base.json
+          revision: contracts/openapi/core.v1.json
+          fail-on: WARN
+          review: 'false'

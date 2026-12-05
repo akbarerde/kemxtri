@@ -40,7 +40,8 @@ import {
 } from "./queries"
 import { numberText } from "./schemas"
 import { boundedText } from "@/lib/bounded-text"
-import type { ItemDto, ItemInput } from "@workspace/api-client"
+import type { ItemDto } from "@workspace/api-client"
+import type { ItemInput } from "@workspace/core-api-client"
 import {
   commandErrorMessage,
   fieldError,
@@ -192,6 +193,12 @@ function ItemForm({
       FIELDS.includes(serverError.field)
     )
       ? commandErrorMessage(serverError)
+      : undefined
+  const requestId =
+    isCommandError(serverError) &&
+    "requestId" in serverError &&
+    typeof serverError.requestId === "string"
+      ? serverError.requestId
       : undefined
 
   return (
@@ -411,6 +418,11 @@ function ItemForm({
           }}
         </form.Field>
         {formError && <FieldError>{formError}</FieldError>}
+        {requestId && (
+          <p role="status" className="text-xs break-all text-muted-foreground">
+            {t("inventory.requestReference", { id: requestId })}
+          </p>
+        )}
       </FieldGroup>
     </form>
   )

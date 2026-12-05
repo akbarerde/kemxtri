@@ -13,7 +13,7 @@ use kemxtri_core_api::{
     auth, backups,
     config::{Config, Sites},
     events::Events,
-    import, organizer, rpc, services,
+    import, organizer, rest, rpc, services,
 };
 use kemxtri_kernel::clock::{Clock, SystemClock};
 use kemxtri_postgres::{Pool, SYSTEM_MIGRATIONS, error::CommandError, migrate, run};
@@ -114,6 +114,7 @@ async fn serve(
         .merge(backups::router(pool.clone()))
         .merge(auth::router(pool.clone(), &config))
         .merge(organizer::router(pool.clone(), &config))
+        .merge(rest::router(pool.clone(), &config, events.clone()))
         .route(
             "/api/{*unknown}",
             axum::routing::any(|| async { StatusCode::NOT_FOUND }),

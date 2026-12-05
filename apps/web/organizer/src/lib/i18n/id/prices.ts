@@ -11,6 +11,7 @@ export const prices = {
   "products.taxNote": "PPN {rate}% dibulatkan ke bawah ke Rupiah penuh.",
   "products.taxOff": "PPN tidak dikenakan.",
   "products.calculator": "Kalkulator harga",
+  "products.requestReference": "Referensi permintaan {id}",
   "products.material": "Bahan",
   "products.quantity": "Jumlah",
   "products.calculate": "Hitung harga",

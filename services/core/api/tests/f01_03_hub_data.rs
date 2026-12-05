@@ -48,6 +48,7 @@ async fn apply(
 async fn prepare_legacy_copy() {
     let pool = pool().await;
     let mut modules = modules();
+    modules[0].steps = &SYSTEM_MIGRATIONS.steps[..1];
     assert_eq!(modules.pop().unwrap().module, "hub_data");
     let studio = modules
         .iter_mut()
@@ -77,7 +78,7 @@ async fn upgrade_legacy_copy() {
             .iter()
             .map(|step| (step.module.as_str(), step.version))
             .collect::<Vec<_>>(),
-        [("studio", 7), ("hub_data", 1)]
+        [("system", 2), ("studio", 7), ("hub_data", 1)]
     );
     assert_eq!(before, legacy_fingerprint(&pool).await);
     assert!(apply(&pool, modules()).await.unwrap().is_empty());
@@ -122,7 +123,8 @@ async fn legacy_fingerprint(pool: &Pool) -> String {
         Ok(tx.query_one(
             "SELECT jsonb_build_array(
                 (SELECT jsonb_agg(to_jsonb(m) ORDER BY module, version) FROM public.schema_migrations m
-                 WHERE module <> 'hub_data' AND (module, version) <> ('studio', 7)),
+                 WHERE module <> 'hub_data' AND (module, version) NOT IN (('studio', 7), ('system', 2))),
+                (SELECT jsonb_agg(to_jsonb(i) - 'request_fingerprint' ORDER BY user_id, key) FROM system.idempotency i),
                 (SELECT jsonb_agg(to_jsonb(u) ORDER BY id) FROM accounts.users u),
                 (SELECT jsonb_agg(to_jsonb(s) ORDER BY token_hash) FROM accounts.sessions s),
                 (SELECT jsonb_agg(to_jsonb(p) ORDER BY user_id) FROM organizer.profiles p),
