@@ -2,7 +2,13 @@ name: kemxtri-prod
 
 services:
   caddy:
-    image: caddy:2
+    image: ${COMPOSE_PROJECT_NAME:-kemxtri-prod}-edge:${KEMXTRI_RELEASE:-local}
+    build:
+      context: ../..
+      dockerfile: deploy/prod/web.Dockerfile
+      target: edge
+      args:
+        KEMXTRI_RELEASE: ${KEMXTRI_RELEASE:-local}
     restart: unless-stopped
     depends_on:
       web:
@@ -10,19 +16,26 @@ services:
     environment:
       MARKETPLACE_DOMAIN: ${MARKETPLACE_DOMAIN:?Set MARKETPLACE_DOMAIN}
       ORGANIZER_DOMAIN: ${ORGANIZER_DOMAIN:?Set ORGANIZER_DOMAIN}
+      AUTH_DOMAIN: ${AUTH_DOMAIN:?Set AUTH_DOMAIN}
+      TEAM_DOMAIN: ${TEAM_DOMAIN:?Set TEAM_DOMAIN}
     ports:
-      - "80:80"
-      - "443:443"
+      - "${CADDY_HTTP_BIND:-80}:80"
+      - "${CADDY_HTTPS_BIND:-443}:443"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
 
   web:
+    image: ${COMPOSE_PROJECT_NAME:-kemxtri-prod}-api:${KEMXTRI_RELEASE:-local}
     build:
       context: ../..
       dockerfile: deploy/prod/web.Dockerfile
+      target: api
+      args:
+        KEMXTRI_RELEASE: ${KEMXTRI_RELEASE:-local}
     restart: unless-stopped
+    stop_signal: SIGINT
+    stop_grace_period: 5m
     depends_on:
       postgres:
         condition: service_healthy
@@ -30,6 +43,8 @@ services:
       HOST: 0.0.0.0
       PORT: "8080"
       TRUST_PROXY: "true"
+      KEMXTRI_MANAGED_MIGRATIONS: "true"
+      KEMXTRI_SCHEDULE_OWNER: ${KEMXTRI_SCHEDULE_OWNER:-worker}
       DATA_DIR: ${DATA_DIR:-/data}
       MARKETPLACE_ORIGIN: ${MARKETPLACE_ORIGIN:?Set MARKETPLACE_ORIGIN}
       ORGANIZER_ORIGIN: ${ORGANIZER_ORIGIN:?Set ORGANIZER_ORIGIN}
@@ -43,8 +58,42 @@ services:
       CONTACT_ADDRESS: ${CONTACT_ADDRESS:-}
     volumes:
       - prod_data:/data
+    networks:
+      - default
+      - database
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+  worker:
+    image: ${COMPOSE_PROJECT_NAME:-kemxtri-prod}-worker:${KEMXTRI_RELEASE:-local}
+    build:
+      context: ../..
+      dockerfile: deploy/prod/web.Dockerfile
+      target: worker
+      args:
+        KEMXTRI_RELEASE: ${KEMXTRI_RELEASE:-local}
+    restart: unless-stopped
+    stop_signal: SIGINT
+    stop_grace_period: 5m
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+      KEMXTRI_SCHEDULE_OWNER: ${KEMXTRI_SCHEDULE_OWNER:-worker}
+      DATA_DIR: ${DATA_DIR:-/data}
+      MARKETPLACE_ORIGIN: ${MARKETPLACE_ORIGIN:?Set MARKETPLACE_ORIGIN}
+      ORGANIZER_ORIGIN: ${ORGANIZER_ORIGIN:?Set ORGANIZER_ORIGIN}
+    volumes:
+      - prod_data:/data
+    networks:
+      - database
+    healthcheck:
+      test: ["CMD-SHELL", "psql -XwAtqc 'SELECT 1' \"$$DATABASE_URL\" >/dev/null 2>&1"]
       interval: 10s
       timeout: 5s
       retries: 6
@@ -60,7 +109,9 @@ services:
       POSTGRES_SERVER_PASSWORD: ${POSTGRES_SERVER_PASSWORD:?Set POSTGRES_SERVER_PASSWORD}
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./roles.sql:/docker-entrypoint-initdb.d/roles.sql:ro
+      - ${POSTGRES_INIT_FILE:-./roles.sql}:/docker-entrypoint-initdb.d/roles.sql:ro
+    networks:
+      - database
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "kemxtri", "-d", "kemxtri"]
       interval: 2s
@@ -72,3 +123,7 @@ volumes:
   caddy_data:
   caddy_config:
   pgdata:
+
+networks:
+  database:
+    internal: true

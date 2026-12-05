@@ -17,6 +17,8 @@ pub enum DbError {
     InvalidMigrationOrder { module: String, version: i64 },
     #[error("error.newerData: {module} v{version} was saved by a newer KEMXTRI server.")]
     NewerData { module: String, version: i32 },
+    #[error("Apply the release migration for {module} v{version} before starting the service.")]
+    PendingMigration { module: String, version: usize },
 }
 
 #[derive(Clone)]

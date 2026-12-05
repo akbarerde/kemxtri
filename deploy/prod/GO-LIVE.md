@@ -40,19 +40,20 @@ if ($LASTEXITCODE -gt 7) { throw 'Artwork copy failed.' }
 
 ## 2. Provision and deploy the server
 
-1. Create the VPS (Ubuntu 24.04, 4 GB RAM or more recommended; a smaller one gets a 2 GB swap file from `setup-vps.sh`). In DNS create **A records** for `<DOMAIN>` and `<ORGANIZER_DOMAIN>` pointing at the VPS IPv4 address, and wait until `nslookup <ORGANIZER_DOMAIN>` shows it.
+1. Create the VPS (Ubuntu 24.04, 4 GB RAM or more recommended; a smaller one gets a 2 GB swap file from `setup-vps.sh`). Point the **A records** for `<DOMAIN>`, `<ORGANIZER_DOMAIN>`, `<AUTH_DOMAIN>` and `<TEAM_DOMAIN>` at its IPv4 address and check each with `nslookup`.
 2. Copy `setup-vps.sh` and your SSH public key to the VPS and run it as root (see [README.md](README.md) for the details): `bash setup-vps.sh /path/to/dev-pc-key.pub`. Check you can log in as `kemxtri` with that key, then close the root session.
 3. As `kemxtri` on the VPS create `/opt/kemxtri/.env` from [.env.example](.env.example) (`chmod 600`):
    - `MARKETPLACE_DOMAIN=<DOMAIN>`, `ORGANIZER_DOMAIN=<ORGANIZER_DOMAIN>`
+   - `AUTH_DOMAIN=<AUTH_DOMAIN>`, `TEAM_DOMAIN=<TEAM_DOMAIN>`
    - `MARKETPLACE_ORIGIN=https://<DOMAIN>`, `ORGANIZER_ORIGIN=https://<ORGANIZER_DOMAIN>`
    - `POSTGRES_PASSWORD=<POSTGRES_PASSWORD>`, `POSTGRES_SERVER_PASSWORD=<POSTGRES_SERVER_PASSWORD>`
    - `DATABASE_URL=postgresql://kemxtri_server:${POSTGRES_SERVER_PASSWORD}@postgres:5432/kemxtri`
    - `RESEND_API_KEY=<RESEND_API_KEY>`, `MAIL_FROM=<MAIL_FROM>`
-4. On this PC create `deploy/prod/.env.deploy` with `DEPLOY_HOST=<VPS_HOST>` and `ORGANIZER_DOMAIN=<ORGANIZER_DOMAIN>`, run `ssh kemxtri@<VPS_HOST>` once to accept the host key.
-5. Deploy from a clean checkout of the reviewed Stage 6 commit:
+4. On this PC create `deploy/prod/.env.deploy` with `DEPLOY_HOST=<VPS_HOST>` and the same four `*_DOMAIN` settings. Run `ssh kemxtri@<VPS_HOST>` once to verify the host key.
+5. Deploy from a clean checkout of the reviewed release commit:
 
    ```powershell
-   git switch --detach <REVIEWED_STAGE_6_COMMIT>
+   git switch --detach <REVIEWED_RELEASE_COMMIT>
    if ($LASTEXITCODE -ne 0) { throw 'Could not check out the reviewed commit.' }
    if (git status --porcelain) { throw 'Use a clean checkout.' }
    pnpm install --frozen-lockfile
@@ -61,23 +62,30 @@ if ($LASTEXITCODE -gt 7) { throw 'Artwork copy failed.' }
    if ($LASTEXITCODE -ne 0) { throw 'Deploy failed.' }
    ```
 
-   It ends with `Deployed <commit> to https://<ORGANIZER_DOMAIN>`. If not, read the logs: `ssh kemxtri@<VPS_HOST> "cd /opt/kemxtri/src && docker compose --env-file /opt/kemxtri/.env -f deploy/prod/compose.yaml logs --tail 100 web"`.
-6. From the PC, check both HTTPS sites, then open the VPS shell:
+   It lists the verified commit and all four hosts. If deployment fails during the transition, `/opt/kemxtri/deploy.pending` lists the attempted checkout and its Compose configuration hash. Use the corresponding file under `deploy/layouts` to inspect logs.
+6. From the PC, check the four HTTPS sites, then open the VPS shell:
 
    ```powershell
    curl.exe --fail https://<DOMAIN>/api/health
    curl.exe --fail https://<ORGANIZER_DOMAIN>/api/health
+   curl.exe --fail https://<AUTH_DOMAIN>/api/health
+   curl.exe --fail https://<TEAM_DOMAIN>/api/health
    ssh kemxtri@<VPS_HOST>
    ```
 
-7. In the VPS shell, check `pg_dump`, create the first Owner, and stop the web server until the bundles are in place. Save the generated password in a password manager.
+7. In the VPS shell, check `pg_dump`, create the first Owner, and stop Core API and Worker until the bundles are in place. Save the generated password in a password manager.
 
    ```sh
-   cd /opt/kemxtri/src
-   hub() { docker compose --env-file /opt/kemxtri/.env -f deploy/prod/compose.yaml "$@"; }
+   set -eu
+   cd /opt/kemxtri
+   active=$(sed -n '1p' deploy.verified)
+   test -f "$active/deploy/prod/compose.yaml"
+   layout="deploy/layouts/$(sed -n '3p' deploy.verified).json"
+   test -f "$layout"
+   hub() { docker compose -p kemxtri-prod --env-file /dev/null -f "$layout" "$@"; }
    hub exec web sh -ec 'pg_dump -Fc "$DATABASE_URL" -f /tmp/check.dump; ls -l /tmp/check.dump; rm /tmp/check.dump' &&
    hub exec web kemxtri-core-api create-owner --email '<OWNER_EMAIL>' --name '<OWNER_NAME>' &&
-   hub stop web
+   hub stop web worker
    ```
 
    Check all three commands succeeded, then leave the VPS shell with `exit`.
@@ -101,6 +109,7 @@ The import runs on this PC, writes to the VPS PostgreSQL through an SSH tunnel (
    $backup = Join-Path $env:APPDATA "KEMXTRI-hub-backup\go-live-$stamp"
    $env:DATABASE_URL = "postgresql://kemxtri_server:<POSTGRES_SERVER_PASSWORD>@127.0.0.1:15432/kemxtri"
    $env:DATA_DIR = "C:\kemxtri-import-data"
+   $env:KEMXTRI_MANAGED_MIGRATIONS = 'true'
    .\target\release\kemxtri-core-api.exe import `
      --sqlite "$backup\kemxtri-before-hub-$stamp.db" `
      --assets "$backup\assets-$stamp" `
@@ -123,16 +132,21 @@ The import runs on this PC, writes to the VPS PostgreSQL through an SSH tunnel (
    ssh kemxtri@<VPS_HOST>
    ```
 
-   In the VPS shell, copy the bundles when the import created any. Run `verify-files` in either case and start the web service after it succeeds.
+   In the VPS shell, copy the bundles when the import created any. Run `verify-files` in either case and start Core API and Worker after it succeeds.
 
    ```sh
-   cd /opt/kemxtri/src
-   hub() { docker compose --env-file /opt/kemxtri/.env -f deploy/prod/compose.yaml "$@"; }
+   set -eu
+   cd /opt/kemxtri
+   active=$(sed -n '1p' deploy.verified)
+   test -f "$active/deploy/prod/compose.yaml"
+   layout="deploy/layouts/$(sed -n '3p' deploy.verified).json"
+   test -f "$layout"
+   hub() { docker compose -p kemxtri-prod --env-file /dev/null -f "$layout" "$@"; }
    hub run --rm --no-deps --user root --entrypoint mkdir web -p /data/files/bundles &&
    hub cp /opt/kemxtri/deploy/import-bundles/. web:/data/files/bundles/ &&
    hub run --rm --no-deps --user root --entrypoint chown web -R 1000:1000 /data/files &&
    hub run --rm --no-deps web verify-files &&
-   hub start web
+   hub up -d --wait web worker
    ```
 
    `verify-files` must print `Bundles: N, damaged or missing: 0`. If the import reported zero bundles, skip `scp` and the first three `hub` commands.

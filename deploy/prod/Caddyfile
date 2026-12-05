@@ -1,4 +1,4 @@
-{$MARKETPLACE_DOMAIN}, {$ORGANIZER_DOMAIN} {
+(common) {
 	@compressible not path /api/v1/events
 	encode @compressible zstd gzip
 
@@ -7,8 +7,53 @@
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "no-referrer"
 	}
+}
 
+(identity) {
+	header X-Kemxtri-Web {args[0]}
+	header X-Kemxtri-Edge-Release {$KEMXTRI_EDGE_RELEASE:local}
+}
+
+(core) {
 	reverse_proxy web:8080 {
 		header_up X-Client-IP {http.request.remote.host}
 	}
+}
+
+(web_app) {
+	import common
+	import identity {args[0]}
+	@api path /api /api/*
+	handle @api {
+		import core
+	}
+	handle /assets/* {
+		root * /srv/{args[0]}
+		file_server
+	}
+	handle {
+		root * /srv/{args[0]}
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+{$MARKETPLACE_DOMAIN} {
+	import common
+	import identity main
+	import core
+}
+
+{$ORGANIZER_DOMAIN} {
+	import common
+	import identity organizer
+	import core
+}
+
+{$AUTH_DOMAIN} {
+	import web_app auth
+}
+
+{$TEAM_DOMAIN} {
+	import web_app team
 }

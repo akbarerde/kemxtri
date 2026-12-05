@@ -1,19 +1,36 @@
-use std::{env, error::Error};
+use std::error::Error;
 
-use kemxtri_postgres::Pool;
+use kemxtri_core_api::{
+    backups,
+    config::{Config, optional},
+    maintenance,
+};
+use kemxtri_postgres::{Pool, require_current};
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let database_url = env::var("DATABASE_URL")
-        .ok()
-        .filter(|url| !url.trim().is_empty())
-        .ok_or("DATABASE_URL is required")?;
-    let _pool = Pool::connect_with_retry(&database_url)?;
+    let database_url = optional("DATABASE_URL").ok_or("DATABASE_URL is required")?;
+    let pool = Pool::connect_with_retry(&database_url)?;
+    let config = if maintenance::owns_schedule("worker")? {
+        require_current(&pool, &maintenance::migrations())?;
+        Some(Config::from_env()?)
+    } else {
+        None
+    };
     println!("KEMXTRI Core Worker connected to PostgreSQL");
 
-    // Deployment jobs and durable consumers are added in F01-05 and F01-08.
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?
-        .block_on(tokio::signal::ctrl_c())?;
+        .block_on(async {
+            let jobs = config.as_ref().map(|config| {
+                backups::configure(config);
+                maintenance::spawn(config, pool.clone(), "worker")
+            });
+            let stopped = tokio::signal::ctrl_c().await;
+            if let Some(jobs) = jobs {
+                maintenance::stop(jobs).await;
+            }
+            stopped
+        })?;
     Ok(())
 }

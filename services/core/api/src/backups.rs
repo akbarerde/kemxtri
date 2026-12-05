@@ -34,6 +34,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use time::{Date, OffsetDateTime, UtcOffset};
 use tokio::io::{AsyncReadExt, AsyncSeekExt};
+use tokio::sync::watch;
 use tokio_util::io::ReaderStream;
 
 use crate::{
@@ -221,6 +222,12 @@ fn sha256_of(path: &Path) -> std::io::Result<(String, u64)> {
     Ok((hex::encode(hash.finalize()), size))
 }
 
+enum BackupResult {
+    Published,
+    AlreadyComplete,
+    Busy,
+}
+
 /// Writes the day's dump and file list, then drops the oldest beyond
 /// [`KEPT`].
 fn make_backup(
@@ -228,7 +235,7 @@ fn make_backup(
     dirs: &Dirs,
     date: &str,
     now_ms: i64,
-) -> Result<(), axum::BoxError> {
+) -> Result<BackupResult, axum::BoxError> {
     let config: postgres::Config = database_url.parse()?;
     let mut client = config.connect(postgres::NoTls)?;
     let mut tx = client
@@ -241,8 +248,11 @@ fn make_backup(
         .try_get(0)?;
     let manifest_path = dirs.backups.join(manifest_name(date));
     let dump_path = dirs.backups.join(dump_name(date));
-    if !locked || (dump_path.is_file() && manifest_path.is_file()) {
-        return Ok(());
+    if dump_path.is_file() && manifest_path.is_file() {
+        return Ok(BackupResult::AlreadyComplete);
+    }
+    if !locked {
+        return Ok(BackupResult::Busy);
     }
 
     fs::create_dir_all(&dirs.backups)?;
@@ -346,7 +356,7 @@ fn make_backup(
     fs::rename(json, manifest_path)?;
     prune(&dirs.backups);
     tx.commit()?;
-    Ok(())
+    Ok(BackupResult::Published)
 }
 
 /// Dates that have a backup of this kind, oldest first.
@@ -393,7 +403,11 @@ fn due(dirs: &Dirs, now: OffsetDateTime) -> Option<String> {
 /// The nightly job. `HUB_JOBS_NOW=<seconds>` (honoured only when both sites
 /// are local) makes one backup that many seconds after the start, whatever
 /// the time, so a backup can be taken while a script writes.
-pub fn spawn_job(config: &Config) -> tokio::task::JoinHandle<()> {
+pub fn spawn_job(
+    config: &Config,
+    process: &'static str,
+    mut stop: watch::Receiver<bool>,
+) -> tokio::task::JoinHandle<()> {
     let database_url = config.database_url.clone();
     let immediate = std::env::var("HUB_JOBS_NOW")
         .ok()
@@ -405,40 +419,63 @@ pub fn spawn_job(config: &Config) -> tokio::task::JoinHandle<()> {
         interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         let mut forced = false;
         if let Some(seconds) = immediate {
-            tokio::time::sleep(Duration::from_secs(seconds)).await;
+            tokio::select! {
+                biased;
+                _ = stop.changed() => return,
+                _ = tokio::time::sleep(Duration::from_secs(seconds)) => {}
+            }
             forced = true;
         }
         let mut hold_until: Option<std::time::Instant> = None;
         loop {
-            interval.tick().await;
+            tokio::select! {
+                biased;
+                _ = stop.changed() => return,
+                _ = interval.tick() => {}
+            }
             if hold_until.is_some_and(|until| std::time::Instant::now() < until) {
                 continue;
             }
             let now = OffsetDateTime::now_utc();
-            let date = if forced {
-                forced = false;
-                Some(date_text(jakarta(now).date()))
+            let local = jakarta(now);
+            let (date, queue_age_s) = if std::mem::take(&mut forced) {
+                (Some(date_text(local.date())), 0)
             } else {
-                due(&dirs, now)
+                let age = u32::from(local.hour().saturating_sub(BACKUP_HOUR)) * 3600
+                    + u32::from(local.minute()) * 60
+                    + u32::from(local.second());
+                (due(&dirs, now), age)
             };
             let Some(date) = date else { continue };
+            println!(
+                "Maintenance due job=backup job_id={date} owner={process} pending=1 queue_age_s={queue_age_s}"
+            );
             let (url, directories) = (database_url.clone(), dirs.clone());
             let now_ms = (now.unix_timestamp_nanos() / 1_000_000) as i64;
+            let started = std::time::Instant::now();
+            let backup_date = date.clone();
             let made = tokio::task::spawn_blocking(move || {
-                make_backup(&url, &directories, &date, now_ms).map(|()| date)
+                make_backup(&url, &directories, &backup_date, now_ms)
             })
             .await;
+            let duration_ms = started.elapsed().as_millis();
             match made {
-                Ok(Ok(date)) => {
-                    println!("Backup made for {date}");
+                Ok(Ok(BackupResult::Published)) => {
+                    println!(
+                        "Backup made for {date} job=backup job_id={date} owner={process} pending=0 duration_ms={duration_ms}"
+                    );
                     hold_until = None;
                 }
-                Ok(Err(error)) => {
-                    eprintln!("Backup failed: {error}");
-                    hold_until = Some(std::time::Instant::now() + RETRY_AFTER);
-                }
-                Err(error) => {
-                    eprintln!("Backup failed: {error}");
+                Ok(Ok(BackupResult::AlreadyComplete)) => println!(
+                    "Maintenance skipped job=backup job_id={date} owner={process} status=already_complete pending=0 duration_ms={duration_ms}"
+                ),
+                Ok(Ok(BackupResult::Busy)) => println!(
+                    "Maintenance skipped job=backup job_id={date} owner={process} status=lock_busy pending=1 duration_ms={duration_ms}"
+                ),
+                _ => {
+                    eprintln!(
+                        "Maintenance failed job=backup job_id={date} owner={process} pending=1 duration_ms={duration_ms}"
+                    );
                     hold_until = Some(std::time::Instant::now() + RETRY_AFTER);
                 }
             }

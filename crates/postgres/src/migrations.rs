@@ -66,30 +66,7 @@ pub fn migrate(
             PRIMARY KEY (module, version)
         )",
     )?;
-    let mut versions = HashMap::new();
-    for row in connection.query(
-        "SELECT module, MAX(version), COUNT(*), MIN(version)
-         FROM public.schema_migrations GROUP BY module ORDER BY module",
-        &[],
-    )? {
-        let module: String = row.try_get(0)?;
-        let version: i32 = row.try_get(1)?;
-        let count: i64 = row.try_get(2)?;
-        let first: i32 = row.try_get(3)?;
-        let Some(known) = modules.iter().find(|known| known.module == module) else {
-            return Err(DbError::NewerData { module, version });
-        };
-        if version as i64 > known.steps.len() as i64 {
-            return Err(DbError::NewerData { module, version });
-        }
-        if first != 1 || count != i64::from(version) {
-            return Err(DbError::InvalidMigrationOrder {
-                module,
-                version: i64::from(version),
-            });
-        }
-        versions.insert(module, version as usize);
-    }
+    let versions = applied_versions(&mut connection, modules)?;
 
     let mut applied = Vec::new();
     for module in modules {
@@ -121,6 +98,55 @@ pub fn migrate(
     }
     lock.commit()?;
     Ok(applied)
+}
+
+/// Reject both older and newer schemas without changing the database.
+pub fn require_current(pool: &Pool, modules: &[ModuleMigrations]) -> Result<(), DbError> {
+    validate_order(modules)?;
+    let mut connection = pool.connections.get()?;
+    let versions = applied_versions(&mut connection, modules)?;
+    for module in modules {
+        let current = versions.get(module.module).copied().unwrap_or_default();
+        if current < module.steps.len() {
+            return Err(DbError::PendingMigration {
+                module: module.module.to_owned(),
+                version: current + 1,
+            });
+        }
+    }
+    Ok(())
+}
+
+fn applied_versions(
+    connection: &mut postgres::Client,
+    modules: &[ModuleMigrations],
+) -> Result<HashMap<String, usize>, DbError> {
+    let mut versions = HashMap::new();
+    for row in connection.query(
+        "SELECT module, MAX(version), COUNT(*), MIN(version)
+         FROM public.schema_migrations GROUP BY module ORDER BY module",
+        &[],
+    )? {
+        let module: String = row.try_get(0)?;
+        let version: i32 = row.try_get(1)?;
+        let count: i64 = row.try_get(2)?;
+        let first: i32 = row.try_get(3)?;
+        let Some(known) = modules.iter().find(|known| known.module == module) else {
+            return Err(DbError::NewerData { module, version });
+        };
+        if version as i64 > known.steps.len() as i64 {
+            return Err(DbError::NewerData { module, version });
+        }
+        if first != 1 || count != i64::from(version) {
+            return Err(DbError::InvalidMigrationOrder {
+                module,
+                version: i64::from(version),
+            });
+        }
+        versions.insert(module, version as usize);
+    }
+
+    Ok(versions)
 }
 
 fn validate_order(modules: &[ModuleMigrations]) -> Result<(), DbError> {

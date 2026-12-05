@@ -1,11 +1,16 @@
 import { execFileSync, spawn } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { pipeline } from "node:stream/promises"
-import { setTimeout as delay } from "node:timers/promises"
 import { fileURLToPath } from "node:url"
 import { parseEnv } from "node:util"
 
 const root = fileURLToPath(new URL("../../", import.meta.url))
+const domainKeys = [
+  "MARKETPLACE_DOMAIN",
+  "ORGANIZER_DOMAIN",
+  "AUTH_DOMAIN",
+  "TEAM_DOMAIN",
+]
 
 function git(...args) {
   return execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim()
@@ -21,23 +26,10 @@ function completed(process, name) {
   })
 }
 
-const remote = `
-set -eu
-root=/opt/kemxtri
-cd "$root"
-exec 9>deploy.lock
-flock -n 9
-rm -rf -- src.new
-mkdir src.new
-tar -xf - -C src.new
-rm -rf -- src.old
-if [ -d src ]; then mv src src.old; fi
-mv src.new src
-cd src
-docker compose --env-file "$root/.env" -f deploy/prod/compose.yaml up -d --build --force-recreate --remove-orphans
-`
-
 async function deploy() {
+  const args = process.argv.slice(2)
+  const rollback = args.length === 1 && args[0] === "--rollback"
+  if (args.length && !rollback) throw new Error("Usage: pnpm prod:deploy [--rollback]")
   if (git("status", "--porcelain", "--untracked-files=normal")) {
     throw new Error(
       "Commit or remove the working tree changes before deploying."
@@ -46,28 +38,41 @@ async function deploy() {
   const config = parseEnv(
     readFileSync(new URL(".env.deploy", import.meta.url), "utf8")
   )
-  const { DEPLOY_HOST: host, ORGANIZER_DOMAIN: domain } = config
-  const hostname = /^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$/
-  if (!host || !hostname.test(host) || !domain || !hostname.test(domain)) {
+  const host = config.DEPLOY_HOST
+  const domains = domainKeys.map((key) => config[key]?.toLowerCase())
+  const hostname =
+    /^(?=.{1,253}$)[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?(?:\.[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?)*$/i
+  if (![host, ...domains].every((value) => value && hostname.test(value))) {
     throw new Error(
-      "Set DEPLOY_HOST and ORGANIZER_DOMAIN in deploy/prod/.env.deploy."
+      `Set DEPLOY_HOST and ${domainKeys.join(", ")} in deploy/prod/.env.deploy.`
     )
   }
+  if (new Set(domains).size !== domains.length) {
+    throw new Error("Set four distinct web domains in deploy/prod/.env.deploy.")
+  }
 
+  const release = readFileSync(new URL("release.sh", import.meta.url), "utf8")
+    .replaceAll("\r\n", "\n")
   const head = git("rev-parse", "HEAD")
+  const operation = rollback ? ["rollback"] : ["deploy", head]
+  const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'"
+  const remote = ["bash", "-c", quote(release), "--", ...operation, ...domains].join(" ")
+  const server = spawn(
+    "ssh",
+    ["-o", "BatchMode=yes", `kemxtri@${host}`, remote],
+    { stdio: [rollback ? "ignore" : "pipe", "inherit", "inherit"] }
+  )
+  const remoteDone = completed(server, "ssh")
+  if (rollback) return remoteDone
+
   const archive = spawn("git", ["archive", head], {
     cwd: root,
     stdio: ["ignore", "pipe", "inherit"],
   })
-  const server = spawn(
-    "ssh",
-    ["-o", "BatchMode=yes", `kemxtri@${host}`, remote],
-    { stdio: ["pipe", "inherit", "inherit"] }
-  )
   try {
     await Promise.all([
       completed(archive, "git archive"),
-      completed(server, "ssh"),
+      remoteDone,
       pipeline(archive.stdout, server.stdin),
     ])
   } catch (error) {
@@ -76,26 +81,6 @@ async function deploy() {
     throw error
   }
 
-  const health = `https://${domain}/api/health`
-  const deadline = Date.now() + 120_000
-  while (Date.now() < deadline) {
-    try {
-      const response = await fetch(health, {
-        redirect: "error",
-        signal: AbortSignal.timeout(
-          Math.min(5000, Math.max(1, deadline - Date.now()))
-        ),
-      })
-      if (response.ok && (await response.json()).ok === true) {
-        console.log(`Deployed ${head} to https://${domain}`)
-        return
-      }
-    } catch {
-      // Wait for Caddy and the web container to start serving.
-    }
-    await delay(Math.min(2000, Math.max(0, deadline - Date.now())))
-  }
-  throw new Error(`No healthy response from ${health} after 120 seconds.`)
 }
 
 try {

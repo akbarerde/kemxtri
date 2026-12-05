@@ -1,11 +1,12 @@
-use std::{net::SocketAddr, process::ExitCode, time::Duration};
+use std::{net::SocketAddr, process::ExitCode, time::Instant};
 
 use std::sync::Arc;
 
 use axum::{
     BoxError, Json, Router,
     extract::{Request, State},
-    http::StatusCode,
+    http::{StatusCode, header},
+    middleware::{self, Next},
     response::{IntoResponse, Response},
     routing::get,
 };
@@ -13,14 +14,14 @@ use kemxtri_core_api::{
     auth, backups,
     config::{Config, Sites},
     events::Events,
-    import, organizer, rest, rpc, services,
+    import, maintenance, organizer, rest, rpc,
 };
-use kemxtri_kernel::clock::{Clock, SystemClock};
-use kemxtri_postgres::{Pool, SYSTEM_MIGRATIONS, error::CommandError, migrate, run};
+use kemxtri_postgres::{Pool, error::CommandError, migrate, require_current, run};
 use serde_json::json;
 use tokio::net::TcpListener;
 use tower::ServiceExt;
 use tower_http::services::{ServeDir, ServeFile};
+use uuid::Uuid;
 
 #[tokio::main]
 async fn main() -> ExitCode {
@@ -34,6 +35,22 @@ async fn main() -> ExitCode {
 async fn start() -> Result<(), BoxError> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let config = Config::from_env()?;
+    if matches!(args.as_slice(), [command] if command == "validate-config") {
+        maintenance::owns_schedule("api")?;
+        return Ok(());
+    }
+    if matches!(args.as_slice(), [command] if command == "verify-database") {
+        maintenance::owns_schedule("api")?;
+        let pool =
+            tokio::task::spawn_blocking(move || Pool::connect(&config.database_url)).await??;
+        let result = run(&pool, |tx| {
+            tx.query_one("SELECT 1", &[])?;
+            Ok(())
+        })
+        .await;
+        close(pool).await?;
+        return result.map_err(Into::into);
+    }
     let import = match args.as_slice() {
         [command, rest @ ..] if command == "import" => Some(import::Args::parse(rest, false)?),
         _ => None,
@@ -43,29 +60,39 @@ async fn start() -> Result<(), BoxError> {
         _ => None,
     };
     let verify_files = matches!(args.as_slice(), [command] if command == "verify-files");
+    let migrate_only = matches!(args.as_slice(), [command] if command == "migrate");
+    let check_only = matches!(args.as_slice(), [command] if command == "verify-schema");
     let owner = match args.as_slice() {
         [] => None,
         [command, ..] if command == "import" || command == "verify" => None,
-        [command] if command == "verify-files" => None,
+        [command] if matches!(command.as_str(), "migrate" | "verify-schema" | "verify-files") => None,
         [command,email_flag,email,name_flag,name] if command=="create-owner" && email_flag=="--email" && name_flag=="--name" => Some((email,name)),
-        _=>return Err("Usage: kemxtri-core-api [create-owner --email <email> --name <name> | import --sqlite <copy.db> [options] | verify --sqlite <copy.db> [options] | verify-files]".into()),
+        _=>return Err("Usage: kemxtri-core-api [validate-config | verify-database | migrate | verify-schema | create-owner --email <email> --name <name> | import --sqlite <copy.db> [options] | verify --sqlite <copy.db> [options] | verify-files]".into()),
     };
     let database_url = config.database_url.clone();
     let pool =
         tokio::task::spawn_blocking(move || Pool::connect_with_retry(&database_url)).await??;
-    let migrate_database = verify.is_none() && !verify_files;
+    let managed =
+        kemxtri_core_api::config::optional("KEMXTRI_MANAGED_MIGRATIONS").as_deref() == Some("true");
+    let check_database = verify.is_none() && !verify_files;
     let pool = tokio::task::spawn_blocking(move || {
-        if !migrate_database {
+        if !check_database {
             return Ok(pool);
         }
-        let mut modules = vec![SYSTEM_MIGRATIONS, auth::MIGRATIONS];
-        modules.extend(services::migrations());
-        for entry in migrate(&pool, &modules)? {
-            println!("Applied migration {} v{}", entry.module, entry.version);
+        let modules = maintenance::migrations();
+        if check_only || (managed && !migrate_only) {
+            require_current(&pool, &modules)?;
+        } else {
+            for entry in migrate(&pool, &modules)? {
+                println!("Applied migration {} v{}", entry.module, entry.version);
+            }
         }
         Ok::<_, kemxtri_postgres::DbError>(pool)
     })
     .await??;
+    if migrate_only || check_only {
+        return close(pool).await;
+    }
 
     let result = match (import, verify) {
         (Some(args), _) => import::run_import(&pool, &config, args).await,
@@ -118,7 +145,8 @@ async fn serve(
         .route(
             "/api/{*unknown}",
             axum::routing::any(|| async { StatusCode::NOT_FOUND }),
-        );
+        )
+        .layer(middleware::from_fn(log_api_timing));
     let app = Router::new()
         .route("/health", get(health))
         .with_state(pool.clone())
@@ -126,8 +154,8 @@ async fn serve(
         .merge(Router::new().fallback(frontend).with_state(web));
     let listener = TcpListener::bind((config.host, config.port)).await?;
     backups::configure(&config);
-    let backup_job = backups::spawn_job(&config);
-    let purge = tokio::spawn(purge_expired(pool));
+    let jobs = maintenance::owns_schedule("api")?.then(|| maintenance::spawn(&config, pool, "api"));
+    let stop_jobs = jobs.as_ref().map(maintenance::Schedule::stop_signal);
     println!("KEMXTRI listening on {}", listener.local_addr()?);
     let served = axum::serve(
         listener,
@@ -135,13 +163,15 @@ async fn serve(
     )
     .with_graceful_shutdown(async move {
         let _ = tokio::signal::ctrl_c().await;
+        if let Some(stop) = stop_jobs {
+            let _ = stop.send(true);
+        }
         events.close();
     })
     .await;
-    purge.abort();
-    let _ = purge.await;
-    backup_job.abort();
-    let _ = backup_job.await;
+    if let Some(jobs) = jobs {
+        maintenance::stop(jobs).await;
+    }
     served?;
     Ok(())
 }
@@ -200,6 +230,31 @@ async fn sites(State(sites): State<Arc<Sites>>) -> Json<serde_json::Value> {
 
 type HealthError = (StatusCode, Json<CommandError>);
 
+async fn log_api_timing(request: Request, next: Next) -> Response {
+    const REQUEST_ID: &str = "x-request-id";
+    let started = Instant::now();
+    let health_probe = request.uri().path() == "/api/health";
+    let mut response = next.run(request).await;
+    let request_id = response
+        .headers()
+        .get(REQUEST_ID)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| Uuid::parse_str(value).ok())
+        .unwrap_or_else(Uuid::now_v7);
+    if health_probe {
+        response.headers_mut().entry(REQUEST_ID).or_insert_with(|| {
+            header::HeaderValue::from_str(&request_id.to_string())
+                .expect("UUIDs are valid header values")
+        });
+    }
+    println!(
+        "http scope=api request_id={request_id} status={} duration_ms={}",
+        response.status().as_u16(),
+        started.elapsed().as_millis()
+    );
+    response
+}
+
 async fn health(State(pool): State<Pool>) -> Result<&'static str, HealthError> {
     run(&pool, |tx| {
         tx.query_one("SELECT 1", &[])?;
@@ -209,30 +264,16 @@ async fn health(State(pool): State<Pool>) -> Result<&'static str, HealthError> {
     .map_err(|error| (StatusCode::INTERNAL_SERVER_ERROR, Json(error)))
 }
 
-async fn api_health(state: State<Pool>) -> Result<Json<serde_json::Value>, HealthError> {
+async fn api_health(state: State<Pool>) -> Result<impl IntoResponse, HealthError> {
     health(state).await?;
-    Ok(Json(json!({"ok":true})))
-}
-
-async fn purge_expired(pool: Pool) {
-    const RETENTION_MS: i64 = 7 * 24 * 60 * 60 * 1000;
-    let mut interval = tokio::time::interval(Duration::from_secs(3600));
-    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-    loop {
-        interval.tick().await;
-        let _ = run(&pool, |tx| {
-            let cutoff = SystemClock.now_unix_ms() - RETENTION_MS;
-            tx.execute(
-                "DELETE FROM system.idempotency WHERE created_at_ms < $1",
-                &[&cutoff],
-            )?;
-            tx.batch(
-                "DELETE FROM accounts.sessions WHERE expires_at <= now();
-                      DELETE FROM accounts.links WHERE expires_at <= now();
-                      DELETE FROM accounts.attempts WHERE until <= now();",
-            )?;
-            Ok(())
-        })
-        .await;
-    }
+    Ok((
+        [
+            (header::CACHE_CONTROL, "no-store"),
+            (
+                header::HeaderName::from_static("x-kemxtri-api-release"),
+                option_env!("KEMXTRI_BUILD_REVISION").unwrap_or("local"),
+            ),
+        ],
+        Json(json!({"ok":true})),
+    ))
 }
