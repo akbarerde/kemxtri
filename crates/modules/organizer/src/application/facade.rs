@@ -97,14 +97,10 @@ impl<'a, 'b> Organizer<'a, 'b> {
             .map_err(Into::into)
     }
 
-    /// The profile of `user_id`. The first read creates an empty one named
+    /// The authenticated actor's profile. The first read creates one named
     /// `name` in `language`, so an organizer is never stuck without a profile.
-    pub fn profile(
-        &self,
-        user_id: &str,
-        name: &str,
-        language: &str,
-    ) -> Result<Profile, OrganizerError> {
+    pub fn profile(&self, name: &str, language: &str) -> Result<Profile, OrganizerError> {
+        let user_id = &self.repo.audit.user_id;
         if let Some(profile) = self.repo.profile(user_id)? {
             return Ok(profile);
         }
@@ -121,15 +117,13 @@ impl<'a, 'b> Organizer<'a, 'b> {
         })
     }
 
-    /// Saves the profile of `user_id`; the caller takes the id from the
-    /// session, never from the request. `expected` is the version the editor
-    /// loaded; `None` skips the check.
+    /// Saves the actor's profile. `expected` is the editor's loaded version.
     pub fn save_profile(
         &self,
-        user_id: &str,
         input: ProfileInput,
         expected: Option<f64>,
     ) -> Result<(), OrganizerError> {
+        let user_id = &self.repo.audit.user_id;
         let input = input.checked()?;
         self.repo.atomically(|| {
             let current = self.repo.profile_version(user_id)?.unwrap_or(0);
@@ -140,16 +134,16 @@ impl<'a, 'b> Organizer<'a, 'b> {
         })
     }
 
-    /// The stored language of `user_id`, if the organizer has a profile.
-    pub fn stored_language(&self, user_id: &str) -> Result<Option<String>, OrganizerError> {
-        Ok(self.repo.stored_language(user_id)?)
+    /// The actor's stored language, if the organizer has a profile.
+    pub fn stored_language(&self) -> Result<Option<String>, OrganizerError> {
+        Ok(self.repo.stored_language(&self.repo.audit.user_id)?)
     }
 
     /// Changes the language of an existing profile; no profile, no change.
-    pub fn set_language(&self, user_id: &str, language: &str) -> Result<(), OrganizerError> {
+    pub fn set_language(&self, language: &str) -> Result<(), OrganizerError> {
         if !is_language(language) {
             return Err(OrganizerError::InvalidProfile);
         }
-        Ok(self.repo.set_language(user_id, language)?)
+        Ok(self.repo.set_language(&self.repo.audit.user_id, language)?)
     }
 }

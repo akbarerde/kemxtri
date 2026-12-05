@@ -79,7 +79,7 @@ print(f"Verified {dump} and {len(manifest['files'])} bundle(s)")
 PY
 ```
 
-Stop Hub writes, restore the bundle files, then restore the database in one transaction. The `kemxtri` bootstrap login can reapply the original object ownership so the service login can use its schemas.
+For a restore within the same schema version, stop Hub writes, restore the bundle files, then restore the database in one transaction. The `kemxtri` bootstrap login can reapply the original object ownership so the service login can use its schemas. For an older schema version, continue with [cross-version rollback](#roll-back-across-database-versions).
 
 ```sh
 hub stop web
@@ -95,6 +95,61 @@ hub start web
 ```
 
 `verify-files` reports the bundle count and must report zero damaged or missing files before restart. Sign in and check a project from the restored date.
+
+### Roll back across database versions
+
+Stop Hub writes and restore into a fresh database and a separate bundle volume. Keep the current database and volume together for reconciling writes committed after the backup. Use the locally available Hub image that matches the dump's migration history.
+
+```sh
+hub stop web
+hub cp "$source_dir/kemxtri-$day.dump" postgres:/tmp/restore.dump
+hub exec -T postgres createdb -U kemxtri --template=template0 kemxtri_rollback
+hub exec -T postgres pg_restore -U kemxtri -d kemxtri_rollback --exit-on-error --single-transaction /tmp/restore.dump
+hub exec -T postgres psql -U kemxtri -d kemxtri_rollback -v ON_ERROR_STOP=1 <<'SQL'
+GRANT CREATE ON DATABASE kemxtri_rollback TO kemxtri_server;
+GRANT CREATE ON SCHEMA public TO kemxtri_server;
+DO $$
+BEGIN
+    IF NOT (has_database_privilege('kemxtri_server', current_database(), 'CREATE')
+            AND has_schema_privilege('kemxtri_server', 'public', 'CREATE')) THEN
+        RAISE EXCEPTION 'kemxtri_server lacks migration privileges on the rollback database';
+    END IF;
+END;
+$$;
+SQL
+```
+
+Export `ROLLBACK_IMAGE` with that image reference, `ROLLBACK_DATABASE_URL` with the service login URL for `kemxtri_rollback`, and `ROLLBACK_VOLUME` with a new volume name for this restore. Save an override for the restored deployment.
+
+```sh
+docker image inspect "$ROLLBACK_IMAGE" >/dev/null
+rollback_override="$PWD/rollback-web.yaml"
+cat > "$rollback_override" <<'YAML'
+services:
+  web:
+    image: ${ROLLBACK_IMAGE:?Set ROLLBACK_IMAGE}
+    pull_policy: never
+    environment:
+      DATABASE_URL: ${ROLLBACK_DATABASE_URL:?Set ROLLBACK_DATABASE_URL}
+      DATA_DIR: /data
+    volumes:
+      - rollback_data:/data
+volumes:
+  rollback_data:
+    name: ${ROLLBACK_VOLUME:?Set ROLLBACK_VOLUME}
+YAML
+hub_rollback() { hub -f "$rollback_override" "$@"; }
+
+hub_rollback run --rm --no-deps --user root --volume "$source_dir/files:/restore-files:ro" --entrypoint sh web -ec '
+  mkdir -p /data/files/bundles
+  cp -a /restore-files/. /data/files/bundles/
+  chown -R 1000:1000 /data/files/bundles
+'
+hub_rollback run --rm --no-deps web verify-files
+hub_rollback up -d --no-deps --no-build --force-recreate web
+```
+
+Check sign-in and a project from the restored date. Use the saved override for subsequent Compose commands on this deployment until the database, bundle volume, and image configuration have been adopted together.
 
 ## Local development
 

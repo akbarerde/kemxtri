@@ -425,6 +425,7 @@ async fn apply_import(
             let src = Connection::open_with_flags(&sqlite, OpenFlags::SQLITE_OPEN_READ_ONLY)
                 .map_err(ImportError::from)?;
             let audit = Audit::new(IMPORT_USER, SystemClock.now_unix_ms());
+            audit.set_context(tx, "legacy_import")?;
             tx.batch("SELECT pg_advisory_xact_lock(4208)")?;
             if args.wipe {
                 wipe::reset(tx, &names)?;

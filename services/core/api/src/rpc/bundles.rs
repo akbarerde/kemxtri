@@ -200,6 +200,7 @@ async fn check_in(
             let actor = authenticate(tx, &headers)?;
             let clock = SystemClock;
             let audit = Audit::new(actor.user_id.clone(), clock.now_unix_ms());
+            audit.set_context(tx, "studio_check_in")?;
             let recorded = studio_projects::check_in(
                 tx,
                 &clock,

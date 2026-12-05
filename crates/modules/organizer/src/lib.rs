@@ -6,6 +6,7 @@
 mod application;
 mod domain;
 mod infrastructure;
+pub mod tenant;
 
 pub use application::{error::OrganizerError, facade::Organizer};
 pub use domain::{Profile, ProfileInput};

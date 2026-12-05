@@ -130,6 +130,11 @@ const STEPS: &[(u32, &str)] = &[
         CREATE INDEX studio_issued_codes_by_wristband ON studio.issued_codes (wristband_id, status);",
     ),
     (6, "ALTER TABLE studio.issued_codes ADD COLUMN changed_by TEXT NOT NULL DEFAULT 'legacy'"),
+    (
+        7,
+        "ALTER TABLE studio.issued_codes
+            ADD COLUMN audit_ref UUID NOT NULL DEFAULT gen_random_uuid() UNIQUE;",
+    ),
 ];
 
 pub fn migrations() -> ModuleMigrations {

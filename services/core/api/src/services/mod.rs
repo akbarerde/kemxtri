@@ -21,6 +21,9 @@ use kemxtri_postgres::{Audit, ModuleMigrations, error::CommandError};
 
 use crate::rpc::Actor;
 
+pub(crate) const HUB_PROJECTIONS: &str =
+    include_str!("../../../migrations/202612050001_hub_projections.sql");
+
 /// Every ERP module's migrations, in the order they are applied.
 pub fn migrations() -> Vec<ModuleMigrations> {
     vec![
@@ -31,6 +34,17 @@ pub fn migrations() -> Vec<ModuleMigrations> {
         kemxtri_purchasing::migrations(),
         kemxtri_finance::migrations(),
         kemxtri_organizer::migrations(),
+        ModuleMigrations {
+            module: "hub_data",
+            schema: "system",
+            steps: &[(
+                1,
+                concat!(
+                    include_str!("../../../migrations/202612050001_hub_data.sql"),
+                    include_str!("../../../migrations/202612050001_hub_projections.sql")
+                ),
+            )],
+        },
     ]
 }
 

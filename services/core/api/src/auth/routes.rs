@@ -6,7 +6,8 @@ use axum::{
     response::{IntoResponse, Redirect, Response},
     routing::{get, post},
 };
-use kemxtri_postgres::{Pool, Tx, error::CommandError, run};
+use kemxtri_kernel::clock::{Clock, SystemClock};
+use kemxtri_postgres::{Audit, Pool, Tx, error::CommandError, run};
 use serde::Deserialize;
 use serde_json::json;
 use std::{net::SocketAddr, sync::Arc, time::Duration};
@@ -319,6 +320,8 @@ async fn sign_up(
     let link = run(&state.pool, move |tx| {
         let _permit = permit;
         let id = Uuid::now_v7().to_string();
+        Audit::new("anonymous:registration", SystemClock.now_unix_ms())
+            .set_context(tx, "email_registration_pending_verification")?;
         let inserted = tx.execute("INSERT INTO accounts.users (id,email,name,password,kind) VALUES ($1,$2,$3,$4,$5) ON CONFLICT(email) DO NOTHING",
             &[&id,&address,&name,&hash_password(&input.credentials.password),&kind])?;
         if inserted == 0 { return Ok(None); }
@@ -422,6 +425,7 @@ async fn verify_email(State(state): State<AccountState>, Query(input): Query<Ver
             let Some(id) = consume(tx, &value, "verify")? else {
                 return Ok(false);
             };
+            Audit::new(&id, SystemClock.now_unix_ms()).set_context(tx, "email_verification")?;
             tx.execute(
                 "UPDATE accounts.users SET verified=true WHERE id=$1",
                 &[&id],
@@ -456,6 +460,7 @@ async fn reset_password(
         let Some(id) = consume(tx, &input.token, "reset")? else {
             return Ok(false);
         };
+        Audit::new(&id, SystemClock.now_unix_ms()).set_context(tx, "password_reset")?;
         tx.execute(
             "UPDATE accounts.users SET password=$2,verified=true WHERE id=$1",
             &[&id, &hash_password(&input.new_password)],

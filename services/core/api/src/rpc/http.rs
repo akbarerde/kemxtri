@@ -96,6 +96,10 @@ async fn dispatch(
                 return Err(invalid_arguments());
             }
             let clock = SystemClock;
+            if let Some(actor) = &actor {
+                kemxtri_postgres::Audit::new(&actor.user_id, clock.now_unix_ms())
+                    .set_context(tx, name)?;
+            }
             let handle = || (command.handler)(actor.as_ref(), tx, body, &clock);
             match (actor.as_ref(), key) {
                 (Some(actor), Some(key)) => {

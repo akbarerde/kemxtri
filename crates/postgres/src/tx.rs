@@ -58,11 +58,13 @@ impl Tx<'_> {
     ) -> Result<T, E> {
         let name = quote_identifier(name);
         self.batch(&format!("SAVEPOINT {name}"))?;
+        let callbacks = self.1.borrow().len();
         let result = f().and_then(|value| {
             self.batch(&format!("RELEASE SAVEPOINT {name}"))?;
             Ok(value)
         });
         if result.is_err() {
+            self.1.borrow_mut().truncate(callbacks);
             let _ = self.batch(&format!(
                 "ROLLBACK TO SAVEPOINT {name}; RELEASE SAVEPOINT {name}"
             ));

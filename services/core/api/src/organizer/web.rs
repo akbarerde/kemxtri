@@ -84,6 +84,7 @@ fn organizers<T>(
 ) -> Result<T, CommandError> {
     let clock = SystemClock;
     let audit = Audit::new(actor.user_id.clone(), clock.now_unix_ms());
+    audit.set_context(tx, "legacy_organizer_profile")?;
     Ok(f(&Organizers::new(tx, &clock, &audit))?)
 }
 
@@ -144,7 +145,7 @@ pub(super) async fn profile(State(organizer): State<Organizer>, headers: HeaderM
     let profile = run(&organizer.pool, move |tx| {
         let actor = session(tx, &headers, &cookie_name)?.ok_or_else(CommandError::signed_out)?;
         let profile = organizers(tx, &actor, |organizers| {
-            organizers.profile(&actor.user_id, &actor.name, &language)
+            organizers.profile(&actor.name, &language)
         })?;
         Ok(Profile {
             name: profile.name,
@@ -189,10 +190,8 @@ pub(super) async fn save_profile(
     let cookie_name = organizer.site.cookie_name("kemxtri");
     run(&organizer.pool, move |tx| {
         let actor = session(tx, &headers, &cookie_name)?.ok_or_else(CommandError::signed_out)?;
-        // The profile is the session user's; there is no parameter for another.
         organizers(tx, &actor, |organizers| {
             organizers.save_profile(
-                &actor.user_id,
                 ProfileInput {
                     name: input.name,
                     contact_person: input.contact_person,
@@ -219,9 +218,7 @@ pub(super) async fn language(State(organizer): State<Organizer>, headers: Header
         let Some(actor) = session(tx, &headers, &cookie_name)? else {
             return Ok(fallback);
         };
-        let stored = organizers(tx, &actor, |organizers| {
-            organizers.stored_language(&actor.user_id)
-        })?;
+        let stored = organizers(tx, &actor, |organizers| organizers.stored_language())?;
         Ok(stored.unwrap_or(fallback))
     })
     .await
@@ -242,9 +239,7 @@ pub(super) async fn set_language(
     let cookie_name = organizer.site.cookie_name("kemxtri");
     run(&organizer.pool, move |tx| {
         if let Some(actor) = session(tx, &headers, &cookie_name)? {
-            organizers(tx, &actor, |organizers| {
-                organizers.set_language(&actor.user_id, &value)
-            })?;
+            organizers(tx, &actor, |organizers| organizers.set_language(&value))?;
         }
         Ok(())
     })

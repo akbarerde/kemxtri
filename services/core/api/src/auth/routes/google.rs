@@ -11,8 +11,8 @@ use subtle::ConstantTimeEq;
 use url::Url;
 
 use super::{
-    AccountState, Reply, Uuid, cookie, create_session, email, internal, json, kind_for, run,
-    session_response, set_cookie, token,
+    AccountState, Audit, Clock, Reply, SystemClock, Uuid, cookie, create_session, email, internal,
+    json, kind_for, run, session_response, set_cookie, token,
 };
 
 pub(super) fn agent() -> ureq::Agent {
@@ -132,18 +132,26 @@ pub(super) async fn callback(
         // Google has verified the address, so it links to an existing account of the
         // same kind. An unverified account loses its password and pending links: whoever
         // registered it never proved they own the address.
-        let linked = tx.query_opt("UPDATE accounts.users SET google_subject=$1, verified=true,
-            password=CASE WHEN verified THEN password ELSE NULL END
-            WHERE email=$2 AND kind=$3 AND google_subject IS NULL
-            RETURNING id",
-            &[&info.sub,&email,&kind])?;
+        let linked = tx.query_opt(
+            "SELECT id FROM accounts.users WHERE email=$1 AND kind=$2
+             AND google_subject IS NULL FOR UPDATE",
+            &[&email, &kind],
+        )?;
         if let Some(row) = linked {
             let id: String = row.try_get(0)?;
+            Audit::new(&id, SystemClock.now_unix_ms()).set_context(tx, "google_account_link")?;
+            tx.execute(
+                "UPDATE accounts.users SET google_subject=$1, verified=true,
+                 password=CASE WHEN verified THEN password ELSE NULL END WHERE id=$2",
+                &[&info.sub, &id],
+            )?;
             tx.execute("DELETE FROM accounts.links WHERE user_id=$1", &[&id])?;
         }
+        let new_id = Uuid::now_v7().to_string();
+        Audit::new(&new_id, SystemClock.now_unix_ms()).set_context(tx, "google_account_creation")?;
         tx.execute("INSERT INTO accounts.users (id,email,name,verified,google_subject,kind)
             VALUES ($1,$2,$3,true,$4,$5) ON CONFLICT DO NOTHING",
-            &[&Uuid::now_v7().to_string(),&email,&name,&info.sub,&kind])?;
+            &[&new_id,&email,&name,&info.sub,&kind])?;
         let row = tx.query_opt("SELECT id FROM accounts.users WHERE google_subject=$1 AND NOT disabled AND verified AND kind=$2 FOR UPDATE",&[&info.sub,&kind])?;
         row.map(|row| create_session(tx,row.try_get(0)?)).transpose()
     }).await.map_err(internal)?;

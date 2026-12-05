@@ -12,6 +12,16 @@ impl Audit {
             at_ms,
         }
     }
+
+    /// Sets the actor and the server's reason for row audit on this transaction.
+    pub fn set_context(&self, tx: &crate::Tx<'_>, reason: &str) -> Result<(), postgres::Error> {
+        tx.query_one(
+            "SELECT set_config('kemxtri.audit_actor', $1, true),
+                    set_config('kemxtri.audit_reason', $2, true)",
+            &[&self.user_id, &reason],
+        )?;
+        Ok(())
+    }
 }
 
 /// True when `error` is a unique-constraint violation.
