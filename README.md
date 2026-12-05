@@ -2,7 +2,7 @@
 
 KEMXTRI has two Windows desktop apps and a central server. **KEMXTRI Console** (`apps/native/console`) is the ERP: inventory, partners, sales, purchasing, finance, reports and organizer prices, for the whole team at once. **KEMXTRI Studio** (`apps/native/studio`) is where wristbands are made: import artwork, generate or import QR codes and sequential numbers, and export print-ready PDF sheets. Both are built with [Tauri 2](https://tauri.app), a [TanStack Router](https://tanstack.com/router) frontend, and a Rust backend organized as a modular monolith, in a pnpm + Turborepo monorepo.
 
-The monorepo also holds two web apps, both served by one Rust service (`kemxtri-server`): the **KEMXTRI Ticket Marketplace** (`apps/web/main`), where attendees buy tickets online, and the **KEMXTRI Organizer** dashboard (`apps/web/organizer`) for event organizers. The marketplace is a placeholder page until ticket sales are built. The dashboard has bilingual public pages, verified organizer accounts with billing profiles, and a price list and calculator. An Owner publishes prices from Console's **Sales → Organizer Prices**. Ordering comes in stage 2. [Deployment](deploy/prod/README.md)
+The web workspace has four TanStack Start apps. **Main** is the public ticket marketplace. **Organizer** has bilingual public pages, verified organizer accounts, billing profiles and a wristband price calculator. An Owner publishes prices in Console under **Sales → Organizer Prices**. **Auth** and **Team** have web entry points for the upcoming identity and event operations workflows. [Deployment](deploy/prod/README.md)
 
 ![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?logo=tauri&logoColor=white)
 ![Rust](https://img.shields.io/badge/Rust-2024-000000?logo=rust&logoColor=white)
@@ -43,15 +43,16 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri dev` starts the Vite dev server on port 3000 and opens the KEMXTRI Console window. To run the organizer dashboard at [http://localhost:3001](http://localhost:3001) and the marketplace at [http://localhost:3002](http://localhost:3002), start the Hub server first. [Local setup](deploy/prod/README.md#local-development)
+`pnpm tauri dev` starts Console on port 3000. See [Core local development](services/core/api/README.md#local-development) to start PostgreSQL, Core API, Core Worker and all four web apps.
 
 ## Platform
 
-KEMXTRI is one server and two desktop apps:
+Core API and Core Worker run independently alongside the web and desktop apps.
 
 | Part | Where | What it is |
 | --- | --- | --- |
-| **kemxtri-server** | `apps/web/main/services` | The one Rust process on the VPS: ERP and Studio-directory API, accounts, the organizer dashboard, the ticket marketplace, nightly backups. PostgreSQL 17 holds the data; uploaded project bundles live in a content-addressed file store. |
+| **Core API** | `services/core/api` | Axum service for ERP, Studio directory, accounts and Organizer. It currently also serves the Main and Organizer static builds and runs scheduled maintenance. |
+| **Core Worker** | `services/core/worker` | Private process with its own PostgreSQL connection. Background jobs are moved here in a later task. |
 | **KEMXTRI Console** | `apps/native/console` | The ERP app (sales, purchasing, inventory, finance, reports). It keeps no business data on the PC and shows the last data it loaded while the server cannot be reached. |
 | **KEMXTRI Studio** | `apps/native/studio` | The wristband app. Projects are checked out to one PC at a time and can be edited and printed offline within reserved stock. |
 
@@ -59,7 +60,7 @@ KEMXTRI is one server and two desktop apps:
 
 **Backups.** The server dumps its database every night at 02:00 (Asia/Jakarta) together with a list of its files and keeps 14. An Owner's Console copies the newest pair and the files it lacks to `%APPDATA%\KEMXTRI Console\server-backups\` (Settings → Backups). Restoring is described in [deploy/prod/README.md](deploy/prod/README.md#backups-and-restore).
 
-**Moving from the one-PC app.** `kemxtri-server import` copies a backup copy of the old `kemxtri.db` (and its artwork folder) into PostgreSQL and the file store, compares every table, stock figure, document total, trial balance, report and code count with the old data, and stops on any difference. The ordered steps, with placeholders for the VPS, the domain and the keys, are in [deploy/prod/GO-LIVE.md](deploy/prod/GO-LIVE.md). Build the installers with `pnpm console:build` and `pnpm studio:build`.
+**Moving from the one-PC app.** `kemxtri-core-api import` copies a backup copy of the old `kemxtri.db` (and its artwork folder) into PostgreSQL and the file store, compares every table, stock figure, document total, trial balance, report and code count with the old data, and stops on any difference. The ordered steps, with placeholders for the VPS, the domain and the keys, are in [deploy/prod/GO-LIVE.md](deploy/prod/GO-LIVE.md). Build the installers with `pnpm console:build` and `pnpm studio:build`.
 
 ## KEMXTRI Hub
 
@@ -73,7 +74,7 @@ former Console command. Hub stage 3 made Console a client of that server and mov
 into its own app. Hub stage 4 adds shared Studio projects with check-out, offline
 printing within reserved stock, and a central code registry. Check out a shared
 project while online and select **Done editing** to publish your changes and
-release its lock. Studio Help covers offline work and code clashes. [Hub local setup and API](apps/web/main/services/README.md)
+release its lock. Studio Help covers offline work and code clashes. [Core local setup and API](services/core/api/README.md)
 
 ### Sign-in and roles
 
@@ -196,9 +197,10 @@ kemxtri/
 ├── Cargo.toml                    # Rust workspace
 ├── apps/
 │   ├── web/
-│   │   ├── main/                 # Package "main": Ticket Marketplace frontend (Vite, port 3002)
-│   │   │   └── services/         #   Rust service (kemxtri-server, port 8080): API, sign-in, serves both builds
-│   │   └── organizer/            # Package "organizer": organizer dashboard (TanStack Router, Vite, port 3001)
+│   │   ├── main/                 # Ticket Marketplace (TanStack Start, port 3002)
+│   │   ├── organizer/            # Organizer dashboard (TanStack Start, port 3001)
+│   │   ├── auth/                 # Auth entry point (TanStack Start, port 3003)
+│   │   └── team/                 # Team entry point (TanStack Start, port 3004)
 │   └── native/
 │       ├── console/              # Package "console": KEMXTRI Console, the ERP client (Tauri):
 │       │                         #   ERP screens on @workspace/api-client, sign-in, live updates,
@@ -236,6 +238,9 @@ kemxtri/
 │           └── src-tauri/        # Crate kemxtri-console: commands, workflows (preview,
 │                                 #   canvas, generate, status, cascades, dashboard), SQLite,
 │                                 #   migrations
+├── services/core/
+│   ├── api/                      # Core HTTP API (Axum, port 8080)
+│   └── worker/                   # Private PostgreSQL worker
 ├── crates/
 │   ├── kernel/                   # Pure shared types (units, geometry, color, ids, clock,
 │   │                             #   messages for the UI as catalog keys)

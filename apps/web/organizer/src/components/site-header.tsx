@@ -1,4 +1,4 @@
-import { Link, useLoaderData } from "@tanstack/react-router"
+import { Link, useMatch } from "@tanstack/react-router"
 import { KemxtriLogo } from "@workspace/ui/brand/kemxtri"
 import { buttonVariants } from "@workspace/ui/components/button"
 import { useT } from "@/lib/i18n"
@@ -6,7 +6,11 @@ import { LanguageSwitch } from "./language-switch"
 
 export function SiteHeader() {
   const t = useT()
-  const { signedIn } = useLoaderData({ from: "__root__" })
+  const signedIn = useMatch({
+    from: "/_site",
+    shouldThrow: false,
+    select: (match) => match.loaderData?.signedIn,
+  })
   return (
     <header className="border-b border-border">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-3 px-5 py-3 sm:px-8">

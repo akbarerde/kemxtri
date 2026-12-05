@@ -20,7 +20,8 @@ members = [
     "crates/modules/purchasing",
     "crates/modules/sales",
     "crates/modules/studio-directory",
-    "apps/web/main/services",
+    "services/core/api",
+    "services/core/worker",
     "apps/native/console/src-tauri",
     "apps/native/studio/src-tauri",
 ]

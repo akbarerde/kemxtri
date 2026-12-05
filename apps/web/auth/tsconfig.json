@@ -1,0 +1,12 @@
+{
+  "extends": "@workspace/typescript-config/vite-app.json",
+  "include": ["**/*.ts", "**/*.tsx", "eslint.config.js", "vite.config.ts"],
+  "exclude": ["node_modules", "dist"],
+  "compilerOptions": {
+    "types": ["vite/client", "node"],
+    "paths": {
+      "@/*": ["./src/*"],
+      "@workspace/ui/*": ["../../../packages/ui/src/*"]
+    }
+  }
+}

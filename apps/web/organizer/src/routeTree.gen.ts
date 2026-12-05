@@ -9,142 +9,158 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as AccountRouteImport } from './routes/_account'
-import { Route as ContactRouteImport } from './routes/contact'
-import { Route as FaqRouteImport } from './routes/faq'
-import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
-import { Route as HowToOrderRouteImport } from './routes/how-to-order'
-import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as ProductsRouteImport } from './routes/products'
-import { Route as ResetPasswordRouteImport } from './routes/reset-password'
-import { Route as SignInRouteImport } from './routes/sign-in'
-import { Route as SignUpRouteImport } from './routes/sign-up'
-import { Route as TermsRouteImport } from './routes/terms'
-import { Route as VerifyEmailRouteImport } from './routes/verify-email'
-import { Route as AccountAccountRouteImport } from './routes/_account/account'
+import { Route as SiteRouteImport } from './routes/_site'
+import { Route as SiteIndexRouteImport } from './routes/_site/index'
+import { Route as SiteSplatRouteImport } from './routes/_site/$'
+import { Route as SiteAccountRouteImport } from './routes/_site/_account'
+import { Route as SiteContactRouteImport } from './routes/_site/contact'
+import { Route as SiteFaqRouteImport } from './routes/_site/faq'
+import { Route as SiteForgotPasswordRouteImport } from './routes/_site/forgot-password'
+import { Route as SiteHowToOrderRouteImport } from './routes/_site/how-to-order'
+import { Route as SitePrivacyRouteImport } from './routes/_site/privacy'
+import { Route as SiteProductsRouteImport } from './routes/_site/products'
+import { Route as SiteResetPasswordRouteImport } from './routes/_site/reset-password'
+import { Route as SiteSignInRouteImport } from './routes/_site/sign-in'
+import { Route as SiteSignUpRouteImport } from './routes/_site/sign-up'
+import { Route as SiteTermsRouteImport } from './routes/_site/terms'
+import { Route as SiteVerifyEmailRouteImport } from './routes/_site/verify-email'
+import { Route as SiteAccountAccountRouteImport } from './routes/_site/_account/account'
 
-const IndexRoute = IndexRouteImport.update({
+const SiteRoute = SiteRouteImport.update({
+  id: '/_site',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SiteIndexRoute = SiteIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRoute,
 } as any)
-const AccountRoute = AccountRouteImport.update({
+const SiteSplatRoute = SiteSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteAccountRoute = SiteAccountRouteImport.update({
   id: '/_account',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRoute,
 } as any)
-const ContactRoute = ContactRouteImport.update({
+const SiteContactRoute = SiteContactRouteImport.update({
   id: '/contact',
   path: '/contact',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRoute,
 } as any)
-const FaqRoute = FaqRouteImport.update({
+const SiteFaqRoute = SiteFaqRouteImport.update({
   id: '/faq',
   path: '/faq',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRoute,
 } as any)
-const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+const SiteForgotPasswordRoute = SiteForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRoute,
 } as any)
-const HowToOrderRoute = HowToOrderRouteImport.update({
+const SiteHowToOrderRoute = SiteHowToOrderRouteImport.update({
   id: '/how-to-order',
   path: '/how-to-order',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRoute,
 } as any)
-const PrivacyRoute = PrivacyRouteImport.update({
+const SitePrivacyRoute = SitePrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRoute,
 } as any)
-const ProductsRoute = ProductsRouteImport.update({
+const SiteProductsRoute = SiteProductsRouteImport.update({
   id: '/products',
   path: '/products',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRoute,
 } as any)
-const ResetPasswordRoute = ResetPasswordRouteImport.update({
+const SiteResetPasswordRoute = SiteResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRoute,
 } as any)
-const SignInRoute = SignInRouteImport.update({
+const SiteSignInRoute = SiteSignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRoute,
 } as any)
-const SignUpRoute = SignUpRouteImport.update({
+const SiteSignUpRoute = SiteSignUpRouteImport.update({
   id: '/sign-up',
   path: '/sign-up',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRoute,
 } as any)
-const TermsRoute = TermsRouteImport.update({
+const SiteTermsRoute = SiteTermsRouteImport.update({
   id: '/terms',
   path: '/terms',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRoute,
 } as any)
-const VerifyEmailRoute = VerifyEmailRouteImport.update({
+const SiteVerifyEmailRoute = SiteVerifyEmailRouteImport.update({
   id: '/verify-email',
   path: '/verify-email',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRoute,
 } as any)
-const AccountAccountRoute = AccountAccountRouteImport.update({
+const SiteAccountAccountRoute = SiteAccountAccountRouteImport.update({
   id: '/account',
   path: '/account',
-  getParentRoute: () => AccountRoute,
+  getParentRoute: () => SiteAccountRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/contact': typeof ContactRoute
-  '/faq': typeof FaqRoute
-  '/forgot-password': typeof ForgotPasswordRoute
-  '/how-to-order': typeof HowToOrderRoute
-  '/privacy': typeof PrivacyRoute
-  '/products': typeof ProductsRoute
-  '/reset-password': typeof ResetPasswordRoute
-  '/sign-in': typeof SignInRoute
-  '/sign-up': typeof SignUpRoute
-  '/terms': typeof TermsRoute
-  '/verify-email': typeof VerifyEmailRoute
-  '/account': typeof AccountAccountRoute
+  '/': typeof SiteIndexRoute
+  '/$': typeof SiteSplatRoute
+  '/contact': typeof SiteContactRoute
+  '/faq': typeof SiteFaqRoute
+  '/forgot-password': typeof SiteForgotPasswordRoute
+  '/how-to-order': typeof SiteHowToOrderRoute
+  '/privacy': typeof SitePrivacyRoute
+  '/products': typeof SiteProductsRoute
+  '/reset-password': typeof SiteResetPasswordRoute
+  '/sign-in': typeof SiteSignInRoute
+  '/sign-up': typeof SiteSignUpRoute
+  '/terms': typeof SiteTermsRoute
+  '/verify-email': typeof SiteVerifyEmailRoute
+  '/account': typeof SiteAccountAccountRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/contact': typeof ContactRoute
-  '/faq': typeof FaqRoute
-  '/forgot-password': typeof ForgotPasswordRoute
-  '/how-to-order': typeof HowToOrderRoute
-  '/privacy': typeof PrivacyRoute
-  '/products': typeof ProductsRoute
-  '/reset-password': typeof ResetPasswordRoute
-  '/sign-in': typeof SignInRoute
-  '/sign-up': typeof SignUpRoute
-  '/terms': typeof TermsRoute
-  '/verify-email': typeof VerifyEmailRoute
-  '/account': typeof AccountAccountRoute
+  '/$': typeof SiteSplatRoute
+  '/': typeof SiteIndexRoute
+  '/contact': typeof SiteContactRoute
+  '/faq': typeof SiteFaqRoute
+  '/forgot-password': typeof SiteForgotPasswordRoute
+  '/how-to-order': typeof SiteHowToOrderRoute
+  '/privacy': typeof SitePrivacyRoute
+  '/products': typeof SiteProductsRoute
+  '/reset-password': typeof SiteResetPasswordRoute
+  '/sign-in': typeof SiteSignInRoute
+  '/sign-up': typeof SiteSignUpRoute
+  '/terms': typeof SiteTermsRoute
+  '/verify-email': typeof SiteVerifyEmailRoute
+  '/account': typeof SiteAccountAccountRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/_account': typeof AccountRouteWithChildren
-  '/contact': typeof ContactRoute
-  '/faq': typeof FaqRoute
-  '/forgot-password': typeof ForgotPasswordRoute
-  '/how-to-order': typeof HowToOrderRoute
-  '/privacy': typeof PrivacyRoute
-  '/products': typeof ProductsRoute
-  '/reset-password': typeof ResetPasswordRoute
-  '/sign-in': typeof SignInRoute
-  '/sign-up': typeof SignUpRoute
-  '/terms': typeof TermsRoute
-  '/verify-email': typeof VerifyEmailRoute
-  '/_account/account': typeof AccountAccountRoute
+  '/_site': typeof SiteRouteWithChildren
+  '/_site/$': typeof SiteSplatRoute
+  '/_site/_account': typeof SiteAccountRouteWithChildren
+  '/_site/contact': typeof SiteContactRoute
+  '/_site/faq': typeof SiteFaqRoute
+  '/_site/forgot-password': typeof SiteForgotPasswordRoute
+  '/_site/how-to-order': typeof SiteHowToOrderRoute
+  '/_site/privacy': typeof SitePrivacyRoute
+  '/_site/products': typeof SiteProductsRoute
+  '/_site/reset-password': typeof SiteResetPasswordRoute
+  '/_site/sign-in': typeof SiteSignInRoute
+  '/_site/sign-up': typeof SiteSignUpRoute
+  '/_site/terms': typeof SiteTermsRoute
+  '/_site/verify-email': typeof SiteVerifyEmailRoute
+  '/_site/': typeof SiteIndexRoute
+  '/_site/_account/account': typeof SiteAccountAccountRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/$'
     | '/contact'
     | '/faq'
     | '/forgot-password'
@@ -159,6 +175,7 @@ export interface FileRouteTypes {
     | '/account'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/$'
     | '/'
     | '/contact'
     | '/faq'
@@ -174,167 +191,205 @@ export interface FileRouteTypes {
     | '/account'
   id:
     | '__root__'
-    | '/'
-    | '/_account'
-    | '/contact'
-    | '/faq'
-    | '/forgot-password'
-    | '/how-to-order'
-    | '/privacy'
-    | '/products'
-    | '/reset-password'
-    | '/sign-in'
-    | '/sign-up'
-    | '/terms'
-    | '/verify-email'
-    | '/_account/account'
+    | '/_site'
+    | '/_site/$'
+    | '/_site/_account'
+    | '/_site/contact'
+    | '/_site/faq'
+    | '/_site/forgot-password'
+    | '/_site/how-to-order'
+    | '/_site/privacy'
+    | '/_site/products'
+    | '/_site/reset-password'
+    | '/_site/sign-in'
+    | '/_site/sign-up'
+    | '/_site/terms'
+    | '/_site/verify-email'
+    | '/_site/'
+    | '/_site/_account/account'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  AccountRoute: typeof AccountRouteWithChildren
-  ContactRoute: typeof ContactRoute
-  FaqRoute: typeof FaqRoute
-  ForgotPasswordRoute: typeof ForgotPasswordRoute
-  HowToOrderRoute: typeof HowToOrderRoute
-  PrivacyRoute: typeof PrivacyRoute
-  ProductsRoute: typeof ProductsRoute
-  ResetPasswordRoute: typeof ResetPasswordRoute
-  SignInRoute: typeof SignInRoute
-  SignUpRoute: typeof SignUpRoute
-  TermsRoute: typeof TermsRoute
-  VerifyEmailRoute: typeof VerifyEmailRoute
+  SiteRoute: typeof SiteRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_account': {
-      id: '/_account'
+    '/_site': {
+      id: '/_site'
       path: ''
       fullPath: '/'
-      preLoaderRoute: typeof AccountRouteImport
+      preLoaderRoute: typeof SiteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/contact': {
-      id: '/contact'
+    '/_site/': {
+      id: '/_site/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof SiteIndexRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/$': {
+      id: '/_site/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof SiteSplatRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/_account': {
+      id: '/_site/_account'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof SiteAccountRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/contact': {
+      id: '/_site/contact'
       path: '/contact'
       fullPath: '/contact'
-      preLoaderRoute: typeof ContactRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteContactRouteImport
+      parentRoute: typeof SiteRoute
     }
-    '/faq': {
-      id: '/faq'
+    '/_site/faq': {
+      id: '/_site/faq'
       path: '/faq'
       fullPath: '/faq'
-      preLoaderRoute: typeof FaqRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteFaqRouteImport
+      parentRoute: typeof SiteRoute
     }
-    '/forgot-password': {
-      id: '/forgot-password'
+    '/_site/forgot-password': {
+      id: '/_site/forgot-password'
       path: '/forgot-password'
       fullPath: '/forgot-password'
-      preLoaderRoute: typeof ForgotPasswordRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteForgotPasswordRouteImport
+      parentRoute: typeof SiteRoute
     }
-    '/how-to-order': {
-      id: '/how-to-order'
+    '/_site/how-to-order': {
+      id: '/_site/how-to-order'
       path: '/how-to-order'
       fullPath: '/how-to-order'
-      preLoaderRoute: typeof HowToOrderRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteHowToOrderRouteImport
+      parentRoute: typeof SiteRoute
     }
-    '/privacy': {
-      id: '/privacy'
+    '/_site/privacy': {
+      id: '/_site/privacy'
       path: '/privacy'
       fullPath: '/privacy'
-      preLoaderRoute: typeof PrivacyRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SitePrivacyRouteImport
+      parentRoute: typeof SiteRoute
     }
-    '/products': {
-      id: '/products'
+    '/_site/products': {
+      id: '/_site/products'
       path: '/products'
       fullPath: '/products'
-      preLoaderRoute: typeof ProductsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteProductsRouteImport
+      parentRoute: typeof SiteRoute
     }
-    '/reset-password': {
-      id: '/reset-password'
+    '/_site/reset-password': {
+      id: '/_site/reset-password'
       path: '/reset-password'
       fullPath: '/reset-password'
-      preLoaderRoute: typeof ResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteResetPasswordRouteImport
+      parentRoute: typeof SiteRoute
     }
-    '/sign-in': {
-      id: '/sign-in'
+    '/_site/sign-in': {
+      id: '/_site/sign-in'
       path: '/sign-in'
       fullPath: '/sign-in'
-      preLoaderRoute: typeof SignInRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteSignInRouteImport
+      parentRoute: typeof SiteRoute
     }
-    '/sign-up': {
-      id: '/sign-up'
+    '/_site/sign-up': {
+      id: '/_site/sign-up'
       path: '/sign-up'
       fullPath: '/sign-up'
-      preLoaderRoute: typeof SignUpRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteSignUpRouteImport
+      parentRoute: typeof SiteRoute
     }
-    '/terms': {
-      id: '/terms'
+    '/_site/terms': {
+      id: '/_site/terms'
       path: '/terms'
       fullPath: '/terms'
-      preLoaderRoute: typeof TermsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteTermsRouteImport
+      parentRoute: typeof SiteRoute
     }
-    '/verify-email': {
-      id: '/verify-email'
+    '/_site/verify-email': {
+      id: '/_site/verify-email'
       path: '/verify-email'
       fullPath: '/verify-email'
-      preLoaderRoute: typeof VerifyEmailRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteVerifyEmailRouteImport
+      parentRoute: typeof SiteRoute
     }
-    '/_account/account': {
-      id: '/_account/account'
+    '/_site/_account/account': {
+      id: '/_site/_account/account'
       path: '/account'
       fullPath: '/account'
-      preLoaderRoute: typeof AccountAccountRouteImport
-      parentRoute: typeof AccountRoute
+      preLoaderRoute: typeof SiteAccountAccountRouteImport
+      parentRoute: typeof SiteAccountRoute
     }
   }
 }
 
-interface AccountRouteChildren {
-  AccountAccountRoute: typeof AccountAccountRoute
+interface SiteAccountRouteChildren {
+  SiteAccountAccountRoute: typeof SiteAccountAccountRoute
 }
 
-const AccountRouteChildren: AccountRouteChildren = {
-  AccountAccountRoute: AccountAccountRoute,
+const SiteAccountRouteChildren: SiteAccountRouteChildren = {
+  SiteAccountAccountRoute: SiteAccountAccountRoute,
 }
 
-const AccountRouteWithChildren =
-  AccountRoute._addFileChildren(AccountRouteChildren)
+const SiteAccountRouteWithChildren = SiteAccountRoute._addFileChildren(
+  SiteAccountRouteChildren,
+)
+
+interface SiteRouteChildren {
+  SiteSplatRoute: typeof SiteSplatRoute
+  SiteAccountRoute: typeof SiteAccountRouteWithChildren
+  SiteContactRoute: typeof SiteContactRoute
+  SiteFaqRoute: typeof SiteFaqRoute
+  SiteForgotPasswordRoute: typeof SiteForgotPasswordRoute
+  SiteHowToOrderRoute: typeof SiteHowToOrderRoute
+  SitePrivacyRoute: typeof SitePrivacyRoute
+  SiteProductsRoute: typeof SiteProductsRoute
+  SiteResetPasswordRoute: typeof SiteResetPasswordRoute
+  SiteSignInRoute: typeof SiteSignInRoute
+  SiteSignUpRoute: typeof SiteSignUpRoute
+  SiteTermsRoute: typeof SiteTermsRoute
+  SiteVerifyEmailRoute: typeof SiteVerifyEmailRoute
+  SiteIndexRoute: typeof SiteIndexRoute
+}
+
+const SiteRouteChildren: SiteRouteChildren = {
+  SiteSplatRoute: SiteSplatRoute,
+  SiteAccountRoute: SiteAccountRouteWithChildren,
+  SiteContactRoute: SiteContactRoute,
+  SiteFaqRoute: SiteFaqRoute,
+  SiteForgotPasswordRoute: SiteForgotPasswordRoute,
+  SiteHowToOrderRoute: SiteHowToOrderRoute,
+  SitePrivacyRoute: SitePrivacyRoute,
+  SiteProductsRoute: SiteProductsRoute,
+  SiteResetPasswordRoute: SiteResetPasswordRoute,
+  SiteSignInRoute: SiteSignInRoute,
+  SiteSignUpRoute: SiteSignUpRoute,
+  SiteTermsRoute: SiteTermsRoute,
+  SiteVerifyEmailRoute: SiteVerifyEmailRoute,
+  SiteIndexRoute: SiteIndexRoute,
+}
+
+const SiteRouteWithChildren = SiteRoute._addFileChildren(SiteRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  AccountRoute: AccountRouteWithChildren,
-  ContactRoute: ContactRoute,
-  FaqRoute: FaqRoute,
-  ForgotPasswordRoute: ForgotPasswordRoute,
-  HowToOrderRoute: HowToOrderRoute,
-  PrivacyRoute: PrivacyRoute,
-  ProductsRoute: ProductsRoute,
-  ResetPasswordRoute: ResetPasswordRoute,
-  SignInRoute: SignInRoute,
-  SignUpRoute: SignUpRoute,
-  TermsRoute: TermsRoute,
-  VerifyEmailRoute: VerifyEmailRoute,
+  SiteRoute: SiteRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}

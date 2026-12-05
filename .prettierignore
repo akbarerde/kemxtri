@@ -10,7 +10,7 @@ pnpm-lock.yaml
 .pnpm-store/
 target/
 apps/native/console/src/routeTree.gen.ts
-apps/web/organizer/src/routeTree.gen.ts
+apps/web/*/src/routeTree.gen.ts
 apps/web/organizer/src/lib/protocol.gen.ts
 packages/api-client/src/commands.gen.ts
 apps/native/console/src/lib/ipc/bindings.ts

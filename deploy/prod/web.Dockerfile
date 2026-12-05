@@ -8,7 +8,7 @@ RUN pnpm --filter main --filter organizer build
 FROM rust:1.92-bookworm AS backend
 WORKDIR /workspace
 COPY . .
-RUN cargo build --locked -p kemxtri-server --release
+RUN cargo build --locked -p kemxtri-core-api --release
 
 FROM debian:bookworm-slim
 # `pg_dump` 17 for the nightly backup comes from the PostgreSQL project's own
@@ -27,10 +27,10 @@ RUN apt-get update \
     && groupadd --gid 1000 kemxtri && useradd --uid 1000 --gid 1000 --no-create-home kemxtri \
     && install -d -o kemxtri -g kemxtri /data \
     && touch /data/.keep && chown kemxtri:kemxtri /data/.keep
-COPY --from=backend /workspace/target/release/kemxtri-server /usr/local/bin/kemxtri-server
-COPY --from=frontend /workspace/apps/web/main/dist /opt/kemxtri/marketplace
-COPY --from=frontend /workspace/apps/web/organizer/dist /opt/kemxtri/organizer
+COPY --from=backend /workspace/target/release/kemxtri-core-api /usr/local/bin/kemxtri-core-api
+COPY --from=frontend /workspace/apps/web/main/dist/client /opt/kemxtri/marketplace
+COPY --from=frontend /workspace/apps/web/organizer/dist/client /opt/kemxtri/organizer
 ENV HOST=0.0.0.0 PORT=8080 DATA_DIR=/data MARKETPLACE_DIR=/opt/kemxtri/marketplace ORGANIZER_DIR=/opt/kemxtri/organizer
 USER 1000:1000
 EXPOSE 8080
-ENTRYPOINT ["kemxtri-server"]
+ENTRYPOINT ["kemxtri-core-api"]

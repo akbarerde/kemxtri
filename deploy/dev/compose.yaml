@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/dev/.env}
       POSTGRES_SERVER_PASSWORD: ${POSTGRES_SERVER_PASSWORD:?Set POSTGRES_SERVER_PASSWORD in deploy/dev/.env}
     ports:
-      - "127.0.0.1:5433:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./roles.sql:/docker-entrypoint-initdb.d/roles.sql:ro

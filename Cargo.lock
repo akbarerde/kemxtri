@@ -2646,6 +2646,61 @@ dependencies = [
 ]
 
 [[package]]
+name = "kemxtri-core-api"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "base64 0.22.1",
+ "futures-util",
+ "hex",
+ "http-body",
+ "kemxtri-export",
+ "kemxtri-finance",
+ "kemxtri-inventory",
+ "kemxtri-kernel",
+ "kemxtri-organizer",
+ "kemxtri-organizer-core",
+ "kemxtri-partners",
+ "kemxtri-postgres",
+ "kemxtri-production",
+ "kemxtri-project-file",
+ "kemxtri-purchasing",
+ "kemxtri-sales",
+ "kemxtri-studio-directory",
+ "libc",
+ "postgres",
+ "rand",
+ "rusqlite",
+ "scrypt",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "specta",
+ "specta-serde",
+ "specta-typescript",
+ "subtle",
+ "tempfile",
+ "thiserror 2.0.21",
+ "time",
+ "tokio",
+ "tokio-util",
+ "tower",
+ "tower-http",
+ "unicode-normalization",
+ "ureq",
+ "url",
+ "uuid",
+]
+
+[[package]]
+name = "kemxtri-core-worker"
+version = "0.1.0"
+dependencies = [
+ "kemxtri-postgres",
+ "tokio",
+]
+
+[[package]]
 name = "kemxtri-dataset"
 version = "0.1.0"
 dependencies = [
@@ -2854,53 +2909,6 @@ dependencies = [
  "specta",
  "thiserror 2.0.21",
  "time",
-]
-
-[[package]]
-name = "kemxtri-server"
-version = "0.1.0"
-dependencies = [
- "axum",
- "base64 0.22.1",
- "futures-util",
- "hex",
- "http-body",
- "kemxtri-export",
- "kemxtri-finance",
- "kemxtri-inventory",
- "kemxtri-kernel",
- "kemxtri-organizer",
- "kemxtri-organizer-core",
- "kemxtri-partners",
- "kemxtri-postgres",
- "kemxtri-production",
- "kemxtri-project-file",
- "kemxtri-purchasing",
- "kemxtri-sales",
- "kemxtri-studio-directory",
- "libc",
- "postgres",
- "rand",
- "rusqlite",
- "scrypt",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "specta",
- "specta-serde",
- "specta-typescript",
- "subtle",
- "tempfile",
- "thiserror 2.0.21",
- "time",
- "tokio",
- "tokio-util",
- "tower",
- "tower-http",
- "unicode-normalization",
- "ureq",
- "url",
- "uuid",
 ]
 
 [[package]]

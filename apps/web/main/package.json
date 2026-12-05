@@ -7,14 +7,16 @@
   "scripts": {
     "dev": "vite dev --port 3002 --strictPort",
     "build": "vite build",
-    "start": "cargo run --locked -p kemxtri-server",
-    "preview": "vite preview --port 3002",
+    "start": "vite preview --port 3002 --strictPort",
+    "preview": "vite preview --port 3002 --strictPort",
     "lint": "eslint",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@tabler/icons-react": "catalog:",
     "@tailwindcss/vite": "catalog:",
+    "@tanstack/react-router": "catalog:",
+    "@tanstack/react-start": "catalog:",
     "@workspace/ui": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:",

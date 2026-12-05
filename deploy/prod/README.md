@@ -18,7 +18,7 @@ Run this from the deployment checkout after the web service is ready.
 
 ```sh
 docker compose --env-file /opt/kemxtri/.env -f deploy/prod/compose.yaml exec web \
-  kemxtri-server create-owner --email owner@example.com --name "Shop Owner"
+  kemxtri-core-api create-owner --email owner@example.com --name "Shop Owner"
 ```
 
 The command creates a verified internal Owner and prints the generated password once. Save it securely before closing the terminal. A one-step import can also create the first Owner with `--owner-email` and `--owner-name`.
@@ -98,7 +98,7 @@ hub start web
 
 ## Local development
 
-Use Node 26, pnpm 11 and Rust 1.92. Follow the [Hub local setup](../../apps/web/main/services/README.md) for PostgreSQL, the server environment and the development terminals (`cargo run -p kemxtri-server`, `pnpm --filter organizer dev` and `pnpm --filter main dev`). Point `DATA_DIR` at a scratch directory. Leave the Resend values blank to read verification or reset links in the server terminal.
+Use Node 26, pnpm 11 and Rust 1.92. Follow the [Core local setup](../../services/core/api/README.md) for PostgreSQL, the server environment and the development terminals (`cargo run -p kemxtri-core-api`, `pnpm --filter organizer dev` and `pnpm --filter main dev`). Point `DATA_DIR` at a scratch directory. Leave the Resend values blank to read verification or reset links in the server terminal.
 
 For a local Compose check, make a scratch copy of the env file with `MARKETPLACE_DOMAIN=localhost`, `ORGANIZER_DOMAIN=organizer.localhost`, `MARKETPLACE_ORIGIN=https://localhost` and `ORGANIZER_ORIGIN=https://organizer.localhost`. Run `docker compose --env-file <scratch-env> -f deploy/prod/compose.yaml up --build`. Caddy uses its local CA for localhost. The HTTPS check can use the root certificate at `/data/caddy/pki/authorities/local/root.crt` in the Caddy container. Expected ingress is `https://localhost/api/health`. Only Caddy publishes ports.
 
