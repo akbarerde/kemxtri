@@ -318,6 +318,7 @@ Gunakan stok yang sudah diterima layak dan rusak selama disimpan organizer sebel
 | Pengganti kerusakan penyimpanan tiba dan diterima layak sebelum penerimaan pesanan asal dikonfirmasi, lalu penerimaannya dikirim ulang. | Pengganti tidak menambah hitungan kelengkapan pesanan asal dan belum siap ditukar. Sesudah konfirmasi pesanan asal, ia menambah stok siap tukar satu kali. |
 | Pengganti kerusakan penyimpanan tiba sesudah penerimaan pesanan asal dikonfirmasi. Petugas tanpa izin mencoba mencatatnya, lalu petugas berizin pada Activity mencatatnya layak dan mengirim ulang. | Percobaan tanpa izin ditolak. Pencatatan oleh petugas berizin langsung menambah stok siap tukar satu kali tanpa kode baru dan menghasilkan satu catatan audit aktivasi. |
 | Dua pengganti kerusakan penyimpanan diterima sebelum konfirmasi, batch salah satunya dicabut, lalu pesanan asal dikonfirmasi. | Konfirmasi berhasil. Pengganti dari batch yang masih sah menjadi stok siap tukar, sedangkan pengganti dari batch yang dicabut tetap di luar stok dan tercatat untuk ditangani terpisah. |
+| Kode konfirmasi pesanan asal sudah terbit, lalu alokasi kiriman pengganti kerusakan penyimpanan berubah dan batch atau UID pengganti dicabut. | Kode yang sama tetap dapat dipakai untuk mengonfirmasi pesanan asal. Perubahan alokasi unit pesanan asal tetap membatalkan kode. |
 
 ## QR gelang rusak setelah check-in
 

@@ -141,7 +141,7 @@ Fase 04 · [BR-02](BRD.md#br-02) · [§12.7](KEMXTRI.md#127-receipt-confirmation
 
 Satu penerima yang ditunjuk mengonfirmasi setelah seluruh unit yang masih dipesan diterima layak.
 
-**Penerimaan.** Hanya penerima berizin pada Activity yang sama menerima kode enam digit di email terverifikasi. Masa berlaku 15 menit, maksimal lima percobaan per kode, jeda kirim ulang 60 detik. Pergantian penerima atau alokasi membatalkan kode lama. Satu konfirmasi mengaktifkan semua batch yang layak.
+**Penerimaan.** Hanya penerima berizin pada Activity yang sama menerima kode enam digit di email terverifikasi. Masa berlaku 15 menit, maksimal lima percobaan per kode, jeda kirim ulang 60 detik. Pergantian penerima atau alokasi membatalkan kode lama, kecuali perubahan yang hanya menyangkut [unit pengganti kerusakan penyimpanan](BUSINESS-RULES.md#ongkir-penggantian-stok-rusak). Satu konfirmasi mengaktifkan semua batch yang layak.
 
 Fase 04 · [BR-02](BRD.md#br-02) · [§12.7](KEMXTRI.md#127-receipt-confirmation-and-batch-activation)
 

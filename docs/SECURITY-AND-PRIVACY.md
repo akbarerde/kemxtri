@@ -125,7 +125,7 @@ Saat memulihkan cadangan, pulihkan juga transaksi terkonfirmasi serta keputusan 
 | --- | --- |
 | QR, CSV, email, analitik dan log | QR hanya pengenal untuk resolusi server. Jaga nomor lengkap, OTP, token, rekening dan dataset privat dari saluran umum. Sanitasi serta uji field CSV terhadap formula spreadsheet. |
 | Upload dan unduhan | Validasi ukuran/tipe dan format aktif, gunakan storage privat, malware scanning bila sesuai, batasi URL unduhan dan catat akses sensitif. |
-| Challenge penerimaan | Enam digit, verifier terproteksi seperti keyed HMAC, maksimal lima percobaan per challenge plus rate limit kumulatif. Uji penerima lain, resend dan alokasi yang berubah. |
+| Challenge penerimaan | Enam digit, verifier terproteksi seperti keyed HMAC, maksimal lima percobaan per challenge plus rate limit kumulatif. Uji penerima lain, resend dan alokasi yang berubah. Perubahan yang hanya menyangkut [unit pengganti kerusakan penyimpanan](BUSINESS-RULES.md#ongkir-penggantian-stok-rusak) tidak membatalkan kode. |
 | Webhook dan pembayaran | Secret store backend, validasi notifikasi sesuai produk, durable acceptance, idempotensi dan rekonsiliasi sebelum menampilkan status final. |
 | Audit | Catat aktor, aksi, target, tenant, Activity, waktu, hasil dan alasan. Lindungi catatan append-oriented, batasi pencarian/ekspor dan uji masking. |
 | Isolasi dan operasi | Uji akses lintas tenant dan scope penugasan, pemulihan backup terenkripsi, pencabutan sesi dan akses administratif. Jika RLS dipakai, uji koneksi pool serta konteks transaksi. |
