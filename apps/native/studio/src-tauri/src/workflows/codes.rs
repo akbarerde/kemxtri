@@ -88,7 +88,11 @@ fn entered_codes(
 
 /// Tracks the codes pending check-in and clears clashes only for codes
 /// actually removed from the wristband. Works offline.
-pub fn note_entered(conn: &Connection, wristband_id: &str) -> Result<(), CommandError> {
+pub fn note_entered(
+    state: &AppState,
+    conn: &Connection,
+    wristband_id: &str,
+) -> Result<(), CommandError> {
     let project_id = Projects::new(conn, &SystemClock)
         .get_wristband(wristband_id)?
         .project_id;
@@ -108,6 +112,8 @@ pub fn note_entered(conn: &Connection, wristband_id: &str) -> Result<(), Command
             .map_err(storage)?
     };
     let known: HashSet<String> = known.into_iter().collect();
+    let reactivated: Vec<_> = fresh.difference(&known).map(String::as_str).collect();
+    guard_reactivation(conn, wristband_id, &reactivated)?;
     let gone: Vec<String> = known.difference(&fresh).cloned().collect();
     for code in &gone {
         conn.execute(
@@ -117,7 +123,10 @@ pub fn note_entered(conn: &Connection, wristband_id: &str) -> Result<(), Command
         )
         .map_err(storage)?;
     }
-    server_link::retire_codes(conn, wristband_id, Some(&gone))?;
+    if !gone.is_empty() {
+        let link = Link::open(state).ok();
+        server_link::queue_retirement(conn, wristband_id, Some(&gone), link.as_ref())?;
+    }
     let mut insert = conn
         .prepare(
             "INSERT INTO dataset_issued_codes
@@ -144,6 +153,40 @@ pub fn note_entered(conn: &Connection, wristband_id: &str) -> Result<(), Command
     Ok(())
 }
 
+pub(crate) fn guard_reactivation(
+    conn: &Connection,
+    wristband_id: &str,
+    codes: &[&str],
+) -> Result<(), CommandError> {
+    if crate::sync::outbox::retirement_in_flight(conn, wristband_id, codes)? {
+        return Err(CommandError::conflict(
+            "wristbandId",
+            Message::new("error.studio.retirementInFlight"),
+        ));
+    }
+    Ok(())
+}
+
+pub(crate) fn guard_restored_codes(
+    live: &Connection,
+    restored: &Connection,
+) -> Result<(), CommandError> {
+    let mut bands =
+        live.prepare("SELECT DISTINCT scope FROM sync_outbox WHERE kind = 'codesRetire'")?;
+    let mut codes = restored.prepare(
+        "SELECT code FROM dataset_issued_codes WHERE wristband_id = ?1 AND status = 'active'",
+    )?;
+    for band in bands.query_map([], |row| row.get::<_, String>(0))? {
+        let band = band?;
+        let active = codes
+            .query_map([&band], |row| row.get::<_, String>(0))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        let active: Vec<_> = active.iter().map(String::as_str).collect();
+        guard_reactivation(live, &band, &active)?;
+    }
+    Ok(())
+}
+
 /// Sends the wristband's imported and manual codes to the server (at
 /// check-in). Codes another wristband already has are remembered: the
 /// wristband then refuses Generate until its codes change.
@@ -151,7 +194,7 @@ fn register_pending(state: &AppState, link: &Link, wristband_id: &str) -> Result
     let (project_id, pending): (String, Vec<(String, String)>) = {
         let conn = state.lock_db()?;
         let tx = conn.unchecked_transaction()?;
-        note_entered(&tx, wristband_id)?;
+        note_entered(state, &tx, wristband_id)?;
         let project_id = Projects::new(&tx, &SystemClock)
             .get_wristband(wristband_id)?
             .project_id;
@@ -243,12 +286,17 @@ pub fn clashes(conn: &Connection, wristband_id: &str) -> Result<Vec<String>, Com
         .map_err(storage)
 }
 
-pub fn delete(conn: &Connection, wristband_id: &str) -> Result<(), CommandError> {
+pub fn delete(
+    conn: &Connection,
+    wristband_id: &str,
+    project_id: &str,
+    delete_root: &str,
+) -> Result<(), CommandError> {
     conn.execute(
         "DELETE FROM dataset_code_clashes WHERE wristband_id = ?1",
         [wristband_id],
     )?;
-    server_link::retire_codes(conn, wristband_id, None)
+    server_link::retire_codes(conn, wristband_id, project_id, delete_root)
 }
 
 /// Generate is refused while the wristband holds a code another wristband has.

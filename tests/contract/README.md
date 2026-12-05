@@ -49,6 +49,8 @@ Resource inventaris memakai pemeriksaan akun internal, transaksi audit, use case
 node tests/contract/run-f01-04.mjs target/debug/kemxtri-core-api.exe tests/contract/f01-04-rpc-baseline.mjs tests/contract/f01-04-quote.mjs tests/contract/f01-04-inventory.mjs
 ```
 
+Pada build dengan antrean durable F01-08, tambahkan `--worker <path-ke-kemxtri-core-worker>` agar fixture inventaris menerima notifikasi SSE dari Worker. Runner F01-08 meneruskan database kosong sintetis pada loopback melalui `F01_04_DATABASE_URL` dan menjalankan pembanding ini tanpa membuat container tambahan.
+
 Untuk uji aplikasi, siapkan build Organizer (`pnpm --filter organizer build`), atur `F01_04_ORGANIZER_DIR` ke `apps/web/organizer/dist/client`, lalu tambahkan `--hold`. Runner menampilkan origin loopback dan lokasi file sesi sintetis. Buka `/products` dari origin tersebut dan arahkan `F01_04_SESSION_FILE` ke file sesi. Dari terminal kedua, jalankan perintah berikut dengan path instalasi `playwright-core` (pengujian lokal memakai 1.65.2).
 
 ```powershell

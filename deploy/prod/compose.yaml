@@ -45,6 +45,7 @@ services:
       TRUST_PROXY: "true"
       KEMXTRI_MANAGED_MIGRATIONS: "true"
       KEMXTRI_SCHEDULE_OWNER: ${KEMXTRI_SCHEDULE_OWNER:-worker}
+      KEMXTRI_COMPATIBILITY_WRITER: ${KEMXTRI_COMPATIBILITY_WRITER:-false}
       DATA_DIR: ${DATA_DIR:-/data}
       MARKETPLACE_ORIGIN: ${MARKETPLACE_ORIGIN:?Set MARKETPLACE_ORIGIN}
       ORGANIZER_ORIGIN: ${ORGANIZER_ORIGIN:?Set ORGANIZER_ORIGIN}
@@ -71,6 +72,8 @@ services:
       CONTACT_EMAIL: ${CONTACT_EMAIL:-}
       CONTACT_PHONE: ${CONTACT_PHONE:-}
       CONTACT_ADDRESS: ${CONTACT_ADDRESS:-}
+      XENDIT_BUSINESS_ID: ${XENDIT_BUSINESS_ID:-}
+      XENDIT_CALLBACK_TOKEN: ${XENDIT_CALLBACK_TOKEN:-}
     volumes:
       - prod_data:/data
     networks:
@@ -100,6 +103,8 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
       KEMXTRI_SCHEDULE_OWNER: ${KEMXTRI_SCHEDULE_OWNER:-worker}
+      KEMXTRI_COMPATIBILITY_WRITER: ${KEMXTRI_COMPATIBILITY_WRITER:-false}
+      XENDIT_LOOKUP_API_KEY: ${XENDIT_LOOKUP_API_KEY:-}
       DATA_DIR: ${DATA_DIR:-/data}
       MARKETPLACE_ORIGIN: ${MARKETPLACE_ORIGIN:?Set MARKETPLACE_ORIGIN}
       ORGANIZER_ORIGIN: ${ORGANIZER_ORIGIN:?Set ORGANIZER_ORIGIN}
@@ -107,6 +112,7 @@ services:
       - prod_data:/data
     networks:
       - database
+      - provider_egress
     healthcheck:
       test: ["CMD-SHELL", "psql -XwAtqc 'SELECT 1' \"$$DATABASE_URL\" >/dev/null 2>&1"]
       interval: 10s
@@ -142,3 +148,4 @@ volumes:
 networks:
   database:
     internal: true
+  provider_egress:

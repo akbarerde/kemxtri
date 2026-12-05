@@ -54,6 +54,10 @@ via their own web dev or preview commands.
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `DATABASE_URL` | required | PostgreSQL 17 or newer (RPC uses `transaction_timeout`), connection for the server login |
+| `XENDIT_BUSINESS_ID`, `XENDIT_CALLBACK_TOKEN` | optional pair | Enable verified Payments API capture intake at `POST /v1/webhooks/xendit` for one configured merchant |
+| `XENDIT_LOOKUP_API_KEY` | optional | Worker credential for read-only Payments API lookup. Capture jobs wait for this credential before lookup. |
+| `XENDIT_LOOKUP_ORIGIN` | `https://api.xendit.co` | Local fixture override accepts only a numeric HTTP loopback origin. |
+| `HUB_LOCAL_MAIL_DIR` | optional | Private directory for invitation links when `ORGANIZER_ORIGIN` is local and Resend is unconfigured |
 | `DATA_DIR` | required | Data folder: uploaded files under `files/` and, from hub stage 6, `backups/` |
 | `ORGANIZER_ORIGIN` | `http://localhost:3001` | Dashboard origin; sets cookie names, link targets and the allowed `Origin` |
 | `MARKETPLACE_ORIGIN` | `http://localhost:3002` | Marketplace origin, same use; must differ from the dashboard origin |
@@ -68,6 +72,116 @@ via their own web dev or preview commands.
 `GET /health` returns `200 ok` when the server can reach PostgreSQL, and
 `GET /api/health` returns `{"ok":true}` for the same check. Startup waits up to
 60 seconds for PostgreSQL, checking every two seconds.
+
+### Recovery operations
+
+An Owner can use the opaque reference from a failed job or Studio replay with
+`GET /api/v1/operations/jobs/{id}`. Lookup outcomes show whether the provider
+confirmed the stored capture, reported different details, or was unavailable.
+`POST /api/v1/operations/jobs/{id}/replay` with a `reason` repeats the read for
+the original reference. Callback and lookup compare positive capture amounts as
+exact decimals. Keep the Worker lookup key scoped to read access.
+[Xendit payment lookup contract](https://docs.xendit.co/apidocs/get-payment)
+
+For an old Studio ACK with missing proof, verify the original project against
+Studio records. An Owner with access to that project can post `projectId` and
+`reason` to `/api/v1/operations/studio-legacy-replays/{id}/acknowledge`. Studio's
+next retry receives the saved result, including when Studio increments its
+attempt suffix. Historical claims without a fingerprint require this review
+even if another current project has matching facts. Studio generates UUIDv4
+roots for new outbox rows. Existing SQLite rows keep their UUIDv7 roots and
+their original request keys. New Studio sends UUIDv4 rows to
+`/api/v1/studio/outbox/{command}`. Older Core releases never accept that route.
+When a historical root has no surviving
+claim, changes to facts, deletes and retirements enter review. An
+acknowledgement leaves the current generation in place.
+
+When an Owner verifies that a reviewed facts or delete request is still
+intended, post the original `request`, `projectId` and `reason` to
+`/api/v1/operations/studio-legacy-replays/{id}/apply`. Core compares the
+request fingerprint and the generation captured at review, then applies the
+intent once and records its response. An already committed historical ACK
+can be acknowledged only. Retry the same root in Studio after resolution.
+
+Retirement verifies project and device access for mutations and cached
+acknowledgements. To resolve an ambiguous retirement, post `reason` to
+`/api/v1/operations/studio-retirements/{id}/dismiss` to leave existing codes in
+place. If retirement is required, verify the intended codes in Studio and post
+`projectId` and `reason` to `/api/v1/operations/studio-retirements/{id}/retire`.
+The reference identifies a fixed snapshot. A changed generation returns 409
+and requires a fresh intent for the current state. An Owner can resolve the
+review while a staff device retains the checkout. Studio replay still checks
+that the originating device has permission.
+
+Studio saves the code list and any server generation proof in the same
+SQLite outbox item when it creates the retirement. Before the first send,
+it records which locally reactivated codes to keep and marks the outcome as
+unconfirmed. Studio waits for that outcome before reactivating any code that
+could still be retired by the request. An explicit retirement without an
+enqueue proof opens a review. A later registration invalidates the proof for
+that code if the retirement still targets it. A wristband scope change
+invalidates the proof and any earlier review snapshot. This includes a create
+and delete between two observations of an absent wristband, and a Studio
+directory wipe. Routine facts preserve the scope. Studio holds a project's
+checkout while a Generate run or queued change is unresolved. An old item
+whose project cannot be recovered holds release until the item is resolved.
+
+Studio treats a v7 retirement carried from an older binary as potentially sent
+even when its local attempt count is zero. If a target is active, Studio uses
+`/api/v1/studio/legacy-retirement/codes_retire` to replay or start review without
+retiring the target again. A cancelled v7 production report stays parked until
+Core confirms the return of its original run.
+
+Studio journals the key and payload before sending to
+`/api/v1/studio/registrations/{command}`. The local edit commits its own marker
+in the same SQLite transaction as its data. After a crash or rollback, Studio
+uses `/api/v1/studio/registration-receipts/{command}` with the original key and
+payload. Lookup returns the committed receipt, acknowledges a cached rejection
+as having no effect, or records a cancellation that fences a delayed send. A
+restart processes registration cleanup before publishing queued wristband
+facts. The fact sender also checks for cleanup when claiming an item.
+
+Studio pairs a wristband delete with any bulk retirement it requests. The
+delete carries the originating project and generation proof from
+`/api/v1/studio/wristband-delete-proof`. Core records the successful delete
+root and the affected generations. A bulk retirement must match that
+receipt, including when registration arrived ahead of wristband facts.
+Missing or stale evidence opens review when the operation can affect data.
+Project deletion uses `/api/v1/studio/project-delete-proof` to bind the
+project, checkout, bundle versions and child delete roots. Studio waits for
+the child deletes and their queued bulk retirements. Core checks the original
+child receipts, any still-active code generations, and the absence of live
+wristbands before applying the project delete. A later empty child delete gets
+its own receipt. Deleting an existing project through ordinary RPC also
+requires bound outbox evidence or an explicit Owner-reviewed intent. Backup
+restore and project-file import use the same wristband delete path for removed
+wristbands. Replacement cancels overlapping deletes that have never been sent
+and waits for uncertain requests to settle.
+A partial replacement keeps deletes and retirements for wristbands that remain
+absent. Owner Apply checks the checkout against the original user and device
+and audits the Owner as the decision maker. Project and wristband tombstones
+keep an old review from reviving a resource deleted in the meantime.
+Wristband delete review and v4 proof both retain the checkout generation. A
+project with a bundle requires the originating checkout for any fresh delete
+mutation. Applying a v4 delete records the original root so its bulk retirement
+and project delete can use the same receipt.
+
+Studio records Generate before rendering, whether connected or offline. It
+records staged output checksums before publication and publishes the PDF
+last. Startup can complete a staged publication or confirm that its PDF
+already appeared. Sheets stay charged once the output intent commits.
+Recovery checks the original export and dataset lock, including reprints, and
+honors the original overwrite choice. Facts wait for offline publication and
+its production ACK before changing the reservation. A failed production report
+keeps its original run and request for retry or review. The ACK removes the
+queued report and debits the offline allowance in one SQLite transaction.
+Studio keeps each debit through refresh and restore until Core acknowledges
+facts covering the export and printed rows associated with that debit. Studio
+keeps the local export binding out of the production RPC body. An older facts
+ACK cannot clear a newer debit, and an older backup cannot replace print
+evidence that is still awaiting acknowledgment.
+A legacy export with an uncertain publication state requires an explicit
+decision before returning sheets.
 
 ### Command line
 

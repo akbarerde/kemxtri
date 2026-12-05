@@ -13,11 +13,3 @@ use crate::server_link;
 pub(crate) fn sync_reservation(conn: &Connection, wristband_id: &str) -> Result<(), CommandError> {
     server_link::sync_wristband(conn, wristband_id)
 }
-
-/// The wristband was deleted or replaced: the server frees its sheets.
-pub(crate) fn release_reservation(
-    conn: &Connection,
-    wristband_id: &str,
-) -> Result<(), CommandError> {
-    server_link::delete_wristband(conn, wristband_id)
-}

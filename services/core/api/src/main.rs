@@ -13,8 +13,9 @@ use axum::{
 use kemxtri_core_api::{
     auth, backups,
     config::{Config, Sites},
+    durable,
     events::Events,
-    import, maintenance, organizer, rest, rpc,
+    import, maintenance, organizer, rest, rpc, webhooks,
 };
 use kemxtri_postgres::{Pool, error::CommandError, migrate, require_current, run};
 use serde_json::json;
@@ -34,6 +35,16 @@ async fn main() -> ExitCode {
 
 async fn start() -> Result<(), BoxError> {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if matches!(args.as_slice(), [command] if command == "migration-plan") {
+        let mut modules = maintenance::migrations();
+        modules.sort_unstable_by_key(|module| module.module);
+        for module in modules {
+            for (version, _) in module.steps {
+                println!("{}|{version}", module.module);
+            }
+        }
+        return Ok(());
+    }
     let config = Config::from_env()?;
     if matches!(args.as_slice(), [command] if command == "validate-config") {
         maintenance::owns_schedule("api")?;
@@ -162,6 +173,12 @@ async fn serve(
         .merge(auth::router(pool.clone(), &config)?)
         .merge(organizer::router(pool.clone(), &config))
         .merge(rest::router(pool.clone(), &config, events.clone()))
+        .merge(durable::operations(pool.clone(), events.clone()))
+        .merge(if durable::compatibility_writer() {
+            Router::new()
+        } else {
+            webhooks::router(pool.clone())
+        })
         .route(
             "/api/{*unknown}",
             axum::routing::any(|| async { StatusCode::NOT_FOUND }),
@@ -175,6 +192,12 @@ async fn serve(
     let listener = TcpListener::bind((config.host, config.port)).await?;
     auth::revoke_pre_cutover_sessions(&pool).await?;
     backups::configure(&config);
+    let (stop_refreshes, refresh_stop) = tokio::sync::watch::channel(false);
+    let refreshes = tokio::spawn(durable::forward_refreshes(
+        pool.clone(),
+        events.clone(),
+        refresh_stop,
+    ));
     let jobs = maintenance::owns_schedule("api")?.then(|| maintenance::spawn(&config, pool, "api"));
     let stop_jobs = jobs.as_ref().map(maintenance::Schedule::stop_signal);
     println!("KEMXTRI listening on {}", listener.local_addr()?);
@@ -190,6 +213,8 @@ async fn serve(
         events.close();
     })
     .await;
+    let _ = stop_refreshes.send(true);
+    let _ = refreshes.await;
     if let Some(jobs) = jobs {
         maintenance::stop(jobs).await;
     }

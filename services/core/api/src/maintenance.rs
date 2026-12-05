@@ -78,8 +78,8 @@ async fn purge_expired(pool: Pool, process: &str, mut stop: watch::Receiver<bool
             if due == 0 {
                 return Ok(false);
             }
-            tx.execute(
-                "DELETE FROM system.idempotency WHERE created_at_ms < $1",
+            tx.query_one(
+                "SELECT system.expire_idempotency($1)",
                 &[&(now - RETENTION_MS)],
             )?;
             tx.batch(

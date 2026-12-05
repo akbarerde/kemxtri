@@ -178,32 +178,29 @@ pub fn restore(state: &AppState, path: &Path) -> Result<(), CommandError> {
         ),
     );
     let mut conn = state.lock_db()?;
+    crate::sync::registrations::transfer(&state.data_dir, &conn)?;
+    let staged = Connection::open(&opened.db).map_err(DbError::from)?;
+    server_link::guard_publications_restore(&conn, &staged)?;
+    super::codes::guard_restored_codes(&conn, &staged)?;
     write_backup_locked(state, &conn, &safety)?;
     let before = server_link::local_ids(&conn)?;
     // The outbox is this PC's own state, not part of a backup: what waits to
     // be sent stays, whatever the backup held.
     let own = crate::sync::keep(&conn)?;
+    crate::sync::put_back(&staged, own)?;
+    crate::sync::projects::after_restore(&staged)?;
+    crate::sync::projects::adopt_local(&staged)?;
+    let after = server_link::local_ids(&staged)?;
+    let tx = staged.unchecked_transaction()?;
+    let link = server_link::Link::open(state).ok();
+    server_link::replaced(&tx, &before, &after, link.as_ref())?;
+    tx.commit()?;
+    drop(staged);
     // SQLite's backup API copies the pages into the open connection in one
     // transaction: every later command sees the restored data, and a
     // failure leaves the current data as it was.
     conn.restore(MAIN_DB, &opened.db, None::<fn(rusqlite::backup::Progress)>)
         .map_err(DbError::from)?;
-    // Only now, on the restored data: what it lacks is deleted on the
-    // server, the rest is sent again (the reservations follow).
-    crate::sync::put_back(&conn, own)?;
-    crate::sync::projects::after_restore(&conn)?;
-    crate::sync::projects::adopt_local(&conn)?;
-    let told = server_link::local_ids(&conn).and_then(|after| {
-        let tx = conn.unchecked_transaction()?;
-        server_link::replaced(&tx, &before, &after)?;
-        tx.commit()?;
-        Ok(())
-    });
-    if let Err(error) = told {
-        startup::log(&format!(
-            "Couldn't list the restored data for the server: {error}"
-        ));
-    }
     drop(conn);
     startup::log(&format!(
         "Restored {} (made by {} at {} ms); the data before it is in {}",

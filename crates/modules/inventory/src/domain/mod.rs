@@ -23,7 +23,8 @@ pub const MATERIAL_CATEGORY: &str = "Material";
 
 pub(crate) const STOCK_NOTE_MAX: usize = 160;
 /// A stock movement's reference (a supplier invoice number, a document).
-pub(crate) const STOCK_REFERENCE_MAX: usize = 60;
+/// Maximum stored reference length, in characters.
+pub const STOCK_REFERENCE_MAX: usize = 60;
 
 /// The most units an item can hold or a movement can carry.
 pub(crate) const MAX_UNITS: i64 = 4_294_967_295;

@@ -65,11 +65,10 @@ pub fn create(
         }
         datasets.create(id, &wristband.project_id, columns, wristband.quantity)?;
     }
-    codes::note_entered(&conn, id)?;
+    codes::note_entered(state, &conn, id)?;
     status::sync(&conn, &state.assets_dir, id)?;
     let data = datasets.data(id)?;
-    tx.commit()?;
-    registry.committed();
+    registry.commit(tx)?;
     Ok(data)
 }
 
@@ -112,11 +111,10 @@ pub fn import_file(
         )?;
         stock::sync_reservation(&tx, &updated.id)?;
     }
-    codes::note_entered(&conn, id)?;
+    codes::note_entered(state, &conn, id)?;
     status::sync(&conn, &state.assets_dir, id)?;
     let data = datasets.data(id)?;
-    tx.commit()?;
-    registry.committed();
+    registry.commit(tx)?;
     Ok(data)
 }
 
@@ -158,7 +156,7 @@ pub fn append_file(
     let current = projects.get_wristband(id)?;
     crate::sync::projects::edit_wristband(&conn, id)?;
     datasets.append(id, header.as_deref(), rows)?;
-    codes::note_entered(&conn, id)?;
+    codes::note_entered(state, &conn, id)?;
     let data = datasets.data(id)?;
     let updated = projects.update_wristband(
         id,
@@ -197,7 +195,11 @@ pub fn csv(state: &AppState, id: &str) -> Result<String, CommandError> {
 pub fn set_locked(state: &AppState, id: &str, locked: bool) -> Result<DataDto, CommandError> {
     let conn = state.lock_db()?;
     let tx = conn.unchecked_transaction()?;
-    wristband(&conn, id)?;
+    let wristband = wristband(&conn, id)?;
+    if !locked {
+        crate::server_link::guard_publications(&conn, Some(id), &wristband.project_id)?;
+        crate::server_link::guard_reservation_unlock(&conn, id)?;
+    }
     crate::sync::projects::edit_wristband(&conn, id)?;
     let datasets = Datasets::new(&conn, &SystemClock);
     if locked {

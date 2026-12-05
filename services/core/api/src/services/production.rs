@@ -77,7 +77,7 @@ pub fn wristband_facts(
         updated_at_ms: now,
     })?;
     for run in facts.export_runs {
-        directory.upsert_export_run(&ExportRunRow {
+        if !directory.upsert_export_run(&ExportRunRow {
             id: run.id,
             wristband_id: facts.id.clone(),
             project_id: facts.project_id.clone(),
@@ -87,7 +87,12 @@ pub fn wristband_facts(
             first_sheet: run.first_sheet,
             last_sheet: run.last_sheet,
             generated_at_ms: run.generated_at_ms,
-        })?;
+        })? {
+            return Err(CommandError::conflict(
+                "exportRuns",
+                Message::new("error.rpc.invalidArguments"),
+            ));
+        }
     }
     stock::sync_reservation(tx, clock, audit, &facts.id)
 }

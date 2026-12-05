@@ -568,8 +568,13 @@ fn release_held(
     project_id: &str,
     version: i64,
 ) -> Result<bool, CommandError> {
+    super::flush_project_queue(state, link, project_id)?;
     let conflict_of = {
         let conn = state.lock_db()?;
+        super::registrations::transfer(&state.data_dir, &conn)?;
+        if outbox::project_queue(&conn, project_id)?.1 {
+            return Err(super::project_queue_pending());
+        }
         match get(&conn, project_id)? {
             Some(current) if current.held && !current.dirty => {
                 put(
@@ -639,6 +644,12 @@ pub fn check_in(
     };
     if !access.held {
         return Err(read_only());
+    }
+    if release {
+        super::flush_project_queue(state, &link, project_id)?;
+        if outbox::project_queue(&*state.lock_db()?, project_id)?.1 {
+            return Err(super::project_queue_pending());
+        }
     }
     // Nothing changed: all that is left is letting go.
     if !access.dirty && access.base_version > 0 {

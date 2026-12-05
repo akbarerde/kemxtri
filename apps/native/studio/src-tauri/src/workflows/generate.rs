@@ -3,6 +3,7 @@
 //! locked. Spans projects (names, security cut), artwork, dataset (rows,
 //! data file, lock), merge (layout, slots), export (runs) and the engine.
 
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
@@ -20,6 +21,7 @@ use kemxtri_merge::{
 };
 use kemxtri_projects::{Projects, SecurityCutDto, WristbandDto};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use tauri::ipc::Channel;
 
 use crate::error::{CommandError, MessageDto};
@@ -168,6 +170,7 @@ pub fn plan(state: &AppState, id: &str) -> Result<GeneratePlanDto, CommandError>
 
 /// Everything a run needs, read under the database lock.
 struct Job {
+    planned_lock: Option<DatasetLock>,
     wristband: WristbandDto,
     artwork: Option<ArtworkFile>,
     elements: Vec<ElementDto>,
@@ -322,6 +325,11 @@ pub async fn generate(
             Some(datasets.xlsx(id, first_row, last_row)?)
         };
         Job {
+            planned_lock: if scope == ScopeDto::All {
+                None
+            } else {
+                Some(dataset_lock(&conn, id)?)
+            },
             wristband,
             artwork,
             elements,
@@ -368,6 +376,7 @@ pub async fn generate(
     // Studio prints within the sheets the server reserved for the wristband
     // as of the last sync, and reports the run afterwards (see below).
     let run_key = uuid::Uuid::now_v7().to_string();
+    let run_project = job.wristband.project_id.clone();
     let sheets_needed = job.pages.len() as u32;
     let offline = !server_link::reachable_now(state);
     let mut event: Option<serde_json::Value> = None;
@@ -391,8 +400,12 @@ pub async fn generate(
         if offline {
             // Within what is reserved, less the runs not yet reported.
             server_link::ensure_offline_allowed(state, id, sheets_needed)?;
+        }
+        server_link::begin_run(state, id, &run_key, &run_project, offline)?;
+        if offline {
             event = Some(serde_json::json!({
                 "runKey": run_key,
+                "queueProjectId": run_project,
                 "wristbandId": id,
                 "material": job.wristband.material,
                 "sheets": sheets_needed,
@@ -402,7 +415,6 @@ pub async fn generate(
         } else {
             // Open until the files are published: should the app close before
             // that, the sheets go back at the next start.
-            server_link::begin_run(state, id, &run_key)?;
             if let Err(error) = server_link::take_sheets(
                 state,
                 id,
@@ -412,7 +424,7 @@ pub async fn generate(
                 &run_key,
             ) {
                 // The server may have taken them before the reply was lost.
-                server_link::return_run(state, &run_key);
+                server_link::return_run(state, &run_key, &run_project);
                 return Err(error);
             }
         }
@@ -424,7 +436,7 @@ pub async fn generate(
         if offline {
             server_link::undo_offline_run(state, &run_key);
         } else {
-            server_link::return_run(state, &run_key);
+            server_link::return_run(state, &run_key, &run_project);
         }
     };
 
@@ -446,7 +458,7 @@ pub async fn generate(
     // The files appear only once the run and the lock are recorded: printed
     // codes are never left unlocked. Should moving them fail after that,
     // the run stays and generating again writes the same output.
-    let pdf_part = match write_part(&job.pdf_path, &pdf) {
+    let pdf_part = match PendingOutput::write(&job.pdf_path, &pdf, &run_key) {
         Ok(part) => part,
         Err(error) => {
             give_back();
@@ -455,19 +467,19 @@ pub async fn generate(
     };
     let data_part = match &job.data {
         None => None,
-        Some((bytes, path)) => match write_part(path, bytes) {
-            Ok(part) => Some((part, path.clone())),
+        Some((bytes, path)) => match PendingOutput::write(path, bytes, &run_key) {
+            Ok(part) => Some(part),
             Err(error) => {
-                let _ = std::fs::remove_file(&pdf_part);
+                pdf_part.remove_part();
                 give_back();
                 return Err(error);
             }
         },
     };
     let remove_parts = || {
-        let _ = std::fs::remove_file(&pdf_part);
-        if let Some((part, _)) = &data_part {
-            let _ = std::fs::remove_file(part);
+        pdf_part.remove_part();
+        if let Some(part) = &data_part {
+            part.remove_part();
         }
     };
 
@@ -483,9 +495,13 @@ pub async fn generate(
             return Err(error);
         }
     };
-    let recorded = (|| -> Result<(), CommandError> {
+    let recorded = (|| -> Result<Publication, CommandError> {
         let tx = conn.unchecked_transaction()?;
-        Exports::new(&tx, &SystemClock).record(RunInput {
+        server_link::guard_run_project(&tx, id, &run_project)?;
+        if let Some(lock) = job.planned_lock {
+            lock.validate(&tx, id)?;
+        }
+        let run = Exports::new(&tx, &SystemClock).record(RunInput {
             wristband_id: id.to_owned(),
             project_id: job.wristband.project_id.clone(),
             scope,
@@ -494,42 +510,40 @@ pub async fn generate(
             first_sheet,
             last_sheet,
         })?;
+        // Offline: the run is reported to the server in the same transaction,
+        // ahead of the facts that follow from it.
+        server_link::bind_reservation_export(&tx, &run_key, &run, event.as_ref())?;
         // A reprint prints nothing new: the lock and the status stay.
         if scope != ScopeDto::Reprint {
             Datasets::new(&tx, &SystemClock).lock(id)?;
             status::sync(&tx, &state.assets_dir, id)?;
         }
-        // Offline: the run is reported to the server in the same transaction,
-        // ahead of the facts that follow from it.
-        if let Some(event) = &event {
-            server_link::record_offline_run(&tx, id, &run_key, event)?;
-        }
+        let dataset_lock = dataset_lock(&tx, id)?;
         stock::sync_reservation(&tx, id)?;
+        let publication = Publication {
+            export_id: run.id,
+            wristband_id: run.wristband_id,
+            project_id: run.project_id,
+            dataset_lock,
+            overwrite,
+            pdf: pdf_part.clone(),
+            data: data_part.clone(),
+        };
+        server_link::record_publication(&tx, &run_key, &publication)?;
         tx.commit()?;
-        Ok(())
+        Ok(publication)
     })();
-    if let Err(error) = recorded {
-        drop(conn);
-        remove_parts();
-        give_back();
-        return Err(error);
-    }
-    // Publish the printable file last, so failed data output never leaves a PDF behind.
-    let moved = match &data_part {
-        Some((part, path)) => commit_part(part, path),
-        None => Ok(()),
-    }
-    .and_then(|()| commit_part(&pdf_part, &job.pdf_path));
-    if let Err(error) = moved {
-        drop(conn);
-        remove_parts();
-        // Nothing was printed: the sheets go back (the run stays, so
-        // generating again writes the same output and takes them again).
-        give_back();
-        return Err(error);
-    }
-    drop(conn);
-    server_link::finish_run(state, &run_key);
+    let publication = match recorded {
+        Ok(publication) => publication,
+        Err(error) => {
+            drop(conn);
+            remove_parts();
+            give_back();
+            return Err(error);
+        }
+    };
+    publication.publish(&conn)?;
+    server_link::finish_publication(&conn, &run_key)?;
     Ok(GenerateResultDto {
         pdf_path: job.pdf_path.to_string_lossy().into_owned(),
         data_path: job
@@ -605,24 +619,368 @@ fn write_failed(path: &Path, error: &std::io::Error) -> CommandError {
     .into()
 }
 
-/// Writes `bytes` beside `path` as `<name>.part`; returns that path.
-fn write_part(path: &Path, bytes: &[u8]) -> Result<PathBuf, CommandError> {
-    let part = path.with_extension(format!(
-        "{}.part",
-        path.extension()
-            .map(|e| e.to_string_lossy())
-            .unwrap_or_default()
-    ));
-    std::fs::write(&part, bytes).map_err(|e| {
-        let _ = std::fs::remove_file(&part);
-        write_failed(path, &e)
-    })?;
-    Ok(part)
+/// The staged outputs and the contents needed to recognize a completed move.
+#[derive(Serialize, Deserialize)]
+pub(crate) struct Publication {
+    export_id: String,
+    wristband_id: String,
+    project_id: String,
+    dataset_lock: DatasetLock,
+    #[serde(default)]
+    overwrite: bool,
+    pdf: PendingOutput,
+    data: Option<PendingOutput>,
 }
 
-/// Moves a written part into place, replacing an older file.
-fn commit_part(part: &Path, path: &Path) -> Result<(), CommandError> {
-    std::fs::rename(part, path).map_err(|e| write_failed(path, &e))
+impl Publication {
+    pub(crate) fn validate(&self, conn: &rusqlite::Connection) -> Result<(), CommandError> {
+        let valid = conn.query_row(
+            "SELECT EXISTS (SELECT 1 FROM export_runs e
+                 JOIN projects_wristbands w ON w.id = e.wristband_id AND w.project_id = e.project_id
+                 WHERE e.id = ?1 AND e.wristband_id = ?2 AND e.project_id = ?3)",
+            rusqlite::params![self.export_id, self.wristband_id, self.project_id],
+            |row| row.get::<_, bool>(0),
+        )?;
+        if !valid {
+            return Err(crate::server_link::publication_pending());
+        }
+        self.dataset_lock.validate(conn, &self.wristband_id)
+    }
+
+    pub(crate) fn publish(&self, conn: &rusqlite::Connection) -> Result<(), CommandError> {
+        self.validate(conn)?;
+        if !self
+            .pdf
+            .part
+            .try_exists()
+            .map_err(|error| write_failed(&self.pdf.target, &error))?
+        {
+            // The PDF moves last. Its verified contents also establish that
+            // data publication was already completed for this run.
+            return self.pdf.publish(self.overwrite);
+        }
+        if let Some(data) = &self.data {
+            data.publish(self.overwrite)?;
+        }
+        self.pdf.publish(self.overwrite)
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+struct DatasetLock {
+    at_ms: i64,
+    event_id: Option<i64>,
+}
+
+impl DatasetLock {
+    fn validate(self, conn: &rusqlite::Connection, wristband: &str) -> Result<(), CommandError> {
+        if self != dataset_lock(conn, wristband)? {
+            return Err(crate::server_link::publication_pending());
+        }
+        Ok(())
+    }
+}
+
+fn dataset_lock(conn: &rusqlite::Connection, wristband: &str) -> Result<DatasetLock, CommandError> {
+    use rusqlite::OptionalExtension as _;
+    conn.query_row(
+        "SELECT locked_at_ms, (SELECT max(id) FROM dataset_lock_events WHERE wristband_id = ?1)
+         FROM dataset_locks WHERE wristband_id = ?1 AND exported = 1",
+        [wristband],
+        |row| {
+            Ok(DatasetLock {
+                at_ms: row.get(0)?,
+                event_id: row.get(1)?,
+            })
+        },
+    )
+    .optional()?
+    .ok_or_else(crate::server_link::publication_pending)
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+struct PendingOutput {
+    part: PathBuf,
+    target: PathBuf,
+    digest: String,
+}
+
+impl PendingOutput {
+    fn write(path: &Path, bytes: &[u8], run_key: &str) -> Result<Self, CommandError> {
+        let part = path.with_extension(format!(
+            "{}.{run_key}.part",
+            path.extension()
+                .and_then(|extension| extension.to_str())
+                .unwrap_or("output"),
+        ));
+        let mut file =
+            std::fs::File::create_new(&part).map_err(|error| write_failed(path, &error))?;
+        let written = file.write_all(bytes).and_then(|()| file.sync_all());
+        drop(file);
+        if let Err(error) = written {
+            let _ = std::fs::remove_file(&part);
+            return Err(write_failed(path, &error));
+        }
+        Ok(Self {
+            part,
+            target: path.to_path_buf(),
+            digest: format!("{:x}", Sha256::digest(bytes)),
+        })
+    }
+
+    fn remove_part(&self) {
+        let _ = std::fs::remove_file(&self.part);
+    }
+
+    fn publish(&self, overwrite: bool) -> Result<(), CommandError> {
+        let (mut file, staged) = match std::fs::File::open(&self.part) {
+            Ok(file) => (file, true),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => (
+                std::fs::File::open(&self.target)
+                    .map_err(|error| write_failed(&self.target, &error))?,
+                false,
+            ),
+            Err(error) => return Err(write_failed(&self.target, &error)),
+        };
+        let mut digest = Sha256::new();
+        let mut buffer = [0; 32 * 1024];
+        loop {
+            let count = file
+                .read(&mut buffer)
+                .map_err(|error| write_failed(&self.target, &error))?;
+            if count == 0 {
+                break;
+            }
+            digest.update(&buffer[..count]);
+        }
+        drop(file);
+        if format!("{:x}", digest.finalize()) != self.digest {
+            return Err(write_failed(
+                &self.target,
+                &std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    "output changed before publication",
+                ),
+            ));
+        }
+        if staged && overwrite {
+            std::fs::rename(&self.part, &self.target)
+                .map_err(|error| write_failed(&self.target, &error))?;
+        } else if staged {
+            let mut part = tempfile::TempPath::try_from_path(&self.part)
+                .map_err(|error| write_failed(&self.target, &error))?;
+            part.disable_cleanup(true);
+            part.persist_noclobber(&self.target)
+                .map_err(|error| write_failed(&self.target, &error.error))?;
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod publication_tests {
+    use super::*;
+    use kemxtri_project_file::db::{all_migrations, migrate};
+    use kemxtri_projects::{ProjectInput, WristbandInput};
+    use rusqlite::Connection;
+
+    fn fixture(root: &Path) -> AppState {
+        let mut conn = Connection::open(root.join("studio.sqlite")).unwrap();
+        migrate(&mut conn, &all_migrations(), &SystemClock).unwrap();
+        AppState {
+            db: std::sync::Mutex::new(conn),
+            data_dir: root.to_owned(),
+            assets_dir: root.to_owned(),
+            generation: Default::default(),
+            keychain_id: "fixture".into(),
+            default_server_url: "http://127.0.0.1:1",
+        }
+    }
+
+    #[test]
+    fn reprint_lock_rejects_an_unlock_or_replacement_at_the_same_timestamp() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        migrate(&mut conn, &all_migrations(), &SystemClock).unwrap();
+        conn.execute(
+            "INSERT INTO dataset_locks (wristband_id, locked_at_ms, exported) VALUES ('band',1,1)",
+            [],
+        )
+        .unwrap();
+        conn.execute("INSERT INTO dataset_lock_events (wristband_id, action, at_ms) VALUES ('band','lock',1)", []).unwrap();
+        let original = dataset_lock(&conn, "band").unwrap();
+        original.validate(&conn, "band").unwrap();
+        Datasets::new(&conn, &SystemClock).unlock("band").unwrap();
+        assert!(original.validate(&conn, "band").is_err());
+        conn.execute(
+            "INSERT INTO dataset_locks (wristband_id, locked_at_ms, exported) VALUES ('band',1,1)",
+            [],
+        )
+        .unwrap();
+        conn.execute("INSERT INTO dataset_lock_events (wristband_id, action, at_ms) VALUES ('band','lock',1)", []).unwrap();
+        assert!(original.validate(&conn, "band").is_err());
+    }
+
+    #[test]
+    fn publication_crash_child() {
+        let Some(root) = std::env::var_os("KEMXTRI_TEST_OUTPUT_CRASH") else {
+            return;
+        };
+        let root = Path::new(&root);
+        let state = fixture(root);
+        let run_key = std::env::var("KEMXTRI_TEST_OUTPUT_RUN_KEY")
+            .unwrap_or_else(|_| "fixture-output".into());
+        let (project, band) = {
+            let conn = state.lock_db().unwrap();
+            let projects = Projects::new(&conn, &SystemClock);
+            let project = projects
+                .create_project(ProjectInput {
+                    name: "Fixture".into(),
+                    description: String::new(),
+                })
+                .unwrap();
+            let band = projects
+                .add_wristband(
+                    &project.id,
+                    WristbandInput {
+                        name: "Fixture band".into(),
+                        description: String::new(),
+                        category: "Fixture".into(),
+                        material: "Fixture material".into(),
+                        quantity: 1,
+                        security_cut: SecurityCutDto::Left,
+                    },
+                )
+                .unwrap();
+            (project, band)
+        };
+        server_link::begin_run(&state, &band.id, &run_key, &project.id, false).unwrap();
+        let conn = state.lock_db().unwrap();
+        let tx = conn.unchecked_transaction().unwrap();
+        let run = Exports::new(&tx, &SystemClock)
+            .record(RunInput {
+                wristband_id: band.id.clone(),
+                project_id: project.id.clone(),
+                scope: ScopeDto::All,
+                first_row: 1,
+                last_row: 1,
+                first_sheet: 1,
+                last_sheet: 1,
+            })
+            .unwrap();
+        Datasets::new(&tx, &SystemClock).lock(&band.id).unwrap();
+        let output = Publication {
+            export_id: run.id,
+            wristband_id: run.wristband_id,
+            project_id: run.project_id,
+            dataset_lock: dataset_lock(&tx, &band.id).unwrap(),
+            overwrite: false,
+            pdf: PendingOutput::write(&root.join("fixture.pdf"), b"%PDF-1.7 fixture", &run_key)
+                .unwrap(),
+            data: Some(
+                PendingOutput::write(&root.join("fixture.csv"), b"fixture,one", &run_key).unwrap(),
+            ),
+        };
+        server_link::record_publication(&tx, &run_key, &output).unwrap();
+        tx.commit().unwrap();
+        if std::env::var_os("KEMXTRI_TEST_OUTPUT_PUBLISHED").is_some() {
+            output.publish(&conn).unwrap();
+            // The output folder can change after the completed publication.
+            std::fs::remove_file(root.join("fixture.csv")).unwrap();
+        }
+        std::process::exit(73);
+    }
+
+    #[test]
+    fn startup_finishes_or_recognizes_publication_without_returning_its_sheets() {
+        for published in [false, true] {
+            let root =
+                std::env::temp_dir().join(format!("kemxtri-generate-{}", uuid::Uuid::new_v4()));
+            std::fs::create_dir(&root).unwrap();
+            let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+            command
+                .args([
+                    "--exact",
+                    "workflows::generate::publication_tests::publication_crash_child",
+                ])
+                .env("KEMXTRI_TEST_OUTPUT_CRASH", &root)
+                .env_remove("KEMXTRI_TEST_OUTPUT_PUBLISHED");
+            if published {
+                command.env("KEMXTRI_TEST_OUTPUT_PUBLISHED", "1");
+            }
+            let output = command.output().unwrap();
+            assert_eq!(output.status.code(), Some(73), "{output:?}");
+            assert_eq!(root.join("fixture.pdf").exists(), published);
+
+            let state = fixture(&root);
+            // Even before output recovery, a committed publication is not an
+            // abandoned take. Startup can finish it or acknowledge the PDF.
+            server_link::return_unfinished_runs(&state);
+            {
+                let conn = state.lock_db().unwrap();
+                assert_eq!(
+                    conn.query_row("SELECT count(*) FROM sync_pending_takes", [], |row| row
+                        .get::<_, i64>(0))
+                        .unwrap(),
+                    1
+                );
+                assert!(crate::sync::outbox::pending(&conn).unwrap().is_empty());
+                let mut staged = Connection::open_in_memory().unwrap();
+                rusqlite::backup::Backup::new(&conn, &mut staged)
+                    .unwrap()
+                    .step(-1)
+                    .unwrap();
+                server_link::guard_publications_restore(&conn, &staged).unwrap();
+                staged.execute("DELETE FROM dataset_locks", []).unwrap();
+                assert!(server_link::guard_publications_restore(&conn, &staged).is_err());
+                let mut staged = Connection::open_in_memory().unwrap();
+                rusqlite::backup::Backup::new(&conn, &mut staged)
+                    .unwrap()
+                    .step(-1)
+                    .unwrap();
+                staged.execute("DELETE FROM export_runs", []).unwrap();
+                assert!(server_link::guard_publications_restore(&conn, &staged).is_err());
+            }
+            if !published {
+                std::fs::write(root.join("fixture.pdf"), b"unrelated file").unwrap();
+                server_link::recover_publications(&state);
+                assert_eq!(
+                    std::fs::read(root.join("fixture.pdf")).unwrap(),
+                    b"unrelated file"
+                );
+                let conn = state.lock_db().unwrap();
+                assert_eq!(
+                    conn.query_row("SELECT count(*) FROM sync_pending_takes", [], |row| row
+                        .get::<_, i64>(0))
+                        .unwrap(),
+                    1
+                );
+                std::fs::remove_file(root.join("fixture.pdf")).unwrap();
+            }
+            server_link::recover_publications(&state);
+            assert_eq!(
+                std::fs::read(root.join("fixture.pdf")).unwrap(),
+                b"%PDF-1.7 fixture"
+            );
+            if !published {
+                assert_eq!(
+                    std::fs::read(root.join("fixture.csv")).unwrap(),
+                    b"fixture,one"
+                );
+            }
+            {
+                let conn = state.lock_db().unwrap();
+                assert_eq!(
+                    conn.query_row("SELECT count(*) FROM sync_pending_takes", [], |row| row
+                        .get::<_, i64>(0))
+                        .unwrap(),
+                    0
+                );
+                assert!(crate::sync::outbox::pending(&conn).unwrap().is_empty());
+            }
+            drop(state);
+            std::fs::remove_dir_all(root).unwrap();
+        }
+    }
 }
 
 /// The sheets of `job`, reporting after each one; stops when `cancelled`.

@@ -240,7 +240,8 @@ impl<'a> Datasets<'a> {
     /// Replaces the wristband's data with an imported table: `header`
     /// names the columns (empty names become "Column A", …) and every row
     /// is padded or cut to the header's length. The UIDs of the data it
-    /// replaces are retired.
+    /// replaces are retired. An entered code present in the new table keeps
+    /// its registration so Studio can reconcile it against the active layout.
     pub fn import(
         &self,
         wristband_id: &str,
@@ -291,7 +292,24 @@ impl<'a> Datasets<'a> {
             row_count: rows.len() as u32,
         };
         self.repo.atomically(|| {
-            self.retire_all_codes(wristband_id, now)?;
+            let active = self.repo.active_codes(wristband_id)?;
+            let mut removed: HashSet<&str> = active
+                .iter()
+                .filter(|(_, generated)| !generated)
+                .map(|(code, _)| code.as_str())
+                .collect();
+            for cell in rows.iter().flatten() {
+                if removed.is_empty() {
+                    break;
+                }
+                removed.remove(cell.as_str());
+            }
+            let retired: Vec<String> = active
+                .iter()
+                .filter(|(code, generated)| *generated || removed.contains(code.as_str()))
+                .map(|(code, _)| code.clone())
+                .collect();
+            self.retire_codes(wristband_id, &retired, now)?;
             self.repo.replace(wristband_id, &source, &columns, now)?;
             self.repo.insert_rows(wristband_id, 1, &rows)?;
             Ok(())
@@ -707,7 +725,12 @@ impl<'a> Datasets<'a> {
     /// The wristband's active codes (all of them) are retired here and in
     /// the registry.
     fn retire_all_codes(&self, wristband_id: &str, now: i64) -> Result<()> {
-        let codes = self.repo.active_codes(wristband_id)?;
+        let codes: Vec<_> = self
+            .repo
+            .active_codes(wristband_id)?
+            .into_iter()
+            .map(|(code, _)| code)
+            .collect();
         self.repo.retire_all(wristband_id, now)?;
         if !codes.is_empty() {
             self.registry
@@ -792,10 +815,11 @@ impl<'a> Datasets<'a> {
                 // another PC got first are drawn again, so the final data
                 // holds no code a second wristband could print.
                 let mut refused: HashSet<String> = HashSet::new();
+                let mut batch = codes.clone();
                 for round in 0.. {
                     let taken_by_others: Vec<String> = self
                         .registry
-                        .register(wristband_id, project_id, "generated", &codes)
+                        .register(wristband_id, project_id, "generated", &batch)
                         .map_err(registry_error)?;
                     if taken_by_others.is_empty() {
                         break;
@@ -812,20 +836,20 @@ impl<'a> Datasets<'a> {
                         .filter(|code| !refused.contains(*code))
                         .map(String::as_str)
                         .collect();
-                    let mut fresh = generate(
+                    batch = generate(
                         prefix,
                         *length,
                         taken_by_others.len() as u32,
                         &|code: &str| taken(code) || refused.contains(code) || kept.contains(code),
                         &mut rng,
                     )
-                    .map_err(DatasetsError::domain("columns"))?
-                    .into_iter();
+                    .map_err(DatasetsError::domain("columns"))?;
+                    let mut fresh = batch.iter();
                     for code in &mut codes {
                         if refused.contains(code)
                             && let Some(next) = fresh.next()
                         {
-                            *code = next;
+                            *code = next.clone();
                         }
                     }
                 }

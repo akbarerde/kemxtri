@@ -72,8 +72,8 @@ pub(crate) fn guard_code_registration(
 
 /// Facts and deletes about a project come from the PC that holds it: another
 /// PC's copy is a read-only view, maybe out of date. While another PC holds
-/// the project they wait (`error.studio.locked`). Deleting a project that
-/// has bundles also needs this PC to hold it: everyone's copy goes.
+/// the project they wait (`error.studio.locked`). Deleting facts from a
+/// project with bundles also needs an active checkout on this PC.
 pub(crate) fn guard_facts(
     tx: &Tx<'_>,
     directory: &StudioDirectory<'_, '_>,
@@ -87,6 +87,23 @@ pub(crate) fn guard_facts(
         Some(lock) => Err(locked_error(tx, &lock)?),
         None if deleting && directory.latest_bundle(project_id)?.is_some() => Err(not_holder()),
         None => Ok(()),
+    }
+}
+
+/// A cached result must not acknowledge changes from a device that has lost the project.
+pub(crate) fn guard_replay(
+    tx: &Tx<'_>,
+    directory: &StudioDirectory<'_, '_>,
+    actor: &Actor,
+    project_id: &str,
+    releasing: bool,
+) -> Result<(), CommandError> {
+    directory.guard_project(project_id)?;
+    match directory.lock(project_id)? {
+        Some(lock) if holds(&lock, actor) => Ok(()),
+        Some(lock) => Err(locked_error(tx, &lock)?),
+        None if releasing || directory.latest_bundle(project_id)?.is_none() => Ok(()),
+        None => Err(not_holder()),
     }
 }
 
@@ -215,7 +232,7 @@ pub fn check_in(
     audit: &Audit,
     actor: &Actor,
     check_in: &CheckIn<'_>,
-) -> Result<(i64, Vec<String>), CommandError> {
+) -> Result<(i64, Vec<String>, bool), CommandError> {
     let directory = StudioDirectory::new(tx, audit);
     directory.guard_project(check_in.project_id)?;
     let latest = directory.latest_bundle(check_in.project_id)?;
@@ -229,7 +246,7 @@ pub fn check_in(
         && check_in.base_version + 1 == latest.version
         && lock.as_ref().is_none_or(|lock| holds(lock, actor))
     {
-        return Ok((latest.version, Vec::new()));
+        return Ok((latest.version, Vec::new(), false));
     }
 
     match &lock {
@@ -286,7 +303,7 @@ pub fn check_in(
         })?;
     }
     let orphans = directory.prune_bundles(check_in.project_id)?;
-    Ok((version, orphans))
+    Ok((version, orphans, true))
 }
 
 /// The bundle version to send (the latest when `version` is `None`).

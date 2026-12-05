@@ -138,6 +138,32 @@ pub(crate) fn authenticate_app(
     } else if !legacy_sessions_allowed() {
         return Err(CommandError::signed_out());
     }
+    let device_id = headers
+        .get("x-device-id")
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| Uuid::parse_str(value).ok())
+        .map(|id| id.to_string());
+    actor_from_account(&row, device_id)
+}
+
+pub(crate) fn studio_review_origin(
+    tx: &Tx<'_>,
+    user_id: &str,
+    device_id: Option<String>,
+) -> Result<Option<Actor>, CommandError> {
+    tx.query_opt(
+        "SELECT id, kind, role, name, email FROM accounts.users
+         WHERE id = $1 AND kind = 'internal' AND verified AND NOT disabled FOR SHARE",
+        &[&user_id],
+    )?
+    .map(|row| actor_from_account(&row, device_id))
+    .transpose()
+}
+
+fn actor_from_account(
+    row: &postgres::Row,
+    device_id: Option<String>,
+) -> Result<Actor, CommandError> {
     let kind = match row.try_get("kind")? {
         "internal" => UserKind::Internal,
         "organizer" => UserKind::Organizer,
@@ -151,11 +177,6 @@ pub(crate) fn authenticate_app(
         None => None,
         _ => return Err(CommandError::signed_out()),
     };
-    let device_id = headers
-        .get("x-device-id")
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| Uuid::parse_str(value).ok())
-        .map(|id| id.to_string());
     Ok(Actor {
         user_id: row.try_get("id")?,
         kind,
