@@ -42,7 +42,8 @@ here has been deployed to a server yet: the production VPS is not purchased.
   `compose.yaml`. Configure the SMTP provider and send a test mail.
 - Signing out of an application ends the Core session at once. The provider then
   asks the person to pick the account whose provider session should end. Core
-  always requests a fresh sign-in, so a skipped confirmation is not reused.
+  requests a fresh sign-in and rejects an older authentication time, so a skipped
+  confirmation does not sign anyone in again.
 - Add Google with account creation allowed and automatic linking **off**.
 - Revocation adapter: create a service user with the instance role
   `IAM_OWNER_VIEWER`, write its token to `zitadel-viewer-token`, write the value

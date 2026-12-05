@@ -47,18 +47,18 @@ Authentik, Ory dan lainnya tidak diperiksa mendalam. Zitadel mendukung PostgreSQ
 | Klien Console dan Studio | Dua aplikasi tipe User Agent (publik, tanpa secret, PKCE). Core yang menukar code, sehingga callback keduanya `https://<organizer>/api/auth/oidc/callback` dan post-logout `https://<organizer>/`. Loopback Windows hanya antara Core dan aplikasi desktop. |
 | `OIDC_TRUSTED_AUDIENCES` | ID project serta ketiga ID klien. Zitadel memasukkan seluruh klien dalam satu project dan ID project ke `aud`. Core tetap mewajibkan `azp` sama dengan klien alur. [Contoh token](https://zitadel.com/docs/guides/integrate/token-exchange) |
 | Subject | ID pengguna Zitadel, sama untuk ketiga klien dalam satu instans. Buktikan pada instans. |
-| Kebijakan login | Verifikasi email wajib, email dan password, registrasi untuk pengguna baru, passkey diizinkan. |
+| Kebijakan login | Verifikasi email wajib (`EMAIL_VERIFICATION=true` pada Login UI), email dan password, registrasi untuk pengguna baru, passkey diizinkan. |
 | Google | IdP Google dengan pembuatan akun diizinkan dan **penautan otomatis berdasarkan email atau username dimatikan**. Redirect `https://<id>/idps/callback`. [Google](https://zitadel.com/docs/guides/integrate/identity-providers/google) |
 | Domain IdP | Tetapkan sebelum pendaftaran passkey. RP ID passkey mengikuti domain. Mengubah domain memerlukan setup ulang. |
 | Telemetri | `ZITADEL_SERVICEPING_ENABLED=false`. [Service Ping](https://zitadel.com/docs/self-hosting/manage/service_ping) |
 
-Core mengirim `prompt=login` dan `max_age=0` lalu menolak `auth_time` yang tidak segar. Perilaku Zitadel untuk keduanya belum dikonfirmasi dari sumber dan harus dibuktikan pada instans.
+Core mengirim `prompt=login` dan `max_age=0` lalu menolak `auth_time` yang tidak segar. Pada instans lokal v4.21.0 token diterima dengan `auth_time` segar dan `aud` tepercaya ([hasil lokal](README.md#zitadel-v4210-lokal)). Buktikan lagi pada instans nyata, termasuk saat sesi provider lama masih hidup.
 
 ## Event pencabutan
 
 Pada v4.21.0, eksekusi webhook yang gagal dibatalkan tanpa percobaan ulang dan event yang berumur lebih dari 5 menit dibuang. [worker.go](https://github.com/zitadel/zitadel/blob/v4.21.0/internal/execution/worker.go) · [defaults.yaml](https://github.com/zitadel/zitadel/blob/v4.21.0/cmd/defaults.yaml) Webhook saja tidak cukup untuk jaminan pencabutan.
 
-[Adapter](../../../deploy/idp/revocation-adapter.mjs) membaca `POST /admin/v1/events/_search` setiap 5 detik melalui alamat HTTPS publik, memakai service user dengan peran baca `IAM_OWNER_VIEWER`. Kursor waktu dibaca ulang dengan tumpang tindih satu menit dan hanya maju sesudah Core menerima seluruh event lewat `POST /api/auth/oidc/revoke`. `eventId` dibentuk dari ID agregat, jenis dan sequence, sehingga pembacaan ulang aman karena Core idempoten. Berkas kursor yang rusak atau respons yang tidak dikenali menghentikan pengiriman. [Uji kontrak adapter](../../../tests/contract/f01-06-adapter.mjs) memakai pengganti loopback. Bentuk respons API event dicocokkan dengan [proto v4.21.0](https://github.com/zitadel/zitadel/blob/v4.21.0/proto/zitadel/admin.proto) dan masih harus dibuktikan terhadap instans.
+[Adapter](../../../deploy/idp/revocation-adapter.mjs) membaca `POST /admin/v1/events/_search` setiap 5 detik melalui alamat HTTPS publik, memakai service user dengan peran baca `IAM_OWNER_VIEWER`. Kursor waktu dibaca ulang dengan tumpang tindih satu menit dan hanya maju sesudah Core menerima seluruh event lewat `POST /api/auth/oidc/revoke`. `eventId` dibentuk dari ID agregat, jenis dan sequence, sehingga pembacaan ulang aman karena Core idempoten. Berkas kursor yang rusak atau respons yang tidak dikenali menghentikan pengiriman. [Uji kontrak adapter](../../../tests/contract/f01-06-adapter.mjs) memakai pengganti loopback. Bentuk respons API event dicocokkan dengan [proto v4.21.0](https://github.com/zitadel/zitadel/blob/v4.21.0/proto/zitadel/admin.proto) dan terbukti pada instans lokal v4.21.0 untuk ganti password serta penonaktifan. Instans nyata masih harus membuktikannya.
 
 Konsekuensi yang diterima: pencabutan tertunda paling lama satu interval, dan login yang terjadi beberapa detik sesudah reset dapat dicabut sekali lagi.
 
@@ -107,7 +107,7 @@ Caddy yang sudah ada menambah host `<id>` dengan sertifikat ACME otomatis. `/ui/
 - Arsip dienkripsi dengan kunci publik `age` milik pemilik sebelum keluar dari host. Kunci privat tetap offline.
 - Salinan di luar VPS diambil ke komputer pemilik di Indonesia. Backup Hostinger tidak diandalkan sebelum lokasinya dipastikan.
 - Simpan 14 hari. Usul RPO 24 jam dan RTO 2 jam, menunggu persetujuan.
-- Uji restore bulanan dan sebelum upgrade [restore-check.sh](../../../deploy/idp/restore-check.sh): proyek Compose baru yang terisolasi tanpa jalur keluar, volume kosong, periksa SHA-256, pulihkan dump, cocokkan ID instans serta jumlah pengguna dan event, lalu jalankan versi image yang sama dengan masterkey yang sama sampai sehat. Login satu akun sintetis pada salinan membuktikan masterkey cocok. Setelah restore sungguhan, mundurkan kursor adapter ke waktu dump. Uji restore lokal dengan data sintetis belum dijalankan.
+- Uji restore bulanan dan sebelum upgrade [restore-check.sh](../../../deploy/idp/restore-check.sh): proyek Compose baru yang terisolasi tanpa jalur keluar, volume kosong, periksa SHA-256, pulihkan dump, cocokkan ID instans serta jumlah pengguna dan event, lalu jalankan versi image yang sama dengan masterkey yang sama sampai sehat. Login satu akun sintetis pada salinan membuktikan masterkey cocok. Setelah restore sungguhan, mundurkan kursor adapter ke waktu dump. Uji restore lokal dengan data sintetis lulus pada 5 Desember 2026 UTC ([hasil lokal](README.md#zitadel-v4210-lokal)). Restore pada instans nyata masih terbuka.
 
 ## SMTP
 

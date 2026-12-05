@@ -219,3 +219,59 @@ Review defensif independen (Claude Opus, effort tinggi) pada 5 Desember 2026 UTC
 - Sisa: callback web Organizer selalu menuju `/account` dan belum meneruskan tujuan `next`.
 
 Hasil build dan uji pada kandidat gabungan dicatat terpisah. Bukti di atas tetap merujuk ke snapshot yang diuji saat itu.
+
+## Kandidat gabungan sesudah F01-08
+
+Penguji Claude pada 5 Desember 2026 UTC, Windows 11 Pro 10.0.26300, Rust 1.100.0, Node 26.13.1, PostgreSQL 17.12 portabel, Docker Engine 29.9.3. Basis master `8715a0a066ab0378afa251499fd1d8236c15e76d`. Core, Worker dan binary uji dibangun pada `56e8824` (tree `ec237edb27756cd8c524c6c939a2c20d3d261564`). Desktop, web dan image dibangun pada `4bf3ef9` (tree `895e1d25e4d82f3735252f48e1a9fc73ed768a7d`). Sumber `services`, `crates`, `apps`, `packages` dan Cargo identik di antara keduanya dan sampai `2f72841`; selisihnya hanya uji dan `deploy/idp`. Semua build memakai satu job Cargo. Semua data sintetis pada database, container dan profil baru.
+
+| Artefak | SHA-256 |
+| --- | --- |
+| Core API | `9b18390dad277bed582797eb7e926e91dff098820858557211cd883039c1001f` |
+| Core Worker | `484648c536f84770d3e295d2fa2bc3044500b6535e111e3a636ac151611da9aa` |
+| Unit Core | `62ded97f35fd2c0f03e61018105d5e9b4ea9beac651e10ce2d8bc16cdfa14ea5` |
+| Fixture `f01_06_oidc` | `a6afa6d595f8501c27e9d2c483ed26be5767e365d1bb527f5cb761f1b0a52ade` |
+| Pembanding `f01_03_hub_data` | `5abfefc42ea9a458090daeee14306043fb8adfa6dbf6d08fc360ce6f11c89496` |
+| Unit Studio | `10278f4eeb510538fffc70469db6fdd539ad5453ff7d2cc1e639689fff768765` |
+| Console release | `02df3b1cab256db3db17131bb9cdce3d801998795cba7dc99b55a5b68f91d35d` |
+| Studio release | `b4849876e222bb921d4a2a584aa6d2a8d13bdbbca7def2b250d668c59c8275cc` |
+| Web Auth, `index.html` | `9905cade5f7123358dff72d67f95cd820ad3958d4c777e22695603db75762664` |
+| Web Main, `index.html` | `840332d0070941a5374d78f6c73985a0a3ecca732ad41e1fe162bb34d87b5e2f` |
+| Web Organizer, `index.html` | `f58817df59f4b52d3592dc3975d57959f7f70bf5559d8758089ed41160fad62b` |
+| Web Team, `index.html` | `c180f5c7b80415379b2b42d3217ebd36c6fbcc6d27d8c5db9b66b851d8d697e8` |
+
+### Rust, smoke dan pembanding F01-08
+
+- `cargo check`, `cargo build` dan `cargo test` untuk Core, Worker dan desktop-session selesai dengan exit 0. Unit Core 5/5, unit desktop-session 1/1, `cargo test -p kemxtri-studio --lib` 27/27 dan `f01_06_oidc --ignored` 1/1.
+- Smoke `f01-06-oidc.mjs` lulus pada mode pilot dan transisi. Sejak F01-08, tautan undangan lokal masuk ke folder tangkapan email dan notifikasi perubahan lewat outbox, sehingga smoke membaca berkas tersebut dan menjalankan Worker di samping Core.
+- [Uji adapter](../../../tests/contract/f01-06-adapter.mjs) lulus 5/5.
+- F01-08: oracle `f01-08-policy.test.cjs` 8/8, `f01-08-release.sh` lulus, dan `f01-08-runtime.mjs` selesai dengan exit 0 beserta pembanding F01-03 4/4, F01-04 5/5 dan harness Studio. Rehearsal cutover Studio (`F01_08_LEGACY_API`) tidak dijalankan karena binary lama tidak tersedia. Fixture PGlite tidak dijalankan ulang.
+
+### UI Windows
+
+`f01-06-desktop.cjs` lulus untuk Console dan Studio release di atas dengan Playwright Core 1.65.2 dan IdP sintetis: sign-in PKCE lewat browser sistem, kredensial bertahan sesudah reload dan terikat origin, scope RPC per aplikasi, logout dari menu, kredensial Windows terhapus dan bearer lama mendapat 401.
+
+### Image staging
+
+Image dibangun dari [web.Dockerfile](../../../deploy/prod/web.Dockerfile) atas `git archive` dari `4bf3ef9`, dengan satu tambahan di salinan scratch: `ENV CARGO_BUILD_JOBS=1`. Rincian ada di [STAGING.md](STAGING.md#hasil-kandidat-gabungan-f0106-merged-4bf3ef9).
+
+### Zitadel v4.21.0 lokal
+
+[flows.mjs](../../../deploy/idp/lab/flows.mjs) menjalankan Core dan Worker kandidat terhadap instans Docker loopback baru dan menggerakkan Login UI asli dengan Edge headless. Delapan alur lulus:
+
+1. Login lewat provider menerbitkan sesi aplikasi Main saja.
+2. Logout mengakhiri sesi Core seketika, lalu sesudah konfirmasi akun sesi provider, dan login berikutnya meminta kredensial lagi.
+3. Alamat yang belum terverifikasi wajib mengonfirmasi kode dari email.
+4. Reset password lewat email selesai di provider.
+5. Adapter membaca Events API dan mencabut sesi Core orang tersebut. Sesi orang lain tetap hidup.
+6. Sandi lama ditolak dan pembacaan ulang event tidak mencabut sesi baru.
+7. Staf lama menautkan akun dengan bukti sandi, lalu Console dan Studio masuk lewat PKCE dengan listener loopback nyata. `list_users` 200 untuk Console dan 403 untuk Studio.
+8. Menonaktifkan pengguna provider mencabut kedua bearer desktop.
+
+Temuan yang diperbaiki: tanpa `EMAIL_VERIFICATION=true` pada Login UI, alamat belum terverifikasi diteruskan ke Core dan ditolak tanpa jalan verifikasi. Perilaku yang dicatat: logout Core tidak mengirim `id_token_hint`, sehingga provider meminta pengguna memilih akun yang diakhiri. Issuer lab harus `http://127.0.0.1` karena Core hanya menerima HTTP lokal pada alamat itu.
+
+Adapter juga dijalankan sebagai container dari Compose dengan override loopback: sehat, tanpa capability, kursor tersimpan. Satu polling pertama gagal 502 saat provider baru menyala lalu pulih. [backup.sh](../../../deploy/idp/backup.sh) menghasilkan arsip `age` (lewat container pengganti karena `age` tidak terpasang di host) dan [restore-check.sh](../../../deploy/idp/restore-check.sh) memulihkannya ke proyek terisolasi dalam 23 detik. Pada salinan itu, pembuatan sesi akun sintetis menjawab 201 dan sandi salah 400. Lab memakai sekitar 560 MiB di VM Docker. Semua container, volume dan image buatan sendiri dihapus.
+
+### Yang masih terbuka
+
+- **Acceptance pada instans VPS nyata**, syarat merge: [daftar bukti](SELF-HOSTED-IDP.md#bukti-penerimaan-pada-instans-nyata). Instans lokal tidak membuktikan TLS publik, SMTP nyata, Google, atau passkey. F01-06 tetap terbuka.
+- Callback web Organizer selalu menuju `/account` dan belum meneruskan tujuan `next`.

@@ -96,6 +96,24 @@ Sebelum cutover pilot, jadikan rilis yang sudah membaca accounts v2 sebagai chec
 
 `release.sh rollback` ke binary F01-05 berhenti pada `verify-schema` setelah accounts v2. Jika perlu kembali ke binary pramigrasi, gunakan [pemulihan lintas versi](../../../deploy/prod/README.md) pada volume terpisah dan rekonsiliasi transaksi sejak dump terakhir sebelum membuka akses. Checkpoint kompatibel di atas perlu diverifikasi ulang pada build pascareview sebelum dipakai untuk cutover.
 
+## Hasil kandidat gabungan f0106-merged-4bf3ef9
+
+Penguji Claude pada 5 Desember 2026 UTC. Image F01-05 dan cache builder lama sudah dihapus, sehingga image dibangun baru dari [web.Dockerfile](../../../deploy/prod/web.Dockerfile) atas `git archive` dari `4bf3ef9ca2028da795460246af7df1ac6da2858c`, dengan `ENV CARGO_BUILD_JOBS=1` pada salinan scratch. Frontend 107 detik, backend 935 detik. PostgreSQL 17.12 dan Caddy 2.11.9.
+
+| Artefak | Hash |
+| --- | --- |
+| Binary Linux API | `6cac76246f04635b9dd23d968d6501b88bf89f669395f836857e36558975d192` |
+| Binary Linux Worker | `24821d5eb427f682bab67945bd5c3a89c1229d805491b16e9971da279802991a` |
+| Image API | `sha256:be14c337946aaa65be605cdc8859534c710d3cbae51e3c8831095c8c28fbb297` |
+| Image Worker | `sha256:ef86171708be3fac7806895ec2f906b9fb9ecaf4e79d5cce9004ca1a40a6b6fb` |
+| Image Edge | `sha256:b9bb85d5e907be0fe47c7e27037a774ad4d8cf29cbf43f3fef8cb1e8c4feab2b` |
+| Binary API master `8715a0a` untuk fixture upgrade | `578bd529597a059e0082b0de76c4fc99443cef53dbb627ca339ee445af5c4d77` |
+
+- Render Compose: hanya Core mendapat sepuluh pengaturan `OIDC_*`, port fixture hanya loopback. `validate-config` menerima konfigurasi lengkap dan menolak yang kehilangan rahasia klien web. Migrasi pengulangan menerapkan nol perubahan.
+- `up --no-build --pull never --wait` sehat dan [probe staging](../../../tests/contract/f01-06-staging.mjs) lulus tiga bagian: TLS empat host dan aset kandidat; callback, state, replay, cookie `__Host-` dan logout; revokasi terautentikasi yang idempoten.
+- Upgrade: image master `8715a0a` (F01-08) membuat accounts v1 dengan identitas, profil (penanda waktu 42) dan satu sesi sintetis. Migrator kandidat hanya menerapkan accounts v2. ID, nama, profil, penanda waktu, jumlah sesi dan audit tidak berubah. `verify-schema` master menolak dengan `error.newerData`, kandidat lulus.
+- Proyek, volume dan image buatan sendiri dihapus sesudah uji.
+
 ## Hasil aktual snapshot f0106-d19ecb3d32f16874
 
 Hasil ini mendahului perbaikan sumber pascareview. Gunakan snapshot sumber, binary, dan database disposable yang baru untuk pengujian pascareview. [Perbaikan pascareview](README.md#perbaikan-sumber-pascareview-kandidat)
