@@ -315,6 +315,7 @@ Gunakan stok yang sudah diterima layak dan rusak selama disimpan organizer sebel
 | Pengganti ditambahkan ke kiriman terjadwal. Ongkir semula Rp25.000 dan menjadi Rp35.000 setelah unit ditambahkan. | Ongkir tambahan yang dibebankan kepada organizer Rp10.000. |
 | Tambahkan unit ke kiriman yang ongkirnya tetap Rp25.000. Ulangi dengan ongkir gabungan yang lebih rendah. | Dalam kedua kasus, ongkir tambahan untuk penggantian Rp0. |
 | Satu gelang yang sudah diterima layak rusak di penyimpanan sebelum penerimaan pesanan dikonfirmasi. | Penerimaan tetap tercatat lengkap dan pesanan dapat dikonfirmasi. Sesudah batch aktif, gelang rusak tetap tidak bisa ditukar. Penggantiannya tercatat dan ditagih terpisah. |
+| Pengganti kerusakan penyimpanan tiba dan diterima layak sebelum penerimaan pesanan asal dikonfirmasi, lalu penerimaannya dikirim ulang. | Pengganti tidak menambah hitungan kelengkapan pesanan asal dan belum siap ditukar. Sesudah konfirmasi pesanan asal, ia menambah stok siap tukar satu kali. |
 
 ## QR gelang rusak setelah check-in
 

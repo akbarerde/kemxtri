@@ -2,8 +2,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use kemxtri_kernel::uuid::Uuid;
 use kemxtri_organizer_core::storage_damage::{
-    DamageReport, DamageReportRequest, ReplacementShipment, ReplacementShipping, StockScope,
-    StockStatus, StockUnit, StorageDamageError, record_damage, record_replacement_charge,
+    DamageReport, DamageReportRequest, ReplacementManifest, ReplacementReceiptRequest,
+    ReplacementShipment, ReplacementShipping, StockScope, StockStatus, StockUnit,
+    StorageDamageError, activate_replacements, record_damage, record_replacement_charge,
+    record_replacement_receipt,
 };
 
 fn id(value: u128) -> Uuid {
@@ -20,7 +22,37 @@ fn unit(number: u128) -> StockUnit {
         order_id: id(203),
         inspection_id: Some(id(204)),
         uid: Some(format!("FIX{number:04}")),
+        qc_passed: true,
+        storage_replacement: None,
         status: StockStatus::Ready,
+    }
+}
+
+/// A shipped replacement for `original` that has not been received yet.
+fn replacement(number: u128, original: u128) -> StockUnit {
+    StockUnit {
+        inspection_id: None,
+        storage_replacement: Some(id(original)),
+        status: StockStatus::Inactive,
+        ..unit(number)
+    }
+}
+
+fn manifest(unit_ids: impl IntoIterator<Item = u128>) -> ReplacementManifest {
+    ReplacementManifest {
+        shipment_id: id(207),
+        scope: unit(1).scope,
+        unit_ids: unit_ids.into_iter().map(id).collect(),
+    }
+}
+
+fn receipt(unit_ids: impl IntoIterator<Item = u128>) -> ReplacementReceiptRequest {
+    ReplacementReceiptRequest {
+        inspection_id: id(211),
+        shipment_id: id(207),
+        scope: unit(1).scope,
+        actor_id: id(212),
+        fit_unit_ids: unit_ids.into_iter().map(id).collect(),
     }
 }
 
@@ -408,4 +440,211 @@ fn invalid_charge_leaves_allocations_untouched() {
         );
     }
     assert!(allocations.is_empty());
+}
+
+#[test]
+fn replacement_arriving_before_confirmation_waits_for_it() {
+    let mut stock = stock(2);
+    for unit in stock.values_mut() {
+        unit.status = StockStatus::Inactive;
+    }
+    record_damage(damage([1]), 10, None, &mut stock).unwrap();
+    stock.insert(id(101), replacement(101, 1));
+    let carried = manifest([101]);
+    let received =
+        record_replacement_receipt(receipt([101]), 20, None, &carried, &mut stock).unwrap();
+    assert_eq!(
+        record_replacement_receipt(receipt([101]), 25, Some(&received), &carried, &mut stock),
+        Ok(received.clone())
+    );
+
+    let (scope, order_id) = (unit(1).scope, unit(1).order_id);
+    assert!(activate_replacements(scope, order_id, false, &mut stock).is_empty());
+    assert!(!stock[&id(101)].can_exchange());
+    // It stays marked, so the original order still counts exactly its own units.
+    let counted = stock
+        .values()
+        .filter(|unit| unit.storage_replacement.is_none() && unit.inspection_id.is_some())
+        .count();
+    assert_eq!(counted, 2);
+
+    assert_eq!(
+        activate_replacements(scope, order_id, true, &mut stock),
+        BTreeSet::from([id(101)])
+    );
+    assert!(stock[&id(101)].can_exchange());
+    assert!(!stock[&id(1)].can_exchange());
+    // Order units are left to the order confirmation.
+    assert_eq!(stock[&id(2)].status, StockStatus::Inactive);
+    assert!(activate_replacements(scope, order_id, true, &mut stock).is_empty());
+}
+
+#[test]
+fn replacements_after_confirmation_restore_stock_once() {
+    let mut stock = stock(100);
+    let exchangeable =
+        |stock: &BTreeMap<_, StockUnit>| stock.values().filter(|unit| unit.can_exchange()).count();
+    record_damage(damage([1, 2]), 10, None, &mut stock).unwrap();
+    stock.insert(id(101), replacement(101, 1));
+    stock.insert(id(102), replacement(102, 2));
+    let carried = manifest([101, 102]);
+    let (scope, order_id) = (unit(1).scope, unit(1).order_id);
+    assert_eq!(exchangeable(&stock), 98);
+
+    // Only one arrives fit; the other stays unreceived.
+    let first = record_replacement_receipt(receipt([101]), 20, None, &carried, &mut stock).unwrap();
+    assert_eq!(
+        activate_replacements(scope, order_id, true, &mut stock),
+        BTreeSet::from([id(101)])
+    );
+    assert_eq!(exchangeable(&stock), 99);
+    assert_eq!(stock[&id(102)].inspection_id, None);
+
+    assert_eq!(
+        record_replacement_receipt(receipt([101]), 30, Some(&first), &carried, &mut stock),
+        Ok(first.clone())
+    );
+    assert!(activate_replacements(scope, order_id, true, &mut stock).is_empty());
+    assert_eq!(
+        record_replacement_receipt(receipt([102]), 30, Some(&first), &carried, &mut stock),
+        Err(StorageDamageError::RetryConflict)
+    );
+    assert_eq!(exchangeable(&stock), 99);
+
+    // A received replacement damaged later is a new storage damage case.
+    let again = DamageReportRequest {
+        id: id(213),
+        ..damage([101])
+    };
+    record_damage(again, 40, None, &mut stock).unwrap();
+    assert_eq!(exchangeable(&stock), 98);
+}
+
+#[test]
+fn ineligible_replacements_are_not_received() {
+    let mut base = stock(3);
+    record_damage(damage([1, 2]), 10, None, &mut base).unwrap();
+    base.insert(id(101), replacement(101, 1));
+    let carried = manifest([101, 102]);
+
+    for ineligible in [
+        StockUnit {
+            qc_passed: false,
+            ..replacement(102, 2)
+        },
+        StockUnit {
+            status: StockStatus::Revoked,
+            ..replacement(102, 2)
+        },
+        StockUnit {
+            status: StockStatus::Exchanged,
+            ..replacement(102, 2)
+        },
+        StockUnit {
+            storage_replacement: None,
+            ..replacement(102, 2)
+        },
+        StockUnit {
+            inspection_id: Some(id(214)),
+            ..replacement(102, 2)
+        },
+        StockUnit {
+            order_id: id(999),
+            ..replacement(102, 2)
+        },
+        // The original is not damaged, then unknown.
+        replacement(102, 3),
+        replacement(102, 999),
+        // A second replacement for an original in the same receipt.
+        replacement(102, 1),
+    ] {
+        let mut stock = base.clone();
+        stock.insert(id(102), ineligible);
+        let before = stock.clone();
+        assert_eq!(
+            record_replacement_receipt(receipt([101, 102]), 20, None, &carried, &mut stock),
+            Err(StorageDamageError::IneligibleReceipt)
+        );
+        assert_eq!(stock, before);
+    }
+
+    // An otherwise eligible replacement of another allocation, another shipment,
+    // an empty receipt and an unknown unit.
+    let mut stock = base.clone();
+    stock.insert(id(102), replacement(102, 2));
+    let before = stock.clone();
+    let mut other_shipment = carried.clone();
+    other_shipment.shipment_id = id(999);
+    for (request, from) in [
+        (receipt([102]), manifest([101])),
+        (receipt([101]), other_shipment),
+        (receipt([]), carried.clone()),
+        (receipt([555]), manifest([555])),
+    ] {
+        assert_eq!(
+            record_replacement_receipt(request, 20, None, &from, &mut stock),
+            Err(StorageDamageError::IneligibleReceipt)
+        );
+    }
+    assert_eq!(stock, before);
+
+    // A later receipt cannot add a second fit replacement for the same original.
+    record_replacement_receipt(receipt([101]), 20, None, &carried, &mut stock).unwrap();
+    stock.insert(id(103), replacement(103, 1));
+    let later = ReplacementReceiptRequest {
+        inspection_id: id(215),
+        ..receipt([103])
+    };
+    assert_eq!(
+        record_replacement_receipt(later, 30, None, &manifest([103]), &mut stock),
+        Err(StorageDamageError::IneligibleReceipt)
+    );
+}
+
+#[test]
+fn follow_up_of_an_unfit_replacement_keeps_the_original_and_is_not_billed_again() {
+    let mut stock = stock(2);
+    let report = record_damage(damage([1, 2]), 10, None, &mut stock).unwrap();
+    let reports = std::slice::from_ref(&report);
+    let mut allocations = BTreeMap::new();
+    record_replacement_charge(
+        shipment(ReplacementShipping::Dedicated { actual_rp: 40_000 }),
+        id(208),
+        15,
+        None,
+        reports,
+        &mut allocations,
+    )
+    .unwrap();
+    stock.insert(id(101), replacement(101, 1));
+    stock.insert(id(102), replacement(102, 2));
+    record_replacement_receipt(receipt([102]), 20, None, &manifest([101, 102]), &mut stock)
+        .unwrap();
+
+    // Approval of the follow-up revokes the unit that did not arrive fit.
+    stock.get_mut(&id(101)).unwrap().status = StockStatus::Revoked;
+    stock.insert(id(103), replacement(103, 1));
+    let follow_up = ReplacementManifest {
+        shipment_id: id(216),
+        ..manifest([103])
+    };
+    let request = ReplacementReceiptRequest {
+        inspection_id: id(217),
+        shipment_id: id(216),
+        ..receipt([103])
+    };
+    record_replacement_receipt(request, 30, None, &follow_up, &mut stock).unwrap();
+    assert_eq!(
+        activate_replacements(unit(1).scope, unit(1).order_id, true, &mut stock),
+        BTreeSet::from([id(102), id(103)])
+    );
+    assert!(!stock[&id(101)].can_exchange());
+
+    let mut billed_again = shipment(ReplacementShipping::Dedicated { actual_rp: 40_000 });
+    billed_again.id = id(216);
+    billed_again.unit_prices_rp.remove(&id(2));
+    assert_eq!(
+        record_replacement_charge(billed_again, id(208), 35, None, reports, &mut allocations),
+        Err(StorageDamageError::IneligibleReplacement)
+    );
 }

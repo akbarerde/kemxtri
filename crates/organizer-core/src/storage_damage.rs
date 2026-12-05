@@ -17,7 +17,7 @@ pub struct StockScope {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StockStatus {
-    /// Not yet activated: the order still awaits receipt confirmation.
+    /// Not yet released as exchangeable stock.
     Inactive,
     Ready,
     Exchanged,
@@ -39,6 +39,11 @@ pub struct StockUnit {
     /// holds the order.
     pub inspection_id: Option<Uuid>,
     pub uid: Option<String>,
+    pub qc_passed: bool,
+    /// The damaged original this unit replaces. The original already counts, so
+    /// the order confirmation neither counts nor activates this unit (F04-07
+    /// `Unit.storage_replacement`).
+    pub storage_replacement: Option<Uuid>,
     pub status: StockStatus,
 }
 
@@ -113,11 +118,18 @@ pub enum StorageDamageError {
     IneligibleReplacement,
     #[error("invalid replacement amount")]
     InvalidAmount,
+    #[error("unit is unavailable for a replacement receipt")]
+    IneligibleReceipt,
 }
 
 /// Serialize the operation by scope and report ID before reading `existing`.
-/// For a new report, lock the stock and credential rows against exchange and
-/// revocation before reading `stock`. Persist the report uniquely in its scope.
+/// For a new report, take the lock of every affected order in ID order,
+/// then lock the stock and credential rows against exchange and revocation before
+/// reading `stock`. Persist the report uniquely in its scope with its audit.
+///
+/// Before the order is confirmed, the report leaves the receipt revision and the
+/// order's discrepancies untouched. F04-07 ships the minimal path that records
+/// it there and projects the unit as `DamagedInStorage`.
 pub fn record_damage(
     request: DamageReportRequest,
     reported_at_ms: i64,
@@ -251,4 +263,141 @@ pub fn record_replacement_charge(
         shipping_rp,
         total_rp,
     })
+}
+
+/// The replacement units one stored shipment allocation carries. Load it from
+/// that allocation under the order locks; never build it from caller input.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReplacementManifest {
+    pub shipment_id: Uuid,
+    pub scope: StockScope,
+    pub unit_ids: BTreeSet<Uuid>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReplacementReceiptRequest {
+    /// The inspection of one replacement shipment.
+    pub inspection_id: Uuid,
+    pub shipment_id: Uuid,
+    pub scope: StockScope,
+    pub actor_id: Uuid,
+    /// Replacement units accepted in good condition. Defective or missing ones
+    /// are left out.
+    pub fit_unit_ids: BTreeSet<Uuid>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReplacementReceipt {
+    pub request: ReplacementReceiptRequest,
+    pub received_at_ms: i64,
+}
+
+/// Record the storage replacements one inspection accepted. Authorize the actor
+/// to receive for the Activity and serialize by scope and inspection ID before
+/// reading `existing`. Take the lock of every affected order in ID order, then
+/// load `manifest` from the stored allocation and `stock` with its units, their
+/// originals and every other replacement of those originals. Persist receipt,
+/// stock and audit together and run [`activate_replacements`] for each affected
+/// order in the same transaction.
+///
+/// A defective or missing replacement stays unreceived, without opening a
+/// discrepancy on the original order. Its follow-up is at KEMXTRI's cost: revoke
+/// the earlier UID on approval, give the follow-up unit the same
+/// `storage_replacement` original, allocate it to its own shipment and do not
+/// bill that original again. On a shipment that also carries order units of the
+/// same item, allocate fit counts to the order units first.
+pub fn record_replacement_receipt(
+    request: ReplacementReceiptRequest,
+    received_at_ms: i64,
+    existing: Option<&ReplacementReceipt>,
+    manifest: &ReplacementManifest,
+    stock: &mut BTreeMap<Uuid, StockUnit>,
+) -> Result<ReplacementReceipt, StorageDamageError> {
+    if let Some(existing) = existing {
+        return if existing.request == request {
+            Ok(existing.clone())
+        } else {
+            Err(StorageDamageError::RetryConflict)
+        };
+    }
+    if request.fit_unit_ids.is_empty()
+        || manifest.shipment_id != request.shipment_id
+        || manifest.scope != request.scope
+        || !request.fit_unit_ids.is_subset(&manifest.unit_ids)
+    {
+        return Err(StorageDamageError::IneligibleReceipt);
+    }
+
+    let mut originals = BTreeSet::new();
+    for id in &request.fit_unit_ids {
+        let unit = stock.get(id).ok_or(StorageDamageError::IneligibleReceipt)?;
+        let original_id = unit
+            .storage_replacement
+            .ok_or(StorageDamageError::IneligibleReceipt)?;
+        let original_is_damaged = stock.get(&original_id).is_some_and(|original| {
+            original.scope == unit.scope
+                && original.order_id == unit.order_id
+                && matches!(original.status, StockStatus::StorageDamaged { .. })
+        });
+        // One fit replacement per original, within this receipt and before it.
+        if unit.id != *id
+            || unit.scope != request.scope
+            || unit.status != StockStatus::Inactive
+            || unit.inspection_id.is_some()
+            || !unit.qc_passed
+            || !original_is_damaged
+            || !originals.insert(original_id)
+            || stock.values().any(|other| {
+                other.storage_replacement == Some(original_id) && other.inspection_id.is_some()
+            })
+        {
+            return Err(StorageDamageError::IneligibleReceipt);
+        }
+    }
+    for id in &request.fit_unit_ids {
+        stock
+            .get_mut(id)
+            .expect("validated stock row")
+            .inspection_id = Some(request.inspection_id);
+    }
+
+    Ok(ReplacementReceipt {
+        request,
+        received_at_ms,
+    })
+}
+
+/// Release the received storage replacements of one order as stock and return
+/// the units that changed. Call it under the order lock from both triggers: the
+/// transaction that records a replacement receipt and the one that stores the
+/// order's receipt confirmation. Read `receipt_confirmed` from that stored
+/// confirmation. Releasing a replacement received after confirmation without a
+/// new six-digit code is a proposal awaiting product confirmation.
+///
+/// Replacements sit in their own batches, never in one with order units. In the
+/// same transaction, activate each returned unit's inactive credential, raise its
+/// batch from QC-passed inactive if it is not active yet, and refuse a revoked
+/// batch.
+pub fn activate_replacements(
+    scope: StockScope,
+    order_id: Uuid,
+    receipt_confirmed: bool,
+    stock: &mut BTreeMap<Uuid, StockUnit>,
+) -> BTreeSet<Uuid> {
+    let mut activated = BTreeSet::new();
+    if receipt_confirmed {
+        for (id, unit) in stock {
+            if unit.scope == scope
+                && unit.order_id == order_id
+                && unit.storage_replacement.is_some()
+                && unit.inspection_id.is_some()
+                && unit.qc_passed
+                && unit.status == StockStatus::Inactive
+            {
+                unit.status = StockStatus::Ready;
+                activated.insert(*id);
+            }
+        }
+    }
+    activated
 }
