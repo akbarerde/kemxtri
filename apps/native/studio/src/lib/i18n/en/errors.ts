@@ -11,6 +11,19 @@ export const errors = {
     "Part of this number range is already issued. Choose a different prefix or starting number.",
   "error.studio.changedDuringCheckIn":
     "The project changed during check-in. Check in again to share the latest version.",
+  "error.studio.projectQueuePending":
+    "Studio is still holding this project. Finish syncing its queued changes before releasing it.",
+  "error.studio.wristbandSyncInFlight": "Let this wristband finish syncing, then try again.",
+  "error.studio.publishPending": "Reconnect the original output folder so Studio can finish publishing this project's files.",
+  "error.studio.returnMustRetry": "Retry this return to confirm what happened to the sheets before releasing the project.",
+  "error.studio.productionReportMustRetry": "Retry this production report to record the sheets used by the published PDF.",
+  "error.studio.publicationPending": "Finish publishing the pending Generate output before replacing or deleting its project data.",
+  "error.studio.reservationFactsPending": "Sync the wristband’s print history before restoring an older copy or unlocking its dataset.",
+  "error.studio.deletePending": "Resolve the queued deletion in Sync before restoring or replacing this project.",
+  "error.studio.deleteProofRequired": "Project deletion requires its originating confirmation in Studio.",
+  "error.studio.confirmLegacyReturn": "Check the original output. Retry to return sheets for an unpublished run. Discard this return if the PDF was published.",
+  "error.studio.retirementInFlight":
+    "Studio is waiting for the server to confirm a code retirement for this wristband. Try editing again when sync finishes.",
   "error.dataset.codesExhausted":
     "Could not draw enough unique codes. Use a longer code or a different prefix.",
   "error.generate.codeClash":

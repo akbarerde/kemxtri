@@ -22,7 +22,7 @@ pub use application::{
     facade::{Inventory, MovementPosted, SheetsTaken},
     opname::OpnamePosted,
 };
-pub use domain::MATERIAL_CATEGORY;
+pub use domain::{MATERIAL_CATEGORY, STOCK_REFERENCE_MAX};
 
 /// Module name.
 pub const MODULE: &str = "inventory";

@@ -24,6 +24,8 @@ Satu event dapat disampaikan lebih dari sekali. Setiap efek harus memiliki kunci
 
 Simulasikan crash sebelum/sesudah call provider, ulangi event lama sesudah item batal dan cocokkan hasil pemenuhan serta refund.
 
+[Bukti PostgreSQL, Worker, dan replay klien F01-08](../F01-08-RELIABILITY-EVIDENCE.md)
+
 [§12.5](../KEMXTRI.md#125-production-package-and-csv) · [§15.2](../KEMXTRI.md#152-contract-management) · [§17](../KEMXTRI.md#17-events-workflows-and-reliability) · [Register keputusan](../ROADMAP-AND-DECISIONS.md#keputusan-arsitektur)
 
 [Indeks dokumen](../README.md) · [Sumber KEMXTRI 1.1.0-draft.78](../KEMXTRI.md)

@@ -35,7 +35,12 @@ pub use bundles::router as bundles_router;
 #[cfg(feature = "client-types")]
 pub use client::export_client;
 pub use http::router;
-pub(crate) use http::{RPC_TIMEOUT, Reply, Rpc, status_for};
+pub(crate) use http::{
+    RPC_BODY_LIMIT, RPC_TIMEOUT, Reply, Rpc, apply_legacy_studio_review, status_for,
+};
+pub(crate) use studio::{
+    guard_wristband, production_command, resolve_production_review, retirement_scope,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "client-types", derive(specta::Type))]

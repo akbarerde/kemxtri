@@ -14,11 +14,13 @@
 
 pub mod outbox;
 pub mod projects;
+pub(crate) mod registrations;
 
 use std::sync::{Condvar, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
 use kemxtri_kernel::clock::{Clock, SystemClock};
+use kemxtri_kernel::message::Message;
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 
@@ -127,20 +129,8 @@ pub fn start(app: AppHandle) {
     if STARTED.set(()).is_err() {
         return;
     }
-    {
-        let state = app.state::<AppState>();
-        server_link::import_old_queue(&state);
-        server_link::return_unfinished_runs(&state);
-        let queued = state.lock_db().and_then(|conn| {
-            let tx = conn.unchecked_transaction().map_err(CommandError::from)?;
-            projects::adopt_local(&tx)?;
-            server_link::sync_everything(&tx)?;
-            tx.commit().map_err(CommandError::from)?;
-            Ok(())
-        });
-        if let Err(error) = queued {
-            startup::log(&format!("Couldn't queue the facts at start: {error}"));
-        }
+    if let Err(error) = prepare_startup(&app.state::<AppState>()) {
+        startup::log(&format!("Couldn't queue the facts at start: {error}"));
     }
     std::thread::spawn(move || {
         let mut failures = 0_u32;
@@ -169,11 +159,25 @@ pub fn start(app: AppHandle) {
     });
 }
 
+fn prepare_startup(state: &AppState) -> Result<(), CommandError> {
+    server_link::import_old_queue(state);
+    server_link::recover_publications(state);
+    server_link::return_unfinished_runs(state);
+    let conn = state.lock_db()?;
+    registrations::transfer(&state.data_dir, &conn)?;
+    let tx = conn.unchecked_transaction()?;
+    projects::adopt_local(&tx)?;
+    server_link::sync_everything(&tx)?;
+    tx.commit()?;
+    Ok(())
+}
+
 /// One pass: look for the server, then send the outbox. `false`: the server
 /// could not be reached (the backoff applies).
 pub fn pass(app: &AppHandle) -> bool {
     let _worker = WORKER.lock().unwrap_or_else(|e| e.into_inner());
     let state = app.state::<AppState>();
+    server_link::recover_publications(&state);
     let Ok(link) = Link::open(&state) else {
         // Signed out: nothing to send, nothing to back off from.
         let mut status = status();
@@ -194,7 +198,7 @@ pub fn pass(app: &AppHandle) -> bool {
         status.online = true;
         status.signed_in = true;
     }
-    match drain(&state, &link) {
+    match drain(&state, &link, None) {
         Ok(()) => {
             status().last_sync_ms = Some(SystemClock.now_unix_ms());
             if let Err(error) = refresh_reserved(&state, &link) {
@@ -225,16 +229,33 @@ pub fn pass(app: &AppHandle) -> bool {
 
 /// Sends every pending item in order. A refusal fails that item only; a
 /// failure of the connection stops the pass.
-fn drain(state: &AppState, link: &Link) -> Result<(), CommandError> {
-    let (items, mut blocked) = {
+fn drain(
+    state: &AppState,
+    link: &Link,
+    scopes: Option<&std::collections::BTreeSet<String>>,
+) -> Result<(), CommandError> {
+    let (items, (mut blocked, mut blocked_registrations)) = {
         let conn = state.lock_db()?;
+        registrations::transfer(&state.data_dir, &conn)?;
         (outbox::pending(&conn)?, outbox::blocked_scopes(&conn)?)
     };
     for item in items {
-        if blocked.contains(&item.scope) {
+        let registration_cleanup = item.registration_cleanup();
+        if (if registration_cleanup {
+            blocked_registrations.contains(&item.scope)
+        } else {
+            blocked.contains(&item.scope)
+        }) || scopes.is_some_and(|scopes| !scopes.contains(&item.scope))
+        {
             continue;
         }
-        let Some(command) = server_link::request_of(&item) else {
+        let recovering = item.kind == outbox::REGISTRATION_RECOVERY;
+        let command = if recovering {
+            Some("registration receipt recovery")
+        } else {
+            server_link::request_of(&item)
+        };
+        let Some(command) = command else {
             let conn = state.lock_db()?;
             outbox::refused(&conn, item.id, "Unknown item")?;
             blocked.insert(item.scope);
@@ -243,40 +264,77 @@ fn drain(state: &AppState, link: &Link) -> Result<(), CommandError> {
         let key = item.request_key();
         // The item may have been dropped since the list was read (a cancel,
         // an offline run undone): then it is not sent.
-        let (_in_flight, body) = {
+        let (_in_flight, body, checkpoint) = {
             let conn = state.lock_db()?;
-            let Some(in_flight) = outbox::claim(&conn, item.id)? else {
+            let Some(in_flight) = claim_before_send(&conn, &state.data_dir, &item)? else {
                 continue;
             };
-            let body = if item.kind == outbox::CODES_RETIRE {
-                outbox::retirement_body(&conn, &item)?
+            let mut body = if item.kind == outbox::CODES_RETIRE {
+                let Some(body) = outbox::retirement_body(&conn, &item)? else {
+                    continue;
+                };
+                body
             } else {
                 item.body.clone()
             };
-            (in_flight, body)
+            if !recovering {
+                outbox::strip_local_fields(&mut body);
+            }
+            let checkpoint = if item.kind == outbox::WRISTBAND_FACTS && !item.legacy() {
+                server_link::reservation_checkpoint(&conn, &item.scope, &body)?
+            } else {
+                None
+            };
+            (in_flight, body, checkpoint)
         };
         // No database lock is held while the item is on its way.
-        match link.attempt(command, body, Some(&key)) {
-            Ok(_) => {
+        let sent = if recovering {
+            server_link::recover_registration(link, &body)
+        } else if item.kind == outbox::CODES_RETIRE && item.legacy() && body["reviewOnly"] == true {
+            link.legacy_retirement_replay(body, &key)
+        } else if let Some(origin) = item.body.get("registrationOrigin") {
+            link.guard_registration_origin(origin)
+                .and_then(|()| link.attempt(command, body, Some(&key)))
+        } else {
+            link.attempt(command, body, Some(&key))
+        };
+        match sent {
+            Ok(reply) => {
                 let conn = state.lock_db()?;
-                outbox::sent(&conn, item.id)?;
-                // The server took these sheets: they are no longer reserved,
-                // even before the next refresh says so.
-                if item.kind == outbox::PRODUCTION_EVENT
-                    && let Some(sheets) = item.body["sheets"].as_i64()
+                if recovering {
+                    outbox::finish_registration_recovery(&conn, &item, &reply)?;
+                    // The recovery updated receipt payloads after this pass
+                    // read them. Send those and later items on the next pass.
+                    wake_now();
+                    return Ok(());
+                }
+                if item.kind == outbox::PRODUCTION_EVENT {
+                    server_link::finish_production_event(&conn, &item)?;
+                } else if let Some(checkpoint) = checkpoint {
+                    server_link::finish_wristband_facts(&conn, &item, &checkpoint)?;
+                } else if item.kind == outbox::PRODUCTION_RETURN
+                    && let Some(run) = item.body["runKey"].as_str()
                 {
-                    server_link::spend_reserved(&conn, &item.scope, sheets)?;
+                    outbox::finish_production_return(&conn, item.id, run)?;
+                } else {
+                    outbox::sent(&conn, item.id)?;
                 }
             }
             Err(Failure::Refused(error)) => {
                 startup::log(&format!("The server refused {command}: {error}"));
                 let conn = state.lock_db()?;
                 outbox::refused(&conn, item.id, &server_link::error_key(&error))?;
+                if registration_cleanup {
+                    blocked_registrations.insert(item.scope.clone());
+                }
                 blocked.insert(item.scope);
             }
             Err(Failure::Locked(error)) => {
                 let conn = state.lock_db()?;
                 outbox::attempted(&conn, item.id, &server_link::error_key(&error))?;
+                if registration_cleanup {
+                    blocked_registrations.insert(item.scope.clone());
+                }
                 blocked.insert(item.scope);
             }
             Err(Failure::Retry(error)) => {
@@ -289,11 +347,64 @@ fn drain(state: &AppState, link: &Link) -> Result<(), CommandError> {
     Ok(())
 }
 
+fn claim_before_send(
+    conn: &rusqlite::Connection,
+    data_dir: &std::path::Path,
+    item: &outbox::Item,
+) -> Result<Option<outbox::InFlight>, CommandError> {
+    if item.kind == outbox::WRISTBAND_FACTS {
+        registrations::transfer(data_dir, conn)?;
+        if outbox::registration_cleanup_pending(conn, &item.scope)? {
+            return Ok(None);
+        }
+    }
+    let claimed = outbox::claim(conn, item)?;
+    if claimed.is_some()
+        && matches!(
+            item.kind.as_str(),
+            outbox::PRODUCTION_EVENT | outbox::WRISTBAND_FACTS | outbox::DELETE_FACTS
+        )
+    {
+        outbox::mark_delivery(conn, item.id)?;
+    }
+    Ok(claimed)
+}
+
+pub(super) fn flush_project_queue(
+    state: &AppState,
+    link: &Link,
+    project: &str,
+) -> Result<(), CommandError> {
+    let (scopes, has_work) = {
+        let conn = state.lock_db()?;
+        registrations::transfer(&state.data_dir, &conn)?;
+        outbox::project_queue(&conn, project)?
+    };
+    if !has_work {
+        return Ok(());
+    }
+    // Check-in owns the bundle transfer slot. The sync pass can take that
+    // slot later, so it must never be waited on here.
+    let Ok(_worker) = WORKER.try_lock() else {
+        wake_now();
+        return Err(project_queue_pending());
+    };
+    drain(state, link, Some(&scopes))
+}
+
+pub(super) fn project_queue_pending() -> CommandError {
+    CommandError::conflict(
+        "projectId",
+        Message::new("error.studio.projectQueuePending"),
+    )
+}
+
 /// Asks the server how many sheets it reserves for each wristband and keeps
 /// the answer: it is what Generate may use while offline.
 fn refresh_reserved(state: &AppState, link: &Link) -> Result<(), CommandError> {
     let ids: Vec<String> = {
         let conn = state.lock_db()?;
+        queue_unconfirmed_reservation_facts(&conn)?;
         kemxtri_projects::Projects::new(&conn, &SystemClock)
             .list_wristbands(None)?
             .into_iter()
@@ -310,23 +421,80 @@ fn refresh_reserved(state: &AppState, link: &Link) -> Result<(), CommandError> {
     )?;
     let now = SystemClock.now_unix_ms();
     let conn = state.lock_db()?;
-    let tx = conn.unchecked_transaction()?;
-    tx.execute("DELETE FROM sync_reserved", [])?;
-    for found in reply.as_array().map(Vec::as_slice).unwrap_or_default() {
-        tx.execute(
-            "INSERT OR REPLACE INTO sync_reserved (wristband_id, material, sheets, tracked, synced_at_ms)
-             VALUES (?1, ?2, ?3, ?4, ?5)",
-            rusqlite::params![
-                found["wristbandId"].as_str().unwrap_or_default(),
-                found["material"].as_str().unwrap_or_default(),
-                found["sheets"].as_i64().unwrap_or_default(),
-                found["tracked"].as_bool().unwrap_or(true),
-                now
-            ],
-        )?;
+    if let Some(found) = reply.as_array() {
+        apply_reserved_snapshot(&conn, found, now)?;
     }
-    tx.commit()?;
     Ok(())
+}
+
+pub(super) fn queue_unconfirmed_reservation_facts(
+    conn: &rusqlite::Connection,
+) -> Result<(), CommandError> {
+    let mut statement = conn.prepare(
+        "SELECT w.id FROM projects_wristbands w
+         JOIN system_settings s ON s.key = 'studio.reservationFacts:' || w.id
+         WHERE NOT EXISTS (SELECT 1 FROM sync_projects p WHERE p.project_id = w.project_id AND p.held = 0)
+           AND NOT EXISTS (SELECT 1 FROM sync_pending_takes t WHERE t.wristband_id = w.id)
+           AND NOT EXISTS (SELECT 1 FROM sync_outbox o WHERE o.scope = w.id AND o.kind IN ('wristbandFacts', 'productionEvent'))",
+    )?;
+    let ids = statement
+        .query_map([], |row| row.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    for id in ids {
+        if server_link::has_reservation_coverage(conn, &id)? {
+            server_link::sync_wristband(conn, &id)?;
+        }
+    }
+    Ok(())
+}
+
+pub(super) fn apply_reserved_snapshot(
+    conn: &rusqlite::Connection,
+    found: &[serde_json::Value],
+    now: i64,
+) -> rusqlite::Result<()> {
+    let tx = conn.unchecked_transaction()?;
+    let held = {
+        let mut statement = tx.prepare(
+            "SELECT w.id FROM projects_wristbands w WHERE
+              EXISTS (SELECT 1 FROM system_settings s WHERE s.key = 'studio.reservationFacts:' || w.id)
+              OR EXISTS (SELECT 1 FROM sync_pending_takes t WHERE t.wristband_id = w.id)
+              OR EXISTS (SELECT 1 FROM sync_outbox o WHERE o.scope = w.id AND o.kind IN ('wristbandFacts', 'productionEvent'))",
+        )?;
+        statement
+            .query_map([], |row| row.get::<_, String>(0))?
+            .collect::<rusqlite::Result<std::collections::BTreeSet<_>>>()?
+    };
+    // Only unheld rows can gain allowance from the server snapshot.
+    tx.execute(
+        "DELETE FROM sync_reserved WHERE wristband_id NOT IN (SELECT value FROM json_each(?1))",
+        [serde_json::json!(held).to_string()],
+    )?;
+    let mut seen = Vec::new();
+    for row in found {
+        let (Some(id), Some(material), Some(sheets)) = (
+            row["wristbandId"].as_str(),
+            row["material"].as_str(),
+            row["sheets"]
+                .as_u64()
+                .and_then(|value| i64::try_from(value).ok()),
+        ) else {
+            continue;
+        };
+        let tracked = row["tracked"].as_bool().unwrap_or(true);
+        let query = if held.contains(id) {
+            "UPDATE sync_reserved SET sheets = CASE WHEN material = ?2 THEN min(sheets, ?3) ELSE 0 END,
+                    tracked = max(tracked, ?4, material <> ?2), synced_at_ms = ?5 WHERE wristband_id = ?1"
+        } else {
+            "INSERT OR REPLACE INTO sync_reserved (wristband_id, material, sheets, tracked, synced_at_ms)
+             SELECT ?1, ?2, ?3, ?4, ?5 WHERE EXISTS (SELECT 1 FROM projects_wristbands WHERE id = ?1)"
+        };
+        tx.execute(query, rusqlite::params![id, material, sheets, tracked, now])?;
+        seen.push(id);
+    }
+    tx.execute("UPDATE sync_reserved SET sheets = 0, tracked = 1 WHERE wristband_id NOT IN (SELECT value FROM json_each(?1))",
+        [serde_json::json!(seen).to_string()])?;
+    tx.commit()
 }
 
 // ---- what the footer shows ---------------------------------------------
@@ -362,9 +530,11 @@ pub struct SyncStatusDto {
 pub fn status_dto(state: &AppState) -> Result<SyncStatusDto, CommandError> {
     let (pending, failed) = {
         let conn = state.lock_db()?;
+        registrations::transfer(&state.data_dir, &conn)?;
         let (pending, _) = outbox::counts(&conn)?;
         let failed = outbox::failed(&conn)?
             .into_iter()
+            .filter(|item| item.body["returnPending"] != 1)
             .map(|item| FailedItemDto {
                 id: item.id as f64,
                 label: item
@@ -403,6 +573,14 @@ pub fn retry(state: &AppState, id: i64) -> Result<(), CommandError> {
 /// or project's next change, and at the next start.
 pub fn discard(state: &AppState, id: i64) -> Result<(), CommandError> {
     let conn = state.lock_db()?;
+    if let Some(kind) = outbox::protected_failed_kind(&conn, id)? {
+        let message = if kind == outbox::PRODUCTION_EVENT {
+            "error.studio.productionReportMustRetry"
+        } else {
+            "error.studio.returnMustRetry"
+        };
+        return Err(CommandError::conflict("runKey", Message::new(message)));
+    }
     outbox::discard(&conn, id)?;
     drop(conn);
     wake_now();
@@ -422,7 +600,10 @@ const OWN_TABLES: [&str; 4] = [
 type OwnRows = Vec<Vec<rusqlite::types::Value>>;
 
 /// The sync state of this PC, read before a restore replaces the database.
-pub struct Kept(Vec<(&'static str, Vec<String>, OwnRows)>);
+pub struct Kept {
+    tables: Vec<(&'static str, Vec<String>, OwnRows)>,
+    run_projects: Vec<(String, String)>,
+}
 
 pub fn keep(conn: &rusqlite::Connection) -> Result<Kept, CommandError> {
     let mut kept = Vec::new();
@@ -438,14 +619,25 @@ pub fn keep(conn: &rusqlite::Connection) -> Result<Kept, CommandError> {
             .collect::<Result<OwnRows, _>>()?;
         kept.push((table, columns, rows));
     }
-    Ok(Kept(kept))
+    let mut projects = conn.prepare(
+        "SELECT key, value FROM system_settings WHERE key GLOB 'studio.runProject:*'
+                OR key GLOB 'studio.runMode:*' OR key GLOB 'studio.runPublication:*'
+                OR key GLOB 'studio.reservationFacts:*'",
+    )?;
+    let run_projects = projects
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(Kept {
+        tables: kept,
+        run_projects,
+    })
 }
 
 /// Puts the sync state back in the restored database, in place of the
 /// backup's own.
 pub fn put_back(conn: &rusqlite::Connection, kept: Kept) -> Result<(), CommandError> {
     let tx = conn.unchecked_transaction()?;
-    for (table, columns, rows) in kept.0 {
+    for (table, columns, rows) in kept.tables {
         tx.execute(&format!("DELETE FROM {table}"), [])?;
         let list = columns.join(", ");
         let marks = vec!["?"; columns.len()].join(", ");
@@ -453,6 +645,18 @@ pub fn put_back(conn: &rusqlite::Connection, kept: Kept) -> Result<(), CommandEr
         for row in rows {
             insert.execute(rusqlite::params_from_iter(row))?;
         }
+    }
+    tx.execute(
+        "DELETE FROM system_settings WHERE key GLOB 'studio.runProject:*'
+            OR key GLOB 'studio.runMode:*' OR key GLOB 'studio.runPublication:*'
+            OR key GLOB 'studio.reservationFacts:*'",
+        [],
+    )?;
+    for (key, project) in kept.run_projects {
+        tx.execute(
+            "INSERT INTO system_settings (key, value) VALUES (?1, ?2)",
+            [key, project],
+        )?;
     }
     tx.commit()?;
     Ok(())

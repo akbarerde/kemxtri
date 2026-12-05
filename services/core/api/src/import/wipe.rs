@@ -275,6 +275,29 @@ mod tests {
         .await
         .unwrap();
 
+        run(&pool, |tx| {
+            let before = crate::rpc::retirement_scope(tx, "fixture-band")?;
+            let code: String = tx.query_one(
+                "SELECT audit_ref::text || ':' || xmin::text FROM studio.issued_codes WHERE code = 'fixture-code'",
+                &[],
+            )?.get(0);
+            tx.batch(
+                "INSERT INTO studio.wristbands
+                   (id, project_id, name, quantity, status, updated_at_ms, changed_by, changed_at_ms)
+                 VALUES ('fixture-band', 'fixture-project', 'Fixture Band', 1, 'in_progress', 0, 'import', 0)",
+            )?;
+            reset(tx, &["studio"])?;
+            assert_ne!(crate::rpc::retirement_scope(tx, "fixture-band")?, before);
+            let row = tx.query_one(
+                "SELECT NOT EXISTS(SELECT FROM studio.wristbands WHERE id = 'fixture-band'),
+                        audit_ref::text || ':' || xmin::text FROM studio.issued_codes WHERE code = 'fixture-code'",
+                &[],
+            )?;
+            assert!(row.get::<_, bool>(0));
+            assert_eq!(row.get::<_, &str>(1), code);
+            Ok(())
+        }).await.unwrap();
+
         tokio::task::spawn_blocking(move || drop(pool))
             .await
             .unwrap();

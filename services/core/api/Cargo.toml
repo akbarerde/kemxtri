@@ -22,6 +22,7 @@ futures-util.workspace = true
 http-body.workspace = true
 base64.workspace = true
 sha2.workspace = true
+hmac = "0.12"
 rand.workspace = true
 scrypt.workspace = true
 subtle.workspace = true
@@ -31,10 +32,10 @@ rusqlite.workspace = true
 tokio-util.workspace = true
 ureq.workspace = true
 url.workspace = true
-time.workspace = true
+time = { workspace = true, features = ["formatting", "parsing"] }
 uuid.workspace = true
 serde.workspace = true
-serde_json.workspace = true
+serde_json = { workspace = true, features = ["arbitrary_precision", "raw_value"] }
 utoipa.workspace = true
 specta = { workspace = true, optional = true }
 specta-serde = { workspace = true, optional = true }

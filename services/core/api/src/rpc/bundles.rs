@@ -194,8 +194,10 @@ async fn check_in(
         return invalid("error.studio.bundleDamaged", "sha256");
     }
     let target = bundle_path(&bundles.dir, &sha);
+    let compatibility = crate::durable::compatibility_writer();
     let recorded = run(&bundles.pool, {
         let (sha, temp) = (sha.clone(), temp.clone());
+        let events = bundles.events.clone();
         move |tx| {
             let actor = authenticate(tx, &headers)?;
             let clock = SystemClock;
@@ -220,13 +222,24 @@ async fn check_in(
             if !target.is_file() {
                 std::fs::rename(&temp, &target).map_err(io_failure)?;
             }
+            if compatibility && recorded.2 {
+                events.publish_after_commit(tx, &[Topic::Studio]);
+            } else if recorded.2 {
+                crate::durable::enqueue_refresh(
+                    tx,
+                    "studio_check_in",
+                    &serde_json::Value::Null,
+                    &[Topic::Studio],
+                    None,
+                )?;
+            }
             Ok(recorded)
         }
     })
     .await;
     let _ = tokio::fs::remove_file(&temp).await;
     let obsolete = match &recorded {
-        Ok((_, orphans)) => orphans.clone(),
+        Ok((_, orphans, _)) => orphans.clone(),
         Err(_) => vec![sha],
     };
     if let Err(error) =
@@ -235,13 +248,7 @@ async fn check_in(
         eprintln!("Could not clean up unused bundles: {error}");
     }
     match recorded {
-        Ok((version, _)) => {
-            let response = Json(json!({ "version": version })).into_response();
-            bundles
-                .events
-                .clone()
-                .notify_after(response, &[Topic::Studio])
-        }
+        Ok((version, _, _)) => Json(json!({ "version": version })).into_response(),
         Err(error) => error_response(error),
     }
 }

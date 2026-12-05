@@ -305,7 +305,7 @@ pub(super) fn import_studio(
             orphan_runs += 1;
             continue;
         }
-        directory.upsert_export_run(&ExportRunRow {
+        if !directory.upsert_export_run(&ExportRunRow {
             id: row.get(0)?,
             wristband_id: row.get(1)?,
             project_id: row.get(2)?,
@@ -315,7 +315,11 @@ pub(super) fn import_studio(
             first_sheet: row.get(6)?,
             last_sheet: row.get(7)?,
             generated_at_ms: row.get(8)?,
-        })?;
+        })? {
+            return Err(ImportError::Refused(
+                "An export run already belongs to a different wristband.".into(),
+            ));
+        }
         runs += 1;
     }
 

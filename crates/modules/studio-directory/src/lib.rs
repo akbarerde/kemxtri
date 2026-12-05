@@ -135,6 +135,47 @@ const STEPS: &[(u32, &str)] = &[
         "ALTER TABLE studio.issued_codes
             ADD COLUMN audit_ref UUID NOT NULL DEFAULT gen_random_uuid() UNIQUE;",
     ),
+    (
+        8,
+        "ALTER TABLE studio.wristbands ADD COLUMN retirement_scope UUID NOT NULL DEFAULT gen_random_uuid();
+         CREATE FUNCTION studio.rotate_retirement_scope() RETURNS trigger LANGUAGE plpgsql AS $$
+         BEGIN
+             NEW.retirement_scope := gen_random_uuid();
+             RETURN NEW;
+         END;
+         $$;
+         CREATE TRIGGER studio_retirement_scope BEFORE UPDATE OF project_id ON studio.wristbands
+         FOR EACH ROW WHEN (OLD.project_id IS DISTINCT FROM NEW.project_id)
+         EXECUTE FUNCTION studio.rotate_retirement_scope();
+         CREATE TABLE studio.retirement_scope_tombstones (
+             wristband_id TEXT PRIMARY KEY,
+             scope UUID NOT NULL
+         );
+         CREATE FUNCTION studio.retire_wristband_scope() RETURNS trigger LANGUAGE plpgsql AS $$
+         BEGIN
+             INSERT INTO studio.retirement_scope_tombstones (wristband_id, scope)
+             VALUES (OLD.id, gen_random_uuid())
+             ON CONFLICT (wristband_id) DO UPDATE SET scope = EXCLUDED.scope;
+             RETURN OLD;
+         END;
+         $$;
+         CREATE TRIGGER studio_retirement_scope_deleted AFTER DELETE ON studio.wristbands
+         FOR EACH ROW EXECUTE FUNCTION studio.retire_wristband_scope();
+         CREATE TABLE studio.project_scope_tombstones (
+             project_id TEXT PRIMARY KEY,
+             scope UUID NOT NULL
+         );
+         CREATE FUNCTION studio.retire_project_scope() RETURNS trigger LANGUAGE plpgsql AS $$
+         BEGIN
+             INSERT INTO studio.project_scope_tombstones (project_id, scope)
+             VALUES (OLD.id, gen_random_uuid())
+             ON CONFLICT (project_id) DO UPDATE SET scope = EXCLUDED.scope;
+             RETURN OLD;
+         END;
+         $$;
+         CREATE TRIGGER studio_project_scope_deleted AFTER DELETE ON studio.projects
+         FOR EACH ROW EXECUTE FUNCTION studio.retire_project_scope();",
+    ),
 ];
 
 pub fn migrations() -> ModuleMigrations {
@@ -313,17 +354,17 @@ impl<'a, 'b> StudioDirectory<'a, 'b> {
             .collect()
     }
 
-    pub fn upsert_export_run(&self, run: &ExportRunRow) -> Result<(), postgres::Error> {
-        self.tx.execute(
+    pub fn upsert_export_run(&self, run: &ExportRunRow) -> Result<bool, postgres::Error> {
+        let changed = self.tx.execute(
             "INSERT INTO studio.export_runs (id, wristband_id, project_id, scope, first_row,
                  last_row, first_sheet, last_sheet, generated_at_ms, changed_by, changed_at_ms)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-             ON CONFLICT (id) DO UPDATE SET wristband_id = EXCLUDED.wristband_id,
-                project_id = EXCLUDED.project_id, scope = EXCLUDED.scope,
+             ON CONFLICT (id) DO UPDATE SET project_id = EXCLUDED.project_id, scope = EXCLUDED.scope,
                 first_row = EXCLUDED.first_row, last_row = EXCLUDED.last_row,
                 first_sheet = EXCLUDED.first_sheet, last_sheet = EXCLUDED.last_sheet,
                 generated_at_ms = EXCLUDED.generated_at_ms, changed_by = EXCLUDED.changed_by,
-                changed_at_ms = EXCLUDED.changed_at_ms",
+                changed_at_ms = EXCLUDED.changed_at_ms
+             WHERE studio.export_runs.wristband_id = EXCLUDED.wristband_id",
             &[
                 &run.id,
                 &run.wristband_id,
@@ -338,7 +379,7 @@ impl<'a, 'b> StudioDirectory<'a, 'b> {
                 &self.audit.at_ms,
             ],
         )?;
-        Ok(())
+        Ok(changed == 1)
     }
 
     pub fn upsert_project(&self, project: &ProjectRow) -> Result<(), postgres::Error> {
@@ -839,12 +880,15 @@ impl StudioDirectory<'_, '_> {
                 (code, wristband_id, project_id, source, status, issued_at_ms, changed_by)
              SELECT code, $2, $3, $4, 'active', $5, $6 FROM unnest($1::text[]) AS code ORDER BY code
              ON CONFLICT (code) DO UPDATE SET status = 'active', retired_at_ms = NULL,
-                issued_at_ms = EXCLUDED.issued_at_ms, source = EXCLUDED.source,
+                issued_at_ms = CASE WHEN studio.issued_codes.status = 'active'
+                                   THEN studio.issued_codes.issued_at_ms ELSE EXCLUDED.issued_at_ms END,
+                source = CASE WHEN studio.issued_codes.status = 'active'
+                              THEN studio.issued_codes.source ELSE EXCLUDED.source END,
                 project_id = EXCLUDED.project_id, changed_by = EXCLUDED.changed_by
              WHERE studio.issued_codes.wristband_id = EXCLUDED.wristband_id
-               AND studio.issued_codes.status = 'retired'
-               AND studio.issued_codes.source <> 'generated'
-               AND EXCLUDED.source <> 'generated'",
+               AND ((studio.issued_codes.status = 'retired' AND studio.issued_codes.source <> 'generated'
+                     AND EXCLUDED.source <> 'generated')
+                    OR studio.issued_codes.status = 'active')",
             &[
                 &sorted,
                 &wristband_id,
@@ -854,13 +898,14 @@ impl StudioDirectory<'_, '_> {
                 &self.audit.user_id,
             ],
         )?;
-        // What is not this wristband's now belongs to another one.
+        // Success means the registry confirms this wristband and project.
         let mine: Vec<String> = self
             .tx
             .query(
                 "SELECT code FROM studio.issued_codes
-                 WHERE code = ANY($1::text[]) AND wristband_id = $2 AND status = 'active'",
-                &[&sorted, &wristband_id],
+                 WHERE code = ANY($1::text[]) AND wristband_id = $2 AND status = 'active'
+                   AND project_id = $3",
+                &[&sorted, &wristband_id, &project_id],
             )?
             .iter()
             .map(|row| row.try_get(0))

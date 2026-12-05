@@ -11,6 +11,7 @@ use uuid::Uuid;
 
 use crate::{
     auth::{digest, email, token},
+    local_mail::MailKind,
     rpc::{Actor, Role},
 };
 
@@ -208,20 +209,24 @@ fn env(key: &str) -> Option<String> {
         .filter(|value| !value.trim().is_empty())
 }
 
-/// Mails the link on the organizer origin's `/reset-password` page. Without a
-/// mail service on a local origin it is printed in the server log, as the
-/// account routes do. Called after the commit, so the link already works;
-/// the sending itself runs detached.
+/// Mails the organizer's reset link. Called after commit so the link already
+/// works. The sending itself runs detached.
 fn send_invitation(address: &str, name: &str, value: &str) {
     let origin = env("ORGANIZER_ORIGIN").unwrap_or_else(|| "http://localhost:3001".into());
     let link = format!(
         "{}/reset-password?token={value}",
         origin.trim_end_matches('/')
     );
-    let local = origin.contains("://localhost") || origin.contains("://127.0.0.1");
+    let local = url::Url::parse(&origin).is_ok_and(|url| {
+        matches!(url.scheme(), "http" | "https")
+            && url.host_str().is_some_and(|host| {
+                host == "localhost" || host == "127.0.0.1" || host.ends_with(".localhost")
+            })
+    });
     let mail = env("RESEND_API_KEY").zip(env("MAIL_FROM"));
     let (address, name) = (address.to_owned(), name.to_owned());
     std::thread::spawn(move || {
+        let kind = MailKind::InternalInvitation;
         let subject = "You're invited to KEMXTRI / Anda diundang ke KEMXTRI";
         let body = format!(
             "Hi {name},\n\nSet your KEMXTRI password to sign in to Console and Studio:\n{link}\n\n\
@@ -239,12 +244,10 @@ fn send_invitation(address: &str, name: &str, value: &str) {
                     json!({ "from": from, "to": address, "subject": subject, "text": body }),
                 );
             if result.is_err() {
-                eprintln!("Invitation email to {address} failed");
+                kind.log("provider_failed");
             }
-        } else if local {
-            println!("[mail] To: {address}\n{subject}\n{link}");
         } else {
-            eprintln!("Invitation for {address} not sent: email delivery is not configured");
+            kind.capture(local, &link);
         }
     });
 }

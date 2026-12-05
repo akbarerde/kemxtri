@@ -37,9 +37,10 @@ tauri-plugin-dialog.workspace = true
 tauri-plugin-http.workspace = true
 tauri-plugin-single-instance.workspace = true
 tauri-specta.workspace = true
+tempfile.workspace = true
 thiserror.workspace = true
 time.workspace = true
-uuid.workspace = true
+uuid = { workspace = true, features = ["v4"] }
 ureq.workspace = true
 zip.workspace = true
 

@@ -78,7 +78,13 @@ async fn upgrade_legacy_copy() {
             .iter()
             .map(|step| (step.module.as_str(), step.version))
             .collect::<Vec<_>>(),
-        [("system", 2), ("studio", 7), ("hub_data", 1)]
+        [
+            ("system", 2),
+            ("system", 3),
+            ("studio", 7),
+            ("studio", 8),
+            ("hub_data", 1)
+        ]
     );
     assert_eq!(before, legacy_fingerprint(&pool).await);
     assert!(apply(&pool, modules()).await.unwrap().is_empty());
@@ -123,13 +129,16 @@ async fn legacy_fingerprint(pool: &Pool) -> String {
         Ok(tx.query_one(
             "SELECT jsonb_build_array(
                 (SELECT jsonb_agg(to_jsonb(m) ORDER BY module, version) FROM public.schema_migrations m
-                 WHERE module <> 'hub_data' AND (module, version) NOT IN (('studio', 7), ('system', 2))),
-                (SELECT jsonb_agg(to_jsonb(i) - 'request_fingerprint' ORDER BY user_id, key) FROM system.idempotency i),
+                 WHERE module <> 'hub_data' AND (module, version) NOT IN
+                     (('studio', 7), ('studio', 8), ('system', 2), ('system', 3))),
+                (SELECT jsonb_agg(to_jsonb(i) - 'request_fingerprint' - 'scope' - 'result_expired' - 'replay_projects'
+                                  ORDER BY user_id, key) FROM system.idempotency i),
                 (SELECT jsonb_agg(to_jsonb(u) ORDER BY id) FROM accounts.users u),
                 (SELECT jsonb_agg(to_jsonb(s) ORDER BY token_hash) FROM accounts.sessions s),
                 (SELECT jsonb_agg(to_jsonb(p) ORDER BY user_id) FROM organizer.profiles p),
                 (SELECT jsonb_agg(to_jsonb(o) ORDER BY id) FROM sales.orders o),
                 (SELECT jsonb_agg(to_jsonb(p) ORDER BY id) FROM studio.projects p),
+                (SELECT jsonb_agg(to_jsonb(w) - 'retirement_scope' ORDER BY id) FROM studio.wristbands w),
                 (SELECT jsonb_agg(to_jsonb(b) ORDER BY project_id, version) FROM studio.bundles b),
                 (SELECT jsonb_agg(to_jsonb(c) - 'audit_ref' ORDER BY code) FROM studio.issued_codes c),
                 (SELECT jsonb_agg(to_jsonb(j) ORDER BY entry_id, position) FROM finance.entry_lines j)
@@ -164,6 +173,12 @@ async fn empty_tenants_and_rollback() {
     .unwrap();
 
     let mut broken = modules();
+    broken[0].steps = &[
+        (1, ""),
+        (2, ""),
+        (3, ""),
+        (4, "CREATE TABLE system.rolled_back (id int)"),
+    ];
     broken.last_mut().unwrap().steps = &[
         (1, ""),
         (
@@ -174,8 +189,8 @@ async fn empty_tenants_and_rollback() {
     assert!(apply(&pool, broken).await.is_err());
     run(&pool, |tx| {
         let row = tx.query_one(
-            "SELECT to_regclass('identity.rolled_back') IS NULL AND NOT EXISTS (
-                 SELECT FROM public.schema_migrations WHERE module = 'hub_data' AND version = 2
+            "SELECT to_regclass('system.rolled_back') IS NULL AND to_regclass('identity.rolled_back') IS NULL AND NOT EXISTS (
+                 SELECT FROM public.schema_migrations WHERE (module, version) IN (('system', 4), ('hub_data', 2))
              )",
             &[],
         )?;

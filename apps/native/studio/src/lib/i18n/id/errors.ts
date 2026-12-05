@@ -7,6 +7,19 @@ export const errors: Messages<typeof en> = {
     "Sebagian rentang nomor ini sudah terdaftar. Pilih awalan atau nomor awal lain.",
   "error.studio.changedDuringCheckIn":
     "Proyek berubah selama check-in. Lakukan check-in lagi untuk membagikan versi terbaru.",
+  "error.studio.projectQueuePending":
+    "Studio masih memegang proyek ini. Selesaikan sinkronisasi perubahan dalam antrean sebelum melepasnya.",
+  "error.studio.wristbandSyncInFlight": "Tunggu sinkronisasi gelang ini selesai, lalu coba lagi.",
+  "error.studio.publishPending": "Hubungkan kembali folder keluaran agar Studio dapat menyelesaikan penerbitan berkas proyek ini.",
+  "error.studio.returnMustRetry": "Coba lagi pengembalian ini untuk memastikan status lembar sebelum melepas proyek.",
+  "error.studio.productionReportMustRetry": "Coba lagi laporan produksi ini untuk mencatat lembar yang digunakan PDF yang sudah terbit.",
+  "error.studio.publicationPending": "Selesaikan penerbitan hasil Generate yang tertunda sebelum mengganti atau menghapus data proyeknya.",
+  "error.studio.reservationFactsPending": "Sinkronkan riwayat cetak gelang sebelum memulihkan salinan lama atau membuka kunci dataset.",
+  "error.studio.deletePending": "Selesaikan antrean penghapusan di Sinkronisasi sebelum memulihkan atau mengganti proyek ini.",
+  "error.studio.deleteProofRequired": "Penghapusan proyek memerlukan konfirmasi asal dari Studio.",
+  "error.studio.confirmLegacyReturn": "Periksa keluaran asli. Coba lagi untuk mengembalikan lembar yang belum diterbitkan. Buang pengembalian ini jika PDF sudah terbit.",
+  "error.studio.retirementInFlight":
+    "Studio menunggu konfirmasi server atas penonaktifan kode gelang ini. Coba ubah lagi setelah sinkronisasi selesai.",
   "error.dataset.codesExhausted":
     "Kode unik tidak mencukupi. Gunakan kode yang lebih panjang atau awalan lain.",
   "error.generate.codeClash":

@@ -29,7 +29,11 @@ function completed(process, name) {
 async function deploy() {
   const args = process.argv.slice(2)
   const rollback = args.length === 1 && args[0] === "--rollback"
-  if (args.length && !rollback) throw new Error("Usage: pnpm prod:deploy [--rollback]")
+  const prepare = args.length === 1 && args[0] === "--prepare-fallback"
+  const cutover = args.length === 1 && args[0] === "--prepare-studio-cutover"
+  if (args.length && !rollback && !prepare && !cutover) {
+    throw new Error("Usage: pnpm prod:deploy [--prepare-fallback | --prepare-studio-cutover | --rollback]")
+  }
   if (git("status", "--porcelain", "--untracked-files=normal")) {
     throw new Error(
       "Commit or remove the working tree changes before deploying."
@@ -54,7 +58,8 @@ async function deploy() {
   const release = readFileSync(new URL("release.sh", import.meta.url), "utf8")
     .replaceAll("\r\n", "\n")
   const head = git("rev-parse", "HEAD")
-  const operation = rollback ? ["rollback"] : ["deploy", head]
+  const mode = prepare ? "prepare-fallback" : cutover ? "prepare-studio-cutover" : "deploy"
+  const operation = rollback ? ["rollback"] : [mode, head]
   const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'"
   const remote = ["bash", "-c", quote(release), "--", ...operation, ...domains].join(" ")
   const server = spawn(

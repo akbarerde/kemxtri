@@ -1,9 +1,8 @@
 use std::collections::{HashMap, HashSet};
 
+use crate::{DbError, Pool, quote_identifier};
 use kemxtri_kernel::clock::{Clock, SystemClock};
 use postgres::NoTls;
-
-use crate::{DbError, Pool, quote_identifier};
 
 #[derive(Clone, Copy, Debug)]
 pub struct ModuleMigrations {
@@ -43,6 +42,7 @@ pub const SYSTEM_MIGRATIONS: ModuleMigrations = ModuleMigrations {
             2,
             "ALTER TABLE system.idempotency ADD COLUMN request_fingerprint BYTEA;",
         ),
+        (3, include_str!("durable_work.sql")),
     ],
 };
 
@@ -52,13 +52,11 @@ pub fn migrate(
 ) -> Result<Vec<AppliedMigration>, DbError> {
     validate_order(modules)?;
 
-    // A dedicated connection holds the lock while the worker commits each module.
-    let mut lock_connection = pool.config.connect(NoTls)?;
-    let mut lock = lock_connection.transaction()?;
-    lock.batch_execute("SELECT pg_advisory_xact_lock(4207)")?;
-
-    let mut connection = pool.connections.get()?;
-    connection.batch_execute(
+    let mut connection = pool.config.connect(NoTls)?;
+    // Release writers require an exact schema. Apply the entire ordered plan or leave the old one intact.
+    let mut tx = connection.transaction()?;
+    tx.batch_execute("SELECT pg_advisory_xact_lock(4207)")?;
+    tx.batch_execute(
         "CREATE TABLE IF NOT EXISTS public.schema_migrations (
             module TEXT NOT NULL,
             version INT NOT NULL,
@@ -66,7 +64,7 @@ pub fn migrate(
             PRIMARY KEY (module, version)
         )",
     )?;
-    let versions = applied_versions(&mut connection, modules)?;
+    let versions = applied_versions(&mut tx, modules)?;
 
     let mut applied = Vec::new();
     for module in modules {
@@ -75,7 +73,6 @@ pub fn migrate(
         if steps.is_empty() {
             continue;
         }
-        let mut tx = connection.transaction()?;
         let schema = quote_identifier(module.schema);
         tx.batch_execute(&format!("CREATE SCHEMA IF NOT EXISTS {schema}"))?;
         for &(version, sql) in steps {
@@ -94,9 +91,8 @@ pub fn migrate(
                 version,
             });
         }
-        tx.commit()?;
     }
-    lock.commit()?;
+    tx.commit()?;
     Ok(applied)
 }
 
@@ -104,7 +100,7 @@ pub fn migrate(
 pub fn require_current(pool: &Pool, modules: &[ModuleMigrations]) -> Result<(), DbError> {
     validate_order(modules)?;
     let mut connection = pool.connections.get()?;
-    let versions = applied_versions(&mut connection, modules)?;
+    let versions = applied_versions(&mut *connection, modules)?;
     for module in modules {
         let current = versions.get(module.module).copied().unwrap_or_default();
         if current < module.steps.len() {
@@ -118,7 +114,7 @@ pub fn require_current(pool: &Pool, modules: &[ModuleMigrations]) -> Result<(), 
 }
 
 fn applied_versions(
-    connection: &mut postgres::Client,
+    connection: &mut impl postgres::GenericClient,
     modules: &[ModuleMigrations],
 ) -> Result<HashMap<String, usize>, DbError> {
     let mut versions = HashMap::new();

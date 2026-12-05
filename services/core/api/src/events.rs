@@ -14,10 +14,10 @@ use axum::{
 };
 use futures_util::{Stream, StreamExt, stream};
 use http_body::{Body as HttpBody, Frame, SizeHint};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tokio::sync::{broadcast, watch};
 
-#[derive(Clone, Copy, Serialize)]
+#[derive(Clone, Copy, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Topic {
     Partners,
@@ -48,6 +48,23 @@ impl Default for Events {
 impl Events {
     pub fn close(&self) {
         self.closing.send_replace(true);
+    }
+
+    pub(crate) fn publish(&self, topic: Topic) {
+        let _ = self.topics.send(topic);
+    }
+
+    pub(crate) fn publish_after_commit(
+        &self,
+        tx: &kemxtri_postgres::Tx<'_>,
+        topics: &'static [Topic],
+    ) {
+        let events = self.clone();
+        tx.after_commit(move || {
+            for &topic in topics {
+                events.publish(topic);
+            }
+        });
     }
 
     pub(crate) fn notify_after(self, response: Response, topics: &'static [Topic]) -> Response {
