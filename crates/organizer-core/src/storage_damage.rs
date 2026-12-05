@@ -450,7 +450,7 @@ pub fn activate_replacements(
             unit_ids.insert(*id);
         }
     }
-    release.activation = (!unit_ids.is_empty()).then(|| ReplacementActivation {
+    release.activation = (!unit_ids.is_empty()).then_some(ReplacementActivation {
         scope,
         order_id,
         actor_id,
