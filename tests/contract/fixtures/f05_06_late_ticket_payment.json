@@ -1,0 +1,716 @@
+{
+  "order": {
+    "id": "fixture-order-01",
+    "payment_instructions_available_at": "14:00:00",
+    "expires_at": "14:15:00",
+    "ticket_amount": 200000,
+    "service_fee": 10000,
+    "currency": "IDR",
+    "holders": {
+      "fixture-holder-a": "regular",
+      "fixture-holder-b": "vip"
+    }
+  },
+  "payment": {
+    "merchant": "fixture-merchant",
+    "reference": "fixture-payment-01",
+    "order": "fixture-order-01",
+    "amount": 210000,
+    "currency": "IDR",
+    "status": "succeeded",
+    "paid_at": "14:14:00",
+    "received_at": "14:20:00"
+  },
+  "available": {
+    "activity": 2,
+    "regular": 1,
+    "vip": 1
+  },
+  "cases": [
+    {
+      "id": "UAT-072-late-all-free",
+      "steps": [
+        {
+          "notice": {
+            "paid_at": "14:15:01"
+          },
+          "expect": "reallocated"
+        },
+        {
+          "notice": {
+            "paid_at": "14:15:01",
+            "received_at": "14:25:00"
+          },
+          "expect": "reallocated"
+        }
+      ]
+    },
+    {
+      "id": "UAT-072-late-type-shortfall",
+      "steps": [
+        {
+          "notice": {
+            "paid_at": "14:16:00"
+          },
+          "available": {
+            "vip": 0
+          },
+          "expect": "refund_pending"
+        },
+        {
+          "notice": {
+            "paid_at": "14:16:00",
+            "received_at": "14:25:00"
+          },
+          "available": {
+            "vip": 1
+          },
+          "expect": "refund_pending"
+        }
+      ]
+    },
+    {
+      "id": "UAT-072-late-identity-held",
+      "steps": [
+        {
+          "notice": {
+            "paid_at": "14:16:00"
+          },
+          "claims": {
+            "fixture-holder-b": {
+              "held_until": "14:31:00",
+              "reservation": "fixture-blocker-b"
+            }
+          },
+          "expect": "refund_pending"
+        }
+      ]
+    },
+    {
+      "id": "UAT-073-paid-on-time-activity-full",
+      "steps": [
+        {
+          "notice": {},
+          "available": {
+            "activity": 0
+          },
+          "claims": {
+            "fixture-unrelated-holder": {
+              "ticket": "fixture-other-ticket"
+            }
+          },
+          "expect": "refund_pending"
+        },
+        {
+          "notice": {
+            "received_at": "14:25:00"
+          },
+          "expect": "refund_pending"
+        },
+        {
+          "refund_confirmed": "fixture-refund-other",
+          "expect": "refund_pending"
+        },
+        {
+          "refund_confirmed": "fixture-refund-fixture-payment-01",
+          "expect": "refunded"
+        },
+        {
+          "refund_confirmed": "fixture-refund-fixture-payment-01",
+          "expect": "refunded"
+        },
+        {
+          "notice": {
+            "received_at": "14:34:00"
+          },
+          "expect": "refunded"
+        }
+      ]
+    },
+    {
+      "id": "UAT-074-origin-holds-whole-group",
+      "steps": [
+        {
+          "notice": {},
+          "origin_holds_group": true,
+          "expect": "issued_from_hold",
+          "available": {
+            "activity": 0,
+            "regular": 0,
+            "vip": 0
+          }
+        },
+        {
+          "notice": {
+            "received_at": "14:25:00"
+          },
+          "expect": "issued_from_hold"
+        }
+      ]
+    },
+    {
+      "id": "quota-and-held-identity-block-at-first-check",
+      "steps": [
+        {
+          "notice": {},
+          "available": {
+            "activity": 1
+          },
+          "claims": {
+            "fixture-holder-b": {
+              "held_until": "14:31:00",
+              "reservation": "fixture-blocker-b"
+            }
+          },
+          "expect": "refund_pending"
+        },
+        {
+          "notice": {
+            "status": "failed",
+            "paid_at": null,
+            "received_at": "14:25:00"
+          },
+          "expect": "reconcile",
+          "conflict_count": 1
+        },
+        {
+          "recheck_at": "14:31:00",
+          "available": {
+            "activity": 2
+          },
+          "claims": {},
+          "expect": "refund_pending",
+          "conflict_count": 1
+        }
+      ]
+    },
+    {
+      "id": "UAT-075-origin-released-and-free",
+      "steps": [
+        {
+          "notice": {},
+          "expect": "reallocated"
+        },
+        {
+          "notice": {
+            "received_at": "14:25:00"
+          },
+          "available": {
+            "regular": 0
+          },
+          "expect": "reallocated"
+        }
+      ]
+    },
+    {
+      "id": "UAT-076-wait-replay-expiry",
+      "steps": [
+        {
+          "notice": {},
+          "claims": {
+            "fixture-holder-b": {
+              "held_until": "14:31:00",
+              "reservation": "fixture-blocker-b"
+            }
+          },
+          "expect": "waiting",
+          "wait_until": "14:31:00"
+        },
+        {
+          "notice": {
+            "received_at": "14:25:00"
+          },
+          "expect": "waiting",
+          "wait_until": "14:31:00"
+        },
+        {
+          "recheck_at": "14:30:59",
+          "expect": "waiting",
+          "wait_until": "14:31:00"
+        },
+        {
+          "notice": {
+            "received_at": "14:31:01"
+          },
+          "claims": {},
+          "expect": "waiting",
+          "wait_until": "14:31:00"
+        },
+        {
+          "recheck_at": "14:31:01",
+          "expect": "reallocated",
+          "wait_until": "14:31:00"
+        },
+        {
+          "recheck_at": "14:32:00",
+          "expect": "reallocated",
+          "wait_until": "14:31:00"
+        },
+        {
+          "notice": {
+            "received_at": "14:32:00"
+          },
+          "expect": "reallocated",
+          "wait_until": "14:31:00"
+        }
+      ]
+    },
+    {
+      "id": "UAT-076-wait-for-two-original-blockers",
+      "steps": [
+        {
+          "notice": {},
+          "claims": {
+            "fixture-holder-a": {
+              "held_until": "14:28:00",
+              "reservation": "fixture-blocker-a"
+            },
+            "fixture-holder-b": {
+              "held_until": "14:31:00",
+              "reservation": "fixture-blocker-b"
+            }
+          },
+          "expect": "waiting",
+          "wait_until": "14:31:00"
+        },
+        {
+          "recheck_at": "14:28:01",
+          "claims": {
+            "fixture-holder-b": {
+              "held_until": "14:31:00",
+              "reservation": "fixture-blocker-b"
+            }
+          },
+          "expect": "waiting",
+          "wait_until": "14:31:00"
+        },
+        {
+          "recheck_at": "14:31:00",
+          "claims": {},
+          "expect": "reallocated",
+          "wait_until": "14:31:00"
+        }
+      ]
+    },
+    {
+      "id": "UAT-076-early-release",
+      "steps": [
+        {
+          "notice": {},
+          "claims": {
+            "fixture-holder-b": {
+              "reservation": "fixture-blocker-b",
+              "held_until": "14:31:00"
+            }
+          },
+          "expect": "waiting",
+          "wait_until": "14:31:00"
+        },
+        {
+          "notice": {
+            "received_at": "14:26:00"
+          },
+          "claims": {},
+          "expect": "waiting",
+          "wait_until": "14:31:00"
+        },
+        {
+          "recheck_at": "14:26:00",
+          "expect": "reallocated",
+          "wait_until": "14:31:00"
+        },
+        {
+          "recheck_at": "14:31:00",
+          "expect": "reallocated",
+          "wait_until": "14:31:00"
+        }
+      ]
+    },
+    {
+      "id": "UAT-078-early-release-followed-by-new-reservation",
+      "steps": [
+        {
+          "notice": {},
+          "claims": {
+            "fixture-holder-b": {
+              "reservation": "fixture-blocker-b",
+              "held_until": "14:31:00"
+            }
+          },
+          "expect": "waiting",
+          "wait_until": "14:31:00"
+        },
+        {
+          "recheck_at": "14:26:00",
+          "claims": {
+            "fixture-holder-b": {
+              "reservation": "fixture-blocker-new",
+              "held_until": "14:45:00"
+            }
+          },
+          "expect": "refund_pending",
+          "wait_until": "14:31:00"
+        },
+        {
+          "notice": {
+            "received_at": "14:32:00"
+          },
+          "expect": "refund_pending",
+          "wait_until": "14:31:00"
+        }
+      ]
+    },
+    {
+      "id": "UAT-077-identity-already-ticketed",
+      "steps": [
+        {
+          "notice": {},
+          "claims": {
+            "fixture-holder-a": {
+              "ticket": "fixture-other-ticket"
+            },
+            "fixture-holder-b": {
+              "held_until": "14:31:00",
+              "reservation": "fixture-blocker-b"
+            }
+          },
+          "expect": "refund_pending"
+        },
+        {
+          "recheck_at": "14:31:00",
+          "expect": "refund_pending"
+        }
+      ]
+    },
+    {
+      "id": "UAT-077-identity-ticketed-during-wait",
+      "steps": [
+        {
+          "notice": {},
+          "claims": {
+            "fixture-holder-b": {
+              "held_until": "14:31:00",
+              "reservation": "fixture-blocker-b"
+            }
+          },
+          "expect": "waiting",
+          "wait_until": "14:31:00"
+        },
+        {
+          "recheck_at": "14:26:00",
+          "claims": {
+            "fixture-holder-b": {
+              "ticket": "fixture-other-ticket"
+            }
+          },
+          "expect": "refund_pending",
+          "wait_until": "14:31:00"
+        },
+        {
+          "notice": {
+            "received_at": "14:27:00"
+          },
+          "expect": "refund_pending",
+          "wait_until": "14:31:00"
+        },
+        {
+          "recheck_at": "14:31:00",
+          "expect": "refund_pending",
+          "wait_until": "14:31:00"
+        }
+      ]
+    },
+    {
+      "id": "UAT-078-final-type-shortfall",
+      "steps": [
+        {
+          "notice": {},
+          "claims": {
+            "fixture-holder-b": {
+              "held_until": "14:31:00",
+              "reservation": "fixture-blocker-b"
+            }
+          },
+          "expect": "waiting",
+          "wait_until": "14:31:00"
+        },
+        {
+          "recheck_at": "14:31:00",
+          "available": {
+            "vip": 0
+          },
+          "claims": {},
+          "expect": "refund_pending",
+          "wait_until": "14:31:00"
+        },
+        {
+          "recheck_at": "14:32:00",
+          "available": {
+            "vip": 1
+          },
+          "expect": "refund_pending",
+          "wait_until": "14:31:00"
+        }
+      ]
+    },
+    {
+      "id": "UAT-078-new-blocker-cannot-extend-wait",
+      "steps": [
+        {
+          "notice": {},
+          "claims": {
+            "fixture-holder-b": {
+              "held_until": "14:31:00",
+              "reservation": "fixture-blocker-b"
+            }
+          },
+          "expect": "waiting",
+          "wait_until": "14:31:00"
+        },
+        {
+          "recheck_at": "14:31:00",
+          "claims": {
+            "fixture-holder-a": {
+              "held_until": "14:45:00",
+              "reservation": "fixture-blocker-new"
+            }
+          },
+          "expect": "refund_pending",
+          "wait_until": "14:31:00"
+        }
+      ]
+    },
+    {
+      "id": "paid-at-deadline-and-received-afterwards",
+      "steps": [
+        {
+          "notice": {
+            "paid_at": "14:15:00"
+          },
+          "claims": {
+            "fixture-holder-b": {
+              "held_until": "14:31:00",
+              "reservation": "fixture-blocker-b"
+            }
+          },
+          "expect": "waiting",
+          "wait_until": "14:31:00"
+        }
+      ]
+    },
+    {
+      "id": "paid-at-receipt-time",
+      "steps": [
+        {
+          "notice": { "paid_at": "14:20:00", "received_at": "14:20:00" },
+          "expect": "reallocated"
+        }
+      ]
+    },
+    {
+      "id": "confirmation-mismatch-then-corrected",
+      "steps": [
+        {
+          "notice": {
+            "amount": 200000
+          },
+          "expect": "reconcile"
+        },
+        {
+          "notice": {
+            "currency": "USD"
+          },
+          "expect": "reconcile"
+        },
+        {
+          "notice": {
+            "merchant": "fixture-other-merchant"
+          },
+          "expect": "reconcile"
+        },
+        {
+          "notice": {
+            "order": "fixture-other-order"
+          },
+          "expect": "reconcile"
+        },
+        {
+          "notice": {
+            "paid_at": null
+          },
+          "expect": "reconcile"
+        },
+        {
+          "notice": {
+            "status": "processing"
+          },
+          "expect": "reconcile"
+        },
+        {
+          "notice": { "reference": "" },
+          "expect": "reconcile"
+        },
+        {
+          "notice": { "reference": null },
+          "expect": "reconcile"
+        },
+        {
+          "notice": { "paid_at": "invalid" },
+          "expect": "reconcile"
+        },
+        {
+          "notice": { "received_at": "invalid" },
+          "expect": "reconcile"
+        },
+        {
+          "notice": { "paid_at": "14:14:00+07:00" },
+          "expect": "reconcile"
+        },
+        {
+          "notice": { "paid_at": "13:59:59" },
+          "expect": "reconcile"
+        },
+        {
+          "notice": { "paid_at": "14:20:01" },
+          "expect": "reconcile"
+        },
+        {
+          "notice": { "paid_at": "14:00:00" },
+          "expect": "reallocated"
+        }
+      ]
+    },
+    {
+      "id": "pending-then-definitive-and-distinct-receipt",
+      "steps": [
+        {
+          "notice": {
+            "status": "pending",
+            "paid_at": null
+          },
+          "expect": "payment_pending"
+        },
+        {
+          "notice": {},
+          "expect": "reallocated"
+        },
+        {
+          "notice": {
+            "status": "pending",
+            "paid_at": null,
+            "received_at": "14:22:00"
+          },
+          "expect": "reallocated"
+        },
+        {
+          "notice": {
+            "reference": "fixture-payment-02",
+            "received_at": "14:25:00"
+          },
+          "expect": "separate_receipt"
+        }
+      ]
+    },
+    {
+      "id": "definitive-success-then-failure-same-reference",
+      "steps": [
+        {
+          "notice": {},
+          "expect": "reallocated"
+        },
+        {
+          "notice": {
+            "status": "failed",
+            "paid_at": null,
+            "received_at": "14:25:00"
+          },
+          "expect": "reconcile",
+          "conflict_count": 1
+        },
+        {
+          "notice": {
+            "status": "failed",
+            "paid_at": null,
+            "received_at": "14:26:00"
+          },
+          "expect": "reconcile",
+          "conflict_count": 1
+        },
+        {
+          "notice": {
+            "received_at": "14:27:00"
+          },
+          "expect": "reallocated",
+          "conflict_count": 1
+        }
+      ]
+    },
+    {
+      "id": "definitive-failure-then-success-same-reference",
+      "steps": [
+        {
+          "notice": {
+            "status": "failed",
+            "paid_at": null
+          },
+          "expect": "payment_failed"
+        },
+        {
+          "notice": {
+            "received_at": "14:25:00"
+          },
+          "expect": "reconcile",
+          "conflict_count": 1
+        },
+        {
+          "notice": {
+            "received_at": "14:26:00"
+          },
+          "expect": "reconcile",
+          "conflict_count": 1
+        },
+        {
+          "notice": {
+            "status": "failed",
+            "paid_at": null,
+            "received_at": "14:27:00"
+          },
+          "expect": "payment_failed",
+          "conflict_count": 1
+        }
+      ]
+    },
+    {
+      "id": "definitive-success-then-changed-payment-time",
+      "steps": [
+        {
+          "notice": {},
+          "claims": {
+            "fixture-holder-b": {
+              "held_until": "14:31:00",
+              "reservation": "fixture-blocker-b"
+            }
+          },
+          "expect": "waiting",
+          "wait_until": "14:31:00"
+        },
+        {
+          "notice": {
+            "paid_at": "14:16:00",
+            "received_at": "14:25:00"
+          },
+          "expect": "reconcile",
+          "wait_until": "14:31:00",
+          "conflict_count": 1
+        },
+        {
+          "recheck_at": "14:31:00",
+          "claims": {},
+          "expect": "reconcile",
+          "wait_until": "14:31:00",
+          "conflict_count": 1
+        }
+      ]
+    }
+  ]
+}
