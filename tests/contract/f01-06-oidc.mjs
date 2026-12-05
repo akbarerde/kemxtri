@@ -3,10 +3,17 @@ import { createHash, generateKeyPairSync, randomBytes, sign } from "node:crypto"
 import { createServer, request as httpRequest } from "node:http"
 import { spawn } from "node:child_process"
 import { once } from "node:events"
-import { mkdtemp, realpath, rm } from "node:fs/promises"
+import {
+  access,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  realpath,
+  rm,
+} from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { dirname, join, resolve } from "node:path"
-import { createInterface } from "node:readline"
+import { dirname, extname, join, resolve } from "node:path"
 import { setTimeout as delay } from "node:timers/promises"
 import { serveBrowserFixture } from "./f01-06-browser-fixture.mjs"
 
@@ -40,11 +47,22 @@ if (interactive) {
 }
 assert.ok(process.argv[2], "pass the local Core binary")
 const binary = idpOnly ? null : resolve(process.argv[2])
+// Change notifications reach Core through the durable outbox, so the smoke runs
+// the Worker beside Core as production does.
+const workerBinary = idpOnly
+  ? null
+  : resolve(
+      process.env.KEMXTRI_F01_06_WORKER ??
+        join(dirname(binary), `kemxtri-core-worker${extname(binary)}`)
+    )
+if (workerBinary) await access(workerBinary)
 const tempRoot = await realpath(tmpdir())
 const scratch = idpOnly
   ? null
   : await mkdtemp(join(tempRoot, "kemxtri-f0106-http-"))
 if (scratch) assert.equal(dirname(scratch), tempRoot)
+const mailDirectory = scratch ? join(scratch, "mail") : null
+if (mailDirectory) await mkdir(mailDirectory)
 const hosts = idpOnly
   ? {
       main: "main.f0106.localhost",
@@ -265,6 +283,7 @@ const env = {
   SystemRoot: process.env.SystemRoot,
   DATABASE_URL: db.href,
   DATA_DIR: scratch,
+  HUB_LOCAL_MAIL_DIR: mailDirectory,
   HOST: "127.0.0.1",
   PORT: String(port),
   MARKETPLACE_ORIGIN: origin(hosts.main),
@@ -284,6 +303,7 @@ const env = {
   OIDC_END_SESSION_URL: `${issuer}/end-session`,
 }
 let core
+let worker
 let fixtureClientIp = "192.0.2.1"
 
 const request = (host, path, init = {}) =>
@@ -582,7 +602,7 @@ async function testDesktop(flow, parallelFlow, expectedId, keepActive = false) {
 
 async function startCore(allowLegacy) {
   core = spawn(binary, [], {
-    stdio: ["ignore", "pipe", "ignore"],
+    stdio: "ignore",
     windowsHide: true,
     env: { ...env, OIDC_ALLOW_LEGACY_SESSIONS: allowLegacy ? "true" : "" },
   })
@@ -606,91 +626,102 @@ async function startCore(allowLegacy) {
     ready,
     "Core did not become ready with the synthetic database and provider"
   )
+  // Core has applied the migrations, which the Worker requires at startup.
+  worker = spawn(workerBinary, [], {
+    stdio: "ignore",
+    windowsHide: true,
+    env,
+  })
+  worker.on("error", () => {})
+}
+
+async function stopProcess(child) {
+  if (child?.pid && child.exitCode === null && child.signalCode === null) {
+    const stopped = once(child, "exit")
+    child.kill()
+    await stopped
+  }
 }
 
 async function stopCore() {
-  if (core?.pid && core.exitCode === null && core.signalCode === null) {
-    const stopped = once(core, "exit")
-    core.kill()
-    await stopped
+  await stopProcess(worker)
+  await stopProcess(core)
+}
+
+// The isolated process has no mail provider configuration. Its localhost
+// Organizer captures the temporary invite link in the private fixture folder.
+async function capturedInvitation() {
+  for (let attempt = 0; attempt < 150; attempt++) {
+    const name = (await readdir(mailDirectory)).find(
+      (file) => file.startsWith("internal-invitation-") && file.endsWith(".txt")
+    )
+    if (name) {
+      const path = join(mailDirectory, name)
+      const link = new URL((await readFile(path, "utf8")).trim())
+      await rm(path)
+      assert.equal(link.pathname, "/reset-password")
+      return link.searchParams.get("token")
+    }
+    await delay(100)
   }
+  return null
 }
 
 async function testStaffInvitation(headers) {
   const email = "invited@example.test"
   const password = `Synthetic-${opaque()}`
-  const lines = createInterface({ input: core.stdout })
-  const deadline = setTimeout(() => lines.close(), 15_000)
-  try {
-    // The isolated process has no mail provider configuration. Its localhost
-    // Organizer emits the temporary invite link only to this pipe.
-    const inviteToken = (async () => {
-      for await (const line of lines) {
-        if (line.startsWith("https://localhost/reset-password?")) {
-          return new URL(line).searchParams.get("token")
-        }
-      }
-      return null
-    })()
-    const invited = await post(
-      hosts.organizer,
-      "/api/v1/rpc/invite_user",
-      { email, name: "Synthetic Invite", role: "staff" },
-      headers
-    )
-    assert.equal(invited.status, 200)
-    const invitedId = (await invited.json()).id
-    const token = await inviteToken
-    assert.ok(token, "fixture invitation did not produce a setup link")
-    const origin = { origin: `https://${hosts.organizer}` }
-    assert.equal(
-      (
-        await post(
-          hosts.organizer,
-          "/api/auth/reset-password",
-          { token, newPassword: password },
-          origin
-        )
-      ).status,
-      204
-    )
-    const prior = identity
-    identity = { subject: "synthetic-invite", email, verified: true }
-    try {
-      const activation = await post(
+  const invited = await post(
+    hosts.organizer,
+    "/api/v1/rpc/invite_user",
+    { email, name: "Synthetic Invite", role: "staff" },
+    headers
+  )
+  assert.equal(invited.status, 200)
+  const invitedId = (await invited.json()).id
+  const token = await capturedInvitation()
+  assert.ok(token, "fixture invitation did not produce a setup link")
+  const origin = { origin: `https://${hosts.organizer}` }
+  assert.equal(
+    (
+      await post(
         hosts.organizer,
-        "/api/auth/oidc/activate",
-        { method: "password", email, password },
+        "/api/auth/reset-password",
+        { token, newPassword: password },
         origin
       )
-      assert.equal(activation.status, 200)
-      const response = await finishLogin(
-        hosts.organizer,
-        (await activation.json()).authorizationUrl,
-        activation.headers.getSetCookie()[0]
-      )
-      assert.equal(
-        response.headers.get("location"),
-        "/sign-in?oidcDesktop=ready"
-      )
-      assert.equal(
-        response.headers
-          .getSetCookie()
-          .some((value) => value.startsWith("__Host-kemxtri-organizer=")),
-        false
-      )
-      const staffSession = await login(hosts.team)
-      const current = await request(hosts.team, "/api/auth/get-session", {
-        headers: { cookie: cookie(staffSession) },
-      })
-      assert.equal((await current.json()).user.id, invitedId)
-      return invitedId
-    } finally {
-      identity = prior
-    }
+    ).status,
+    204
+  )
+  const prior = identity
+  identity = { subject: "synthetic-invite", email, verified: true }
+  try {
+    const activation = await post(
+      hosts.organizer,
+      "/api/auth/oidc/activate",
+      { method: "password", email, password },
+      origin
+    )
+    assert.equal(activation.status, 200)
+    const response = await finishLogin(
+      hosts.organizer,
+      (await activation.json()).authorizationUrl,
+      activation.headers.getSetCookie()[0]
+    )
+    assert.equal(response.headers.get("location"), "/sign-in?oidcDesktop=ready")
+    assert.equal(
+      response.headers
+        .getSetCookie()
+        .some((value) => value.startsWith("__Host-kemxtri-organizer=")),
+      false
+    )
+    const staffSession = await login(hosts.team)
+    const current = await request(hosts.team, "/api/auth/get-session", {
+      headers: { cookie: cookie(staffSession) },
+    })
+    assert.equal((await current.json()).user.id, invitedId)
+    return invitedId
   } finally {
-    clearTimeout(deadline)
-    lines.close()
+    identity = prior
   }
 }
 
@@ -700,6 +731,9 @@ async function testRevokedStream(owner, userId) {
   const exchanged = await post(host, "/api/auth/oidc/native/exchange", handoff)
   assert.equal(exchanged.status, 200)
   const stale = { authorization: `Bearer ${(await exchanged.json()).token}` }
+  // Let notifications from earlier writes pass before opening the stream.
+  await delay(1_500)
+  assert.equal(worker.exitCode, null, "the Worker stopped during the smoke")
   const response = await new Promise((resolve, reject) => {
     const input = httpRequest(
       {
