@@ -1,3 +1,5 @@
+pub mod retention;
+
 use kemxtri_organizer_core::price::{MaterialPrice, PriceTable, Tier};
 
 use crate::OrganizerError;
