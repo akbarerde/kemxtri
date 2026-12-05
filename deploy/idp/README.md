@@ -38,7 +38,11 @@ here has been deployed to a server yet: the production VPS is not purchased.
   and Studio. Every redirect URI is `https://<app host>/api/auth/oidc/callback`;
   Console and Studio use the Organizer host. Post-logout URIs are the app roots.
 - Set `OIDC_TRUSTED_AUDIENCES` to the project ID and the three client IDs.
-- Require email verification. Configure the SMTP provider and send a test mail.
+- Email verification is enforced by `EMAIL_VERIFICATION` on the login service in
+  `compose.yaml`. Configure the SMTP provider and send a test mail.
+- Signing out of an application ends the Core session at once. The provider then
+  asks the person to pick the account whose provider session should end. Core
+  always requests a fresh sign-in, so a skipped confirmation is not reused.
 - Add Google with account creation allowed and automatic linking **off**.
 - Revocation adapter: create a service user with the instance role
   `IAM_OWNER_VIEWER`, write its token to `zitadel-viewer-token`, write the value
@@ -52,6 +56,20 @@ Signing out is deliberately not forwarded: it would end the other applications'
 sessions. A sign-in made within seconds after a password change can be revoked
 once more; the person signs in again. To end every session of one person by
 hand, deactivate and reactivate the provider user.
+
+## Local lab
+
+Plain HTTP on loopback with synthetic data. Use a new project name, a private env
+file (`IDP_DOMAIN=127.0.0.1`, `IDP_PUBLIC_URL=http://127.0.0.1:<port>`,
+`IDP_EXTERNAL_SECURE=false`) and remove the volumes afterwards.
+
+1. `docker compose -p <project> --env-file <env> -f compose.yaml -f lab/compose.lab.yaml up -d --wait`
+2. Copy `/zitadel/bootstrap/operator.pat` from `zitadel-api` into a private
+   folder and run `lab/provision.mjs` with the origins listed at the top of
+   `lab/flows.mjs`.
+3. Run `lab/flows.mjs` with a disposable database. It starts Core and the Worker
+   and drives sign-in, verification, reset, sign-out, adapter revocation and the
+   desktop PKCE flows through the real login UI.
 
 ## Backup
 

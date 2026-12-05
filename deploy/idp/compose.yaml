@@ -77,6 +77,9 @@ services:
       NEXT_PUBLIC_BASE_PATH: /ui/v2/login
       ZITADEL_SERVICE_USER_TOKEN_FILE: /zitadel/bootstrap/login-client.pat
       ZITADEL_SESSION_COOKIE_SECRET: ${LOGIN_SESSION_COOKIE_SECRET:?Set LOGIN_SESSION_COOKIE_SECRET}
+      # Without this the login UI lets an unverified address through; Core would
+      # then refuse the sign-in with no way for the person to verify.
+      EMAIL_VERIFICATION: "true"
       CUSTOM_REQUEST_HEADERS: Host:${IDP_DOMAIN},X-Forwarded-Proto:${IDP_PUBLIC_SCHEME:-https}
     volumes:
       - idp_bootstrap:/zitadel/bootstrap:ro
