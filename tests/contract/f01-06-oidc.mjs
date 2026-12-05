@@ -584,7 +584,7 @@ async function startCore(allowLegacy) {
   core = spawn(binary, [], {
     stdio: ["ignore", "pipe", "ignore"],
     windowsHide: true,
-    env: { ...env, OIDC_ALLOW_LEGACY_SESSIONS: String(allowLegacy) },
+    env: { ...env, OIDC_ALLOW_LEGACY_SESSIONS: allowLegacy ? "true" : "" },
   })
   let failedToStart = false
   core.on("error", () => {
@@ -771,6 +771,11 @@ async function runContracts() {
     "MARKETPLACE_ORIGIN",
     "MARKETPLACE_ORIGIN must use HTTPS outside localhost with OIDC",
     `http://${hosts.main}`
+  )
+  await assertIncompleteConfigurationFails(
+    "OIDC_ALLOW_LEGACY_SESSIONS",
+    "OIDC_ALLOW_LEGACY_SESSIONS must be true or empty",
+    "false"
   )
   for (const command of ["validate-config", "migrate", "verify-schema"]) {
     const result = await coreCommand([command])

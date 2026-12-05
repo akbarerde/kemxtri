@@ -32,13 +32,7 @@ pub async fn issue_recovery(
     reviewer: String,
     case_ref: String,
 ) -> Result<Option<String>, CommandError> {
-    if [&user_id, &reviewer, &case_ref].iter().any(|value| {
-        value.is_empty()
-            || value.len() > 128
-            || !value
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
-    }) {
+    if !valid_references([&user_id, &reviewer, &case_ref]) {
         return Ok(None);
     }
     run(pool, move |tx| {
@@ -55,6 +49,104 @@ pub async fn issue_recovery(
                             'ownership_review','succeeded')", &[&reviewer,&user_id,&case_ref])?;
         Ok(Some(value))
     }).await
+}
+
+fn valid_references(values: [&str; 3]) -> bool {
+    values.iter().all(|value| {
+        !value.is_empty()
+            && value.len() <= 128
+            && value
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+    })
+}
+
+/// Release an identity that sign-in bound to a new account, so its owner can
+/// activate an earlier account instead. The new account is disabled and keeps
+/// its data. The reviewer checks that account's activity before running this.
+pub async fn release_identity(
+    pool: &Pool,
+    user_id: String,
+    reviewer: String,
+    case_ref: String,
+) -> Result<bool, CommandError> {
+    if !valid_references([&user_id, &reviewer, &case_ref]) {
+        return Ok(false);
+    }
+    run(pool, move |tx| {
+        // Only an account that sign-in created has neither earlier credential.
+        const CREATED: &str = "SELECT oidc_issuer, oidc_subject FROM accounts.users
+             WHERE id=$1 AND NOT disabled AND kind IN ('attendee','organizer')
+               AND oidc_issuer IS NOT NULL AND password IS NULL AND google_subject IS NULL";
+        let Some(row) = tx.query_opt(CREATED, &[&user_id])? else {
+            return Ok(false);
+        };
+        let issuer: String = row.try_get(0)?;
+        let subject: String = row.try_get(1)?;
+        let identity = OidcIdentity {
+            issuer: &issuer,
+            subject: &subject,
+        };
+        // Same lock order as sign-in: the identity first, then the account.
+        lock_identity(tx, identity)?;
+        let unchanged = tx.query_opt(
+            &format!("{CREATED} AND oidc_issuer=$2 AND oidc_subject=$3 FOR UPDATE"),
+            &[&user_id, &issuer, &subject],
+        )?;
+        if unchanged.is_none() {
+            return Ok(false);
+        }
+        Audit::new(&reviewer, SystemClock.now_unix_ms())
+            .set_context(tx, "oidc_identity_release")?;
+        tx.execute(
+            "UPDATE accounts.users SET disabled=true, oidc_issuer=NULL, oidc_subject=NULL
+             WHERE id=$1",
+            &[&user_id],
+        )?;
+        tx.execute(
+            "DELETE FROM accounts.sessions WHERE user_id=$1",
+            &[&user_id],
+        )?;
+        tx.execute(
+            "DELETE FROM accounts.oidc_handoffs WHERE user_id=$1",
+            &[&user_id],
+        )?;
+        tx.execute("DELETE FROM accounts.links WHERE user_id=$1", &[&user_id])?;
+        tx.execute(
+            "INSERT INTO audit.audit_logs (actor_id,action,target_type,target_ref,reason,outcome)
+             VALUES ($1,'release','oidc_identity',
+                     jsonb_build_object('identity',$2::text,'user_id',$3::text,'case_ref',$4::text),
+                     'ownership_review','succeeded')",
+            &[&reviewer, &identity_digest(identity), &user_id, &case_ref],
+        )?;
+        Ok(true)
+    })
+    .await
+}
+
+fn identity_digest(identity: OidcIdentity<'_>) -> String {
+    let OidcIdentity { issuer, subject } = identity;
+    digest(&format!("{}:{issuer}{subject}", issuer.len()))
+}
+
+/// Keeps refused links and email collisions for support. The identity is only
+/// stored as a digest.
+fn refuse(
+    tx: &Tx<'_>,
+    identity: OidcIdentity<'_>,
+    app: SessionApp,
+    user_id: Option<&str>,
+    reason: &str,
+) -> Result<Option<String>, CommandError> {
+    tx.execute(
+        "INSERT INTO audit.audit_logs (actor_id,action,target_type,target_ref,reason,outcome)
+         VALUES ('service:oidc','link','oidc_identity',
+                 jsonb_strip_nulls(jsonb_build_object(
+                     'identity',$1::text,'application',$2::text,'user_id',$3::text)),
+                 $4,'denied')",
+        &[&identity_digest(identity), &app.as_str(), &user_id, &reason],
+    )?;
+    Ok(None)
 }
 
 pub fn login(
@@ -87,8 +179,17 @@ pub fn login(
         &[&issuer, &subject],
     )?;
     if let Some(row) = linked {
-        if evidence.is_some()
-            || row.try_get::<_, bool>("disabled")?
+        if evidence.is_some() {
+            let id: String = row.try_get("id")?;
+            return refuse(
+                tx,
+                login.identity,
+                app,
+                Some(&id),
+                "identity_already_linked",
+            );
+        }
+        if row.try_get::<_, bool>("disabled")?
             || !row.try_get::<_, bool>("verified")?
             || !app_accepts(app, row.try_get("kind")?)
         {
@@ -125,7 +226,10 @@ pub fn login(
          VALUES ($1,$2,$3,true,$4,$5,$6) ON CONFLICT (email) DO NOTHING",
         &[&id, &email, &name, &kind, &issuer, &subject],
     )?;
-    Ok((inserted == 1).then_some(id))
+    if inserted == 0 {
+        return refuse(tx, login.identity, app, None, "email_in_use");
+    }
+    Ok(Some(id))
 }
 
 // Serialize linkage and verified revocation, including events received before the first login.
@@ -136,6 +240,38 @@ fn lock_identity(tx: &Tx<'_>, identity: OidcIdentity<'_>) -> Result<(), CommandE
         "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
         &[&lock],
     )?;
+    Ok(())
+}
+
+/// Cancel a browser's pending sign-ins and end any session one already attached.
+pub fn cancel_web_flows(
+    tx: &Tx<'_>,
+    origin: &str,
+    browser_hashes: &[String],
+    app: &str,
+) -> Result<(), CommandError> {
+    if browser_hashes.is_empty() {
+        return Ok(());
+    }
+    // Two statements: deleting a flow waits for a callback that holds it, and
+    // only a later statement sees the session that callback attached.
+    let sessions = tx
+        .query(
+            "DELETE FROM accounts.oidc_flows
+             WHERE origin=$1 AND native_redirect IS NULL AND browser_hash=ANY($2)
+             RETURNING web_session_hash",
+            &[&origin, &browser_hashes],
+        )?
+        .iter()
+        .map(|row| row.try_get::<_, Option<String>>(0))
+        .collect::<Result<Vec<_>, _>>()?;
+    let sessions: Vec<String> = sessions.into_iter().flatten().collect();
+    if !sessions.is_empty() {
+        tx.execute(
+            "DELETE FROM accounts.sessions WHERE token_hash=ANY($1) AND application=$2",
+            &[&sessions, &app],
+        )?;
+    }
     Ok(())
 }
 
@@ -219,13 +355,13 @@ fn link_existing(
         ),
     };
     let Some(row) = row else {
-        return Ok(None);
+        return refuse(tx, identity, app, None, "no_matching_account");
     };
     let id: String = row.try_get("id")?;
     if !app_accepts(app, row.try_get("kind")?)
         || row.try_get::<_, Option<String>>("oidc_issuer")?.is_some()
     {
-        return Ok(None);
+        return refuse(tx, identity, app, Some(&id), "account_not_eligible");
     }
     let account = LegacyAccount {
         id: &id,
@@ -241,7 +377,7 @@ fn link_existing(
         evidence,
     };
     if !has_link_ownership(&account, identity, Some(&proof)) {
-        return Ok(None);
+        return refuse(tx, identity, app, Some(&id), "ownership_not_proven");
     }
 
     Audit::new(&id, SystemClock.now_unix_ms()).set_context(tx, "legacy_oidc_link")?;

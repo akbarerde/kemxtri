@@ -236,6 +236,38 @@ both public origins.
 Cookie-authenticated writes must send the `Origin` of the site they came from. The RPC
 endpoint accepts bearer tokens only.
 
+#### Upgrading to accounts v2 (OIDC)
+
+These changes apply even while OIDC is not configured:
+
+- Google sign-in no longer attaches itself to an account with the same email. It
+  signs in to the account that already holds the Google subject, or creates a
+  new account when the email is free.
+- A password set through a reset link still signs in, but no longer proves
+  ownership when linking an identity. Those users need a recovery code.
+  Accepting a staff invitation is not affected.
+- The last-Owner guard counts only Owners who can sign in: linked to the
+  configured issuer, or holding a password while legacy sessions are allowed.
+  An Owner who only has Google sign-in does not count.
+- The upgrade deletes the pending links of internal users without a password
+  (earlier invitations). An Owner invites them again.
+
+With OIDC configured, an operator with private database access has two commands.
+Both take a reviewer ID and a case reference without personal data, after the
+person's ownership has been checked outside the app:
+
+- `issue-oidc-recovery <user-id> <reviewer-id> <case-ref>` prints a recovery
+  code, valid for 30 minutes, for an earlier account.
+- `release-oidc-identity <user-id> <reviewer-id> <case-ref>` is for someone who
+  signed in with a new email before activating their earlier account. It
+  disables that new account, keeping its data, and frees the identity. Check the
+  new account's activity first. It refuses internal accounts and accounts with a
+  password or Google subject.
+
+Refused links and email collisions are recorded in `audit.audit_logs` with
+`target_type = 'oidc_identity'` and outcome `denied`. The identity is stored as a
+digest; `identity_already_linked` rows name the account that holds it.
+
 For scratch verification, create databases named `kemxtri_scratch_*`, give
 `kemxtri_server` CREATE on the database and the `public` schema, and drop the
 scratch databases after use. The server builds on Rust 1.92. Use Rust 1.93 or

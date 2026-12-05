@@ -80,13 +80,19 @@ async fn start() -> Result<(), BoxError> {
         }
         _ => None,
     };
+    let link_release = match args.as_slice() {
+        [command, user_id, reviewer, case_ref] if command == "release-oidc-identity" => {
+            Some((user_id, reviewer, case_ref))
+        }
+        _ => None,
+    };
     let owner = match args.as_slice() {
         [] => None,
         [command, ..] if command == "import" || command == "verify" => None,
         [command] if matches!(command.as_str(), "migrate" | "verify-schema" | "verify-files") => None,
-        _ if link_recovery.is_some() => None,
+        _ if link_recovery.is_some() || link_release.is_some() => None,
         [command,email_flag,email,name_flag,name] if command=="create-owner" && email_flag=="--email" && name_flag=="--name" => Some((email,name)),
-        _=>return Err("Usage: kemxtri-core-api [validate-config | verify-database | migrate | verify-schema | create-owner --email <email> --name <name> | issue-oidc-recovery <user-id> <reviewer-id> <case-ref> | import --sqlite <copy.db> [options] | verify --sqlite <copy.db> [options] | verify-files]".into()),
+        _=>return Err("Usage: kemxtri-core-api [validate-config | verify-database | migrate | verify-schema | create-owner --email <email> --name <name> | issue-oidc-recovery <user-id> <reviewer-id> <case-ref> | release-oidc-identity <user-id> <reviewer-id> <case-ref> | import --sqlite <copy.db> [options] | verify --sqlite <copy.db> [options] | verify-files]".into()),
     };
     let database_url = config.database_url.clone();
     let pool =
@@ -113,11 +119,11 @@ async fn start() -> Result<(), BoxError> {
         return close(pool).await;
     }
 
-    let result = match (import, verify, link_recovery) {
-        (Some(args), _, _) => import::run_import(&pool, &config, args).await,
-        (None, Some(args), _) => import::run_verify(&pool, &config, args).await,
-        (None, None, _) if verify_files => import::verify_files(&pool, &config).await,
-        (None, None, Some((id, reviewer, case_ref))) => {
+    let result = match (import, verify, link_recovery, link_release) {
+        (Some(args), ..) => import::run_import(&pool, &config, args).await,
+        (None, Some(args), ..) => import::run_verify(&pool, &config, args).await,
+        (None, None, ..) if verify_files => import::verify_files(&pool, &config).await,
+        (None, None, Some((id, reviewer, case_ref)), _) => {
             let value = auth::store::issue_recovery(
                 &pool,
                 id.to_owned(),
@@ -129,7 +135,21 @@ async fn start() -> Result<(), BoxError> {
             println!("{value}");
             Ok(())
         }
-        (None, None, None) => serve(pool.clone(), config, owner).await,
+        (None, None, None, Some((id, reviewer, case_ref))) => {
+            let released = auth::store::release_identity(
+                &pool,
+                id.to_owned(),
+                reviewer.to_owned(),
+                case_ref.to_owned(),
+            )
+            .await?;
+            if !released {
+                return Err("This account cannot release its identity".into());
+            }
+            println!("Identity released; the account is disabled");
+            Ok(())
+        }
+        (None, None, None, None) => serve(pool.clone(), config, owner).await,
     };
     close(pool).await?;
     result

@@ -379,18 +379,7 @@ async fn sign_out(State(state): State<AccountState>, headers: HeaderMap) -> Repl
     let origin = site.origin.clone();
     let site_app = oidc::web_app(site).as_str();
     let app = run(&state.pool, move |tx| {
-        if !pending_flows.is_empty() {
-            tx.execute(
-                "WITH cancelled AS (
-                   DELETE FROM accounts.oidc_flows
-                   WHERE origin=$1 AND native_redirect IS NULL AND browser_hash=ANY($2)
-                   RETURNING web_session_hash
-                 )
-                 DELETE FROM accounts.sessions s USING cancelled
-                 WHERE s.token_hash=cancelled.web_session_hash AND s.application=$3",
-                &[&origin, &pending_flows, &site_app],
-            )?;
-        }
+        super::store::cancel_web_flows(tx, &origin, &pending_flows, site_app)?;
         let Some((hash, transport)) = credential else {
             return Ok(None);
         };

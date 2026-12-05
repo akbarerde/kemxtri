@@ -73,6 +73,10 @@ impl VerifiedLogin {
 
 impl Provider {
     pub(super) fn from_env() -> Result<Option<Self>, String> {
+        // Anything else would silently mean "no transition".
+        if optional("OIDC_ALLOW_LEGACY_SESSIONS").is_some_and(|value| value != "true") {
+            return Err("OIDC_ALLOW_LEGACY_SESSIONS must be true or empty".into());
+        }
         let issuer = optional("OIDC_ISSUER");
         if issuer.is_none()
             && ![

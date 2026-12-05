@@ -24,8 +24,11 @@ const copy = {
     google: "Activate with your linked Google account",
     recovery: "Recovery code from KEMXTRI",
     continue: "Continue",
+    returning:
+      "Used KEMXTRI before? Activate your existing account first, especially if your email has changed.",
     failed:
-      "Couldn't continue. Check your account proof or try signing in again.",
+      "Couldn't continue. Check your account proof or try signing in again. If your existing account still can't be activated, ask KEMXTRI support for a recovery code.",
+    signOutFailed: "Couldn't sign out. Try again.",
   },
   id: {
     signIn: "Masuk, daftar, atau pulihkan akses",
@@ -36,7 +39,11 @@ const copy = {
     google: "Aktifkan dengan akun Google yang telah tertaut",
     recovery: "Kode pemulihan dari KEMXTRI",
     continue: "Lanjutkan",
-    failed: "Gagal melanjutkan. Periksa bukti akun atau coba masuk kembali.",
+    returning:
+      "Pernah memakai KEMXTRI? Aktifkan akun lama terlebih dahulu, terutama jika email Anda sudah berganti.",
+    failed:
+      "Gagal melanjutkan. Periksa bukti akun atau coba masuk kembali. Jika akun lama tetap tidak bisa diaktifkan, minta kode pemulihan ke tim dukungan KEMXTRI.",
+    signOutFailed: "Gagal keluar. Coba lagi.",
   },
 } as const
 
@@ -84,6 +91,7 @@ export function OidcSignIn({
       <a href={oidcLoginPath} className={buttonVariants()}>
         {t.signIn}
       </a>
+      <p className="text-sm text-muted-foreground">{t.returning}</p>
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {t.failed}
@@ -161,6 +169,7 @@ export function WebAccount({
   const [options, setOptions] = useState<AuthOptions | null>(null)
   const [user, setUser] = useState<WebUser | null>(null)
   const [problem, setProblem] = useState(false)
+  const [signOutFailed, setSignOutFailed] = useState(false)
   useEffect(() => {
     const controller = new AbortController()
     void Promise.all([readAuthOptions(), readWebUser(controller.signal)])
@@ -191,13 +200,14 @@ export function WebAccount({
           variant="outline"
           onClick={() =>
             void signOutWeb()
-              .then((success) => setProblem(!success))
-              .catch(() => setProblem(true))
+              .then((success) => setSignOutFailed(!success))
+              .catch(() => setSignOutFailed(true))
           }
         >
           {copy[language].signOut}
         </Button>
         {problem && <p role="alert">{copy[language].failed}</p>}
+        {signOutFailed && <p role="alert">{copy[language].signOutFailed}</p>}
       </div>
     )
   }

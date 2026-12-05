@@ -1,4 +1,4 @@
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use axum::http::{HeaderMap, HeaderValue, header};
 use kemxtri_core_api::{
@@ -13,6 +13,7 @@ use kemxtri_postgres::{Pool, SYSTEM_MIGRATIONS, migrate, run};
 
 const LEGACY: &str = "legacy-password";
 const ISSUER: &str = "https://identity.example.test";
+const ORIGIN: &str = "https://organizer.example.test";
 
 fn login(subject: &str) -> IdentityLogin<'_> {
     let now = SystemTime::now();
@@ -263,6 +264,89 @@ async fn linking_preserves_identity_and_history_and_revokes_legacy_credentials()
         }
         Ok(())
     }).await.unwrap();
+    // A returning person who first signs in with another email gets a new
+    // account. Support finds the refusal, releases the identity, and activation works.
+    let returning = || IdentityLogin {
+        verified_email: Some("new-address@example.test"),
+        ..login("returning-subject")
+    };
+    let created = run(&pool, move |tx| {
+        tx.execute("INSERT INTO accounts.users(id,email,name,password,verified,kind)
+                    VALUES ('returning','returning@example.test','Synthetic returning','fixture-password-marker',true,'organizer')", &[])?;
+        let created = store::login(tx, &returning(), SessionApp::Organizer, None)?.unwrap();
+        assert_eq!(store::login(tx, &returning(), SessionApp::Organizer, Some(LinkEvidence::Password("returning")))?, None);
+        let refused = tx.query_one("SELECT target_ref->>'user_id', outcome FROM audit.audit_logs
+                                    WHERE reason='identity_already_linked' AND target_ref->>'user_id'=$1", &[&created])?;
+        assert_eq!(refused.try_get::<_, String>(1)?, "denied");
+        for reason in ["email_in_use", "ownership_not_proven"] {
+            assert!(tx.query_one("SELECT count(*) FROM audit.audit_logs
+                                  WHERE target_type='oidc_identity' AND reason=$1", &[&reason])?.try_get::<_, i64>(0)? > 0);
+        }
+        Ok(created)
+    })
+    .await
+    .unwrap();
+    let release = |id: &str| {
+        store::release_identity(
+            &pool,
+            id.into(),
+            "fixture-reviewer".into(),
+            "F01-06-release".into(),
+        )
+    };
+    assert!(!release("returning").await.unwrap());
+    assert!(!release(LEGACY).await.unwrap());
+    assert!(release(&created).await.unwrap());
+    assert!(!release(&created).await.unwrap());
+    run(&pool, move |tx| {
+        assert_eq!(store::login(tx, &returning(), SessionApp::Organizer, Some(LinkEvidence::Password("returning")))?.as_deref(), Some("returning"));
+        assert!(tx.query_one("SELECT disabled AND oidc_subject IS NULL FROM accounts.users WHERE id=$1", &[&created])?.try_get::<_, bool>(0)?);
+        tx.execute("INSERT INTO accounts.oidc_flows (state_hash,browser_hash,application,origin,nonce,provider_verifier,expires_at)
+                    VALUES ('race-flow','race-browser','organizer',$1,'fixture-nonce','fixture-verifier',now()+interval '5 minutes')", &[&ORIGIN])?;
+        Ok(())
+    })
+    .await
+    .unwrap();
+
+    // Logout while a callback is attaching a session waits for it and ends it.
+    let (attached, wait_attached) = tokio::sync::oneshot::channel();
+    let callback = run(&pool, move |tx| {
+        tx.query_one(
+            "SELECT 1 FROM accounts.oidc_flows WHERE state_hash='race-flow' FOR UPDATE",
+            &[],
+        )?;
+        let session = store::create_session(tx, LEGACY, SessionApp::Organizer, SystemTime::now())?;
+        let hash = auth::digest(&session);
+        tx.execute(
+            "UPDATE accounts.oidc_flows SET web_session_hash=$1 WHERE state_hash='race-flow'",
+            &[&hash],
+        )?;
+        attached.send(()).unwrap();
+        std::thread::sleep(Duration::from_millis(500));
+        Ok(hash)
+    });
+    let logout = async {
+        wait_attached.await.unwrap();
+        run(&pool, |tx| {
+            store::cancel_web_flows(tx, ORIGIN, &["race-browser".to_owned()], "organizer")
+        })
+        .await
+    };
+    let (hash, logout) = tokio::join!(callback, logout);
+    logout.unwrap();
+    let hash = hash.unwrap();
+    run(&pool, move |tx| {
+        assert!(
+            tx.query_opt(
+                "SELECT 1 FROM accounts.sessions WHERE token_hash=$1",
+                &[&hash]
+            )?
+            .is_none()
+        );
+        Ok(())
+    })
+    .await
+    .unwrap();
     tokio::task::spawn_blocking(move || drop(pool))
         .await
         .unwrap();
