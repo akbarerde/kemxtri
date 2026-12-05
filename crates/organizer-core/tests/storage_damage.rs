@@ -291,7 +291,7 @@ fn only_units_of_the_stored_shipment_are_billed() {
 }
 
 #[test]
-fn unit_accepted_before_activation_can_be_damaged_in_storage() {
+fn storage_damage_before_confirmation_keeps_receipt_complete_and_bills_separately() {
     let mut stock = stock(3);
     for unit in stock.values_mut() {
         unit.status = StockStatus::Inactive;
@@ -301,7 +301,24 @@ fn unit_accepted_before_activation_can_be_damaged_in_storage() {
         record_damage(damage([3]), 10, None, &mut stock),
         Err(StorageDamageError::IneligibleUnit)
     );
+    // The later shipment arrives and unit 3 is accepted in good condition.
+    stock.get_mut(&id(3)).unwrap().inspection_id = unit(3).inspection_id;
     let report = record_damage(damage([1]), 10, None, &mut stock).unwrap();
+    // Receipt stays complete: damage keeps the good-receipt record.
+    assert!(stock.values().all(|unit| unit.inspection_id.is_some()));
+    // The replacement is billed on its own, before the order is confirmed.
+    let mut planned = shipment(ReplacementShipping::Dedicated { actual_rp: 40_000 });
+    planned.unit_prices_rp.remove(&id(2));
+    let billed = record_replacement_charge(
+        planned,
+        id(208),
+        20,
+        None,
+        std::slice::from_ref(&report),
+        &mut BTreeMap::new(),
+    )
+    .unwrap();
+    assert_eq!(billed.total_rp, 42_500);
     // Stand-in for the F04-07 activation, which promotes inactive units only.
     for unit in stock.values_mut() {
         if unit.status == StockStatus::Inactive && unit.inspection_id.is_some() {
@@ -310,6 +327,7 @@ fn unit_accepted_before_activation_can_be_damaged_in_storage() {
     }
     assert!(!stock[&id(1)].can_exchange());
     assert!(stock[&id(2)].can_exchange());
+    assert!(stock[&id(3)].can_exchange());
     assert_eq!(
         stock[&id(1)].status,
         StockStatus::StorageDamaged {

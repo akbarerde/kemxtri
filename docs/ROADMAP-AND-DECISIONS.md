@@ -85,9 +85,10 @@ O-02 baru memerlukan keputusan jika ada rencana migrasi domain. O-06 memerlukan 
 
 ## Keputusan produk saat implementasi
 
-| Tanggal | Keputusan pengguna | Kebutuhan |
+| Tanggal dan tugas | Keputusan produk | Acuan |
 | --- | --- | --- |
 | 5 Desember 2026 | **A disetujui.** Setelah periode benefit berakhir, peran berwenang tetap boleh membalik pemakaian yang sah. Setiap koreksi tercatat di audit. Pemakaian baru tetap ditolak. | [FR-21](PRD.md#fr-21) · [F07-03](TASKS.md#f07-03) |
+| 5 Desember 2026 · [F04-08](TASKS.md#f04-08), [F04-07](TASKS.md#f04-07) | **A disetujui.** Penerimaan pesanan tetap dicatat lengkap walaupun ada gelang yang sudah diterima layak lalu rusak di penyimpanan sebelum konfirmasi. Pesanan tidak ditahan. Penggantian diproses sebagai kejadian atau tagihan terpisah. | [Aturan stok rusak](BUSINESS-RULES.md#ongkir-penggantian-stok-rusak) · [§12.7](KEMXTRI.md#127-receipt-confirmation-and-batch-activation) |
 
 Salinan acuan [§13.4](KEMXTRI.md#134-redemption) versi 1.1.0-draft.78 belum memuat keputusan 5 Desember 2026 di atas. Masukkan saat versi acuan berikutnya diterbitkan.
 

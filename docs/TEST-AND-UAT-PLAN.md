@@ -314,6 +314,7 @@ Gunakan stok yang sudah diterima layak dan rusak selama disimpan organizer sebel
 | Dua gelang pengganti dikirim bersama dalam kiriman khusus dengan ongkir Rp40.000. Laporan yang sama dikirim ulang. | Organizer menanggung harga dua gelang dan total ongkir Rp40.000 satu kali. Pengulangan merujuk ke penggantian dan ongkir semula. |
 | Pengganti ditambahkan ke kiriman terjadwal. Ongkir semula Rp25.000 dan menjadi Rp35.000 setelah unit ditambahkan. | Ongkir tambahan yang dibebankan kepada organizer Rp10.000. |
 | Tambahkan unit ke kiriman yang ongkirnya tetap Rp25.000. Ulangi dengan ongkir gabungan yang lebih rendah. | Dalam kedua kasus, ongkir tambahan untuk penggantian Rp0. |
+| Satu gelang yang sudah diterima layak rusak di penyimpanan sebelum penerimaan pesanan dikonfirmasi. | Penerimaan tetap tercatat lengkap dan pesanan dapat dikonfirmasi. Sesudah batch aktif, gelang rusak tetap tidak bisa ditukar. Penggantiannya tercatat dan ditagih terpisah. |
 
 ## QR gelang rusak setelah check-in
 

@@ -33,7 +33,10 @@ pub struct StockUnit {
     pub scope: StockScope,
     pub order_id: Uuid,
     /// The shipment inspection that accepted this unit in good condition. It
-    /// exists from that delivery on, before the order is confirmed.
+    /// exists from that delivery on, before the order is confirmed. Storage
+    /// damage keeps it: the unit still counts toward receipt completeness, and
+    /// its replacement is handled as a separate event and charge that never
+    /// holds the order.
     pub inspection_id: Option<Uuid>,
     pub uid: Option<String>,
     pub status: StockStatus,

@@ -72,6 +72,8 @@ Jika gelang sudah diterima layak, lalu rusak saat disimpan organizer sebelum dit
 | Kiriman khusus untuk unit pengganti | Seluruh ongkir aktual kiriman tersebut. Satu kiriman dengan dua gelang pengganti dan ongkir Rp40.000 dikenai total ongkir Rp40.000. |
 | Digabung dengan kiriman terjadwal | Selisih positif antara ongkir kiriman dengan pengganti dan ongkir kiriman yang sama tanpa pengganti. Jika ongkir naik dari Rp25.000 menjadi Rp35.000, biaya tambahan Rp10.000. Jika ongkir tetap atau turun, biaya tambahan Rp0. |
 
+Kerusakan di penyimpanan sebelum penerimaan pesanan dikonfirmasi tidak membatalkan kelengkapan penerimaan. Unit tetap dihitung sebagai sudah diterima layak, pesanan dapat dikonfirmasi, dan unit rusak tetap tidak bisa ditukar sesudah batch aktif. Penggantian diproses sebagai kejadian atau tagihan terpisah tanpa menahan pesanan.
+
 Tim pemenuhan mengaitkan ongkir dengan laporan dan kiriman agar pengulangan proses merujuk pada biaya yang sudah dicatat. Untuk kekurangan atau kerusakan sebelum penerimaan, KEMXTRI menanggung gelang dan ongkir penggantian yang disetujui. [Uji ongkir penggantian stok](TEST-AND-UAT-PLAN.md#ongkir-penggantian-stok-rusak)
 
 ## Penerbitan tiket dan keunikan identitas
