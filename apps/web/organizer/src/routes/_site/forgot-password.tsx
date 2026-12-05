@@ -1,8 +1,12 @@
-import { createFileRoute, Link } from "@tanstack/react-router"
+import { createFileRoute, Link, redirect } from "@tanstack/react-router"
 import { AuthForm, AuthPage } from "@/components/auth-form"
 import { useT } from "@/lib/i18n"
+import { getAuthOptions } from "@/lib/organizer"
 
 export const Route = createFileRoute("/_site/forgot-password")({
+  loader: async () => {
+    if ((await getAuthOptions()).oidc) throw redirect({ to: "/sign-in" })
+  },
   component: ForgotPassword,
 })
 

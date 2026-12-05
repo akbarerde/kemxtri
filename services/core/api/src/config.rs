@@ -11,39 +11,41 @@ pub struct Site {
     pub origin: String,
     /// `Host` header value of the origin (host plus a non-default port).
     pub host: String,
+    hostname: String,
     pub secure: bool,
     pub dir: PathBuf,
 }
 
 impl Site {
-    fn new(name: &'static str, origin: &str, dir: PathBuf) -> Result<Self, String> {
+    pub(crate) fn new(name: &'static str, origin: &str, dir: PathBuf) -> Result<Self, String> {
         let url = url::Url::parse(origin)
             .map_err(|_| format!("{} must be an HTTP origin", Self::variable(name)))?;
         let canonical = url.origin().ascii_serialization();
         if !matches!(url.scheme(), "https" | "http") || origin.trim_end_matches('/') != canonical {
             return Err(format!("{} must be an HTTP origin", Self::variable(name)));
         }
+        let hostname = url
+            .host_str()
+            .map(str::to_owned)
+            .ok_or_else(|| format!("{} must be an HTTP origin", Self::variable(name)))?;
         let host = url
             .port()
-            .map_or_else(
-                || url.host_str().map(str::to_owned),
-                |port| url.host_str().map(|host| format!("{host}:{port}")),
-            )
-            .ok_or_else(|| format!("{} must be an HTTP origin", Self::variable(name)))?;
+            .map_or_else(|| hostname.clone(), |port| format!("{hostname}:{port}"));
         Ok(Self {
             name,
             secure: url.scheme() == "https",
             origin: canonical,
             host,
+            hostname,
             dir,
         })
     }
 
     fn variable(name: &str) -> &'static str {
-        if name == "organizer" {
-            "ORGANIZER_ORIGIN"
-        } else {
-            "MARKETPLACE_ORIGIN"
+        match name {
+            "organizer" => "ORGANIZER_ORIGIN",
+            "team" => "TEAM_ORIGIN",
+            _ => "MARKETPLACE_ORIGIN",
         }
     }
 
@@ -55,8 +57,14 @@ impl Site {
     }
 
     pub fn is_local(&self) -> bool {
-        let name = self.host.split(':').next().unwrap_or_default();
+        let name = self.hostname.as_str();
         !self.secure && (name == "localhost" || name == "127.0.0.1" || name.ends_with(".localhost"))
+    }
+
+    fn matches_hostname(&self, hostname: &str) -> bool {
+        self.hostname
+            .trim_end_matches('.')
+            .eq_ignore_ascii_case(hostname.trim_end_matches('.'))
     }
 }
 
@@ -64,6 +72,7 @@ impl Site {
 pub struct Sites {
     pub marketplace: Site,
     pub organizer: Site,
+    pub team: Option<Site>,
 }
 
 impl Sites {
@@ -127,6 +136,70 @@ impl Config {
         if marketplace.host.eq_ignore_ascii_case(&organizer.host) {
             return Err("MARKETPLACE_ORIGIN and ORGANIZER_ORIGIN must differ".into());
         }
+        let oidc_enabled = optional("OIDC_ISSUER").is_some();
+        if oidc_enabled {
+            for site in [&marketplace, &organizer] {
+                if !site.secure && !site.is_local() {
+                    return Err(format!(
+                        "{} must use HTTPS outside localhost with OIDC",
+                        Site::variable(site.name)
+                    ));
+                }
+            }
+        }
+        let team = optional("TEAM_ORIGIN")
+            .or_else(|| {
+                (marketplace.is_local() && organizer.is_local())
+                    .then(|| "http://localhost:3004".into())
+            })
+            .map(|origin| Site::new("team", &origin, PathBuf::new()))
+            .transpose()?;
+        if let Some(team) = &team {
+            if !team.secure && !team.is_local() {
+                return Err("TEAM_ORIGIN must use HTTPS outside localhost".into());
+            }
+            if team.host.eq_ignore_ascii_case(&marketplace.host)
+                || team.host.eq_ignore_ascii_case(&organizer.host)
+            {
+                return Err(
+                    "TEAM_ORIGIN must differ from MARKETPLACE_ORIGIN and ORGANIZER_ORIGIN".into(),
+                );
+            }
+        } else if oidc_enabled {
+            return Err("TEAM_ORIGIN is required for OIDC".into());
+        }
+        if oidc_enabled {
+            let sites = [
+                (&marketplace, "MARKETPLACE_DOMAIN"),
+                (&organizer, "ORGANIZER_DOMAIN"),
+            ];
+            let auth_domain = optional("AUTH_DOMAIN");
+            let mut seen = Vec::<&Site>::new();
+            for (site, domain_variable) in sites
+                .into_iter()
+                .chain(team.as_ref().map(|site| (site, "TEAM_DOMAIN")))
+            {
+                if seen.iter().any(|other| {
+                    (!site.is_local() || !other.is_local())
+                        && site.matches_hostname(&other.hostname)
+                }) {
+                    return Err("OIDC web applications must use different hostnames outside local HTTP development".into());
+                }
+                if optional(domain_variable).is_some_and(|domain| !site.matches_hostname(&domain)) {
+                    return Err(format!(
+                        "{} must match {domain_variable}",
+                        Site::variable(site.name)
+                    ));
+                }
+                if auth_domain
+                    .as_deref()
+                    .is_some_and(|domain| site.matches_hostname(domain))
+                {
+                    return Err("AUTH_DOMAIN must use its own hostname with OIDC".into());
+                }
+                seen.push(site);
+            }
+        }
         let trust_proxy = optional("TRUST_PROXY").as_deref() == Some("true");
         Ok(Self {
             host,
@@ -137,6 +210,7 @@ impl Config {
             sites: Sites {
                 marketplace,
                 organizer,
+                team,
             },
             trust_proxy,
         })

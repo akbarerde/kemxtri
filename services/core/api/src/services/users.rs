@@ -10,7 +10,8 @@ use serde_json::json;
 use uuid::Uuid;
 
 use crate::{
-    auth::{digest, email, token},
+    auth::{digest, email, legacy_sessions_allowed, token},
+    config::optional,
     rpc::{Actor, Role},
 };
 
@@ -38,7 +39,6 @@ fn role_text(role: Role) -> &'static str {
 
 fn read(row: &postgres::Row) -> Result<UserDto, postgres::Error> {
     let role: Option<String> = row.try_get("role")?;
-    let password: Option<String> = row.try_get("password")?;
     Ok(UserDto {
         id: row.try_get("id")?,
         email: row.try_get("email")?,
@@ -49,11 +49,12 @@ fn read(row: &postgres::Row) -> Result<UserDto, postgres::Error> {
             Role::Staff
         },
         disabled: row.try_get("disabled")?,
-        invited: password.is_none(),
+        invited: row.try_get("invited")?,
     })
 }
 
-const COLUMNS: &str = "id, email, name, role, disabled, password";
+const COLUMNS: &str =
+    "id, email, name, role, disabled, (password IS NULL AND oidc_issuer IS NULL) AS invited";
 
 fn not_found() -> CommandError {
     CommandError::not_found(Message::new("error.users.notFound"))
@@ -83,21 +84,22 @@ fn load(tx: &Tx<'_>, id: &str) -> Result<UserDto, CommandError> {
     Ok(read(&row)?)
 }
 
-/// Enabled Owners other than `except` who can sign in (a pending invitation
-/// has neither a password nor a Google link yet).
-fn other_owners(tx: &Tx<'_>, except: &str) -> Result<i64, CommandError> {
-    // Lock the Owners so two concurrent changes can't both leave none.
-    tx.query(
-        "SELECT id FROM accounts.users
-         WHERE kind = 'internal' AND role = 'owner' AND NOT disabled FOR UPDATE",
+fn lock_owner_changes(tx: &Tx<'_>) -> Result<(), CommandError> {
+    tx.query_one(
+        "SELECT pg_advisory_xact_lock(hashtextextended('kemxtri:owner-changes', 0))",
         &[],
     )?;
+    Ok(())
+}
+
+fn other_owners(tx: &Tx<'_>, except: &str) -> Result<i64, CommandError> {
+    let issuer = optional("OIDC_ISSUER");
     Ok(tx
         .query_one(
             "SELECT COUNT(*) FROM accounts.users
-             WHERE kind = 'internal' AND role = 'owner' AND NOT disabled AND id <> $1
-               AND (password IS NOT NULL OR google_subject IS NOT NULL)",
-            &[&except],
+             WHERE kind = 'internal' AND role = 'owner' AND verified AND NOT disabled AND id <> $1
+               AND (oidc_issuer = $2 OR ($3 AND oidc_issuer IS NULL AND password IS NOT NULL))",
+            &[&except, &issuer, &legacy_sessions_allowed()],
         )?
         .try_get(0)?)
 }
@@ -107,6 +109,7 @@ fn last_owner() -> CommandError {
 }
 
 pub fn set_role(tx: &Tx<'_>, id: &str, role: Role) -> Result<UserDto, CommandError> {
+    lock_owner_changes(tx)?;
     let user = load(tx, id)?;
     if user.role == Role::Owner
         && role != Role::Owner
@@ -123,6 +126,7 @@ pub fn set_role(tx: &Tx<'_>, id: &str, role: Role) -> Result<UserDto, CommandErr
 }
 
 pub fn set_disabled(tx: &Tx<'_>, id: &str, disabled: bool) -> Result<UserDto, CommandError> {
+    lock_owner_changes(tx)?;
     let user = load(tx, id)?;
     if disabled && user.role == Role::Owner && !user.disabled && other_owners(tx, id)? == 0 {
         return Err(last_owner());
@@ -134,12 +138,16 @@ pub fn set_disabled(tx: &Tx<'_>, id: &str, disabled: bool) -> Result<UserDto, Co
     if disabled {
         // The next call of a signed-in user answers 401.
         tx.execute("DELETE FROM accounts.sessions WHERE user_id = $1", &[&id])?;
+        tx.execute(
+            "DELETE FROM accounts.oidc_handoffs WHERE user_id = $1",
+            &[&id],
+        )?;
     }
     load(tx, id)
 }
 
 /// Creates an internal user without a password and mails a set-password link
-/// (the reset link, valid for a week). An invited person who lost the mail is
+/// (valid for a week). An invited person who lost the mail is
 /// invited again with the same call.
 pub fn invite(
     tx: &Tx<'_>,
@@ -190,11 +198,11 @@ pub fn invite(
     };
     let value = token();
     tx.execute(
-        "DELETE FROM accounts.links WHERE user_id = $1 AND purpose = 'reset'",
+        "DELETE FROM accounts.links WHERE user_id = $1 AND purpose IN ('invite','reset')",
         &[&id],
     )?;
     tx.execute(
-        "INSERT INTO accounts.links VALUES ($1, $2, 'reset', now() + make_interval(days => $3::int))",
+        "INSERT INTO accounts.links VALUES ($1, $2, 'invite', now() + make_interval(days => $3::int))",
         &[&digest(&value), &id, &(INVITATION_DAYS as i32)],
     )?;
     let name = name.to_owned();

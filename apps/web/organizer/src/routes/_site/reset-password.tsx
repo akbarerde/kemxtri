@@ -21,7 +21,7 @@ function ResetPassword() {
       ) : (
         <>
           <p role="alert" className="text-sm text-destructive">
-            {t("auth.invalidLink")}
+            {t("auth.invalidResetLink")}
           </p>
           <Link
             to="/forgot-password"

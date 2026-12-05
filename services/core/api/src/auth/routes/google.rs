@@ -27,11 +27,27 @@ fn failure() -> Reply {
     Ok(Redirect::to("/sign-in?error=google").into_response())
 }
 
-pub(super) async fn start(State(state): State<AccountState>, headers: HeaderMap) -> Reply {
+#[derive(Deserialize)]
+pub(super) struct Start {
+    activate: Option<bool>,
+}
+
+pub(super) async fn start(
+    State(state): State<AccountState>,
+    headers: HeaderMap,
+    Query(input): Query<Start>,
+) -> Reply {
     let Some((client, _)) = &state.google else {
         return failure();
     };
     let site = super::site(&state, &headers)?;
+    let activate = input.activate == Some(true);
+    if !activate && !super::super::legacy_sessions_allowed() {
+        return failure();
+    }
+    if activate && state.oidc.is_none() {
+        return failure();
+    }
     let nonce = token();
     let verifier = token();
     let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()));
@@ -52,7 +68,10 @@ pub(super) async fn start(State(state): State<AccountState>, headers: HeaderMap)
         site,
         &mut response,
         "kemxtri-oauth",
-        &format!("{nonce}.{verifier}"),
+        &format!(
+            "{nonce}.{verifier}.{}",
+            if activate { "link" } else { "login" }
+        ),
         300,
     );
     Ok(response)
@@ -85,11 +104,15 @@ pub(super) async fn callback(
     };
     let site = super::site(&state, &headers)?;
     let cookie_name = site.cookie_name("kemxtri-oauth");
-    let Some((nonce, verifier)) =
+    let Some((nonce, rest)) =
         cookie(&headers, &cookie_name).and_then(|value| value.split_once('.'))
     else {
         return failure();
     };
+    let (verifier, action) = rest.split_once('.').unwrap_or((rest, "login"));
+    if action != "link" && !super::super::legacy_sessions_allowed() {
+        return failure();
+    }
     let (Some(received), Some(code)) = (input.state, input.code) else {
         return failure();
     };
@@ -126,35 +149,40 @@ pub(super) async fn callback(
     let Some(email) = email(&info.email).filter(|_| info.email_verified) else {
         return failure();
     };
+    if action == "link" {
+        let mut response = super::oidc::start_web(&state, site, Some(("google", info.sub))).await?;
+        set_cookie(site, &mut response, "kemxtri-oauth", "", 0);
+        return Ok(response);
+    }
     let kind = kind_for(site);
-    let value = run(&state.pool,move |tx| {
-        let name: String = info.name.unwrap_or_else(|| email.clone()).chars().take(80).collect();
-        // Google has verified the address, so it links to an existing account of the
-        // same kind. An unverified account loses its password and pending links: whoever
-        // registered it never proved they own the address.
-        let linked = tx.query_opt(
-            "SELECT id FROM accounts.users WHERE email=$1 AND kind=$2
-             AND google_subject IS NULL FOR UPDATE",
-            &[&email, &kind],
-        )?;
-        if let Some(row) = linked {
-            let id: String = row.try_get(0)?;
-            Audit::new(&id, SystemClock.now_unix_ms()).set_context(tx, "google_account_link")?;
+    let managed = state.oidc.is_some();
+    let value = run(&state.pool, move |tx| {
+        let name: String = info
+            .name
+            .unwrap_or_else(|| email.clone())
+            .chars()
+            .take(80)
+            .collect();
+        if !managed {
+            let new_id = Uuid::now_v7().to_string();
+            Audit::new(&new_id, SystemClock.now_unix_ms())
+                .set_context(tx, "google_account_creation")?;
             tx.execute(
-                "UPDATE accounts.users SET google_subject=$1, verified=true,
-                 password=CASE WHEN verified THEN password ELSE NULL END WHERE id=$2",
-                &[&info.sub, &id],
+                "INSERT INTO accounts.users (id,email,name,verified,google_subject,kind,google_subject_proven)
+                    VALUES ($1,$2,$3,true,$4,$5,true) ON CONFLICT DO NOTHING",
+                &[&new_id, &email, &name, &info.sub, &kind],
             )?;
-            tx.execute("DELETE FROM accounts.links WHERE user_id=$1", &[&id])?;
         }
-        let new_id = Uuid::now_v7().to_string();
-        Audit::new(&new_id, SystemClock.now_unix_ms()).set_context(tx, "google_account_creation")?;
-        tx.execute("INSERT INTO accounts.users (id,email,name,verified,google_subject,kind)
-            VALUES ($1,$2,$3,true,$4,$5) ON CONFLICT DO NOTHING",
-            &[&new_id,&email,&name,&info.sub,&kind])?;
-        let row = tx.query_opt("SELECT id FROM accounts.users WHERE google_subject=$1 AND NOT disabled AND verified AND kind=$2 FOR UPDATE",&[&info.sub,&kind])?;
-        row.map(|row| create_session(tx,row.try_get(0)?)).transpose()
-    }).await.map_err(internal)?;
+        let row = tx.query_opt(
+            "SELECT id FROM accounts.users WHERE google_subject=$1
+            AND NOT disabled AND verified AND kind=$2 AND oidc_issuer IS NULL FOR UPDATE",
+            &[&info.sub, &kind],
+        )?;
+        row.map(|row| create_session(tx, row.try_get(0)?))
+            .transpose()
+    })
+    .await
+    .map_err(internal)?;
     let Some(value) = value else {
         return failure();
     };

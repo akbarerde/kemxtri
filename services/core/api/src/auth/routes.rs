@@ -1,4 +1,5 @@
 mod google;
+mod oidc;
 use axum::{
     Json, Router,
     extract::{ConnectInfo, DefaultBodyLimit, Query, State},
@@ -13,7 +14,8 @@ use serde_json::json;
 use std::{net::SocketAddr, sync::Arc, time::Duration};
 use uuid::Uuid;
 
-use super::{authenticate, bearer, cookie, digest, email, hash_password, password_matches, token};
+use super::oidc::Provider;
+use super::{authenticate, cookie, digest, email, hash_password, password_matches, token};
 use crate::config::{Config, Site, Sites, optional};
 
 type Error = (StatusCode, Json<serde_json::Value>);
@@ -26,10 +28,12 @@ struct AccountState {
     trust_proxy: bool,
     mail: Option<(Arc<str>, Arc<str>)>,
     google: Option<(Arc<str>, Arc<str>)>,
+    oidc: Option<Arc<Provider>>,
+    team: Option<Site>,
     hashing: Arc<tokio::sync::Semaphore>,
 }
 
-pub fn router(pool: Pool, config: &Config) -> Router {
+pub fn router(pool: Pool, config: &Config) -> Result<Router, String> {
     let state = AccountState {
         pool,
         sites: Arc::new(config.sites.clone()),
@@ -40,9 +44,11 @@ pub fn router(pool: Pool, config: &Config) -> Router {
         google: optional("GOOGLE_CLIENT_ID")
             .zip(optional("GOOGLE_CLIENT_SECRET"))
             .map(|(id, secret)| (id.into(), secret.into())),
+        oidc: Provider::from_env()?.map(Arc::new),
+        team: config.sites.team.clone(),
         hashing: Arc::new(tokio::sync::Semaphore::new(4)),
     };
-    Router::new()
+    Ok(Router::new()
         .route("/api/auth/options", get(options))
         .route("/api/auth/get-session", get(session))
         .route("/api/auth/sign-in/email", post(sign_in))
@@ -57,16 +63,31 @@ pub fn router(pool: Pool, config: &Config) -> Router {
         .route("/api/auth/verify-email", get(verify_email))
         .route("/api/auth/google", get(google::start))
         .route("/api/auth/callback/google", get(google::callback))
+        .route("/api/auth/oidc/start", get(oidc::start))
+        .route("/api/auth/oidc/activate", post(oidc::activate))
+        .route(super::oidc::CALLBACK, get(oidc::callback))
+        .route("/api/auth/oidc/native/start", post(oidc::native_start))
+        .route("/api/auth/oidc/native/browser", get(oidc::native_browser))
+        .route(
+            "/api/auth/oidc/native/exchange",
+            post(oidc::native_exchange),
+        )
+        .route("/api/auth/activity", post(oidc::activity))
+        .route("/api/auth/oidc/revoke", post(oidc::revoke))
         .layer(DefaultBodyLimit::max(4096))
         .layer(axum::middleware::map_response(
             |mut response: Response| async move {
                 response
                     .headers_mut()
                     .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+                response.headers_mut().insert(
+                    header::REFERRER_POLICY,
+                    HeaderValue::from_static("no-referrer"),
+                );
                 response
             },
         ))
-        .with_state(state)
+        .with_state(state))
 }
 
 fn error(status: StatusCode, code: &'static str) -> Error {
@@ -87,6 +108,13 @@ fn site<'a>(state: &'a AccountState, headers: &HeaderMap) -> Result<&'a Site, Er
     state
         .sites
         .resolve(headers)
+        .or_else(|| {
+            let host = headers.get(header::HOST)?.to_str().ok()?;
+            state
+                .team
+                .as_ref()
+                .filter(|site| site.host.eq_ignore_ascii_case(host))
+        })
         .ok_or_else(|| error(StatusCode::FORBIDDEN, "INVALID_ORIGIN"))
 }
 
@@ -186,14 +214,19 @@ fn set_cookie(site: &Site, response: &mut Response, name: &str, value: &str, max
 fn create_session(tx: &Tx<'_>, user_id: &str) -> Result<String, CommandError> {
     let value = token();
     tx.execute(
-        "INSERT INTO accounts.sessions VALUES ($1,$2,now()+interval '7 days')",
+        "INSERT INTO accounts.sessions (token_hash,user_id,expires_at) VALUES ($1,$2,now()+interval '7 days')",
         &[&digest(&value), &user_id],
     )?;
     Ok(value)
 }
 
 async fn options(State(state): State<AccountState>) -> Json<serde_json::Value> {
-    Json(json!({ "google": state.google.is_some() }))
+    let managed = state.oidc.is_some();
+    Json(
+        json!({ "google": state.google.is_some(), "oidc": managed, "oidcNative": {
+        "console": managed, "studio": managed,
+    } }),
+    )
 }
 
 async fn session(State(state): State<AccountState>, headers: HeaderMap) -> Reply {
@@ -256,6 +289,9 @@ async fn sign_in(
     Json(input): Json<Credentials>,
 ) -> Reply {
     let site = allowed(&state, &headers)?;
+    if !super::legacy_sessions_allowed() {
+        return Err(error(StatusCode::CONFLICT, "OIDC_SIGN_IN_REQUIRED"));
+    }
     limit(&state, peer, &headers).await?;
     let email = email(&input.email).ok_or_else(invalid)?;
     if input.password.chars().count() > 128 {
@@ -267,7 +303,8 @@ async fn sign_in(
     let result = run(&state.pool, move |tx| {
         let _permit = permit;
         let row = tx.query_opt(
-            "SELECT id,password,verified,disabled,kind FROM accounts.users WHERE email=$1 FOR UPDATE",
+            "SELECT id,password,verified,disabled,kind FROM accounts.users
+             WHERE email=$1 AND oidc_issuer IS NULL FOR UPDATE",
             &[&email],
         )?;
         let stored = row
@@ -307,6 +344,9 @@ async fn sign_up(
     Json(input): Json<Signup>,
 ) -> Reply {
     let site = allowed(&state, &headers)?;
+    if state.oidc.is_some() {
+        return Err(error(StatusCode::CONFLICT, "OIDC_REGISTRATION_REQUIRED"));
+    }
     limit(&state, peer, &headers).await?;
     let email = email(&input.credentials.email).ok_or_else(invalid)?;
     let name = input.name.trim().to_owned();
@@ -334,21 +374,65 @@ async fn sign_up(
 async fn sign_out(State(state): State<AccountState>, headers: HeaderMap) -> Reply {
     let site = allowed(&state, &headers)?;
     let name = site.cookie_name("kemxtri");
-    if let Some(value) = bearer(&headers)
-        .or_else(|| cookie(&headers, &name))
-        .map(digest)
-    {
-        run(&state.pool, move |tx| {
+    let credential = super::session_credential(&headers, &name).ok();
+    let pending_flows = oidc::web_flow_hashes(site, &headers);
+    let origin = site.origin.clone();
+    let site_app = oidc::web_app(site).as_str();
+    let app = run(&state.pool, move |tx| {
+        if !pending_flows.is_empty() {
             tx.execute(
-                "DELETE FROM accounts.sessions WHERE token_hash=$1",
-                &[&value],
+                "WITH cancelled AS (
+                   DELETE FROM accounts.oidc_flows
+                   WHERE origin=$1 AND native_redirect IS NULL AND browser_hash=ANY($2)
+                   RETURNING web_session_hash
+                 )
+                 DELETE FROM accounts.sessions s USING cancelled
+                 WHERE s.token_hash=cancelled.web_session_hash AND s.application=$3",
+                &[&origin, &pending_flows, &site_app],
             )?;
-            Ok(())
-        })
-        .await
-        .map_err(internal)?;
-    }
-    Ok(session_response(site, "", json!({ "ok": true })))
+        }
+        let Some((hash, transport)) = credential else {
+            return Ok(None);
+        };
+        let native = transport == super::policy::SessionTransport::Bearer;
+        let deleted = tx.query_opt(
+            "DELETE FROM accounts.sessions WHERE token_hash=$1 AND (
+                application IS NULL OR ($2 AND application IN ('console','studio'))
+                OR (NOT $2 AND application=$3)) RETURNING application",
+            &[&hash, &native, &site_app],
+        )?;
+        if let Some(row) = deleted {
+            let app: Option<String> = row.try_get(0)?;
+            if let Some(app) = &app {
+                tx.execute(
+                    "INSERT INTO accounts.oidc_signouts (token_hash, application, origin, expires_at)
+                     VALUES ($1,$2,$3,now()+interval '5 minutes')",
+                    &[&hash, app, &origin],
+                )?;
+            }
+            return Ok(app.as_deref().and_then(super::policy::SessionApp::from_name));
+        }
+        // The response may have been lost after Core revoked the session. The
+        // same credential can retrieve its provider logout URL during the retry window.
+        let receipt = tx.query_opt(
+            "SELECT application FROM accounts.oidc_signouts WHERE token_hash=$1 AND origin=$2
+             AND expires_at>now() AND (($3 AND application IN ('console','studio'))
+                                 OR (NOT $3 AND application=$4))",
+            &[&hash, &origin, &native, &site_app],
+        )?;
+        let app: Option<String> = receipt.map(|row| row.try_get(0)).transpose()?;
+        Ok(app.as_deref().and_then(super::policy::SessionApp::from_name))
+    }).await.map_err(internal)?;
+    let logout = state
+        .oidc
+        .as_ref()
+        .zip(app)
+        .and_then(|(provider, app)| provider.logout_url(app, &site.origin));
+    Ok(session_response(
+        site,
+        "",
+        json!({ "ok": true, "logoutUrl": logout.map(|url| url.to_string()) }),
+    ))
 }
 
 fn issue_link(tx: &Tx<'_>, id: &str, purpose: &str) -> Result<String, CommandError> {
@@ -394,9 +478,17 @@ async fn request_link(
     let email = email(&input.email).ok_or_else(invalid)?;
     let address = email.clone();
     let link = run(&state.pool, move |tx| {
-        let row = tx.query_opt("SELECT id FROM accounts.users WHERE email=$1 AND NOT disabled AND ($2='reset' OR NOT verified) FOR UPDATE", &[&address,&purpose])?;
-        row.map(|row| issue_link(tx,row.try_get(0)?,purpose)).transpose()
-    }).await.map_err(internal)?;
+        let row = tx.query_opt(
+            "SELECT id FROM accounts.users WHERE email=$1 AND NOT disabled AND oidc_issuer IS NULL
+             AND (($2='reset' AND (kind<>'internal' OR password IS NOT NULL))
+                  OR ($2='verify' AND NOT verified)) FOR UPDATE",
+            &[&address, &purpose],
+        )?;
+        row.map(|row| issue_link(tx, row.try_get(0)?, purpose))
+            .transpose()
+    })
+    .await
+    .map_err(internal)?;
     deliver(&state, site, &headers, email, purpose, link);
     Ok(StatusCode::NO_CONTENT.into_response())
 }
@@ -405,8 +497,12 @@ fn consume(tx: &Tx<'_>, value: &str, purpose: &str) -> Result<Option<String>, Co
     let hash = digest(value);
     let owner = tx.query_opt(
         "SELECT u.id FROM accounts.users u JOIN accounts.links l ON l.user_id=u.id
-         WHERE l.token_hash=$1 AND l.purpose=$2 AND l.expires_at>now() AND NOT u.disabled FOR UPDATE OF u",
-        &[&hash,&purpose],
+         WHERE l.token_hash=$1 AND l.purpose=$2 AND l.expires_at>now() AND NOT u.disabled
+               AND u.oidc_issuer IS NULL
+               AND ($2<>'invite' OR (u.kind='internal' AND u.password IS NULL))
+               AND ($2<>'reset' OR u.kind<>'internal' OR u.password IS NOT NULL)
+         FOR UPDATE OF u",
+        &[&hash, &purpose],
     )?;
     let Some(owner) = owner else {
         return Ok(None);
@@ -457,13 +553,17 @@ async fn reset_password(
     let permit = hashing(&state).await?;
     let reset = run(&state.pool, move |tx| {
         let _permit = permit;
-        let Some(id) = consume(tx, &input.token, "reset")? else {
+        let (id, reason, recovery_required) = if let Some(id) = consume(tx, &input.token, "invite")? {
+            (id, "staff_invitation_accepted", false)
+        } else if let Some(id) = consume(tx, &input.token, "reset")? {
+            (id, "password_reset", true)
+        } else {
             return Ok(false);
         };
-        Audit::new(&id, SystemClock.now_unix_ms()).set_context(tx, "password_reset")?;
+        Audit::new(&id, SystemClock.now_unix_ms()).set_context(tx, reason)?;
         tx.execute(
-            "UPDATE accounts.users SET password=$2,verified=true WHERE id=$1",
-            &[&id, &hash_password(&input.new_password)],
+            "UPDATE accounts.users SET password=$2,verified=true,legacy_password_recovery_required=$3 WHERE id=$1",
+            &[&id, &hash_password(&input.new_password), &recovery_required],
         )?;
         tx.execute("DELETE FROM accounts.sessions WHERE user_id=$1", &[&id])?;
         tx.execute("DELETE FROM accounts.links WHERE user_id=$1", &[&id])?;

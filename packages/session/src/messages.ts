@@ -6,6 +6,13 @@
 export const sessionMessages = {
   "session.title": "Sign in to KEMXTRI {app}",
   "session.intro": "Use the account your KEMXTRI team gave you.",
+  "session.browserIntro": "Continue in your default browser to sign in.",
+  "session.browserLogoutPending": "Finish signing out in your browser.",
+  "session.signOutUnconfirmed":
+    "The server couldn't confirm sign-out. Try again.",
+  "session.retryBrowserLogout": "Open browser to sign out",
+  "session.activateAccount":
+    "Activate your existing account on the KEMXTRI website first.",
   "session.email": "Email",
   "session.password": "Password",
   "session.signIn": "Sign in",

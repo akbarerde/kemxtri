@@ -55,6 +55,7 @@ postgres.workspace = true
 thiserror.workspace = true
 tempfile.workspace = true
 kemxtri-organizer-core = { workspace = true, features = ["openapi"] }
+openidconnect = { version = "4", default-features = false }
 
 [target.'cfg(unix)'.dependencies]
 libc.workspace = true

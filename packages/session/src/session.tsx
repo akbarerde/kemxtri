@@ -11,6 +11,13 @@ import type { ReactNode } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { api, configure } from "@workspace/api-client"
 import type { CommandError, Role } from "@workspace/api-client"
+import {
+  noteUserActivity,
+  readAuthOptions,
+  signInLegacyDesktop,
+  signOutDesktop,
+  watchUserActivity,
+} from "@workspace/auth-client"
 
 import type { SessionMessageKey, SessionTranslate } from "./messages"
 
@@ -20,6 +27,9 @@ export const API_VERSION = 1
 /** Where a desktop app keeps what it needs to sign in (Tauri commands). */
 export interface SessionStorage {
   getToken: (serverUrl: string) => Promise<string | null>
+  signInBrowser: (serverUrl: string) => Promise<string>
+  signOutBrowser: (serverUrl: string) => Promise<boolean>
+  retryBrowserLogout: (serverUrl: string) => Promise<boolean>
   setToken: (token: string, serverUrl: string) => Promise<void>
   clearToken: () => Promise<void>
   deviceId: () => Promise<string>
@@ -52,6 +62,9 @@ interface SessionValue {
   /** Why the app is on the sign-in screen, if it is not just a fresh start. */
   problem: SessionMessageKey | null
   appName: string
+  browserSignIn: boolean
+  browserLogoutPending: boolean
+  retryBrowserLogout: () => Promise<void>
   t: SessionTranslate
   signIn: (email: string, password: string) => Promise<void>
   signOut: () => Promise<void>
@@ -110,6 +123,8 @@ export function SessionProvider({
   const appName = APP_NAMES[app]
   const [phase, setPhase] = useState<Phase>({ status: "loading" })
   const [serverUrl, setServerUrl] = useState("")
+  const [browserSignIn, setBrowserSignIn] = useState(false)
+  const [browserLogoutPending, setBrowserLogoutPending] = useState(false)
   const token = useRef<string | null>(null)
   const device = useRef("")
   const url = useRef("")
@@ -166,6 +181,7 @@ export function SessionProvider({
 
   const load = useCallback(async () => {
     setPhase({ status: "loading" })
+    setBrowserSignIn(false)
     const [baseUrl, deviceId] = await Promise.all([
       storage.getServerUrl(),
       storage.deviceId(),
@@ -208,6 +224,9 @@ export function SessionProvider({
       setPhase({ status: "signedOut", problem: "session.failed" })
       return
     }
+    const options = await readAuthOptions(send, baseUrl).catch(() => null)
+    if (url.current !== baseUrl) return
+    setBrowserSignIn(options?.oidcNative?.[app] === true)
     if (!savedToken) {
       setPhase({ status: "signedOut", problem: null })
       return
@@ -241,7 +260,7 @@ export function SessionProvider({
       }
       setPhase({ status: "signedOut", problem: "session.failed" })
     }
-  }, [lastUser, rememberUser, send, storage])
+  }, [app, lastUser, rememberUser, send, storage])
 
   useEffect(() => {
     void load()
@@ -260,39 +279,15 @@ export function SessionProvider({
           isOffline(error) ? "session.unreachable" : "session.failed"
         )
       }
-      let response: Response
-      try {
-        response = await send(`${server}/api/auth/sign-in/email`, {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            "x-device-id": device.current,
-          },
-          body: JSON.stringify({ email, password }),
-          signal: AbortSignal.timeout(30_000),
-        })
-      } catch {
-        throw new SessionError("session.unreachable")
-      }
-      const body: unknown = await response.json().catch(() => null)
-      if (!response.ok) {
-        const code =
-          typeof body === "object" && body !== null && "code" in body
-            ? body.code
-            : undefined
-        if (response.status === 429) throw new SessionError("session.tooMany")
-        if (code === "INVALID_EMAIL_OR_PASSWORD") {
-          throw new SessionError("session.wrongCredentials")
-        }
-        if (code === "EMAIL_NOT_VERIFIED") {
-          throw new SessionError("session.notVerified")
-        }
-        throw new SessionError("session.failed")
-      }
-      const value =
-        typeof body === "object" && body !== null && "token" in body
-          ? body.token
-          : undefined
+      const value = browserSignIn
+        ? await storage.signInBrowser(server).catch((error: unknown) => {
+            throw new SessionError(
+              error === "ACTIVATION_REQUIRED"
+                ? "session.activateAccount"
+                : "session.failed"
+            )
+          })
+        : await legacySignIn(send, server, device.current, email, password)
       if (typeof value !== "string" || !value) {
         throw new SessionError("session.failed")
       }
@@ -308,13 +303,9 @@ export function SessionProvider({
         )
       }
       if (me.kind !== "internal" || !me.role) {
-        await send(`${server}/api/auth/sign-out`, {
-          method: "POST",
-          headers: {
-            authorization: `Bearer ${value}`,
-            "x-device-id": device.current,
-          },
-        }).catch(() => undefined)
+        await signOutDesktop(send, server, device.current, value).catch(
+          () => undefined
+        )
         token.current = null
         throw new SessionError("error.auth.internalOnly")
       }
@@ -331,25 +322,62 @@ export function SessionProvider({
         role: me.role,
       }
       rememberUser(user)
+      setBrowserLogoutPending(false)
       setPhase({ status: "signedIn", user, verified: true })
     },
-    [rememberUser, send, storage]
+    [browserSignIn, rememberUser, send, storage]
   )
 
   const signOut = useCallback(async () => {
     const value = token.current
     if (value) {
-      await send(`${url.current}/api/auth/sign-out`, {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${value}`,
-          "x-device-id": device.current,
-        },
-        signal: AbortSignal.timeout(10_000),
-      }).catch(() => undefined)
+      const server = url.current
+      try {
+        if (browserSignIn) {
+          setBrowserLogoutPending(!(await storage.signOutBrowser(server)))
+        } else {
+          const response = await signOutDesktop(
+            send,
+            server,
+            device.current,
+            value
+          )
+          if (!response.ok) throw new Error()
+          const result = (await response.json().catch(() => null)) as {
+            logoutUrl?: unknown
+          } | null
+          if (result?.logoutUrl) {
+            setBrowserLogoutPending(!(await storage.signOutBrowser(server)))
+          }
+        }
+      } catch {
+        throw new SessionError("session.signOutUnconfirmed")
+      }
     }
     await dropSession(null)
-  }, [dropSession, send])
+  }, [browserSignIn, dropSession, send, storage])
+
+  const retryBrowserLogout = useCallback(async () => {
+    const server = url.current
+    const done = await storage.retryBrowserLogout(server).catch(() => false)
+    if (done && url.current === server) setBrowserLogoutPending(false)
+  }, [storage])
+
+  const signedIn = phase.status === "signedIn"
+  useEffect(() => {
+    if (!signedIn) return
+    return watchUserActivity(() => {
+      const value = token.current
+      if (!value) return
+      void noteUserActivity({ send, server: url.current, app, token: value })
+        .then((response) => {
+          if (response.status === 401 && token.current === value) {
+            void dropRef.current("session.expired")
+          }
+        })
+        .catch(() => undefined)
+    })
+  }, [app, send, signedIn])
 
   const refresh = useCallback(async () => {
     if (latest.current.status !== "signedIn") return false
@@ -401,6 +429,7 @@ export function SessionProvider({
       await storage.setServerUrl(trimmed)
       if ((await storage.getServerUrl()) !== url.current) {
         token.current = null
+        setBrowserLogoutPending(false)
         rememberUser(null)
       }
       await load()
@@ -416,6 +445,9 @@ export function SessionProvider({
       serverUrl,
       problem: phase.status === "signedOut" ? phase.problem : null,
       appName,
+      browserSignIn,
+      browserLogoutPending,
+      retryBrowserLogout,
       t,
       signIn,
       signOut,
@@ -425,9 +457,12 @@ export function SessionProvider({
     }),
     [
       appName,
+      browserSignIn,
+      browserLogoutPending,
       load,
       phase,
       refresh,
+      retryBrowserLogout,
       saveServerUrl,
       serverUrl,
       signIn,
@@ -439,4 +474,33 @@ export function SessionProvider({
   return (
     <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
   )
+}
+
+async function legacySignIn(
+  send: typeof fetch,
+  server: string,
+  device: string,
+  email: string,
+  password: string
+) {
+  const response = await signInLegacyDesktop(
+    send,
+    server,
+    device,
+    email,
+    password
+  ).catch(() => {
+    throw new SessionError("session.unreachable")
+  })
+  const body = (await response.json().catch(() => null)) as {
+    token?: unknown
+    code?: unknown
+  } | null
+  if (response.ok) return body?.token
+  if (response.status === 429) throw new SessionError("session.tooMany")
+  if (body?.code === "INVALID_EMAIL_OR_PASSWORD")
+    throw new SessionError("session.wrongCredentials")
+  if (body?.code === "EMAIL_NOT_VERIFIED")
+    throw new SessionError("session.notVerified")
+  throw new SessionError("session.failed")
 }

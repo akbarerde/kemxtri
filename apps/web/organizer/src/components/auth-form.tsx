@@ -126,8 +126,10 @@ export function AuthForm({
           newPassword: value,
           token,
         })
-        if (result.error) setError(errorKey(result.error))
-        else await navigate({ to: "/sign-in", search: { reset: true } })
+        if (result.error) {
+          const key = errorKey(result.error)
+          setError(key === "auth.invalidLink" ? "auth.invalidResetLink" : key)
+        } else await navigate({ to: "/sign-in", search: { reset: true } })
       }
     } catch {
       setError("auth.failed")

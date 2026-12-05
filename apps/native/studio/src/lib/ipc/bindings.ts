@@ -14,6 +14,12 @@ export const commands = {
 	sessionSet: (token: string, serverUrl: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("session_set", { token, serverUrl }, options),
 	/**  IPC: removes the saved session token. */
 	sessionClear: (options?: InvokeOptions) => __TAURI_INVOKE<null>("session_clear", undefined, options),
+	/**  IPC: signs in with the system browser for the currently configured server. */
+	sessionBrowser: (serverUrl: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("session_browser", { serverUrl }, options),
+	/**  IPC: revokes the current Core session and finishes OIDC logout in the system browser. */
+	sessionBrowserLogout: (serverUrl: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("session_browser_logout", { serverUrl }, options),
+	/**  IPC: retries provider logout after Core has revoked the session. */
+	sessionBrowserRetryLogout: (serverUrl: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("session_browser_retry_logout", { serverUrl }, options),
 	/**  IPC: this PC's device id (made on first use). */
 	deviceId: (options?: InvokeOptions) => __TAURI_INVOKE<string>("device_id", undefined, options),
 	/**  IPC: the server URL setting. */

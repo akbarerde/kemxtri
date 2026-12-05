@@ -112,6 +112,7 @@ type Handler = fn(Option<&Actor>, &Tx<'_>, Value, &dyn Clock) -> Result<Value, C
 #[derive(Clone, Copy)]
 struct Command {
     access: Access,
+    app: Option<crate::auth::policy::SessionApp>,
     handler: Handler,
     topics: &'static [Topic],
     #[cfg(feature = "client-types")]
@@ -135,6 +136,7 @@ macro_rules! commands {
         fn registry() -> HashMap<&'static str, Command> {
             HashMap::from([$((stringify!($name), Command {
                 access: Access::$access,
+                app: command_app(stringify!($name)),
                 topics: $topics,
                 handler: |actor, tx, body, clock| {
                     let args: $args = serde_json::from_value(body).map_err(|_| http::invalid_arguments())?;
@@ -148,6 +150,34 @@ macro_rules! commands {
             })),*])
         }
     };
+}
+
+fn command_app(name: &str) -> Option<crate::auth::policy::SessionApp> {
+    use crate::auth::policy::SessionApp::{Console, Studio};
+
+    match name {
+        "app_info"
+        | "whoami"
+        | "list_inventory_items"
+        | "list_inventory_categories"
+        | "wristband_material_stock"
+        | "studio_list_projects" => None,
+        "studio_project_facts"
+        | "studio_wristband_facts"
+        | "studio_delete_facts"
+        | "production_take"
+        | "production_return"
+        | "production_event"
+        | "studio_reservations"
+        | "codes_register"
+        | "codes_reserve_range"
+        | "codes_retire"
+        | "codes_search"
+        | "codes_counts"
+        | "studio_checkout"
+        | "studio_release" => Some(Studio),
+        _ => Some(Console),
+    }
 }
 
 commands![

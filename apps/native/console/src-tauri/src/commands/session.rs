@@ -6,6 +6,55 @@ use tauri::State;
 
 use crate::state::AppState;
 
+/// IPC: revokes the current Core session and finishes OIDC logout in the system browser.
+#[tauri::command]
+#[specta::specta]
+pub async fn session_browser_logout(
+    state: State<'_, AppState>,
+    server_url: String,
+) -> Result<bool, String> {
+    let current = session::server_url(&state.data_dir, state.default_server_url);
+    if server_url != current {
+        return Err("The server address changed during sign-out.".into());
+    }
+    let token = session::get_session(&state.keychain_id, &current)?.ok_or("No saved session")?;
+    tauri::async_runtime::spawn_blocking(move || session::sign_out_browser(&current, &token))
+        .await
+        .map_err(|_| "Could not complete browser sign-out".to_owned())?
+}
+
+/// IPC: retries provider logout after Core has revoked the session.
+#[tauri::command]
+#[specta::specta]
+pub async fn session_browser_retry_logout(
+    state: State<'_, AppState>,
+    server_url: String,
+) -> Result<bool, String> {
+    let current = session::server_url(&state.data_dir, state.default_server_url);
+    if server_url != current {
+        return Err("The server address changed during sign-out.".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || session::retry_browser_logout(&current))
+        .await
+        .map_err(|_| "Could not retry browser sign-out".to_owned())?
+}
+
+/// IPC: signs in with the system browser for the currently configured server.
+#[tauri::command]
+#[specta::specta]
+pub async fn session_browser(
+    state: State<'_, AppState>,
+    server_url: String,
+) -> Result<String, String> {
+    let current = session::server_url(&state.data_dir, state.default_server_url);
+    if server_url != current {
+        return Err("The server address changed during sign-in.".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || session::sign_in_browser(&current, "console"))
+        .await
+        .map_err(|_| "Could not complete browser sign-in".to_owned())?
+}
+
 /// IPC: the saved session token, if any.
 #[tauri::command]
 #[specta::specta]

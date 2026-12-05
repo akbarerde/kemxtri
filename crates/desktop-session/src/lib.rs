@@ -3,6 +3,9 @@
 //! Credential Manager), and, in a small settings file, the device id and the
 //! server URL. No database credentials ever live here.
 
+mod browser;
+pub use browser::{retry_browser_logout, sign_in_browser, sign_out_browser};
+
 use std::fs;
 use std::path::Path;
 use std::sync::Mutex;

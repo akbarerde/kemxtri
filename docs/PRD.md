@@ -28,7 +28,7 @@ Pembeli masuk melalui Main. Pengguna yang mengelola beberapa organizer memilih k
 
 **Penerimaan.** Core memeriksa membership, kepemilikan resource dan assignment pada setiap tindakan. Persetujuan sebuah organizer hanya membuka akses tenant itu. MFA berlaku bagi seluruh staf Console/Studio dan pengguna organizer yang dapat mengubah rekening tujuan atau mengajukan pencairan.
 
-Pada pilot, pengguna login melalui layanan OIDC terkelola. Pembeli di Main diminta login ulang setelah 7 hari. Di Organizer, Team, Console dan Studio, sesi kerja memerlukan login ulang ketika batas 8 jam atau 30 menit tanpa aktivitas pengguna tercapai lebih dahulu. [Uji batas sesi pilot](TEST-AND-UAT-PLAN.md#batas-sesi-pilot)
+Pada pilot, pengguna login melalui layanan OIDC yang di-host sendiri oleh KEMXTRI di Indonesia. Pembeli di Main diminta login ulang setelah 7 hari. Di Organizer, Team, Console dan Studio, sesi kerja memerlukan login ulang ketika batas 8 jam atau 30 menit tanpa aktivitas pengguna tercapai lebih dahulu. [Uji batas sesi pilot](TEST-AND-UAT-PLAN.md#batas-sesi-pilot)
 
 Pengguna yang wajib MFA mendaftarkan passkey dengan PIN atau biometrik perangkat dan passkey cadangan pada perangkat lain atau kunci keamanan. Jika seluruh faktor hilang, akses sensitif baru dapat digunakan setelah petugas KEMXTRI memverifikasi pemilik akun, mencabut sesi dan faktor lama, serta pengguna mendaftarkan kembali MFA. [Uji MFA dan pemulihan akun](TEST-AND-UAT-PLAN.md#mfa-dan-pemulihan-akun-pilot)
 

@@ -1,0 +1,269 @@
+use std::time::SystemTime;
+
+use axum::http::{HeaderMap, HeaderValue, header};
+use kemxtri_core_api::{
+    auth::{
+        self,
+        policy::{OidcIdentity, SessionApp},
+        store::{self, IdentityLogin, LinkEvidence},
+    },
+    services,
+};
+use kemxtri_postgres::{Pool, SYSTEM_MIGRATIONS, migrate, run};
+
+const LEGACY: &str = "legacy-password";
+const ISSUER: &str = "https://identity.example.test";
+
+fn login(subject: &str) -> IdentityLogin<'_> {
+    let now = SystemTime::now();
+    IdentityLogin {
+        identity: OidcIdentity {
+            issuer: ISSUER,
+            subject,
+        },
+        verified_email: Some("organizer@example.test"),
+        name: Some("Synthetic organizer"),
+        authenticated_at: now,
+        started_at: now,
+    }
+}
+
+#[tokio::test]
+#[ignore = "requires KEMXTRI_F01_06_DATABASE_URL pointing to a fresh disposable PostgreSQL 17 database"]
+async fn linking_preserves_identity_and_history_and_revokes_legacy_credentials() {
+    let pool = tokio::task::spawn_blocking(|| {
+        let pool = Pool::connect(&std::env::var("KEMXTRI_F01_06_DATABASE_URL").unwrap()).unwrap();
+        let mut accounts_v1 = auth::MIGRATIONS;
+        accounts_v1.steps = &auth::MIGRATIONS.steps[..1];
+        let mut modules = vec![SYSTEM_MIGRATIONS, accounts_v1];
+        modules.extend(services::migrations());
+        migrate(&pool, &modules).unwrap();
+        pool
+    })
+    .await
+    .unwrap();
+    let old_token = auth::token();
+    let old_hash = auth::digest(&old_token);
+    let history = run(&pool, move |tx| {
+        tx.execute("INSERT INTO accounts.users(id,email,name,password,verified,kind)
+                    VALUES ($1,'organizer@example.test','Previous name','fixture-password-marker',true,'organizer')", &[&LEGACY])?;
+        tx.execute("INSERT INTO organizer.profiles (user_id,name,updated_at_ms,changed_by,changed_at_ms)
+                    VALUES ($1,'Preserved profile',42,$1,42)", &[&LEGACY])?;
+        tx.execute("INSERT INTO accounts.sessions (token_hash,user_id,expires_at)
+                    VALUES ($1,$2,now()+interval '7 days'), ('other-fixture-session',$2,now()+interval '7 days')", &[&old_hash,&LEGACY])?;
+        tx.execute("INSERT INTO accounts.links (token_hash,user_id,purpose,expires_at)
+                    VALUES ('fixture-reset',$1,'reset',now()+interval '1 hour')", &[&LEGACY])?;
+        tx.batch("INSERT INTO accounts.users (id,email,name,verified,kind,role,google_subject)
+                  VALUES ('legacy-google','google@example.test','Synthetic Google',true,'organizer',NULL,'old-google-subject'),
+                         ('legacy-invite','invite@example.test','Synthetic Invitation',true,'internal','staff',NULL);
+                  INSERT INTO accounts.links (token_hash,user_id,purpose,expires_at)
+                  VALUES ('fixture-v1-invitation','legacy-invite','reset',now()+interval '1 hour');")?;
+        let projection = tx.query_one("SELECT id::text FROM identity.user_refs WHERE legacy_user_id=$1", &[&LEGACY])?;
+        Ok(projection.try_get::<_, String>(0)?)
+    }).await.unwrap();
+    tokio::task::spawn_blocking({
+        let pool = pool.clone();
+        move || {
+            let mut modules = vec![SYSTEM_MIGRATIONS, auth::MIGRATIONS];
+            modules.extend(services::migrations());
+            let applied = migrate(&pool, &modules).unwrap();
+            assert_eq!(applied.len(), 1);
+            assert_eq!(applied[0].version, 2);
+        }
+    })
+    .await
+    .unwrap();
+
+    let cookie_name = "__Host-kemxtri-organizer";
+    let mut old = HeaderMap::new();
+    old.insert(
+        header::COOKIE,
+        HeaderValue::from_str(&format!("{cookie_name}={old_token}")).unwrap(),
+    );
+    run(&pool, {
+        let old = old.clone();
+        move |tx| {
+            assert_eq!(auth::authenticate(tx, &old, cookie_name)?.user_id, LEGACY);
+            assert_eq!(
+                store::login(tx, &login("email-only"), SessionApp::Organizer, None)?,
+                None
+            );
+            assert!(
+                tx.query_opt(
+                    "SELECT 1 FROM accounts.links WHERE token_hash='fixture-v1-invitation'",
+                    &[]
+                )?
+                .is_none()
+            );
+            assert!(
+                tx.query_opt(
+                    "SELECT 1 FROM accounts.users WHERE id='legacy-invite' AND password IS NULL",
+                    &[]
+                )?
+                .is_some()
+            );
+            let google = || login("oidc-google");
+            assert_eq!(
+                store::login(
+                    tx,
+                    &google(),
+                    SessionApp::Organizer,
+                    Some(LinkEvidence::Google("old-google-subject"))
+                )?,
+                None
+            );
+            tx.execute(
+                "UPDATE accounts.users SET google_subject_proven=true WHERE id='legacy-google'",
+                &[],
+            )?;
+            assert_eq!(
+                store::login(
+                    tx,
+                    &google(),
+                    SessionApp::Organizer,
+                    Some(LinkEvidence::Google("old-google-subject"))
+                )?
+                .as_deref(),
+                Some("legacy-google")
+            );
+            Ok(())
+        }
+    })
+    .await
+    .unwrap();
+
+    let rollback = run(&pool, |tx| {
+        assert_eq!(
+            store::login(
+                tx,
+                &login("oidc-password"),
+                SessionApp::Organizer,
+                Some(LinkEvidence::Password(LEGACY))
+            )?
+            .as_deref(),
+            Some(LEGACY)
+        );
+        Err::<(), _>(kemxtri_postgres::error::CommandError::signed_out())
+    })
+    .await;
+    assert!(rollback.is_err());
+
+    let session = run(&pool, {
+        let old = old.clone();
+        move |tx| {
+            assert_eq!(auth::authenticate(tx, &old, cookie_name)?.user_id, LEGACY);
+            let proof = login("oidc-password");
+            assert_eq!(
+                store::login(
+                    tx,
+                    &proof,
+                    SessionApp::Organizer,
+                    Some(LinkEvidence::Password(LEGACY))
+                )?
+                .as_deref(),
+                Some(LEGACY)
+            );
+            store::create_session(tx, LEGACY, SessionApp::Organizer, proof.authenticated_at)
+        }
+    })
+    .await
+    .unwrap();
+
+    run(&pool, move |tx| {
+        assert!(auth::authenticate(tx, &old, cookie_name).is_err());
+        let preserved = tx.query_one("SELECT r.id::text, p.name, p.updated_at_ms,
+          (SELECT count(*) FROM accounts.sessions WHERE user_id=$1 AND application IS NULL),
+          (SELECT count(*) FROM accounts.links WHERE user_id=$1)
+          FROM identity.user_refs r JOIN organizer.profiles p ON p.user_id=r.legacy_user_id WHERE r.legacy_user_id=$1", &[&LEGACY])?;
+        assert_eq!(preserved.try_get::<_, String>(0)?, history);
+        assert_eq!(preserved.try_get::<_, String>(1)?, "Preserved profile");
+        assert_eq!(preserved.try_get::<_, i64>(2)?, 42);
+        assert_eq!(preserved.try_get::<_, i64>(3)?, 0);
+        assert_eq!(preserved.try_get::<_, i64>(4)?, 0);
+
+        let mut cookie = HeaderMap::new();
+        cookie.insert(header::COOKIE, HeaderValue::from_str(&format!("{cookie_name}={session}")).unwrap());
+        assert_eq!(auth::authenticate(tx, &cookie, cookie_name)?.user_id, LEGACY);
+        let mut bearer = HeaderMap::new();
+        bearer.insert(header::AUTHORIZATION, HeaderValue::from_str(&format!("Bearer {session}")).unwrap());
+        assert!(auth::authenticate(tx, &bearer, "").is_err());
+        assert_eq!(store::login(tx, &login("oidc-password"), SessionApp::Organizer, None)?.as_deref(), Some(LEGACY));
+        assert_eq!(store::login(tx, &login("other-subject"), SessionApp::Organizer, Some(LinkEvidence::Password(LEGACY)))?, None);
+        Ok(())
+    }).await.unwrap();
+    run(&pool, |tx| {
+        tx.execute("INSERT INTO accounts.users(id,email,name,password,verified,kind)
+                    VALUES ('race-a','race-a@example.test','Synthetic A','fixture-password-marker',true,'organizer'),
+                           ('race-b','race-b@example.test','Synthetic B','fixture-password-marker',true,'organizer')", &[])?;
+        Ok(())
+    }).await.unwrap();
+    let link = |legacy_id: &'static str| {
+        run(&pool, move |tx| {
+            store::login(
+                tx,
+                &login("racing-subject"),
+                SessionApp::Organizer,
+                Some(LinkEvidence::Password(legacy_id)),
+            )
+        })
+    };
+    let (first, second) = tokio::join!(link("race-a"), link("race-b"));
+    let (first, second) = (first.unwrap(), second.unwrap());
+    assert_ne!(first.is_some(), second.is_some());
+    let recovery_id = if first.is_none() { "race-a" } else { "race-b" };
+    let code = store::issue_recovery(
+        &pool,
+        recovery_id.into(),
+        "fixture-reviewer".into(),
+        "F01-06-case".into(),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    run(&pool, move |tx| {
+        let login = login("oidc-via-recovery");
+        let hash = auth::digest(&code);
+        assert_eq!(store::login(tx, &login, SessionApp::Organizer, Some(LinkEvidence::Recovery(&hash)))?.as_deref(), Some(recovery_id));
+        assert_eq!(tx.query_one("SELECT count(*) FROM accounts.links WHERE token_hash=$1", &[&hash])?.try_get::<_, i64>(0)?, 0);
+        assert_eq!(tx.query_one("SELECT count(*) FROM audit.audit_logs WHERE action='issue' AND target_ref->>'case_ref'='F01-06-case'", &[])?.try_get::<_, i64>(0)?, 1);
+        Ok(())
+    }).await.unwrap();
+    run(&pool, |tx| {
+        for (app, cookie_name, lifetime) in [
+            (SessionApp::Main, Some("__Host-kemxtri-marketplace"), 604_800i32),
+            (SessionApp::Organizer, Some("__Host-kemxtri-organizer"), 28_800),
+            (SessionApp::Team, Some("__Host-kemxtri-team"), 28_800),
+            (SessionApp::Console, None, 28_800),
+            (SessionApp::Studio, None, 28_800),
+        ] {
+            let mut headers = HeaderMap::new();
+            let token = auth::token();
+            let hash = auth::digest(&token);
+            if let Some(name) = cookie_name {
+                headers.insert(header::COOKIE, HeaderValue::from_str(&format!("{name}={token}")).unwrap());
+            } else {
+                headers.insert(header::AUTHORIZATION, HeaderValue::from_str(&format!("Bearer {token}")).unwrap());
+            }
+            let cookie_name = cookie_name.unwrap_or("");
+            tx.execute("INSERT INTO accounts.sessions
+                      (token_hash, user_id, application, authenticated_at, last_activity_at, expires_at)
+                      VALUES ($1,$2,$3,now()-make_interval(secs => $4::int),now(),now()+interval '1 day')",
+                       &[&hash, &LEGACY, &app.as_str(), &(lifetime-10)])?;
+            assert_eq!(auth::authenticate(tx, &headers, cookie_name)?.user_id, LEGACY);
+            tx.execute("UPDATE accounts.sessions SET authenticated_at=now()-make_interval(secs => $2::int)
+                        WHERE token_hash=$1", &[&hash, &lifetime])?;
+            assert!(auth::authenticate(tx, &headers, cookie_name).is_err());
+
+            tx.execute("UPDATE accounts.sessions SET authenticated_at=now()-interval '1 hour',
+                        last_activity_at=now()-interval '29 minutes 50 seconds' WHERE token_hash=$1", &[&hash])?;
+            assert_eq!(auth::authenticate(tx, &headers, cookie_name)?.user_id, LEGACY);
+            tx.execute("UPDATE accounts.sessions SET last_activity_at=now()-interval '30 minutes'
+                        WHERE token_hash=$1", &[&hash])?;
+            assert_eq!(auth::authenticate(tx, &headers, cookie_name).is_ok(), app == SessionApp::Main);
+        }
+        Ok(())
+    }).await.unwrap();
+    tokio::task::spawn_blocking(move || drop(pool))
+        .await
+        .unwrap();
+}

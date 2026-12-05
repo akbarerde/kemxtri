@@ -426,6 +426,9 @@ importers:
       '@tanstack/react-start':
         specifier: 'catalog:'
         version: 1.170.0(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.2.18)(supports-color@7.2.0)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      '@workspace/session':
+        specifier: workspace:*
+        version: link:../../../packages/session
       '@workspace/ui':
         specifier: workspace:*
         version: link:../../../packages/ui
@@ -484,9 +487,15 @@ importers:
       '@tanstack/react-start':
         specifier: 'catalog:'
         version: 1.170.0(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.2.18)(supports-color@7.2.0)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      '@workspace/auth-client':
+        specifier: workspace:*
+        version: link:../../../packages/sdk/auth-client
       '@workspace/core-api-client':
         specifier: workspace:*
         version: link:../../../packages/sdk/api-client
+      '@workspace/session':
+        specifier: workspace:*
+        version: link:../../../packages/session
       '@workspace/ui':
         specifier: workspace:*
         version: link:../../../packages/ui
@@ -542,6 +551,9 @@ importers:
       '@tanstack/react-start':
         specifier: 'catalog:'
         version: 1.170.0(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.2.18)(supports-color@7.2.0)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      '@workspace/session':
+        specifier: workspace:*
+        version: link:../../../packages/session
       '@workspace/ui':
         specifier: workspace:*
         version: link:../../../packages/ui
@@ -637,11 +649,29 @@ importers:
         specifier: 'catalog:'
         version: 6.0.3
 
+  packages/sdk/auth-client:
+    devDependencies:
+      '@workspace/eslint-config':
+        specifier: workspace:*
+        version: link:../../eslint-config
+      '@workspace/typescript-config':
+        specifier: workspace:*
+        version: link:../../typescript-config
+      eslint:
+        specifier: 'catalog:'
+        version: 10.15.0(jiti@2.7.0)(supports-color@7.2.0)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+
   packages/session:
     dependencies:
       '@workspace/api-client':
         specifier: workspace:*
         version: link:../api-client
+      '@workspace/auth-client':
+        specifier: workspace:*
+        version: link:../sdk/auth-client
       '@workspace/ui':
         specifier: workspace:*
         version: link:../ui

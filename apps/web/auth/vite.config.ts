@@ -12,4 +12,12 @@ export default defineConfig({
     }),
     viteReact(),
   ],
+  server: {
+    proxy: {
+      "/api/sites": {
+        target: process.env.KEMXTRI_DEV_SERVER ?? "http://127.0.0.1:8080",
+        changeOrigin: false,
+      },
+    },
+  },
 })

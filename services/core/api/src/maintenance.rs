@@ -85,6 +85,9 @@ async fn purge_expired(pool: Pool, process: &str, mut stop: watch::Receiver<bool
             tx.batch(
                 "DELETE FROM accounts.sessions WHERE expires_at <= now();
                  DELETE FROM accounts.links WHERE expires_at <= now();
+                 DELETE FROM accounts.oidc_flows WHERE expires_at <= now();
+                 DELETE FROM accounts.oidc_handoffs WHERE expires_at <= now();
+                 DELETE FROM accounts.oidc_signouts WHERE expires_at <= now();
                  DELETE FROM accounts.attempts WHERE until <= now();",
             )?;
             Ok(true)

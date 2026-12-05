@@ -66,13 +66,17 @@ impl Events {
     }
 
     /// Streams change events until the server closes or `until` completes.
-    pub(crate) fn stream<F>(
+    pub(crate) fn stream<F, Check, Checked>(
         &self,
         until: F,
-    ) -> Sse<impl Stream<Item = Result<Event, Infallible>> + use<F>>
+        may_deliver: Check,
+    ) -> Sse<impl Stream<Item = Result<Event, Infallible>> + use<F, Check, Checked>>
     where
         F: Future<Output = ()> + Send + 'static,
+        Check: FnMut() -> Checked + Send + 'static,
+        Checked: Future<Output = bool> + Send + 'static,
     {
+        let mut may_deliver = may_deliver;
         let initial = stream::once(async { Ok(Event::default().retry(Duration::from_secs(3))) });
         let topics = stream::unfold(
             (self.topics.subscribe(), self.closing.subscribe()),
@@ -88,7 +92,8 @@ impl Events {
                     .expect("a Topic is always JSON-serializable");
                 Some((Ok(event), (topics, closing)))
             },
-        );
+        )
+        .take_while(move |_| may_deliver());
         Sse::new(initial.chain(topics).take_until(until)).keep_alive(
             KeepAlive::new()
                 .interval(Duration::from_secs(25))

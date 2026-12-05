@@ -1,15 +1,4 @@
-async function post(path: string, data: unknown) {
-  const response = await fetch(`/api/auth/${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  })
-  if (response.ok) return { error: undefined }
-  const body = (await response.json().catch(() => null)) as {
-    code?: string
-  } | null
-  return { error: { status: response.status, code: body?.code } }
-}
+import { postWebAuth as post } from "@workspace/auth-client"
 
 export const authClient = {
   signIn: {
@@ -31,7 +20,6 @@ export const authClient = {
     post("send-verification-email", data),
   resetPassword: (data: { newPassword: string; token: string }) =>
     post("reset-password", data),
-  signOut: () => post("sign-out", {}),
 }
 
 export function safeNext(value: string | undefined) {

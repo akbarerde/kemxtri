@@ -1,5 +1,12 @@
+mod oidc;
+pub mod policy;
 mod routes;
+pub mod store;
 pub use routes::router;
+
+pub fn validate_oidc_config() -> Result<(), String> {
+    oidc::Provider::from_env().map(|_| ())
+}
 
 use axum::http::{HeaderMap, header};
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
@@ -10,12 +17,17 @@ use subtle::ConstantTimeEq;
 use unicode_normalization::UnicodeNormalization;
 use uuid::Uuid;
 
+use crate::config::optional;
 use crate::rpc::{Actor, Role, UserKind};
+use policy::{SessionApp, SessionTransport};
 
 pub const MIGRATIONS: ModuleMigrations = ModuleMigrations {
     module: "accounts",
     schema: "accounts",
-    steps: &[(1, include_str!("auth/schema.sql"))],
+    steps: &[
+        (1, include_str!("auth/schema.sql")),
+        (2, include_str!("auth/oidc.sql")),
+    ],
 };
 
 pub fn token() -> String {
@@ -24,6 +36,25 @@ pub fn token() -> String {
 
 pub fn digest(token: &str) -> String {
     hex::encode(Sha256::digest(token.as_bytes()))
+}
+
+pub(crate) fn legacy_sessions_allowed() -> bool {
+    optional("OIDC_ISSUER").is_none()
+        || optional("OIDC_ALLOW_LEGACY_SESSIONS").as_deref() == Some("true")
+}
+
+pub async fn revoke_pre_cutover_sessions(pool: &Pool) -> Result<(), CommandError> {
+    if !legacy_sessions_allowed() {
+        run(pool, |tx| {
+            tx.execute(
+                "DELETE FROM accounts.sessions WHERE application IS NULL",
+                &[],
+            )?;
+            Ok(())
+        })
+        .await?;
+    }
+    Ok(())
 }
 
 pub fn bearer(headers: &HeaderMap) -> Option<&str> {
@@ -58,20 +89,55 @@ pub fn authenticate(
     headers: &HeaderMap,
     cookie_name: &str,
 ) -> Result<Actor, CommandError> {
-    let value = if headers.contains_key(header::AUTHORIZATION) {
-        bearer(headers)
+    let app = if headers.contains_key(header::AUTHORIZATION) {
+        None
+    } else if cookie_name.ends_with("-organizer") {
+        Some(SessionApp::Organizer)
+    } else if cookie_name.ends_with("-marketplace") {
+        Some(SessionApp::Main)
+    } else if cookie_name.ends_with("-team") {
+        Some(SessionApp::Team)
     } else {
-        cookie(headers, cookie_name).filter(|value| valid_token(value))
-    }
-    .ok_or_else(CommandError::signed_out)?;
+        None
+    };
+    authenticate_app(tx, headers, cookie_name, app)
+}
+
+pub(crate) fn authenticate_app(
+    tx: &Tx<'_>,
+    headers: &HeaderMap,
+    cookie_name: &str,
+    app: Option<SessionApp>,
+) -> Result<Actor, CommandError> {
+    let (hash, transport) = session_credential(headers, cookie_name)?;
     let row = tx
         .query_opt(
-            "SELECT u.id, u.kind, u.role, u.name, u.email FROM accounts.sessions s
-         JOIN accounts.users u ON u.id = s.user_id
-         WHERE s.token_hash = $1 AND expires_at > now() AND u.verified AND NOT u.disabled",
-            &[&digest(value)],
+            "SELECT u.id, u.kind, u.role, u.name, u.email, s.application,
+                    s.authenticated_at, s.last_activity_at, clock_timestamp() AS checked_at
+             FROM accounts.sessions s JOIN accounts.users u ON u.id = s.user_id
+             WHERE s.token_hash = $1 AND expires_at > now() AND u.verified AND NOT u.disabled
+                   AND (s.application IS NOT NULL OR u.oidc_issuer IS NULL)",
+            &[&hash],
         )?
         .ok_or_else(CommandError::signed_out)?;
+    if let Some(name) = row.try_get::<_, Option<String>>("application")? {
+        let recorded = SessionApp::from_name(&name).ok_or_else(CommandError::signed_out)?;
+        if recorded.profile().transport != transport
+            || !recorded.accepts(
+                recorded,
+                row.try_get("authenticated_at")?,
+                row.try_get("last_activity_at")?,
+                row.try_get("checked_at")?,
+            )
+        {
+            return Err(CommandError::signed_out());
+        }
+        if app.is_some_and(|expected| recorded != expected) {
+            return Err(CommandError::forbidden());
+        }
+    } else if !legacy_sessions_allowed() {
+        return Err(CommandError::signed_out());
+    }
     let kind = match row.try_get("kind")? {
         "internal" => UserKind::Internal,
         "organizer" => UserKind::Organizer,
@@ -98,6 +164,24 @@ pub fn authenticate(
         name: row.try_get("name")?,
         email: row.try_get("email")?,
     })
+}
+
+pub(super) fn session_credential(
+    headers: &HeaderMap,
+    cookie_name: &str,
+) -> Result<(String, SessionTransport), CommandError> {
+    let (value, transport) = if headers.contains_key(header::AUTHORIZATION) {
+        (bearer(headers), SessionTransport::Bearer)
+    } else {
+        (
+            cookie(headers, cookie_name).filter(|value| valid_token(value)),
+            SessionTransport::HostCookie,
+        )
+    };
+    Ok((
+        digest(value.ok_or_else(CommandError::signed_out)?),
+        transport,
+    ))
 }
 
 fn derive_password(password: &str, salt: &str) -> [u8; 64] {

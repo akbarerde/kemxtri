@@ -14,7 +14,7 @@ Pusatkan identitas. Gunakan pola OAuth/OIDC teruji, cookie sesi web host-only da
 
 ## Keputusan implementasi
 
-Jawaban A pada pertanyaan 2 menetapkan layanan OpenID Connect (OIDC) terkelola untuk login web dan Windows selama pilot. Penyedia mengoperasikan layanan login. Core tetap memeriksa membership, peran dan izin per Activity.
+Jawaban A pada pertanyaan 2 semula menetapkan layanan OpenID Connect (OIDC) terkelola. Pada 5 Desember 2026 pengguna menggantinya: login web dan Windows selama pilot memakai IdP OIDC yang di-host sendiri pada Hostinger VPS KVM 2 dengan data di Indonesia. Zitadel Cloud tidak dipilih. KEMXTRI mengoperasikan layanan login, termasuk TLS, SMTP, backup dan restore, pemantauan serta pembaruan. Core tetap memeriksa membership, peran dan izin per Activity. [Rancangan IdP self-hosted](../reference/f01-06/SELF-HOSTED-IDP.md)
 
 | Aplikasi | Kapan pengguna harus login ulang |
 | --- | --- |
@@ -25,7 +25,7 @@ Jawaban A pada pertanyaan 3 menetapkan MFA berbasis passkey dengan PIN atau biom
 
 ## Pilihan dan batas penerapan
 
-Email/password dan Google tersedia untuk akun. Pemilihan penyedia OIDC terkelola dan verifikasi konfigurasinya masih menjadi tindak lanjut teknis O-05.
+Email/password dan Google tersedia untuk akun. Usul perangkat lunak IdP adalah Zitadel self-hosted. Ketersediaan lokasi Indonesia pada saat setup, lokasi backup penyedia VPS, instalasi dan verifikasi konfigurasinya masih menjadi tindak lanjut O-05.
 
 ## Konsekuensi
 

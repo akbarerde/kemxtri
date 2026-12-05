@@ -26,7 +26,7 @@ Core memeriksa autentikasi, izin efektif, kepemilikan, organizer, Activity dan a
 
 MFA diwajibkan bagi seluruh staf internal yang memakai Console/Studio dan pengguna organizer yang dapat mengubah rekening tujuan atau mengajukan pencairan, termasuk melalui delegasi. Web memakai cookie sesi host-only, `HttpOnly`, `Secure`, proteksi CSRF, rotasi dan pencabutan sesi. Native memakai browser sistem, Authorization Code with PKCE dan penyimpanan rahasia OS. Cocokkan callback dengan allowlist serta validasi state, nonce bila berlaku, issuer, audience dan expiry. [§9.2](KEMXTRI.md#92-authorization) · [§9.3](KEMXTRI.md#93-login-and-sso)
 
-Pilot memakai layanan OIDC terkelola. Sesi pembeli di Main memerlukan login ulang setelah 7 hari. Di Organizer, Team, Console dan Studio, minta login ulang setelah 8 jam sejak login atau 30 menit tanpa aktivitas pengguna, mana yang tercapai lebih dahulu. [Keputusan sesi pilot](adr/0006-identity-sso.md#keputusan-implementasi)
+Pilot memakai layanan OIDC yang di-host sendiri pada VPS dengan data di Indonesia. Sesi pembeli di Main memerlukan login ulang setelah 7 hari. Di Organizer, Team, Console dan Studio, minta login ulang setelah 8 jam sejak login atau 30 menit tanpa aktivitas pengguna, mana yang tercapai lebih dahulu. [Keputusan sesi pilot](adr/0006-identity-sso.md#keputusan-implementasi)
 
 ## MFA dan pemulihan akses
 

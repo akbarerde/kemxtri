@@ -22,6 +22,10 @@ export const serverFetch: typeof fetch = (input, init) => {
 
 export const sessionStorage: SessionStorage = {
   getToken: (serverUrl) => commands.sessionGet(serverUrl),
+  signInBrowser: (serverUrl) => commands.sessionBrowser(serverUrl),
+  signOutBrowser: (serverUrl) => commands.sessionBrowserLogout(serverUrl),
+  retryBrowserLogout: (serverUrl) =>
+    commands.sessionBrowserRetryLogout(serverUrl),
   setToken: async (token, serverUrl) =>
     void (await commands.sessionSet(token, serverUrl)),
   clearToken: async () => void (await commands.sessionClear()),

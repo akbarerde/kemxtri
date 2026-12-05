@@ -1,5 +1,6 @@
 import { redirect } from "@tanstack/react-router"
 import { quoteWristbands } from "@workspace/core-api-client"
+import { readAuthOptions } from "@workspace/auth-client"
 import { safeNext } from "./auth-client"
 import type { StoredProfile } from "./profile"
 import type { PriceItem, PriceTable, Quote } from "./protocol.gen"
@@ -40,7 +41,7 @@ export async function requireSession({ data }: { data: string }) {
 }
 
 export function getAuthOptions() {
-  return api<{ google: boolean }>("/api/auth/options")
+  return readAuthOptions()
 }
 
 export function getProfile() {

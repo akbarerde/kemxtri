@@ -1,5 +1,6 @@
 import { IconLogout, IconUserCircle } from "@tabler/icons-react"
 import { useSession } from "@workspace/session"
+import { toast } from "sonner"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,7 +21,7 @@ import { useT } from "@/lib/i18n"
 
 /** The signed-in user (name, role) with Sign out, at the sidebar's foot. */
 export function NavUser() {
-  const { user, signOut } = useSession()
+  const { user, signOut, t: sessionT } = useSession()
   const t = useT()
   if (!user) return null
 
@@ -59,7 +60,13 @@ export function NavUser() {
                 </DropdownMenuLabel>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => void signOut()}>
+              <DropdownMenuItem
+                onClick={() =>
+                  void signOut().catch(() =>
+                    toast.error(sessionT("session.signOutUnconfirmed"))
+                  )
+                }
+              >
                 <IconLogout />
                 {t("user.signOut")}
               </DropdownMenuItem>

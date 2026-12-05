@@ -7,6 +7,13 @@ export const session = {
   "session.email": "Email",
   "session.password": "Kata sandi",
   "session.signIn": "Masuk",
+  "session.browserIntro": "Lanjutkan di browser bawaan untuk masuk.",
+  "session.browserLogoutPending": "Selesaikan proses keluar di browser.",
+  "session.signOutUnconfirmed":
+    "Server belum mengonfirmasi proses keluar. Coba lagi.",
+  "session.retryBrowserLogout": "Buka browser untuk keluar",
+  "session.activateAccount":
+    "Aktifkan akun lama Anda di situs KEMXTRI terlebih dahulu.",
   "session.signingIn": "Sedang masuk…",
   "session.serverSettings": "Pengaturan server",
   "session.serverUrl": "Alamat server",

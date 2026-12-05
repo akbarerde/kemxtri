@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
+import { WebAccount } from "@workspace/session/web"
 import { KemxtriLogo } from "@workspace/ui/brand/kemxtri"
 
 export const Route = createFileRoute("/")({
@@ -13,6 +14,7 @@ function Home() {
       <p className="text-muted-foreground">
         Aplikasi petugas acara sedang disiapkan.
       </p>
+      <WebAccount trackActivity />
     </main>
   )
 }

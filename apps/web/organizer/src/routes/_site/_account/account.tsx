@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select"
-import { authClient } from "@/lib/auth-client"
+import { signOutWeb } from "@workspace/auth-client"
 import { useT } from "@/lib/i18n"
 import { languages } from "@/lib/i18n/language"
 import { profileLimits, profileSchema } from "@/lib/profile"
@@ -76,9 +76,7 @@ function Account() {
     setBusy(true)
     setStatus(undefined)
     try {
-      const result = await authClient.signOut()
-      if (result.error) setStatus("failed")
-      else window.location.assign("/")
+      if (!(await signOutWeb())) setStatus("failed")
     } catch {
       setStatus("failed")
     } finally {

@@ -22,6 +22,7 @@ use tower::{ServiceBuilder, timeout::TimeoutLayer};
 use tower_http::cors::CorsLayer;
 
 use super::{Access, Command, registry};
+use crate::auth::policy::SessionApp;
 use crate::{auth, events::Events};
 
 pub(crate) const RPC_TIMEOUT: Duration = Duration::from_secs(30);
@@ -136,7 +137,7 @@ async fn execute(
 
             let actor = match command.access {
                 Access::Public => None,
-                _ => Some(authenticate_rpc(tx, &headers)?),
+                _ => Some(authenticate_rpc(tx, &headers, command.app)?),
             };
             command.access.authorize(actor.as_ref())?;
 
@@ -195,7 +196,7 @@ async fn execute(
 
 /// Change events carry internal topics, so only internal accounts may listen.
 fn may_listen(tx: &Tx<'_>, headers: &HeaderMap) -> Result<(), CommandError> {
-    let actor = authenticate_rpc(tx, headers)?;
+    let actor = authenticate_rpc(tx, headers, Some(SessionApp::Console))?;
     Access::Internal.authorize(Some(&actor))
 }
 
@@ -208,22 +209,32 @@ async fn subscribe(State(rpc): State<Rpc>, headers: HeaderMap) -> Response {
     .await;
     match result {
         Ok(Ok(())) => {
-            // Ends the stream once the session is revoked, expired or disabled.
+            // Recheck before disclosing each topic as well as during idle waits.
             let pool = rpc.pool.clone();
+            let validate = move || {
+                let headers = headers.clone();
+                let pool = pool.clone();
+                async move {
+                    matches!(
+                        tokio::time::timeout(
+                            RPC_TIMEOUT,
+                            run(&pool, move |tx| may_listen(tx, &headers))
+                        )
+                        .await,
+                        Ok(Ok(()))
+                    )
+                }
+            };
+            let recheck = validate.clone();
             let revoked = async move {
                 loop {
                     tokio::time::sleep(SESSION_RECHECK).await;
-                    let headers = headers.clone();
-                    match run(&pool, move |tx| may_listen(tx, &headers)).await {
-                        Ok(()) => {}
-                        Err(CommandError::Unauthorized { .. } | CommandError::Forbidden { .. }) => {
-                            return;
-                        }
-                        Err(_) => {}
+                    if !recheck().await {
+                        return;
                     }
                 }
             };
-            rpc.events.stream(revoked).into_response()
+            rpc.events.stream(revoked, validate).into_response()
         }
         Ok(Err(error)) => rpc_error(error),
         Err(_) => timed_out(),
@@ -364,9 +375,13 @@ pub(crate) fn status_for(error: &CommandError) -> StatusCode {
     }
 }
 
-fn authenticate_rpc(tx: &Tx<'_>, headers: &HeaderMap) -> Result<super::Actor, CommandError> {
+fn authenticate_rpc(
+    tx: &Tx<'_>,
+    headers: &HeaderMap,
+    app: Option<SessionApp>,
+) -> Result<super::Actor, CommandError> {
     if auth::bearer(headers).is_none() {
         return Err(CommandError::signed_out());
     }
-    auth::authenticate(tx, headers, "")
+    auth::authenticate_app(tx, headers, "", app)
 }

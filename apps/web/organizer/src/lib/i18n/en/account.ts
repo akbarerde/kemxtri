@@ -6,6 +6,8 @@ export const account = {
   "auth.passwordHint": "Use at least 8 characters.",
   "auth.google": "Continue with Google",
   "auth.googleError": "Google sign-in could not be completed. Try again.",
+  "auth.desktopReady":
+    "Your account is ready. Return to Console or Studio to sign in.",
   "auth.forgot": "Forgot password?",
   "auth.forgotTitle": "Reset your password",
   "auth.forgotHelp": "Enter the email address for your account.",
@@ -13,6 +15,8 @@ export const account = {
   "auth.sendReset": "Send reset link",
   "auth.savePassword": "Save new password",
   "auth.passwordChanged": "Password updated. Sign in with your new password.",
+  "auth.passwordChangedOidc":
+    "Password updated. If you accepted a staff invitation, use this password to activate your account below. For a password reset on an existing account, request a recovery code from KEMXTRI.",
   "auth.verify": "Verify your email",
   "auth.verifyHelp":
     "Check your inbox for a verification link. You can request a new link below.",
@@ -25,6 +29,8 @@ export const account = {
   "auth.credentials": "Check your email and password and try again.",
   "auth.notVerified": "Verify your email before signing in.",
   "auth.invalidLink": "This link is invalid or expired. Request a new link.",
+  "auth.invalidResetLink":
+    "This link is invalid or expired. Request a new reset link. If this was a staff invitation, ask your Console Owner to send it again.",
   "auth.rateLimit": "Too many attempts. Wait a moment and try again.",
   "auth.failed": "Could not complete the request. Try again.",
   "account.title": "Account",

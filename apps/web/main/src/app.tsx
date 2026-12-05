@@ -1,5 +1,6 @@
 import { IconArrowRight, IconTicket } from "@tabler/icons-react"
 import { useEffect, useState } from "react"
+import { WebAccount } from "@workspace/session/web"
 import { KemxtriLogo } from "@workspace/ui/brand/kemxtri"
 import { buttonVariants } from "@workspace/ui/components/button"
 import {
@@ -77,6 +78,7 @@ export function App() {
           <p className="max-w-xl text-lg text-pretty text-muted-foreground">
             {t("home.description")}
           </p>
+          <WebAccount language={language} />
         </section>
         {organizerUrl && (
           <section className="flex max-w-xl flex-col items-start gap-3 border-t border-border pt-6">

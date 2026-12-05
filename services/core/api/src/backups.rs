@@ -581,7 +581,7 @@ pub fn router(pool: Pool) -> Router {
 }
 
 fn owner(tx: &Tx<'_>, headers: &HeaderMap) -> Result<Actor, CommandError> {
-    let actor = auth::authenticate(tx, headers, "")?;
+    let actor = auth::authenticate_app(tx, headers, "", Some(auth::policy::SessionApp::Console))?;
     Access::Owner.authorize(Some(&actor))?;
     Ok(actor)
 }

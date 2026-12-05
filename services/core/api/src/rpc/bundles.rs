@@ -88,7 +88,7 @@ struct CheckInQuery {
 }
 
 fn authenticate(tx: &Tx<'_>, headers: &HeaderMap) -> Result<Actor, CommandError> {
-    let actor = auth::authenticate(tx, headers, "")?;
+    let actor = auth::authenticate_app(tx, headers, "", Some(auth::policy::SessionApp::Studio))?;
     Access::Internal.authorize(Some(&actor))?;
     Ok(actor)
 }

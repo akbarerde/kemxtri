@@ -108,9 +108,33 @@ function SignInForm({ onSignedIn }: { onSignedIn?: () => void }) {
   return (
     <Shell
       title={t("session.title", { app: appName })}
-      intro={t("session.intro")}
+      intro={t(
+        session.browserSignIn ? "session.browserIntro" : "session.intro"
+      )}
     >
       <form onSubmit={submit} className="flex flex-col gap-4">
+        {session.browserLogoutPending && (
+          <Alert role="alert">
+            <AlertTitle>{t("session.browserLogoutPending")}</AlertTitle>
+            <AlertDescription>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true)
+                  try {
+                    await session.retryBrowserLogout()
+                  } finally {
+                    setBusy(false)
+                  }
+                }}
+              >
+                {t("session.retryBrowserLogout")}
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
         {shown && (
           <Alert variant="destructive" role="alert">
             <AlertTitle>{t(shown)}</AlertTitle>
@@ -121,35 +145,37 @@ function SignInForm({ onSignedIn }: { onSignedIn?: () => void }) {
             )}
           </Alert>
         )}
-        <FieldGroup>
-          <Field>
-            <FieldLabel htmlFor="session-email">
-              {t("session.email")}
-            </FieldLabel>
-            <Input
-              id="session-email"
-              type="email"
-              autoComplete="username"
-              autoFocus
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="session-password">
-              {t("session.password")}
-            </FieldLabel>
-            <Input
-              id="session-password"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-          </Field>
-        </FieldGroup>
+        {!session.browserSignIn && (
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="session-email">
+                {t("session.email")}
+              </FieldLabel>
+              <Input
+                id="session-email"
+                type="email"
+                autoComplete="username"
+                autoFocus
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="session-password">
+                {t("session.password")}
+              </FieldLabel>
+              <Input
+                id="session-password"
+                type="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            </Field>
+          </FieldGroup>
+        )}
         <div className="flex gap-2">
           <Button type="submit" disabled={busy} className="flex-1">
             {busy ? (

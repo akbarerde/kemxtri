@@ -37,6 +37,7 @@ async fn start() -> Result<(), BoxError> {
     let config = Config::from_env()?;
     if matches!(args.as_slice(), [command] if command == "validate-config") {
         maintenance::owns_schedule("api")?;
+        auth::validate_oidc_config()?;
         return Ok(());
     }
     if matches!(args.as_slice(), [command] if command == "verify-database") {
@@ -62,12 +63,19 @@ async fn start() -> Result<(), BoxError> {
     let verify_files = matches!(args.as_slice(), [command] if command == "verify-files");
     let migrate_only = matches!(args.as_slice(), [command] if command == "migrate");
     let check_only = matches!(args.as_slice(), [command] if command == "verify-schema");
+    let link_recovery = match args.as_slice() {
+        [command, user_id, reviewer, case_ref] if command == "issue-oidc-recovery" => {
+            Some((user_id, reviewer, case_ref))
+        }
+        _ => None,
+    };
     let owner = match args.as_slice() {
         [] => None,
         [command, ..] if command == "import" || command == "verify" => None,
         [command] if matches!(command.as_str(), "migrate" | "verify-schema" | "verify-files") => None,
+        _ if link_recovery.is_some() => None,
         [command,email_flag,email,name_flag,name] if command=="create-owner" && email_flag=="--email" && name_flag=="--name" => Some((email,name)),
-        _=>return Err("Usage: kemxtri-core-api [validate-config | verify-database | migrate | verify-schema | create-owner --email <email> --name <name> | import --sqlite <copy.db> [options] | verify --sqlite <copy.db> [options] | verify-files]".into()),
+        _=>return Err("Usage: kemxtri-core-api [validate-config | verify-database | migrate | verify-schema | create-owner --email <email> --name <name> | issue-oidc-recovery <user-id> <reviewer-id> <case-ref> | import --sqlite <copy.db> [options] | verify --sqlite <copy.db> [options] | verify-files]".into()),
     };
     let database_url = config.database_url.clone();
     let pool =
@@ -94,11 +102,23 @@ async fn start() -> Result<(), BoxError> {
         return close(pool).await;
     }
 
-    let result = match (import, verify) {
-        (Some(args), _) => import::run_import(&pool, &config, args).await,
-        (None, Some(args)) => import::run_verify(&pool, &config, args).await,
-        (None, None) if verify_files => import::verify_files(&pool, &config).await,
-        (None, None) => serve(pool.clone(), config, owner).await,
+    let result = match (import, verify, link_recovery) {
+        (Some(args), _, _) => import::run_import(&pool, &config, args).await,
+        (None, Some(args), _) => import::run_verify(&pool, &config, args).await,
+        (None, None, _) if verify_files => import::verify_files(&pool, &config).await,
+        (None, None, Some((id, reviewer, case_ref))) => {
+            let value = auth::store::issue_recovery(
+                &pool,
+                id.to_owned(),
+                reviewer.to_owned(),
+                case_ref.to_owned(),
+            )
+            .await?
+            .ok_or("Could not issue recovery code for this legacy account")?;
+            println!("{value}");
+            Ok(())
+        }
+        (None, None, None) => serve(pool.clone(), config, owner).await,
     };
     close(pool).await?;
     result
@@ -139,7 +159,7 @@ async fn serve(
             &config.files_dir,
         ))
         .merge(backups::router(pool.clone()))
-        .merge(auth::router(pool.clone(), &config))
+        .merge(auth::router(pool.clone(), &config)?)
         .merge(organizer::router(pool.clone(), &config))
         .merge(rest::router(pool.clone(), &config, events.clone()))
         .route(
@@ -153,6 +173,7 @@ async fn serve(
         .merge(api)
         .merge(Router::new().fallback(frontend).with_state(web));
     let listener = TcpListener::bind((config.host, config.port)).await?;
+    auth::revoke_pre_cutover_sessions(&pool).await?;
     backups::configure(&config);
     let jobs = maintenance::owns_schedule("api")?.then(|| maintenance::spawn(&config, pool, "api"));
     let stop_jobs = jobs.as_ref().map(maintenance::Schedule::stop_signal);
@@ -225,6 +246,7 @@ async fn sites(State(sites): State<Arc<Sites>>) -> Json<serde_json::Value> {
     Json(json!({
         "marketplace": sites.marketplace.origin,
         "organizer": sites.organizer.origin,
+        "team": sites.team.as_ref().map(|site| &site.origin),
     }))
 }
 

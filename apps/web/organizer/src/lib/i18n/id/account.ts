@@ -6,6 +6,8 @@ export const account = {
   "auth.passwordHint": "Gunakan minimal 8 karakter.",
   "auth.google": "Lanjutkan dengan Google",
   "auth.googleError": "Gagal masuk dengan Google. Coba lagi.",
+  "auth.desktopReady":
+    "Akun Anda siap. Kembali ke Console atau Studio untuk masuk.",
   "auth.forgot": "Lupa kata sandi?",
   "auth.forgotTitle": "Atur ulang kata sandi",
   "auth.forgotHelp": "Masukkan alamat email akun Anda.",
@@ -15,6 +17,8 @@ export const account = {
   "auth.savePassword": "Simpan kata sandi baru",
   "auth.passwordChanged":
     "Kata sandi diperbarui. Masuk dengan kata sandi baru Anda.",
+  "auth.passwordChangedOidc":
+    "Kata sandi diperbarui. Jika Anda menerima undangan staf, gunakan kata sandi ini untuk mengaktifkan akun di bawah. Jika Anda menyetel ulang kata sandi akun lama, minta kode pemulihan dari KEMXTRI.",
   "auth.verify": "Verifikasi email Anda",
   "auth.verifyHelp":
     "Periksa kotak masuk untuk tautan verifikasi. Anda dapat meminta tautan baru di bawah.",
@@ -28,6 +32,8 @@ export const account = {
   "auth.notVerified": "Verifikasi email sebelum masuk.",
   "auth.invalidLink":
     "Tautan ini tidak berlaku atau kedaluwarsa. Minta tautan baru.",
+  "auth.invalidResetLink":
+    "Tautan ini tidak berlaku atau kedaluwarsa. Minta tautan reset baru. Untuk undangan staf, minta Owner Console mengirim ulang undangan.",
   "auth.rateLimit": "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.",
   "auth.failed": "Permintaan gagal diproses. Coba lagi.",
   "account.title": "Akun",
