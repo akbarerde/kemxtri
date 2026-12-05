@@ -22,6 +22,13 @@ pub struct AssignmentTarget {
     pub point_ref: String,
 }
 
+type TenantScopeParts<'a> = (
+    &'a str,
+    Option<&'a str>,
+    Option<&'a str>,
+    Option<(&'a str, &'a str)>,
+);
+
 impl TenantScope {
     fn contains(&self, target: &AssignmentTarget) -> bool {
         match self {
@@ -34,7 +41,7 @@ impl TenantScope {
         }
     }
 
-    fn parts(&self) -> (&str, Option<&str>, Option<&str>, Option<(&str, &str)>) {
+    fn parts(&self) -> TenantScopeParts<'_> {
         match self {
             Self::Organizer { organizer_id } => (organizer_id, None, None, None),
             Self::Activity {
