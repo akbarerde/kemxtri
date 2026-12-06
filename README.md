@@ -43,7 +43,7 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri dev` starts Console on port 3000. See [Core local development](services/core/api/README.md#local-development) to start PostgreSQL, Core API, Core Worker and all four web apps.
+`pnpm tauri dev` starts Console on port 3004. See [Core local development](services/core/api/README.md#local-development) to start PostgreSQL, Core API, Core Worker and all four web apps.
 
 ## Platform
 
@@ -170,7 +170,7 @@ Run from the repository root. Turborepo runs the JavaScript tasks across all wor
 | `pnpm tauri dev`    | Run KEMXTRI Console in development mode                           |
 | `pnpm tauri build`  | Build the release app and its NSIS installer                      |
 | `pnpm tauri:studio` | The same Tauri CLI for KEMXTRI Studio (`dev`, `build`)            |
-| `pnpm dev`          | Start the dev servers (desktop UI on 3000, web on 3001)           |
+| `pnpm dev`          | Start the dev servers (web 3000–3003, Console 3004, Studio 3010)  |
 | `pnpm build`        | Build all workspaces for production                               |
 | `pnpm typecheck`    | Type-check all workspaces with `tsc --noEmit`                     |
 | `pnpm lint`         | Lint all workspaces with ESLint                                   |
@@ -197,17 +197,17 @@ kemxtri/
 ├── Cargo.toml                    # Rust workspace
 ├── apps/
 │   ├── web/
-│   │   ├── main/                 # Ticket Marketplace (TanStack Start, port 3002)
-│   │   ├── organizer/            # Organizer dashboard (TanStack Start, port 3001)
-│   │   ├── auth/                 # Auth entry point (TanStack Start, port 3003)
-│   │   └── team/                 # Team entry point (TanStack Start, port 3004)
+│   │   ├── main/                 # Ticket Marketplace (TanStack Start, port 3000)
+│   │   ├── organizer/            # Organizer dashboard (TanStack Start, port 3002)
+│   │   ├── auth/                 # Auth entry point (TanStack Start, port 3001)
+│   │   └── team/                 # Team entry point (TanStack Start, port 3003)
 │   └── native/
 │       ├── console/              # Package "console": KEMXTRI Console, the ERP client (Tauri):
 │       │                         #   ERP screens on @workspace/api-client, sign-in, live updates,
 │       │                         #   offline view, users; Rust: session, keychain, window helpers
 │       └── studio/               # Package "studio": KEMXTRI Studio (Tauri): the Studio screens,
 │                                 #   commands and module crates below, plus server_link
-│           ├── src/              # React frontend (TanStack Router SPA, port 3000)
+│           ├── src/              # React frontend (TanStack Router SPA, port 3010)
 │           │   ├── routes/       # File-based routes: /, /projects, /projects/$projectId,
 │           │   │                 #   …/wristbands/$wristbandId/artwork, …/data and …/canvas
 │           │   │                 #   (add and edit happen in modals), /exports

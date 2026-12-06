@@ -5,10 +5,10 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-    "dev": "vite dev --port 3002 --strictPort",
+    "dev": "vite dev --port 3000 --strictPort",
     "build": "vite build",
-    "start": "vite preview --port 3002 --strictPort",
-    "preview": "vite preview --port 3002 --strictPort",
+    "start": "vite preview --port 3000 --strictPort",
+    "preview": "vite preview --port 3000 --strictPort",
     "lint": "eslint",
     "typecheck": "tsc --noEmit"
   },

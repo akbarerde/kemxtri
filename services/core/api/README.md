@@ -35,10 +35,10 @@ Start each web with `pnpm --filter <app> dev` in its own terminal.
 
 | App | Local URL |
 | --- | --- |
-| Organizer | http://localhost:3001 |
-| Main | http://localhost:3002 |
-| Auth | http://localhost:3003 |
-| Team | http://localhost:3004 |
+| Main | http://localhost:3000 |
+| Auth | http://localhost:3001 |
+| Organizer | http://localhost:3002 |
+| Team | http://localhost:3003 |
 
 Main and Organizer proxy `/api` to port 8080 and preserve the request `Host`.
 Set `KEMXTRI_DEV_SERVER` to change the proxy target. If you change a web port,
@@ -59,8 +59,8 @@ via their own web dev or preview commands.
 | `XENDIT_LOOKUP_ORIGIN` | `https://api.xendit.co` | Local fixture override accepts only a numeric HTTP loopback origin. |
 | `HUB_LOCAL_MAIL_DIR` | optional | Private directory for invitation links when `ORGANIZER_ORIGIN` is local and Resend is unconfigured |
 | `DATA_DIR` | required | Data folder: uploaded files under `files/` and, from hub stage 6, `backups/` |
-| `ORGANIZER_ORIGIN` | `http://localhost:3001` | Dashboard origin; sets cookie names, link targets and the allowed `Origin` |
-| `MARKETPLACE_ORIGIN` | `http://localhost:3002` | Marketplace origin, same use; must differ from the dashboard origin |
+| `ORGANIZER_ORIGIN` | `http://localhost:3002` | Dashboard origin; sets cookie names, link targets and the allowed `Origin` |
+| `MARKETPLACE_ORIGIN` | `http://localhost:3000` | Marketplace origin, same use; must differ from the dashboard origin |
 | `HOST`, `PORT` | `127.0.0.1`, `8080` | Listen address |
 | `ORGANIZER_DIR`, `MARKETPLACE_DIR` | `apps/web/organizer/dist/client`, `apps/web/main/dist/client` | Built frontends |
 | `FILES_DIR` | `$DATA_DIR/files` | Content-addressed file store |

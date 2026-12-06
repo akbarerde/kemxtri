@@ -220,7 +220,7 @@ fn env(key: &str) -> Option<String> {
 /// Mails the organizer's reset link. Called after commit so the link already
 /// works. The sending itself runs detached.
 fn send_invitation(address: &str, name: &str, value: &str) {
-    let origin = env("ORGANIZER_ORIGIN").unwrap_or_else(|| "http://localhost:3001".into());
+    let origin = env("ORGANIZER_ORIGIN").unwrap_or_else(|| "http://localhost:3002".into());
     let link = format!(
         "{}/reset-password?token={value}",
         origin.trim_end_matches('/')

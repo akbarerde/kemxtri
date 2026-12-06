@@ -119,7 +119,7 @@ impl Config {
             |key: &str, default: PathBuf| env::var_os(key).map(PathBuf::from).unwrap_or(default);
         let marketplace = Site::new(
             "marketplace",
-            &optional("MARKETPLACE_ORIGIN").unwrap_or_else(|| "http://localhost:3002".into()),
+            &optional("MARKETPLACE_ORIGIN").unwrap_or_else(|| "http://localhost:3000".into()),
             directory(
                 "MARKETPLACE_DIR",
                 manifest.join("../../../apps/web/main/dist/client"),
@@ -127,7 +127,7 @@ impl Config {
         )?;
         let organizer = Site::new(
             "organizer",
-            &optional("ORGANIZER_ORIGIN").unwrap_or_else(|| "http://localhost:3001".into()),
+            &optional("ORGANIZER_ORIGIN").unwrap_or_else(|| "http://localhost:3002".into()),
             directory(
                 "ORGANIZER_DIR",
                 manifest.join("../../../apps/web/organizer/dist/client"),
@@ -150,7 +150,7 @@ impl Config {
         let team = optional("TEAM_ORIGIN")
             .or_else(|| {
                 (marketplace.is_local() && organizer.is_local())
-                    .then(|| "http://localhost:3004".into())
+                    .then(|| "http://localhost:3003".into())
             })
             .map(|origin| Site::new("team", &origin, PathBuf::new()))
             .transpose()?;
