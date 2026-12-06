@@ -26,7 +26,7 @@ use crate::{
 
 /// Any signed-in account except platform staff: a buyer can open and switch
 /// organizers without a separate account.
-fn account(
+pub(super) fn account(
     tx: &kemxtri_postgres::Tx<'_>,
     headers: &HeaderMap,
     cookie_name: &str,

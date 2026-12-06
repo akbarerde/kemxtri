@@ -106,10 +106,37 @@ const acceptedTypes: Readonly<Record<string, string>> = {
   png: "image/png",
 }
 
+/** The media type a file name stands for, if it is one of the accepted formats. */
+export function attachmentMediaType(name: string) {
+  const extension = name.match(/\.([a-z]+)$/i)?.[1].toLowerCase()
+  return extension && Object.hasOwn(acceptedTypes, extension)
+    ? acceptedTypes[extension]
+    : undefined
+}
+
+/** Core refused one proof and said why, so the form can show it on that proof. */
+export class AttachmentRejected extends Error {
+  readonly kind: AttachmentKind
+  readonly issue: AttachmentIssue
+  constructor(kind: AttachmentKind, issue: AttachmentIssue) {
+    super(`Attachment ${kind} was refused (${issue})`)
+    this.kind = kind
+    this.issue = issue
+  }
+}
+
+/** Another window saved or submitted first, so this editor's version is stale. */
+export class StaleApplication extends Error {
+  constructor() {
+    super("The application changed since it was loaded")
+  }
+}
+
 export const attachmentAccept = Object.keys(acceptedTypes)
   .map((extension) => `.${extension}`)
   .join(",")
-export type AttachmentIssue = "missing" | "empty" | "tooLarge" | "unsupported"
+export type AttachmentIssue =
+  "missing" | "empty" | "tooLarge" | "unsupported" | "invalid"
 export type SelectedAttachments = Partial<Record<AttachmentKind, File>>
 export type AttachmentIssues = Partial<Record<AttachmentKind, AttachmentIssue>>
 
@@ -127,11 +154,7 @@ export function validateAttachments(
         issues[kind] = "missing"
       continue
     }
-    const extension = file.name.match(/\.([a-z]+)$/i)?.[1].toLowerCase()
-    const mediaType =
-      extension && Object.hasOwn(acceptedTypes, extension)
-        ? acceptedTypes[extension]
-        : undefined
+    const mediaType = attachmentMediaType(file.name)
 
     if (file.size === 0) issues[kind] = "empty"
     else if (file.size > maxBytes) issues[kind] = "tooLarge"

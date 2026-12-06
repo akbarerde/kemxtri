@@ -93,7 +93,16 @@ pub struct Config {
     pub files_dir: PathBuf,
     pub sites: Sites,
     pub trust_proxy: bool,
+    /// Largest organizer proof Core accepts (`ORGANIZER_DOCUMENT_MAX_BYTES`).
+    pub organizer_document_max_bytes: usize,
+    /// National holidays and collective leave as WIB dates for review deadlines
+    /// (`ORGANIZER_HOLIDAYS`, comma-separated `YYYY-MM-DD`).
+    pub organizer_holidays: Vec<time::Date>,
 }
+
+/// Default and ceiling for one proof file: large enough for a phone photo or a scan.
+pub const DEFAULT_DOCUMENT_MAX_BYTES: usize = 5 * 1024 * 1024;
+const CEILING_DOCUMENT_MAX_BYTES: usize = 20 * 1024 * 1024;
 
 pub fn optional(key: &str) -> Option<String> {
     env::var(key).ok().filter(|value| !value.trim().is_empty())
@@ -201,6 +210,24 @@ impl Config {
             }
         }
         let trust_proxy = optional("TRUST_PROXY").as_deref() == Some("true");
+        let organizer_document_max_bytes = match optional("ORGANIZER_DOCUMENT_MAX_BYTES") {
+            None => DEFAULT_DOCUMENT_MAX_BYTES,
+            Some(value) => value
+                .parse::<usize>()
+                .ok()
+                .filter(|bytes| (1..=CEILING_DOCUMENT_MAX_BYTES).contains(bytes))
+                .ok_or("ORGANIZER_DOCUMENT_MAX_BYTES must be 1 to 20971520")?,
+        };
+        let date_format = time::format_description::parse_borrowed::<2>("[year]-[month]-[day]")
+            .map_err(|error| error.to_string())?;
+        let organizer_holidays = optional("ORGANIZER_HOLIDAYS")
+            .iter()
+            .flat_map(|list| list.split(','))
+            .map(|date| {
+                time::Date::parse(date.trim(), &date_format)
+                    .map_err(|_| "ORGANIZER_HOLIDAYS must list YYYY-MM-DD dates".to_owned())
+            })
+            .collect::<Result<Vec<_>, _>>()?;
         Ok(Self {
             host,
             port,
@@ -213,6 +240,8 @@ impl Config {
                 team,
             },
             trust_proxy,
+            organizer_document_max_bytes,
+            organizer_holidays,
         })
     }
 }

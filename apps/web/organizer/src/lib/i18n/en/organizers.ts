@@ -17,6 +17,7 @@ export const organizers = {
   "organizers.status.rejected": "Rejected",
   "organizers.status.appeal_under_review": "Appeal under review",
   "organizers.select": "Use this organizer",
+  "organizers.openApplication": "Open application",
   "organizers.selected": "Selected",
   "organizers.notFound":
     "That organizer isn't one of yours. Choose one from the list.",

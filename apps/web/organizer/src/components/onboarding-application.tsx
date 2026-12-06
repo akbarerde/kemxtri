@@ -147,6 +147,12 @@ function SubmittedApplication({
           </time>
         </dd>
       </dl>
+      {submission.applicationStatus && (
+        <p className="text-sm" role="status">
+          {t("onboarding.status")}:{" "}
+          {t(`organizers.status.${submission.applicationStatus}`)}
+        </p>
+      )}
       <OnboardingSummary
         maskedTaxId={submission.maskedTaxId}
         maskedAccountNumber={submission.maskedAccountNumber}

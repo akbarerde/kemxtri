@@ -112,6 +112,8 @@ export const account = {
     "Berkas melebihi {maxSize}. Pilih berkas yang lebih kecil.",
   "onboarding.file.unsupported":
     "Format berkas tidak didukung. Pilih PDF, JPG, atau PNG.",
+  "onboarding.file.invalid":
+    "Berkas rusak atau memuat konten aktif. Ekspor ulang sebagai PDF, JPG, atau PNG biasa lalu pilih lagi.",
   "onboarding.field.required": "Isi kolom ini untuk mengirim pengajuan.",
   "onboarding.field.format": "Periksa format isian pada kolom ini.",
   "onboarding.save": "Simpan draf",
@@ -121,4 +123,12 @@ export const account = {
   "onboarding.submittedAt": "Waktu kirim",
   "onboarding.reviewDueAt": "Tenggat peninjauan",
   "onboarding.summary": "Ringkasan pengajuan",
+  "onboarding.status": "Status",
+  "onboarding.conflict":
+    "Pengajuan ini berubah di jendela lain. Muat ulang halaman, periksa isian Anda, lalu simpan lagi.",
+  "onboarding.loadFailed": "Pengajuan ini tidak dapat dimuat. Coba lagi.",
+  "onboarding.waiting":
+    "Pengajuan sedang diperiksa. Hasil putaran ini akan tampil di sini.",
+  "onboarding.revision":
+    "Perbaikan diminta. Perbarui isian dan dokumen, lalu kirim ulang.",
 } as const

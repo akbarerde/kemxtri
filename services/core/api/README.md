@@ -65,6 +65,8 @@ via their own web dev or preview commands.
 | `ORGANIZER_DIR`, `MARKETPLACE_DIR` | `apps/web/organizer/dist/client`, `apps/web/main/dist/client` | Built frontends |
 | `FILES_DIR` | `$DATA_DIR/files` | Content-addressed file store |
 | `TRUST_PROXY` | `false` | Trust the proxy's `X-Client-IP` for rate limits |
+| `ORGANIZER_DOCUMENT_MAX_BYTES` | `5242880` | Largest proof file (PDF, JPEG or PNG) an applicant may upload to an organizer application, 1 to 20971520 |
+| `ORGANIZER_HOLIDAYS` | empty | National holidays and collective leave as WIB dates (`2026-12-25,2026-12-26`). Review deadlines skip them, in addition to Saturdays and Sundays. F02-03 owns the maintained calendar |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | empty | Both enable Google sign-in |
 | `RESEND_API_KEY`, `MAIL_FROM` | empty | Worker only. Both enable Resend delivery of verification, reset and invitation email. Blank keeps the queued email local (see below) |
 | `RESEND_WEBHOOK_SECRET` | empty | Core only. Signing secret (`whsec_…`) that enables `POST /api/v1/webhooks/resend` to project delivery status |

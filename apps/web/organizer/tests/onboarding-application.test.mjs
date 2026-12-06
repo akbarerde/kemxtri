@@ -252,6 +252,14 @@ test("TanStack view renders only the matched draft or masked Core receipt", asyn
   assert.match(receipt, /\*{4}4567/)
   assert.doesNotMatch(receipt, /<form|Jalan Fixture/)
 
+  const waiting = await renderOnboarding(scope, {
+    ...submission,
+    applicationStatus: "under_review",
+  })
+  assert.match(waiting, /Status: Dalam peninjauan/)
+  assert.match(waiting, /\*{4}4567/)
+  assert.doesNotMatch(waiting, /<form/)
+
   const foreign = await renderOnboarding(
     { ...scope, userId: "another-owner" },
     snapshot

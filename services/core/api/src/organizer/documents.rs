@@ -1,6 +1,7 @@
 //! Boundary for private organizer verification documents. The caller resolves
 //! grants and document records in Core before handing off to private storage.
 
+use kemxtri_organizer::application_form::mask_number;
 use serde::Serialize;
 use uuid::Uuid;
 
@@ -137,6 +138,39 @@ impl<'a> InspectedUpload<'a> {
     }
 }
 
+/// What the bytes of one proof must satisfy, whoever sends them: a kind the organizer
+/// type uses, a size within the limit, a declared type that matches the bytes, a
+/// complete file, and the content inspector. Unavailable inspection fails closed.
+pub fn inspect_content(
+    organizer: OrganizerKind,
+    kind: DocumentKind,
+    max_attachment_bytes: usize,
+    content_type: &str,
+    bytes: &[u8],
+    inspect: impl FnOnce(DocumentMedia, &[u8]) -> Result<(), InspectionError>,
+) -> Result<DocumentMedia, DocumentError> {
+    if organizer == OrganizerKind::Personal && kind == DocumentKind::Nib {
+        return Err(DocumentError::UnsupportedKind);
+    }
+    if bytes.is_empty() {
+        return Err(DocumentError::Empty);
+    }
+    if bytes.len() > max_attachment_bytes {
+        return Err(DocumentError::TooLarge);
+    }
+    let media = DocumentMedia::recognize(bytes)
+        .filter(|media| media.content_type() == content_type)
+        .ok_or(DocumentError::Unsupported)?;
+    if !media.has_complete_envelope(bytes) {
+        return Err(DocumentError::InvalidFile);
+    }
+    inspect(media, bytes).map_err(|error| match error {
+        InspectionError::Rejected => DocumentError::InvalidFile,
+        InspectionError::Unavailable => DocumentError::InspectionUnavailable,
+    })?;
+    Ok(media)
+}
+
 pub fn inspect_upload<'a>(
     actor_id: Uuid,
     grant: &DocumentGrant,
@@ -150,25 +184,14 @@ pub fn inspect_upload<'a>(
     {
         return Err(DocumentError::Forbidden);
     }
-    if upload.scope.kind == OrganizerKind::Personal && upload.kind == DocumentKind::Nib {
-        return Err(DocumentError::UnsupportedKind);
-    }
-    if upload.bytes.is_empty() {
-        return Err(DocumentError::Empty);
-    }
-    if upload.bytes.len() > max_attachment_bytes {
-        return Err(DocumentError::TooLarge);
-    }
-    let media = DocumentMedia::recognize(upload.bytes)
-        .filter(|media| media.content_type() == upload.content_type)
-        .ok_or(DocumentError::Unsupported)?;
-    if !media.has_complete_envelope(upload.bytes) {
-        return Err(DocumentError::InvalidFile);
-    }
-    inspect(media, upload.bytes).map_err(|error| match error {
-        InspectionError::Rejected => DocumentError::InvalidFile,
-        InspectionError::Unavailable => DocumentError::InspectionUnavailable,
-    })?;
+    let media = inspect_content(
+        upload.scope.kind,
+        upload.kind,
+        max_attachment_bytes,
+        upload.content_type,
+        upload.bytes,
+        inspect,
+    )?;
     Ok(InspectedUpload {
         scope: upload.scope,
         kind: upload.kind,
@@ -238,25 +261,6 @@ pub fn masked_numbers(tax_id: &str, account_number: &str) -> MaskedNumbers {
     MaskedNumbers {
         masked_tax_id: mask_number(tax_id),
         masked_account_number: mask_number(account_number),
-    }
-}
-
-fn mask_number(raw: &str) -> String {
-    if !raw
-        .bytes()
-        .all(|byte| byte.is_ascii_digit() || matches!(byte, b' ' | b'.' | b'-'))
-    {
-        return "****".to_owned();
-    }
-    let digits: String = raw
-        .bytes()
-        .filter(u8::is_ascii_digit)
-        .map(char::from)
-        .collect();
-    if digits.len() <= 4 {
-        "****".to_owned()
-    } else {
-        format!("****{}", &digits[digits.len() - 4..])
     }
 }
 

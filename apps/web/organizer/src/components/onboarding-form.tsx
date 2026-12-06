@@ -26,6 +26,8 @@ import {
   requiredAttachments,
   validateAttachments,
   validateDraft,
+  AttachmentRejected,
+  StaleApplication,
 } from "@/lib/onboarding"
 import type {
   AttachmentIssues,
@@ -111,7 +113,9 @@ function OnboardingDraftFields({
   const [fileIssues, setFileIssues] = useState<AttachmentIssues>({})
   const [selectedFiles, setSelectedFiles] = useState<SelectedAttachments>({})
   const [busy, setBusy] = useState(false)
-  const [status, setStatus] = useState<"saved" | "submitted" | "failed">()
+  const [status, setStatus] = useState<
+    "saved" | "submitted" | "failed" | "conflict"
+  >()
 
   useEffect(() => {
     if (status === "submitted") confirmation.current?.focus()
@@ -170,8 +174,17 @@ function OnboardingDraftFields({
       }
       setSelectedFiles(remaining)
       setStatus(intent === "submit" ? "submitted" : "saved")
-    } catch {
-      setStatus("failed")
+    } catch (error) {
+      if (error instanceof AttachmentRejected) {
+        setFileIssues((previous) => ({
+          ...previous,
+          [error.kind]: error.issue,
+        }))
+        requestAnimationFrame(() =>
+          document.getElementById(`${id}-proof-${error.kind}`)?.focus()
+        )
+      }
+      setStatus(error instanceof StaleApplication ? "conflict" : "failed")
     } finally {
       setBusy(false)
       if (firstIssue) {
@@ -396,9 +409,11 @@ function OnboardingDraftFields({
       )}
       {!busy &&
         status &&
-        (status === "failed" ? (
+        (status === "failed" || status === "conflict" ? (
           <Alert variant="destructive">
-            <AlertDescription>{t("auth.failed")}</AlertDescription>
+            <AlertDescription>
+              {t(status === "conflict" ? "onboarding.conflict" : "auth.failed")}
+            </AlertDescription>
           </Alert>
         ) : (
           <p role="status" className="text-sm">

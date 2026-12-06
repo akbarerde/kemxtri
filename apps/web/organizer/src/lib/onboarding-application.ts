@@ -1,4 +1,5 @@
 import { draftFromProfile, requiredAttachments } from "./onboarding.ts"
+import type { ApplicationStatus } from "./organizers.ts"
 import type {
   AttachmentKind,
   OnboardingDraft,
@@ -24,6 +25,8 @@ type ContactPrefill = Omit<
 export type OnboardingSubmission = {
   scope: OnboardingScope
   status: "submitted"
+  /** Where the application stands now, when it is being shown again later. */
+  applicationStatus?: ApplicationStatus
   submittedAt: string
   reviewDueAt: string
   maskedTaxId: string

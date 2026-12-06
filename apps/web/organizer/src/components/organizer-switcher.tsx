@@ -83,6 +83,18 @@ export function OrganizerSwitcher({
                       : t("organizers.noApplication")}
                   </span>
                 </div>
+                {context.applicationId &&
+                  context.permissions.includes(
+                    "organizers.applications.read"
+                  ) && (
+                    <Link
+                      to="/applications/$organizerId"
+                      params={{ organizerId: context.organizerId }}
+                      className={buttonVariants({ variant: "outline" })}
+                    >
+                      {t("organizers.openApplication")}
+                    </Link>
+                  )}
                 {chosen ? (
                   <span role="status" className="text-sm font-medium">
                     {t("organizers.selected")}

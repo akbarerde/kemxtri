@@ -109,6 +109,8 @@ export const account = {
     "The file exceeds {maxSize}. Choose a smaller file.",
   "onboarding.file.unsupported":
     "This file format is unsupported. Choose PDF, JPG, or PNG.",
+  "onboarding.file.invalid":
+    "This file is damaged or contains active content. Export a plain PDF, JPG, or PNG and choose it again.",
   "onboarding.field.required": "Fill in this field to submit the application.",
   "onboarding.field.format": "Check the format of this field.",
   "onboarding.save": "Save draft",
@@ -118,4 +120,12 @@ export const account = {
   "onboarding.submittedAt": "Submitted at",
   "onboarding.reviewDueAt": "Review deadline",
   "onboarding.summary": "Application summary",
+  "onboarding.status": "Status",
+  "onboarding.conflict":
+    "This application changed in another window. Reload the page, check your entries, and save again.",
+  "onboarding.loadFailed": "Couldn't load this application. Try again.",
+  "onboarding.waiting":
+    "The application is with a reviewer. You will see the result of this round here.",
+  "onboarding.revision":
+    "A correction was requested. Update the details and documents, then submit again.",
 } as const

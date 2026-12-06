@@ -17,6 +17,7 @@ export const organizers = {
   "organizers.status.rejected": "Ditolak",
   "organizers.status.appeal_under_review": "Banding dalam peninjauan",
   "organizers.select": "Gunakan organizer ini",
+  "organizers.openApplication": "Buka pengajuan",
   "organizers.selected": "Dipilih",
   "organizers.notFound":
     "Organizer itu bukan milik Anda. Pilih salah satu dari daftar.",
