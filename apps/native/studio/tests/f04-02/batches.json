@@ -1,0 +1,100 @@
+{
+  "artwork": "artwork.png",
+  "batches": [
+    {
+      "manifest": {
+        "exportVersion": 1,
+        "batchId": "fixture-numbered-qr-a",
+        "orderItemId": "fixture-item-a",
+        "designRevision": "fixture-design-a-r1",
+        "templateVersion": "fixture-template-v1",
+        "artworkSha256": "c8ac8a00768935077368d8e75bfa4eaadf9c41ff7961e187ad31fb807b50ec9d",
+        "features": { "sequenceNumber": true, "qr": true },
+        "quantity": 3,
+        "csvSha256": "6b29f3c37ac0b6eb4c9f658ea0942bbf3fabd96dfb7b1b29c1bc259b200cbfa4"
+      },
+      "numbering": { "prefix": "VIP", "digits": 6, "first": 1 },
+      "qr": { "prefix": "Q", "digits": 10 },
+      "units": [
+        [1, "VIP000001", "Q0000000007"],
+        [2, "VIP000002", "Q0000000070"],
+        [3, "VIP000003", "Q0000000001"]
+      ],
+      "csv": "numbered-qr-a.csv"
+    },
+    {
+      "manifest": {
+        "exportVersion": 1,
+        "batchId": "fixture-numbered-qr-b",
+        "orderItemId": "fixture-item-a",
+        "designRevision": "fixture-design-a-r1",
+        "templateVersion": "fixture-template-v1",
+        "artworkSha256": "c8ac8a00768935077368d8e75bfa4eaadf9c41ff7961e187ad31fb807b50ec9d",
+        "features": { "sequenceNumber": true, "qr": true },
+        "quantity": 2,
+        "csvSha256": "1a0b08ad3cdcf3b4a6680223aeb32dacb94aa74952aa902824d68d66b576baaa"
+      },
+      "numbering": { "prefix": "VIP", "digits": 6, "first": 4 },
+      "qr": { "prefix": "Q", "digits": 10 },
+      "units": [
+        [1, "VIP000004", "Q0000000012"],
+        [2, "VIP000005", "Q0000000003"]
+      ],
+      "csv": "numbered-qr-b.csv"
+    },
+    {
+      "manifest": {
+        "exportVersion": 1,
+        "batchId": "fixture-number-only",
+        "orderItemId": "fixture-item-b",
+        "designRevision": "fixture-design-b-r1",
+        "templateVersion": "fixture-template-v1",
+        "artworkSha256": "c8ac8a00768935077368d8e75bfa4eaadf9c41ff7961e187ad31fb807b50ec9d",
+        "features": { "sequenceNumber": true, "qr": false },
+        "quantity": 2,
+        "csvSha256": "ef5277cfabe8021b321123debbce6b4ed2a1311d91381b32b191d954e27ba341"
+      },
+      "numbering": { "prefix": "", "digits": 6, "first": 1 },
+      "qr": null,
+      "units": [
+        [1, "000001", ""],
+        [2, "000002", ""]
+      ],
+      "csv": "number-only.csv"
+    },
+    {
+      "manifest": {
+        "exportVersion": 1,
+        "batchId": "fixture-qr-only",
+        "orderItemId": "fixture-item-c",
+        "designRevision": "fixture-design-c-r1",
+        "templateVersion": "fixture-template-v1",
+        "artworkSha256": "c8ac8a00768935077368d8e75bfa4eaadf9c41ff7961e187ad31fb807b50ec9d",
+        "features": { "sequenceNumber": false, "qr": true },
+        "quantity": 1,
+        "csvSha256": "468b0d91aadb65083ad84d3a526e726c54efeeb834c61000df4c029eb913e97d"
+      },
+      "numbering": null,
+      "qr": { "prefix": "", "digits": 10 },
+      "units": [[1, "", "0000000009"]],
+      "csv": "qr-only.csv"
+    },
+    {
+      "manifest": {
+        "exportVersion": 1,
+        "batchId": "fixture-plain",
+        "orderItemId": "fixture-item-d",
+        "designRevision": "fixture-design-d-r1",
+        "templateVersion": "fixture-template-v1",
+        "artworkSha256": "c8ac8a00768935077368d8e75bfa4eaadf9c41ff7961e187ad31fb807b50ec9d",
+        "features": { "sequenceNumber": false, "qr": false },
+        "quantity": 1,
+        "csvSha256": "aaf209af8da569dfd9093126bbcd039d530e661c59171461a78cc89cff02cba3"
+      },
+      "numbering": null,
+      "qr": null,
+      "units": [[1, "", ""]],
+      "csv": "plain.csv"
+    }
+  ]
+}
