@@ -317,7 +317,37 @@ Dijalankan pada 6 Desember 2026 WIB pada Zitadel v4.21.0 loopback dengan akun si
 
 Batas: Core dan `psql` di host menggantikan kontainer `kemxtri-prod`, sehingga `service`, `docker stop` dan `docker start` tidak dijalankan. Penguncian pada langkah 5 runbook dilakukan lewat API, bukan konsol. Pengiriman pencabutan pada langkah 6 memakai adapter di host, dan `age` berjalan dari container pengganti. Dua percobaan sebelumnya berhenti karena kesalahan skrip latihan (pemeriksaan nama volume dan konversi path Git Bash). Perintah runbook tidak berubah, dan hasil di atas berasal dari satu jalan penuh. Kontainer lab memakai sekitar 375 MiB. Semua container, volume, network dan image buatan sendiri dihapus.
 
-### Yang masih terbuka
+## Kandidat sesudah review ronde 3
+
+Penguji Claude pada 6 Desember 2026 WIB di lingkungan yang sama. Kandidat `7af378d` (tree `b5266c26bf6b19f9ce9eddc6914c8311c00bab33`), basis master `8715a0a`. Review ronde 3 atas `c1d5acc` menyetujui tanpa temuan blocking dan memberi lima temuan non-blocking. Bagian ini menggantikan bagian ronde 2 untuk Core dan image. Console dan Studio tidak dibangun ulang karena sumber `apps`, `packages` dan `crates` tidak berubah sejak `8a3404d`.
+
+| Temuan | Perbaikan |
+| --- | --- |
+| Arsip backup bernama waktu sesudah dump, sehingga pengguna yang dikunci selagi backup berjalan tidak masuk daftar pemulihan | [backup.sh](../../../deploy/idp/backup.sh) mengambil waktu sebelum dump. Diuji dengan `docker` dan `age` pengganti yang memperlambat dump: nama arsip lebih lambat 3 detik dari awal dump pada skrip lama, dan tidak lebih lambat pada skrip baru. Tidak dijalankan pada provider lab |
+| `release-oidc-identity` dapat menonaktifkan akun lama yang di-unlink lalu dipulihkan, karena akun itu tanpa password dan subject Google | Akun yang pernah di-unlink ditolak. Fixture gagal pada kode lama |
+| `unlink-oidc-identity` menolak akun nonaktif, sehingga mengaktifkannya kembali mengembalikan akses identitas lama | Berlaku untuk akun nonaktif dan membiarkannya nonaktif. Fixture gagal pada kode lama. [README API](../../../services/core/api/README.md#upgrading-to-accounts-v2-oidc) kini menyebut bahwa akun internal juga dapat tertaut lewat undangan Owner |
+| Mode transisi tidak menawarkan login password pada klien baru | Perilaku tidak diubah. [Dokumen rollback](STAGING.md#checkpoint-rollback-yang-kompatibel) kini menyatakannya. Keputusan di bawah |
+| Rancangan masih menyebut `eventId` tanpa waktu event | [SELF-HOSTED-IDP.md](SELF-HOSTED-IDP.md#event-pencabutan) diperbaiki |
+| Callback web yang kedaluwarsa atau berulang berakhir sebagai JSON 401 | Kembali ke halaman masuk dengan `oidcError=expired`, tanpa cookie sesi. Cookie flow tetap, agar logout masih menemukan flow yang berjalan. Masa berlaku flow tetap 5 menit. Smoke dan probe staging kini mengharapkan 303. Smoke gagal pada Core `8a3404d` (401 bukan 303) |
+
+| Artefak | SHA-256 |
+| --- | --- |
+| Core API | `52b9c068868c19ed2f8534f7f964162af1a9c93e0f0cfbc8de67070e1dd503ee` |
+| Core Worker | `f161c096ae3882eef126d0e2c3eddca58568310f56d141fbab04ebc9b9bc34b5` |
+| Unit Core | `6ec57fb517cf0d0595786312cdbe165afa5a614f0af14386de9fa1b3f2f373bf` |
+| Fixture `f01_06_oidc` | `4b685abf7fa66dbd9e487a159fc65c3c3b830d6ba6bc68785263f0589c1ccad1` |
+| Pembanding `f01_03_hub_data` | `2c0ddb509558415ca9d5a27c3a4927902fb4b3e4bfc992af05d30fd130ccf712` |
+| Console dan Studio release | tidak berubah, lihat tabel ronde 2 |
+
+- `cargo build` dan `cargo test` Core, Worker dan desktop-session exit 0. Unit Core 5/5 dan `f01_06_oidc --ignored` 1/1.
+- Smoke `f01-06-oidc.mjs` lulus pada mode pilot dan transisi. [Uji adapter](../../../tests/contract/f01-06-adapter.mjs) lulus 8/8.
+- `f01-08-runtime.mjs` exit 0 dengan 59 baris PASS. Rehearsal cutover Studio lama dan fixture PGlite tetap tidak dijalankan.
+- `f01-06-desktop.cjs` lulus untuk Console dan Studio release ronde 2 terhadap Core baru.
+- Image staging, probe dan upgrade: [STAGING.md](STAGING.md#hasil-kandidat-f0106-r3fix-7af378d).
+- Zitadel lokal tidak diulang untuk kandidat ini. Perubahan Core hanya menyentuh jalur callback yang kedaluwarsa dan perintah operator, dan delapan alur serta latihan pemulihan dijalankan pada Core ronde 2.
+
+## Yang masih terbuka
 
 - **Acceptance pada instans VPS nyata**, syarat merge: [daftar bukti](SELF-HOSTED-IDP.md#bukti-penerimaan-pada-instans-nyata). Instans lokal tidak membuktikan TLS publik, SMTP nyata, Google, passkey, atau pemulihan pada server. F01-06 tetap terbuka.
+- Keputusan sebelum cutover pilot: apakah klien baru menawarkan form password selama mode transisi. Saat ini rollback itu hanya menolong klien lama dan API.
 - Callback web Organizer selalu menuju `/account` dan belum meneruskan tujuan `next`.

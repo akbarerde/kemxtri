@@ -96,6 +96,23 @@ Sebelum cutover pilot, jadikan rilis yang sudah membaca accounts v2 sebagai chec
 
 `release.sh rollback` ke binary F01-05 berhenti pada `verify-schema` setelah accounts v2. Jika perlu kembali ke binary pramigrasi, gunakan [pemulihan lintas versi](../../../deploy/prod/README.md) pada volume terpisah dan rekonsiliasi transaksi sejak dump terakhir sebelum membuka akses. Checkpoint kompatibel di atas perlu diverifikasi ulang pada build pascareview sebelum dipakai untuk cutover.
 
+## Hasil kandidat f0106-r3fix-7af378d
+
+Penguji Claude pada 6 Desember 2026 WIB. Image dibangun dari [web.Dockerfile](../../../deploy/prod/web.Dockerfile) atas `git archive` dari `7af378ddab3943faf764709eeabddead0504f056`, dengan `ENV CARGO_BUILD_JOBS=1` pada salinan scratch. Frontend 97 detik, backend 746 detik.
+
+| Artefak | Hash |
+| --- | --- |
+| Binary Linux API | `515d406b543fafe21369c185f69174fc72f73200c8292a04616d15d5dd8738ec` |
+| Binary Linux Worker | `53297bfb135c4b5c55bd61cee2c1ac7bdfe989fc78abbf1f8c5d76b719e7c755` |
+| Image API | `sha256:8ddff284b3e7256386ae8200db0b2a765c75a48e9f8ad57bc349f5b310deac24` |
+| Image Worker | `sha256:c61ef55595fa10f4e3274b9f559a18d26049d2224077873608045d015be1cbc2` |
+| Image Edge | `sha256:424f11ed58d498cdaa51bee15b321417266d8a6a0f3e6121025aef70a8d4a882` |
+
+- `validate-config` menerima konfigurasi lengkap dan menolak yang kehilangan rahasia klien web. Migrasi pertama menerapkan 21 langkah dan pengulangannya nol.
+- `up --no-build --pull never --wait` sehat dan [probe staging](../../../tests/contract/f01-06-staging.mjs) lulus tiga bagian. Callback dengan state salah, tanpa cookie flow dan berulang kini kembali ke halaman masuk (303, `oidcError=expired`) tanpa cookie sesi.
+- Upgrade dari binary API master `8715a0a`: hanya accounts v2 yang diterapkan. ID, email, nama, profil, penanda waktu, jumlah sesi dan audit tidak berubah. `verify-schema` master menolak dengan `error.newerData`, kandidat lulus.
+- Proyek, volume dan image buatan sendiri dihapus sesudah uji.
+
 ## Hasil kandidat f0106-r2fix-8a3404d
 
 Penguji Claude pada 6 Desember 2026 WIB. Image dibangun dari [web.Dockerfile](../../../deploy/prod/web.Dockerfile) atas `git archive` dari `8a3404d1ec82f7cc696a347ffc6f3f55203f4e12`, dengan `ENV CARGO_BUILD_JOBS=1` pada salinan scratch. Frontend 88 detik, backend 724 detik.
