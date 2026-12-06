@@ -1,6 +1,6 @@
 # F03-01 · Pemetaan katalog dan uji cetak O-06
 
-Pekerjaan ini memakai data dan fixture sintetis. Pemetaan katalog diuji pada basis F01-03. Persetujuan template dan peluncuran varian masih menunggu bukti O-06 dan pengesahan Produk. [F03-01](TASKS.md#f03-01) · [F01-03](TASKS.md#f01-03) · [O-06](ROADMAP-AND-DECISIONS.md#tindak-lanjut-yang-masih-terbuka)
+Pekerjaan ini memakai data dan fixture sintetis. Sejak 6 Desember 2026 tugas dibagi dua: **cakupan development** (skema, pemetaan, aturan penawaran, fixture digital dan tes otomatis) dicentang dan digabung, sedangkan sampel fisik O-06, pengukuran printer, kalibrasi pada material nyata dan pengesahan katalog oleh Produk pindah ke gerbang [G-UJI](TASKS.md#g-uji) dan **belum lulus**. Seluruh nilai parameter layout di bawah adalah asumsi warisan Studio yang berstatus `assumed` (belum terkalibrasi dan belum disahkan). Tidak ada varian yang ditawarkan sampai bukti O-06 dan pengesahan Produk tercatat. [F03-01](TASKS.md#f03-01) · [F01-03](TASKS.md#f01-03) · [O-06](ROADMAP-AND-DECISIONS.md#tindak-lanjut-yang-masih-terbuka)
 
 ## Katalog dan riwayat harga
 
@@ -18,6 +18,22 @@ Migrasi `catalog` v1 mendaftarkan enam varian dengan revisi pertama sebagai kand
 Untuk masing-masing kandidat, evaluasi kombinasi eksplisit `tanpa fitur`, `nomor`, `QR`, dan `QR + nomor`. Persetujuan berlaku pada kombinasi lengkap, sisi penutup, revisi template, material dan profil printer/proses yang diuji. Pilihan yang ditawarkan harus sesuai hasil O-06 dari Studio dan Produksi, memiliki tarif serta minimum yang disahkan, dan tersedia untuk dipesan. Perubahan revisi tidak mengubah konfigurasi atau harga yang sudah direkam pada pesanan. [BR-02](BRD.md#br-02) · [Keputusan wawancara 6–7](ROADMAP-AND-DECISIONS.md#wawancara-kesiapan-implementasi)
 
 Pembacaan internal `catalog::load` menampilkan penawaran hanya untuk varian tersedia dengan satu padanan tarif versi terbaru dan persetujuan atas payload serta generasi harga sumber. Setiap penawaran membawa bukti dan parameter revisi aktif untuk satu kombinasi fitur, sisi penutup, dan profil printer. `offer_for` memeriksa ketiganya secara tepat, termasuk kombinasi gabungan QR dan nomor. Entri awal memiliki daftar penawaran kosong. Versi lama dapat dibaca untuk rekonsiliasi, dan harga tetap bersumber dari tabel lama. Reset impor menaikkan generasi sumber sehingga persetujuan lama berhenti berlaku meskipun payload dimuat kembali. [Pemetaan katalog Core](../crates/modules/organizer/src/catalog.rs) · [Skema katalog](../crates/modules/organizer/src/infrastructure/catalog.sql)
+
+## Parameter layout per revisi template
+
+Tabel `catalog.print_template_revisions` menyimpan parameter layout setiap revisi sebagai kolom bertipe. Kolom `calibration` bernilai `assumed` (awal) atau `calibrated`. Nilai `calibrated` hanya diterima bila `evidence_ref` terisi dan semua ukuran fisik terisi, sehingga nilai yang belum diketahui (NULL) tidak bisa dianggap terukur. Persetujuan penawaran (`print_template_approvals`) terikat ke revisi berstatus `calibrated` melalui kunci asing, dan revisi yang sudah punya persetujuan tidak bisa diturunkan kembali. `catalog::load` mengembalikan `TemplateParameters` beserta statusnya untuk setiap varian, sehingga UI atau dokumen apa pun dapat menandai nilai yang belum disahkan.
+
+| Parameter | Kolom | Nilai awal (`assumed`) | Asal asumsi |
+| --- | --- | --- | --- |
+| Area cetak | `print_area_width_mm`, `print_area_height_mm` | Kertas 455 × 315 mm, kain kosong | Lembar nominal Studio. Geometri media kain belum ditetapkan Produksi |
+| Slot | `slot_width_mm`, `slot_height_mm`, `slots_per_sheet` | Kertas 225 × 20 mm, 30 slot (sama dengan `kemxtri_production::SLOTS_PER_SHEET`), kain kosong | Imposisi 2 × 15 dan kapasitas stok lama. Uji katalog menyamakan 30 dengan konstanta produksi |
+| Bleed | `bleed_mm` | Kertas 0, kain kosong | Grid lama tanpa celah. Bleed produksi belum diukur |
+| Toleransi | `trim_tolerance_mm` | 0,01 | Toleransi trim PDF digital Studio, bukan toleransi potong fisik |
+| Font minimum | `font_min_pt` | 5 | Preset UID lama |
+| QR minimum | `qr_min_module_mm` | 0,5 | Preflight lama. Panel lama 16 mm tidak memuat zona tenang penuh (lihat di bawah) |
+| Format unggah | `upload_formats`, `upload_max_bytes` | PNG, JPEG, PDF, 5 MiB | Aturan artwork Studio |
+
+Revisi baru selalu dimulai sebagai `assumed` tanpa persetujuan, sehingga perubahan template menghentikan penawaran sampai diukur ulang. Persetujuan lama tetap melekat pada revisi lamanya.
 
 | Sumber lama | Pemetaan dan verifikasi |
 | --- | --- |
@@ -79,3 +95,18 @@ Lampiran bukti per revisi memuat satu baris untuk setiap kombinasi fitur/sisi da
 | Diisi Studio dan Produksi | ID bukti | Ukuran target, aktual, batas deviasi dalam mm | Font/pt, modul dan zona tenang dalam mm, hasil pemindaian | Versi, format, batas, hasil lulus/gagal |
 
 Pemeriksaan referensi menghasilkan PDF desain/acuan digital dan catatan F01-02. Uji printer, scanner, serta aset dan material operasional ditunda sesuai keputusan pengguna. Sampel fisik dan pengesahan Produk tetap menjadi syarat penerimaan.
+
+## Sisa untuk G-UJI
+
+Butir berikut dipindahkan ke [G-UJI](TASKS.md#g-uji) atas keputusan pengguna 6 Desember 2026 dan **tidak diklaim lulus**. Koordinator menggabungkan daftar ini ke gerbang. Tidak ada pembelian atau pemesanan material tanpa arahan eksplisit pengguna.
+
+| # | Butir | Kriteria lulus (persis) | Cara membuktikan nanti |
+| --- | --- | --- | --- |
+| U1 | Sampel fisik O-06 per varian | Setiap dari enam varian dan setiap kombinasi (tanpa fitur, nomor, QR, QR + nomor) × sisi penutup yang akan ditawarkan memiliki sampel bernomor yang dicetak dari fixture `left.pdf` dan `right.pdf` pada printer produksi | Foto berskala dan ID bukti pada tabel lampiran di atas |
+| U2 | Area cetak, bleed, toleransi | Ukuran aktual area cetak, margin, trim, area aman dan bleed tiap sisi tercatat, dengan deviasi x/y maksimum setelah finishing di dalam batas yang disepakati Studio dan Produksi sebelum pengujian | Hasil ukur dengan alat dan tanda registrasi tercatat. Nilai masuk kolom parameter revisi |
+| U3 | Font dan QR minimum | Font minimum dan modul QR minimum (mm) ditetapkan dari `gauges.pdf` pada material nyata. Pindai dengan perangkat tercatat: seluruh payload maksimum terbaca persis sama dengan UID fixture pada tiap posisi, termasuk artwork gelap pada batas zona tenang | Log pemindaian (perangkat, kondisi, jumlah percobaan dan decode) per posisi. Keputusan tentang panel QR 16 mm yang membutuhkan sekitar 22,10 mm dengan zona tenang |
+| U4 | Format unggah | Tiap format dan batas ukuran yang ditawarkan diuji pada jalur unggah dan RIP yang dipakai, dengan hasil preview, clipping, profil warna, transparansi dan resolusi minimum | Aset uji sintetis, hasil validasi dan perbandingan cetak per revisi |
+| U5 | Kalibrasi kain | Geometri media Polyester/Satin/Tissue (lebar, pitch, orientasi, zona jahit, unit per pengulangan) ditetapkan Produksi dan diukur. Nilai kosong (NULL) di katalog terisi | Dokumen proses kain dan hasil ukur. Katalog berubah dari `assumed` ke `calibrated` dengan `evidence_ref` |
+| U6 | Pengesahan Produk | Produk mengesahkan alias harga, tarif per tier, kuantitas minimum dan ketersediaan tiap varian. Harga disetujui per payload dan generasi sumber yang tercatat. Persetujuan QC memakai peran berbeda dari operator cetak (wawancara Q6) | Catatan keputusan Produk dan baris `print_template_approvals` dengan referensi bukti |
+
+Setiap baris persetujuan wajib mengacu `evidence_ref` yang menunjuk bukti U1–U5. Sebelum itu, `catalog::load` tidak menampilkan penawaran apa pun dan seluruh parameter di UI atau dokumen wajib diberi label belum disahkan.

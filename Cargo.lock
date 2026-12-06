@@ -3055,6 +3055,7 @@ dependencies = [
  "kemxtri-kernel",
  "kemxtri-organizer-core",
  "kemxtri-postgres",
+ "kemxtri-production",
  "postgres",
  "serde",
  "serde_json",

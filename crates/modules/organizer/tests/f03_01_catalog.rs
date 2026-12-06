@@ -1,7 +1,9 @@
 use kemxtri_kernel::clock::SystemClock;
 use kemxtri_organizer::{
     Organizer,
-    catalog::{self, Catalog, CatalogVariant, ClosureSide, FeatureCombination, PriceMatch},
+    catalog::{
+        self, Calibration, Catalog, CatalogVariant, ClosureSide, FeatureCombination, PriceMatch,
+    },
 };
 use kemxtri_organizer_core::price::{PriceError, PriceItem, PriceTable, price_order};
 use kemxtri_postgres::{Audit, Pool, Tx, error::CommandError, run};
@@ -130,6 +132,20 @@ async fn reconciles_published_prices_and_limits_offers_on_postgres() {
             assert_eq!(v.template_revision, 1);
             assert!(matches!(v.price, PriceMatch::Matched(_)));
             assert!(v.offers.is_empty());
+            // Seeded layout values are legacy assumptions until O-06 measures them.
+            let p = &v.parameters;
+            assert_eq!((p.calibration, p.evidence_ref.as_deref()), (Calibration::Assumed, None));
+            assert_eq!(p.upload_formats, ["png", "jpeg", "pdf"]);
+            assert_eq!((p.upload_max_bytes, p.font_min_pt, p.qr_min_module_mm), (Some(5 << 20), Some(5.0), Some(0.5)));
+            assert_eq!((p.bleed_mm.is_some(), p.trim_tolerance_mm), (v.family == "paper", Some(0.01)));
+            assert_eq!(
+                (p.print_area_width_mm, p.print_area_height_mm, p.slot_width_mm, p.slot_height_mm),
+                if v.family == "paper" { (Some(455.0), Some(315.0), Some(225.0), Some(20.0)) } else { (None, None, None, None) }
+            );
+            assert_eq!(
+                p.slots_per_sheet,
+                (v.family == "paper").then_some(kemxtri_production::SLOTS_PER_SHEET)
+            );
         }
         let prices = historical.published_prices.as_ref().unwrap();
         assert_eq!((prices.table.version, prices.saved_at_ms, prices.revision), (1, 150000, 9));
@@ -160,6 +176,31 @@ async fn reconciles_published_prices_and_limits_offers_on_postgres() {
         assert_eq!(catalog::load(tx, None)?.unwrap(), current);
 
         // Temporary approvals are synthetic and never reflect pilot availability.
+        let uncalibrated = tx.atomically("assumed_revision", || tx.batch(
+            "INSERT INTO catalog.print_template_approvals (variant_id, revision, feature_combination,
+                 closure_side, printer_profile, evidence_ref, parameters)
+             VALUES ('paper-art', 1, 'qr', 'left', 'synthetic-a', 'synthetic-only', '{\"fixture\":true}')"
+        )).unwrap_err();
+        assert_eq!(uncalibrated.code(), Some(&SqlState::FOREIGN_KEY_VIOLATION));
+        for set in [
+            "calibration = 'calibrated'",
+            "calibration = 'calibrated', evidence_ref = 'synthetic-only'",
+            "evidence_ref = ' '",
+            "font_min_pt = 0",
+            "upload_formats = '{}'",
+        ] {
+            let rejected = tx.atomically("incomplete_calibration", || tx.batch(&format!(
+                "UPDATE catalog.print_template_revisions SET {set} WHERE variant_id = 'fabric-satin'"
+            ))).unwrap_err();
+            assert_eq!(rejected.code(), Some(&SqlState::CHECK_VIOLATION), "{set}");
+        }
+        tx.batch(
+            "UPDATE catalog.print_template_revisions
+                SET calibration = 'calibrated', evidence_ref = 'synthetic-only',
+                    print_area_width_mm = COALESCE(print_area_width_mm, 1), print_area_height_mm = COALESCE(print_area_height_mm, 1),
+                    slot_width_mm = COALESCE(slot_width_mm, 1), slot_height_mm = COALESCE(slot_height_mm, 1),
+                    slots_per_sheet = COALESCE(slots_per_sheet, 1), bleed_mm = COALESCE(bleed_mm, 0)",
+        )?;
         let rejected = tx.atomically("incomplete_template", || tx.batch(
             "INSERT INTO catalog.print_template_approvals
              VALUES ('paper-art', 1, 'qr', 'left', 'synthetic-a', '', '{}'::jsonb)"
@@ -179,7 +220,12 @@ async fn reconciles_published_prices_and_limits_offers_on_postgres() {
                                    ('number', 'left', 'synthetic-b')) AS scope(feature, side, profile)
                 WHERE variant_id <> 'fabric-satin';"
         )?;
+        let demoted = tx.atomically("demote_approved_revision", || tx.batch(
+            "UPDATE catalog.print_template_revisions SET calibration = 'assumed' WHERE variant_id = 'paper-art'"
+        )).unwrap_err();
+        assert_eq!(demoted.code(), Some(&SqlState::FOREIGN_KEY_VIOLATION));
         let approved = catalog::load(tx, None)?.unwrap();
+        assert!(approved.variants.iter().all(|v| v.parameters.calibration == Calibration::Calibrated));
         let scopes: Vec<_> = variant(&approved, "paper-art").offers.iter().map(|offer| (
             offer.feature_combination, offer.closure_side, offer.printer_profile.as_str(),
         )).collect();
@@ -222,13 +268,16 @@ async fn reconciles_published_prices_and_limits_offers_on_postgres() {
         assert!(matches!(rollback, Err(CommandError::Unauthorized { .. })));
 
         tx.batch(
-            "INSERT INTO catalog.print_template_revisions (variant_id, revision) VALUES ('paper-art', 2);
+            "INSERT INTO catalog.print_template_revisions (variant_id, revision, upload_formats)
+                 VALUES ('paper-art', 2, ARRAY['pdf']);
              UPDATE catalog.product_variants SET current_template_revision = 2 WHERE id = 'paper-art';",
         )?;
         let revised = catalog::load(tx, None)?.unwrap();
         let art = variant(&revised, "paper-art");
         assert_eq!(art.template_revision, 2);
         assert!(art.offers.is_empty());
+        assert_eq!(art.parameters.calibration, Calibration::Assumed);
+        assert_eq!(art.parameters.upload_formats, ["pdf"]);
 
         tx.batch("UPDATE catalog.product_variants SET is_available = true WHERE id = 'paper-lmo'")?;
         assert!(!variant(&catalog::load(tx, None)?.unwrap(), "paper-lmo").offers.is_empty());
@@ -238,6 +287,34 @@ async fn reconciles_published_prices_and_limits_offers_on_postgres() {
         assert_eq!(source_rows(tx)?[..2], before[1..]);
         Ok(())
     }).await.unwrap();
+    tokio::task::spawn_blocking(move || drop(pool))
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+#[ignore = "run by tests/contract/f03-01-catalog.ps1 after an identical version 2 reimport with --wipe"]
+async fn reimported_source_cannot_reuse_old_approvals() {
+    let pool = tokio::task::spawn_blocking(|| {
+        Pool::connect(&std::env::var("KEMXTRI_F03_01_DATABASE_URL").unwrap()).unwrap()
+    })
+    .await
+    .unwrap();
+    run(&pool, |tx| {
+        let catalog = catalog::load(tx, None)?.unwrap();
+        assert_eq!(catalog.published_prices.unwrap().table.version, 2);
+        for v in &catalog.variants {
+            assert!(
+                v.offers.is_empty(),
+                "{} reused an approval from the old source generation",
+                v.id
+            );
+            assert_eq!(v.parameters.calibration, Calibration::Calibrated);
+        }
+        Ok(())
+    })
+    .await
+    .unwrap();
     tokio::task::spawn_blocking(move || drop(pool))
         .await
         .unwrap();

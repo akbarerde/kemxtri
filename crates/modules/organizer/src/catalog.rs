@@ -45,6 +45,33 @@ pub enum ClosureSide {
     Right,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Calibration {
+    /// Legacy or estimated values that no printer measurement has confirmed.
+    Assumed,
+    Calibrated,
+}
+
+/// Layout parameters of the current template revision. A `None` value is
+/// unknown, and only `Calibrated` values come with measurement evidence.
+#[derive(Debug, PartialEq, Deserialize)]
+pub struct TemplateParameters {
+    pub calibration: Calibration,
+    pub evidence_ref: Option<String>,
+    pub print_area_width_mm: Option<f64>,
+    pub print_area_height_mm: Option<f64>,
+    pub slot_width_mm: Option<f64>,
+    pub slot_height_mm: Option<f64>,
+    pub slots_per_sheet: Option<u32>,
+    pub bleed_mm: Option<f64>,
+    pub trim_tolerance_mm: Option<f64>,
+    pub font_min_pt: Option<f64>,
+    pub qr_min_module_mm: Option<f64>,
+    pub upload_formats: Vec<String>,
+    pub upload_max_bytes: Option<u64>,
+}
+
 #[derive(Debug, PartialEq, Deserialize)]
 pub struct CatalogOffer {
     pub feature_combination: FeatureCombination,
@@ -60,6 +87,7 @@ pub struct CatalogVariant {
     pub material: String,
     pub family: String,
     pub template_revision: i32,
+    pub parameters: TemplateParameters,
     pub price: PriceMatch,
     /// Each offer is valid only on its approved closure side and printer profile.
     pub offers: Vec<CatalogOffer>,
@@ -111,7 +139,9 @@ pub fn load(tx: &Tx<'_>, version: Option<u32>) -> Result<Option<Catalog>, Organi
                     SELECT jsonb_agg(to_jsonb(a) ORDER BY a.feature_combination, a.closure_side, a.printer_profile)
                     FROM catalog.print_template_approvals a
                     WHERE a.variant_id = v.id AND a.revision = v.current_template_revision
-                ), '[]'::jsonb)
+                ), '[]'::jsonb),
+                (SELECT to_jsonb(r) FROM catalog.print_template_revisions r
+                 WHERE r.variant_id = v.id AND r.revision = v.current_template_revision)
          FROM catalog.product_variants v
          LEFT JOIN selected p ON true
          ORDER BY v.id",
@@ -165,6 +195,7 @@ pub fn load(tx: &Tx<'_>, version: Option<u32>) -> Result<Option<Catalog>, Organi
             material: row.try_get(5)?,
             family: row.try_get(6)?,
             template_revision: row.try_get(7)?,
+            parameters: serde_json::from_value(row.try_get(10)?)?,
             price,
             offers,
         });
