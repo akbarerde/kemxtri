@@ -30,15 +30,15 @@ fallback=
 fallback_config=
 if [[ -f deploy.verified ]]; then
   { read -r current; read -r previous; read -r verified_config; read -r previous_config || true; } < deploy.verified
-elif [[ -f src/deploy/prod/compose.yaml ]]; then
+elif [[ -f src/infra/deployment/prod/compose.yaml ]]; then
   current=src
-  if [[ -f src.old/deploy/prod/compose.yaml ]]; then previous=src.old; fi
+  if [[ -f src.old/infra/deployment/prod/compose.yaml ]]; then previous=src.old; fi
 fi
 
 render() {
   local checkout=$1 environment=${2:-"$scratch/release.env"}
   KEMXTRI_RELEASE="${checkout##*/}" docker compose -p kemxtri-prod --env-file "$environment" \
-    -f "$checkout/deploy/prod/compose.yaml" config --format json
+    -f "$checkout/infra/deployment/prod/compose.yaml" config --format json
 }
 
 config_hash() {
@@ -98,7 +98,7 @@ migration_plan() {
 
 studio_cutover_state() {
   compose exec -T postgres psql -XwAtq -v ON_ERROR_STOP=1 -U kemxtri -d kemxtri \
-    -f - < "$target/deploy/prod/studio-cutover.sql"
+    -f - < "$target/infra/deployment/prod/studio-cutover.sql"
 }
 
 verify_live_studio_writer() {
@@ -166,7 +166,7 @@ compatible_fallback() {
     return 1
   fi
   { read -r fallback; read -r fallback_config; } < deploy.fallback
-  if [[ ! $fallback =~ ^releases/[0-9a-f]{40}$ || ! -f $fallback/deploy/prod/compose.yaml ]]; then
+  if [[ ! $fallback =~ ^releases/[0-9a-f]{40}$ || ! -f $fallback/infra/deployment/prod/compose.yaml ]]; then
     echo 'The prepared fallback release is missing.' >&2
     return 1
   fi
@@ -284,7 +284,7 @@ if [[ $mode == deploy || $mode == prepare-fallback || $mode == prepare-studio-cu
   if [[ ! -d $target ]]; then
     mkdir "$scratch/source"
     tar -xf - -C "$scratch/source"
-    test -f "$scratch/source/deploy/prod/compose.yaml"
+    test -f "$scratch/source/infra/deployment/prod/compose.yaml"
     mv -T "$scratch/source" "$target"
   else
     cat >/dev/null
@@ -325,7 +325,7 @@ elif [[ $mode == rollback ]]; then
     target=$previous
     layout_hash=$previous_config
   fi
-  if [[ -z $target || ! -f $target/deploy/prod/compose.yaml ]]; then
+  if [[ -z $target || ! -f $target/infra/deployment/prod/compose.yaml ]]; then
     echo 'No recorded rollback release is available.' >&2
     exit 1
   fi
@@ -336,7 +336,7 @@ fi
 export POSTGRES_INIT_FILE="$PWD/deploy/postgres-roles.sql"
 if [[ $mode == deploy && ! -f $POSTGRES_INIT_FILE ]]; then
   mkdir -p deploy
-  cp "$target/deploy/prod/roles.sql" "$POSTGRES_INIT_FILE"
+  cp "$target/infra/docker/postgres-roles.sql" "$POSTGRES_INIT_FILE"
 fi
 
 apps=(main organizer auth team)

@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url'
 const [pgliteEntry] = process.argv.slice(2)
 assert.ok(pgliteEntry, 'Pass the absolute path to the isolated PGlite package dist/index.js')
 const { PGlite } = await import(pathToFileURL(pgliteEntry))
-const read = (path) => readFile(new URL(`../../crates/postgres/${path}`, import.meta.url), 'utf8')
+const read = (path) => readFile(new URL(`../../services/core/platform/${path}`, import.meta.url), 'utf8')
 
 const migrationSource = await read('src/migrations.rs')
 const systemSteps = migrationSource.split('pub const SYSTEM_MIGRATIONS')[1].split('pub fn migrate')[0]

@@ -4,7 +4,7 @@
 // http://localhost:18091 (Organizer) and http://localhost:18093 (Team), copy
 // operator.pat into the same folder, then with a disposable database:
 //   KEMXTRI_F01_06_DATABASE_URL=postgresql://...@127.0.0.1:<port>/f0106_idp \
-//   node deploy/idp/lab/flows.mjs <playwright-core-dir> <core-binary> <lab-dir> <smtp-sink-container>
+//   node infra/deployment/idp/lab/flows.mjs <playwright-core-dir> <core-binary> <lab-dir> <smtp-sink-container>
 import assert from "node:assert/strict"
 import { execFile, spawn } from "node:child_process"
 import { createHash, randomBytes } from "node:crypto"

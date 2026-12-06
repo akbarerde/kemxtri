@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-script=$(cd -- "$(dirname -- "$0")/../.." && pwd)/deploy/prod/release.sh
+script=$(cd -- "$(dirname -- "$0")/../.." && pwd)/infra/deployment/prod/release.sh
 # Load the production preflight function without running any deployment commands.
 source <(sed -n '/^compatible_fallback() {/,/^}/p' "$script")
 scratch=$(mktemp -d)
 cd "$scratch"
 current=releases/1111111111111111111111111111111111111111
 prepared=releases/2222222222222222222222222222222222222222
-mkdir -p "$current/deploy/prod" "$prepared/deploy/prod"
-touch "$prepared/deploy/prod/compose.yaml"
-cp "$(dirname "$script")/studio-cutover.sql" "$prepared/deploy/prod/studio-cutover.sql"
+mkdir -p "$current/infra/deployment/prod" "$prepared/infra/deployment/prod"
+touch "$prepared/infra/deployment/prod/compose.yaml"
+cp "$(dirname "$script")/studio-cutover.sql" "$prepared/infra/deployment/prod/studio-cutover.sql"
 verified_config=current-plan
 fallback=
 fallback_config=
@@ -187,7 +187,7 @@ printf '%s\n\n%s\n\n' "$current" "$old_hash" > deploy.verified
 printf '%s\n' 'system|2' > schema
 printf '%s\n' 'prepared-studio-transactions' > studio-state
 printf '%s false\n' "$F0108_OLD" > active
-touch "$current/deploy/prod/compose.yaml" deploy/postgres-roles.sql
+touch "$current/infra/deployment/prod/compose.yaml" deploy/postgres-roles.sql
 domains=(main.fixture organizer.fixture auth.fixture team.fixture)
 
 if bash runner.sh deploy "$F0108_NEXT" "${domains[@]}" </dev/null 2>/dev/null; then

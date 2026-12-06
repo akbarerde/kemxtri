@@ -6,7 +6,7 @@ directory=$(cd -- "$(dirname -- "$0")" && pwd -P)
 restore_env=$(realpath -e -- "$1")
 source_dir=$(realpath -e -- "$2")
 day=$3
-export POSTGRES_INIT_FILE="$directory/roles.sql"
+export POSTGRES_INIT_FILE="$directory/../../docker/postgres-roles.sql"
 export KEMXTRI_RELEASE=local
 umask 077
 scratch=$(mktemp -d)

@@ -3,10 +3,10 @@ param([string] $Container = 'kemxtri-dev-postgres-1', [string] $DatabaseUser = '
 $ErrorActionPreference = 'Stop'
 $repo = Join-Path $PSScriptRoot '../../../../..'
 $accounts = Get-Content -Raw -Encoding utf8 (Join-Path $repo 'services/core/api/src/auth/schema.sql')
-$organizer = Get-Content -Raw -Encoding utf8 (Join-Path $repo 'crates/modules/organizer/src/infrastructure/migrations.rs')
+$organizer = Get-Content -Raw -Encoding utf8 (Join-Path $repo 'services/core/modules/organizer/src/infrastructure/migrations.rs')
 $steps = [regex]::Matches($organizer, '(?s)\(\s*[12],\s*"([^"]+)"')
 if ($steps.Count -ne 2) { throw 'Expected organizer migrations 1 and 2' }
-$legacy = Get-Content -Raw -Encoding utf8 (Join-Path $repo 'crates/modules/organizer/tests/fixtures/f02-01-legacy.sql')
+$legacy = Get-Content -Raw -Encoding utf8 (Join-Path $repo 'services/core/modules/organizer/tests/fixtures/f02-01-legacy.sql')
 $migrations = Join-Path $repo 'services/core/migrations'
 $hubData = Get-Content -Raw -Encoding utf8 (Join-Path $migrations '202612050001_hub_data.sql')
 $ddl = Get-Content -Raw -Encoding utf8 (Join-Path $migrations '202612050002_organizer_legacy_profiles.sql')

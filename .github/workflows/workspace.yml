@@ -29,7 +29,7 @@ jobs:
           $generated = @(
             'contracts/openapi/core.v1.json'
             'packages/sdk/api-client/src/generated'
-            'packages/api-client/src/commands.gen.ts'
+            'packages/sdk/api-client/src/rpc/commands.gen.ts'
             'apps/web/organizer/src/lib/protocol.gen.ts'
             'apps/native/console/src/lib/ipc/bindings.ts'
             'apps/native/studio/src/lib/ipc/bindings.ts'

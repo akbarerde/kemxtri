@@ -10,8 +10,8 @@ Legacy `/api/console/*` calls receive HTTP 410 `error.organizer.updateConsole`.
 
 ## Local development
 
-Copy [the development environment example](../../../deploy/dev/.env.example) to
-`deploy/dev/.env` and set two distinct development passwords. Use URL-safe
+Copy [the development environment example](../../../.env.example) to
+`.env` and set two distinct development passwords. Use URL-safe
 characters for the server password or percent-encode it in the connection
 string. Run `pnpm dev:db` from the repository root. PostgreSQL listens on
 `127.0.0.1:5433` and initializes the `kemxtri` database with a `kemxtri_server`
@@ -203,7 +203,7 @@ cargo run --locked -p kemxtri-api -- verify --sqlite <copy.db> [--modules …]
 cargo run --locked -p kemxtri-api -- verify-files
 ```
 
-`import` copies a SQLite copy of the old `kemxtri.db` into PostgreSQL and the file store and proves it arrived. The ordered go-live steps are in [deploy/prod/GO-LIVE.md](../../../deploy/prod/GO-LIVE.md).
+`import` copies a SQLite copy of the old `kemxtri.db` into PostgreSQL and the file store and proves it arrived. The ordered go-live steps are in [docs/runbooks/GO-LIVE.md](../../../docs/runbooks/GO-LIVE.md).
 
 - **The source.** Use SQLite's backup API to copy a running app's database. The command requires the database and `--assets` paths to be outside `%APPDATA%\KEMXTRI` and opens the database copy read-only. The destination module tables must be empty. Imported rows record `import` as `changed_by`.
 - **One transaction.** Resetting selected modules, importing rows and verifying them share one transaction. Any difference rolls back the replacement and preserves the previous rows and referenced bundles. The importer writes the failure to the report beside the source copy. A process interruption can leave unreferenced files. A successful Studio reimport with `--wipe` cleans them up.
@@ -216,7 +216,7 @@ cargo run --locked -p kemxtri-api -- verify-files
 
 ### Backups
 
-Each completed date in `DATA_DIR/backups/` has a `kemxtri-<date>.dump`, a `files-<date>/` bundle archive and a `files-<date>.json` manifest with sizes and SHA-256 hashes. PostgreSQL 17's `pg_dump -Fc` and the bundle list share one exported snapshot. The archive preserves the bytes when Studio rotates older versions. The scheduler makes backups from 02:00 Asia/Jakarta and retries publication failures after 30 minutes. It retires sets 30 days after their manifest creation time, including when the day's backup is already complete. For a date-only manifest it uses the end of that Jakarta day. A `.json.expired` marker hides the set and lets cleanup resume after interruption. The deployment guide covers [restoring a dated set](../../../deploy/prod/README.md#restore).
+Each completed date in `DATA_DIR/backups/` has a `kemxtri-<date>.dump`, a `files-<date>/` bundle archive and a `files-<date>.json` manifest with sizes and SHA-256 hashes. PostgreSQL 17's `pg_dump -Fc` and the bundle list share one exported snapshot. The archive preserves the bytes when Studio rotates older versions. The scheduler makes backups from 02:00 Asia/Jakarta and retries publication failures after 30 minutes. It retires sets 30 days after their manifest creation time, including when the day's backup is already complete. For a date-only manifest it uses the end of that Jakarta day. A `.json.expired` marker hides the set and lets cleanup resume after interruption. The deployment guide covers [restoring a dated set](../../../docs/runbooks/PRODUCTION-DEPLOYMENT.md#restore).
 
 An Owner's Console uses `backups_list`, `files_since { after }` (500 files per page), `GET /api/v1/backups/{name}` and `GET /api/v1/files/{sha}`. Both download routes support byte ranges. A pull verifies the dump, its referenced bundles and the current file mirror. The `files_since` response includes `inventorySha256` for the full sorted inventory. Console verifies this value across all pages before removing local files from the mirror. For a local check, set `HUB_JOBS_NOW=<seconds>` to trigger a backup after startup when both site origins are local. Set `PG_DUMP` to override the PostgreSQL 17 executable.
 

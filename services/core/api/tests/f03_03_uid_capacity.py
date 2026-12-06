@@ -116,7 +116,7 @@ def load(db):
     ])
     db.sql(f"BEGIN;\n{schema}\nCOMMIT;")
     db.sql(f"INSERT INTO organizers.organizers VALUES ({literal(ORGANIZER_A)}), ({literal(ORGANIZER_B)});")
-    history = ROOT / "crates/production/tests/fixtures/legacy-studio-codes.tsv"
+    history = ROOT / "services/core/modules/production/tests/fixtures/legacy-studio-codes.tsv"
     inserts = []
     for line in history.read_text(encoding="utf-8").splitlines():
         source, wristband, code = map(literal, line.split("\t"))

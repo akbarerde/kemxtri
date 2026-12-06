@@ -2,14 +2,14 @@ FROM node:26-slim AS frontend
 RUN npm install --global corepack@0.36.0 && corepack enable
 WORKDIR /workspace
 COPY . .
-RUN pnpm install --frozen-lockfile --filter main... --filter organizer... --filter auth... --filter team...
+RUN pnpm install --frozen-lockfile --filter @kemxtri/web-main... --filter @kemxtri/web-organizer... --filter @kemxtri/web-auth... --filter @kemxtri/web-team...
 RUN NODE_OPTIONS=--dns-result-order=ipv4first pnpm --workspace-concurrency=1 \
-    --filter main --filter organizer --filter auth --filter team build
+    --filter @kemxtri/web-main --filter @kemxtri/web-organizer --filter @kemxtri/web-auth --filter @kemxtri/web-team build
 
 FROM caddy:2 AS edge
 ARG KEMXTRI_RELEASE=local
 ENV KEMXTRI_EDGE_RELEASE=${KEMXTRI_RELEASE}
-COPY deploy/prod/Caddyfile /etc/caddy/Caddyfile
+COPY infra/proxy/Caddyfile /etc/caddy/Caddyfile
 COPY --from=frontend /workspace/apps/web/auth/dist/client /srv/auth
 COPY --from=frontend /workspace/apps/web/team/dist/client /srv/team
 

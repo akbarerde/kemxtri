@@ -1,6 +1,6 @@
 # Local lab only: plain HTTP on loopback, a mail sink and a first-instance
 # operator token. Use a new project name and synthetic values for every run.
-# Paths are relative to deploy/idp.
+# Paths are relative to infra/deployment/idp.
 services:
   zitadel-api:
     environment:

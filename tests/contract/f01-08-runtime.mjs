@@ -274,13 +274,13 @@ async function rehearseStudioCutover() {
     { env: cutoverEnv, timeout: 20_000 })
   const oldPassword = owner.stdout.match(/^Password:\s+(\S+)\s*$/m)?.[1]
   assert.ok(oldPassword)
-  const cutoverSql = await readFile(new URL('../../deploy/prod/studio-cutover.sql', import.meta.url), 'utf8')
+  const cutoverSql = await readFile(new URL('../../infra/deployment/prod/studio-cutover.sql', import.meta.url), 'utf8')
   const initialState = await sql(cutoverSql, database)
   assert.match(initialState, /^\d+\|f0108_cutover\|\d+\|[a-f0-9]{32}$/)
   const path = '/api/v1/rpc/studio_project_facts'
   const headers = { 'x-device-id': randomUUID() }
   const pendingQueue = new DatabaseSync(join(scratch, 'cutover-studio.sqlite'))
-  const schema = await readFile(new URL('../../crates/project-file/src/db.rs', import.meta.url), 'utf8')
+  const schema = await readFile(new URL('../../services/core/modules/project-file/src/db.rs', import.meta.url), 'utf8')
   pendingQueue.exec(schema.match(/CREATE TABLE sync_outbox \([\s\S]*?\) STRICT;/)[0])
   const enqueue = (payload, key) => pendingQueue.prepare(
     "INSERT INTO sync_outbox (key, kind, scope, body, created_at_ms) VALUES (?, 'project_facts', ?, ?, ?)",
@@ -411,7 +411,7 @@ try {
   console.log('PASS module failure rolls back the earlier schema and migration history')
   await run(resolve(apiPath), ['migrate'], { env: appEnv, timeout: 25_000 })
   assert.equal(await sql("SELECT max(version) FROM public.schema_migrations WHERE module='system'"), '3')
-  const fixtureSql = await readFile(new URL('../../crates/postgres/tests/durable_work.sql', import.meta.url), 'utf8')
+  const fixtureSql = await readFile(new URL('../../services/core/platform/tests/durable_work.sql', import.meta.url), 'utf8')
   await sql(fixtureSql)
   console.log('PASS storage fixture on native PostgreSQL')
 

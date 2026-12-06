@@ -10,7 +10,7 @@ import {
   eventTypes,
   poll,
   readConfig,
-} from "../../deploy/idp/revocation-adapter.mjs"
+} from "../../infra/deployment/idp/revocation-adapter.mjs"
 
 const directory = await mkdtemp(join(tmpdir(), "f0106-adapter-"))
 const start = Date.parse("2026-12-06T00:00:00Z")

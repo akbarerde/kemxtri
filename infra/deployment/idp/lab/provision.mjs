@@ -1,6 +1,6 @@
 // Local lab only: registers the KEMXTRI clients, the mail sink and the
 // read-only adapter user on a fresh instance.
-//   node deploy/idp/lab/provision.mjs <idp-url> <operator-token-file> <output-dir> <main> <organizer> <team>
+//   node infra/deployment/idp/lab/provision.mjs <idp-url> <operator-token-file> <output-dir> <main> <organizer> <team>
 import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 

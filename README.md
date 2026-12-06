@@ -2,7 +2,7 @@
 
 KEMXTRI has two Windows desktop apps and a central server. **KEMXTRI Console** (`apps/native/console`) is the ERP: inventory, partners, sales, purchasing, finance, reports and organizer prices, for the whole team at once. **KEMXTRI Studio** (`apps/native/studio`) is where wristbands are made: import artwork, generate or import QR codes and sequential numbers, and export print-ready PDF sheets. Both are built with [Tauri 2](https://tauri.app), a [TanStack Router](https://tanstack.com/router) frontend, and a Rust backend organized as a modular monolith, in a pnpm + Turborepo monorepo.
 
-The web workspace has four TanStack Start apps. **Main** is the public ticket marketplace. **Organizer** has bilingual public pages, verified organizer accounts, billing profiles and a wristband price calculator. An Owner publishes prices in Console under **Sales → Organizer Prices**. **Auth** and **Team** have web entry points for the upcoming identity and event operations workflows. [Deployment](deploy/prod/README.md)
+The web workspace has four TanStack Start apps. **Main** is the public ticket marketplace. **Organizer** has bilingual public pages, verified organizer accounts, billing profiles and a wristband price calculator. An Owner publishes prices in Console under **Sales → Organizer Prices**. **Auth** and **Team** have web entry points for the upcoming identity and event operations workflows. [Deployment](docs/runbooks/PRODUCTION-DEPLOYMENT.md)
 
 ![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?logo=tauri&logoColor=white)
 ![Rust](https://img.shields.io/badge/Rust-2024-000000?logo=rust&logoColor=white)
@@ -58,9 +58,9 @@ Core API and Core Worker run independently alongside the web and desktop apps.
 
 **Signing in and offline.** Both apps sign in with an internal account and ask the server for its API version at every start and every reconnect; when the server is newer than the app, the app shows "Update KEMXTRI …" and sends nothing. Offline, Console is read-only and Studio works on the projects it has checked out. Each app's Help page has the details.
 
-**Backups.** The server dumps its database every night at 02:00 (Asia/Jakarta) together with a list of its files and keeps 14. An Owner's Console copies the newest pair and the files it lacks to `%APPDATA%\KEMXTRI Console\server-backups\` (Settings → Backups). Restoring is described in [deploy/prod/README.md](deploy/prod/README.md#backups-and-restore).
+**Backups.** The server dumps its database every night at 02:00 (Asia/Jakarta) together with a list of its files and keeps 14. An Owner's Console copies the newest pair and the files it lacks to `%APPDATA%\KEMXTRI Console\server-backups\` (Settings → Backups). Restoring is described in [docs/runbooks/PRODUCTION-DEPLOYMENT.md](docs/runbooks/PRODUCTION-DEPLOYMENT.md#backups-and-restore).
 
-**Moving from the one-PC app.** `kemxtri-api import` copies a backup copy of the old `kemxtri.db` (and its artwork folder) into PostgreSQL and the file store, compares every table, stock figure, document total, trial balance, report and code count with the old data, and stops on any difference. The ordered steps, with placeholders for the VPS, the domain and the keys, are in [deploy/prod/GO-LIVE.md](deploy/prod/GO-LIVE.md). Build the installers with `pnpm console:build` and `pnpm studio:build`.
+**Moving from the one-PC app.** `kemxtri-api import` copies a backup copy of the old `kemxtri.db` (and its artwork folder) into PostgreSQL and the file store, compares every table, stock figure, document total, trial balance, report and code count with the old data, and stops on any difference. The ordered steps, with placeholders for the VPS, the domain and the keys, are in [docs/runbooks/GO-LIVE.md](docs/runbooks/GO-LIVE.md). Build the installers with `pnpm console:build` and `pnpm studio:build`.
 
 ## KEMXTRI Hub
 
@@ -292,7 +292,7 @@ kemxtri/
 
 ### Architecture rules
 
-- `crates/kernel` and each module's `domain` layer must stay pure: no IO, serialization, database, or framework crates, and no `kemxtri-engine`. Modules reach the engine through their `infrastructure` adapters (for example, the artwork module's PDF inspector).
+- `services/core/shared-kernel` and each module's `domain` layer must stay pure: no IO, serialization, database, or framework crates, and no `kemxtri-engine`. Modules reach the engine through their `infrastructure` adapters (for example, the artwork module's PDF inspector).
 - Module crates never depend on each other; the composition root (`src-tauri`) wires them together. Cross-module read models and use cases (the dashboard overview, previews, canvas checks, Generate, the wristband status, dataset commands that change the quantity, and delete cascades) live in `src-tauri/src/workflows/`.
 - Each module owns its tables, prefixed with the module name (`projects_…`), and registers its migrations in `src-tauri/src/db.rs`.
 - The frontend calls Tauri only through `src/lib/ipc/` (the generated bindings, plus `files.ts` for the file dialog and file drops and `window.ts` for the window buttons); ESLint rejects `@tauri-apps/api/core` imports elsewhere.

@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 
 ROOT = Path(__file__).resolve().parents[3]
-SCRIPT = ROOT / "deploy/prod/retain-api-timings.py"
+SCRIPT = ROOT / "infra/deployment/prod/retain-api-timings.py"
 REQUEST = "10100000-0000-4000-8000-000000000101"
 RECENT = "10100000-0000-4000-8000-000000000102"
 STALE = "10100000-0000-4000-8000-000000000103"

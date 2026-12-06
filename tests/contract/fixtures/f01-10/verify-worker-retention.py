@@ -77,7 +77,7 @@ def check_api_log(core, scratch, env):
     logs = run_service(core, {**env, "HOST": "127.0.0.1", "PORT": "0"},
                        scratch / "api.log", query, "API timing probe")
     assert marker.encode() not in logs
-    stored = command(sys.executable, "-I", ROOT / "deploy/prod/retain-api-timings.py",
+    stored = command(sys.executable, "-I", ROOT / "infra/deployment/prod/retain-api-timings.py",
                      scratch / "timings.db", "--ingest", data=logs)
     assert stored.stdout.strip() == b"accepted=1 expired=0"
     print("API timing: one event accepted with a timestamp, zero synthetic marker matches")
@@ -354,7 +354,7 @@ def smoke(scratch, core, worker, pg_dump, postgres):
     dump = backups / f"kemxtri-{today}.dump"
     for path in (dump, backups / f"files-{today}.json"):
         shutil.copyfile(path, verified / path.name)
-    command(sys.executable, "-I", ROOT / "deploy/prod/verify-backup.py", verified, today)
+    command(sys.executable, "-I", ROOT / "infra/deployment/prod/verify-backup.py", verified, today)
 
     command("docker", "exec", "-i", postgres, "pg_restore", "-U", "fixture", "-d", "restored",
             "--exit-on-error", "--single-transaction", data=dump.read_bytes())

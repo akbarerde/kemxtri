@@ -4,8 +4,8 @@ services:
   caddy:
     image: ${COMPOSE_PROJECT_NAME:-kemxtri-prod}-edge:${KEMXTRI_RELEASE:-local}
     build:
-      context: ../..
-      dockerfile: deploy/prod/web.Dockerfile
+      context: ../../..
+      dockerfile: infra/docker/web.Dockerfile
       target: edge
       args:
         KEMXTRI_RELEASE: ${KEMXTRI_RELEASE:-local}
@@ -28,8 +28,8 @@ services:
   web:
     image: ${COMPOSE_PROJECT_NAME:-kemxtri-prod}-api:${KEMXTRI_RELEASE:-local}
     build:
-      context: ../..
-      dockerfile: deploy/prod/web.Dockerfile
+      context: ../../..
+      dockerfile: infra/docker/web.Dockerfile
       target: api
       args:
         KEMXTRI_RELEASE: ${KEMXTRI_RELEASE:-local}
@@ -89,8 +89,8 @@ services:
   worker:
     image: ${COMPOSE_PROJECT_NAME:-kemxtri-prod}-worker:${KEMXTRI_RELEASE:-local}
     build:
-      context: ../..
-      dockerfile: deploy/prod/web.Dockerfile
+      context: ../../..
+      dockerfile: infra/docker/web.Dockerfile
       target: worker
       args:
         KEMXTRI_RELEASE: ${KEMXTRI_RELEASE:-local}
@@ -130,7 +130,7 @@ services:
       POSTGRES_SERVER_PASSWORD: ${POSTGRES_SERVER_PASSWORD:?Set POSTGRES_SERVER_PASSWORD}
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ${POSTGRES_INIT_FILE:-./roles.sql}:/docker-entrypoint-initdb.d/roles.sql:ro
+      - ${POSTGRES_INIT_FILE:-../../docker/postgres-roles.sql}:/docker-entrypoint-initdb.d/roles.sql:ro
     networks:
       - database
     healthcheck:

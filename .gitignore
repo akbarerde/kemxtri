@@ -4,9 +4,9 @@ dist
 dist-ssr
 *.local
 .env*
-!deploy/dev/.env.example
-!deploy/idp/.env.example
-!deploy/prod/.env.example
+!.env.example
+!infra/deployment/idp/.env.example
+!infra/deployment/prod/.env.example
 .nitro
 .tanstack
 .wrangler

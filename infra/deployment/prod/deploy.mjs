@@ -4,7 +4,7 @@ import { pipeline } from "node:stream/promises"
 import { fileURLToPath } from "node:url"
 import { parseEnv } from "node:util"
 
-const root = fileURLToPath(new URL("../../", import.meta.url))
+const root = fileURLToPath(new URL("../../../", import.meta.url))
 const domainKeys = [
   "MARKETPLACE_DOMAIN",
   "ORGANIZER_DOMAIN",
@@ -48,11 +48,11 @@ async function deploy() {
     /^(?=.{1,253}$)[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?(?:\.[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?)*$/i
   if (![host, ...domains].every((value) => value && hostname.test(value))) {
     throw new Error(
-      `Set DEPLOY_HOST and ${domainKeys.join(", ")} in deploy/prod/.env.deploy.`
+      `Set DEPLOY_HOST and ${domainKeys.join(", ")} in infra/deployment/prod/.env.deploy.`
     )
   }
   if (new Set(domains).size !== domains.length) {
-    throw new Error("Set four distinct web domains in deploy/prod/.env.deploy.")
+    throw new Error("Set four distinct web domains in infra/deployment/prod/.env.deploy.")
   }
 
   const release = readFileSync(new URL("release.sh", import.meta.url), "utf8")

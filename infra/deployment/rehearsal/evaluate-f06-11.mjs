@@ -484,7 +484,7 @@ if (
     evidence = JSON.parse(readFileSync(process.argv[2], "utf8"))
   } catch {
     console.error(
-      "Usage: node deploy/rehearsal/evaluate-f06-11.mjs <readable evidence.json>"
+      "Usage: node infra/deployment/rehearsal/evaluate-f06-11.mjs <readable evidence.json>"
     )
     process.exitCode = 1
   }
