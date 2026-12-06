@@ -137,7 +137,7 @@ Fase 01–06 menggunakan **satu plafon total dalam rupiah**. Operasi dan Platfor
 
 Keuangan KEMXTRI memeriksa estimasi. Pimpinan KEMXTRI yang ditunjuk sebagai pemilik anggaran menyetujui nominal plafon sebelum pengeluaran pertama. Setelah itu tim dapat membuat komitmen biaya selama totalnya masih dalam plafon. Jika komitmen berikutnya akan melampaui plafon, Operasi dan Platform mengajukan kenaikan melalui Keuangan dan menunggu persetujuan pemilik anggaran sebelum membuat komitmen tersebut.
 
-Nominal plafon masih menunggu estimasi dan persetujuan pada O-15. [Prosedur anggaran](STANDARD-OPERATING-PROCEDURES.md#persetujuan-anggaran-pilot) · [Bukti penerimaan](TEST-AND-UAT-PLAN.md#pemeriksaan-anggaran-pilot)
+Usulan O-15 untuk Fase 01–06 adalah **Rp110.000.000 selama enam bulan**. Keuangan masih perlu memeriksa biaya dan komitmen aktual. Catat keputusan pimpinan yang ditunjuk pada lembar usulan sebelum pengeluaran pertama. [Usulan dan catatan keputusan](PILOT-BUDGET.md) · [Prosedur anggaran](STANDARD-OPERATING-PROCEDURES.md#persetujuan-anggaran-pilot) · [Bukti penerimaan](TEST-AND-UAT-PLAN.md#pemeriksaan-anggaran-pilot)
 
 ## Dependensi dan ukuran keberhasilan
 
