@@ -7,13 +7,13 @@ mod application;
 pub mod catalog;
 mod domain;
 mod infrastructure;
-pub mod tenant;
-pub mod shipping;
 pub mod late_confirmation;
+pub mod shipping;
+pub mod tenant;
 
 pub use application::{error::OrganizerError, facade::Organizer};
-pub use domain::verification;
 pub use domain::retention;
+pub use domain::verification;
 pub use domain::{Profile, ProfileInput};
 use kemxtri_postgres::ModuleMigrations;
 
