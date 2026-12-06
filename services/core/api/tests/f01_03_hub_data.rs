@@ -49,7 +49,12 @@ async fn prepare_legacy_copy() {
     let pool = pool().await;
     let mut modules = modules();
     modules[0].steps = &SYSTEM_MIGRATIONS.steps[..1];
-    assert_eq!(modules.pop().unwrap().module, "hub_data");
+    modules.truncate(
+        modules
+            .iter()
+            .position(|module| module.module == "hub_data")
+            .unwrap(),
+    );
     let studio = modules
         .iter_mut()
         .find(|module| module.module == "studio")
@@ -83,7 +88,8 @@ async fn upgrade_legacy_copy() {
             ("system", 3),
             ("studio", 7),
             ("studio", 8),
-            ("hub_data", 1)
+            ("hub_data", 1),
+            ("organizer_onboarding", 1)
         ]
     );
     assert_eq!(before, legacy_fingerprint(&pool).await);
@@ -106,10 +112,13 @@ async fn upgrade_legacy_copy() {
                 (SELECT count(*) FROM system.legacy_tenant_reviews WHERE source = 'studio.issued_codes'),
                 (SELECT count(*) FROM organizers.memberships),
                 (SELECT sum(debit_sen)::bigint FROM payments.legacy_ledger_lines),
-                (SELECT sum(credit_sen)::bigint FROM payments.legacy_ledger_lines)",
+                (SELECT sum(credit_sen)::bigint FROM payments.legacy_ledger_lines),
+                (SELECT count(*) FROM organizers.legacy_profiles b
+                  JOIN organizer.profiles p ON p.user_id = b.legacy_user_id
+                  WHERE to_jsonb(b) - 'legacy_user_id' = to_jsonb(p) - 'user_id')",
             &[],
         )?;
-        for (index, count) in [2_i64, 2, 1, 1, 1, 1, 3, 0, 9007199254740993, 9007199254740993]
+        for (index, count) in [2_i64, 2, 1, 1, 1, 1, 3, 0, 9007199254740993, 9007199254740993, 2]
             .into_iter()
             .enumerate()
         {
@@ -129,7 +138,7 @@ async fn legacy_fingerprint(pool: &Pool) -> String {
         Ok(tx.query_one(
             "SELECT jsonb_build_array(
                 (SELECT jsonb_agg(to_jsonb(m) ORDER BY module, version) FROM public.schema_migrations m
-                 WHERE module <> 'hub_data' AND (module, version) NOT IN
+                 WHERE module NOT IN ('hub_data', 'organizer_onboarding') AND (module, version) NOT IN
                      (('studio', 7), ('studio', 8), ('system', 2), ('system', 3))),
                 (SELECT jsonb_agg(to_jsonb(i) - 'request_fingerprint' - 'scope' - 'result_expired' - 'replay_projects'
                                   ORDER BY user_id, key) FROM system.idempotency i),
@@ -156,7 +165,11 @@ async fn legacy_fingerprint(pool: &Pool) -> String {
 async fn empty_tenants_and_rollback() {
     let pool = pool().await;
     let applied = apply(&pool, modules()).await.unwrap();
-    assert_eq!(applied.last().unwrap().module, "hub_data");
+    assert!(
+        applied
+            .iter()
+            .any(|step| step.module == "organizer_onboarding" && step.version == 1)
+    );
     run(&pool, |tx| {
         let row = tx.query_one(
             "SELECT count(*) FROM pg_namespace WHERE nspname IN (
@@ -179,7 +192,11 @@ async fn empty_tenants_and_rollback() {
         (3, ""),
         (4, "CREATE TABLE system.rolled_back (id int)"),
     ];
-    broken.last_mut().unwrap().steps = &[
+    broken
+        .iter_mut()
+        .find(|module| module.module == "hub_data")
+        .unwrap()
+        .steps = &[
         (1, ""),
         (
             2,

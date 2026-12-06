@@ -45,6 +45,19 @@ pub fn migrations() -> Vec<ModuleMigrations> {
                 ),
             )],
         },
+        ModuleMigrations {
+            module: "organizer_onboarding",
+            schema: "organizers",
+            steps: &[(
+                1,
+                concat!(
+                    include_str!("../../../migrations/202612050002_organizer_legacy_profiles.sql"),
+                    include_str!(
+                        "../../../migrations/202612050002_organizer_legacy_profiles_backfill.sql"
+                    )
+                ),
+            )],
+        },
     ]
 }
 
