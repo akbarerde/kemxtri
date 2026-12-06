@@ -597,6 +597,8 @@ export type FilesPageDto = {
 	files: StoredFile[],
 	/**  The `after` of the next page; none on the last one. */
 	next: string | null,
+	/**  Changes when any of the sorted file references changes. */
+	inventorySha256?: string | null,
 };
 
 export type FilesSinceArgs = {

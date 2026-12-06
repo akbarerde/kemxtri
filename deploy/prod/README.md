@@ -72,7 +72,13 @@ Every night from 02:00 Asia/Jakarta the schedule owner takes a PostgreSQL snapsh
 - `files-<date>/` holds the exact Studio bundles referenced by that snapshot, including versions that Studio subsequently removes. Bundles are hard-linked when the file system supports it or copied across volumes.
 - `files-<date>.json` records the size and SHA-256 of the dump and each referenced bundle. The service publishes this manifest last, after checking the bytes.
 
-The server keeps the latest 14 sets. Use `hub logs worker web` to check the scheduler owner, backup pending count, queue age and job duration. The date identifies the backup across retries. API logs record request IDs, statuses and response times. The backup job retries after 30 minutes. An Owner's Console pulls the newest set every six hours and on **Settings → Backups → Pull now**. It keeps up to 14 dated sets in `%APPDATA%\KEMXTRI Console\server-backups\`, with bundles shared across dates in `files\`. Encrypt a completed set before storing a separate recovery copy. [Encrypted archive](F01-05-REHEARSAL.md#arsip-terenkripsi-untuk-latihan)
+The scheduler expires sets 30 days after manifest creation. A legacy manifest that only identifies a date expires 30 days after the end of that date in Jakarta. The scheduler hides expired sets and retries incomplete cleanup from their `.json.expired` markers. Use `hub logs worker web` to check the scheduler owner, backup pending count, queue age and job duration. Publication failures retry after 30 minutes.
+
+An updated Owner's Console pulls the newest set every six hours and on **Settings → Backups → Pull now**. It applies the same age rule during pull attempts to dated sets under `%APPDATA%\KEMXTRI Console\server-backups\`. Shared bundle files remain available for retained sets and for the live mirror. Mirror cleanup uses an inventory checksum verified across all pages from Core. Older servers can still supply files during a pull. Encrypt separate recovery copies and apply their retention in the destination storage using the original backup time. [Encrypted archive](F01-05-REHEARSAL.md#arsip-terenkripsi-untuk-latihan)
+
+### Local API timing retention
+
+Core emits request ID, status, duration and `occurred_at_ms` for API timing. Test retention in a private directory with `python -I tests/fixtures/f01-10/verify-log-retention.py`. To exercise ingestion, pass a finite batch of timing lines from an isolated API to `python -I deploy/prod/retain-api-timings.py <scratch>/timings.db --ingest`. Omit `--ingest` to sweep the stored timings without reading input. The SQLite store only accepts the timing fields and ages them by event time. Use deployment-specific log lifecycle controls for Docker, Caddy and any external collector. This helper runs only when invoked.
 
 ### Restore
 

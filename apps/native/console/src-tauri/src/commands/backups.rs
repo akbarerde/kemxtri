@@ -1,6 +1,6 @@
 //! The Owner's copy of the server's backups (see `crate::backups`).
 
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager};
 
 use crate::backups::{self, BackupStatus};
 use crate::state::AppState;
@@ -8,8 +8,10 @@ use crate::state::AppState;
 /// IPC: what was last pulled and when.
 #[tauri::command]
 #[specta::specta]
-pub fn backups_status(state: State<'_, AppState>) -> BackupStatus {
-    backups::status(&state)
+pub async fn backups_status(app: AppHandle) -> BackupStatus {
+    tauri::async_runtime::spawn_blocking(move || backups::status(&app.state::<AppState>()))
+        .await
+        .unwrap_or_default()
 }
 
 /// IPC: pulls the newest backup now (Settings → Backups → Pull now).
@@ -28,7 +30,7 @@ pub fn start(app: AppHandle) {
         std::thread::sleep(std::time::Duration::from_secs(30));
         loop {
             let state = app.state::<AppState>();
-            let current = backups::status(&state);
+            let current = backups::saved_status(&state);
             let wait = if current.state == "ok" {
                 backups::EVERY
             } else {

@@ -1,6 +1,10 @@
 //! State shared with Tauri commands.
 
 use std::path::PathBuf;
+use std::sync::Mutex;
+
+/// Serializes server changes with cleanup of the shared backup mirror.
+pub(crate) static BACKUP_SERVER: Mutex<()> = Mutex::new(());
 
 /// Application-wide state managed by Tauri.
 pub struct AppState {

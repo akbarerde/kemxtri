@@ -1,0 +1,52 @@
+{
+  "timeZone": "Asia/Jakarta",
+  "organizers": [
+    { "id": "org-a", "kind": "Personal", "status": "approved" },
+    { "id": "org-b", "kind": "Organization", "status": "underReview" }
+  ],
+  "activities": [
+    { "id": "activity-a", "organizer": "org-a", "status": "PUBLISHED", "visibility": "public", "exchange": "exchange-a", "gate": "gate-a" },
+    { "id": "activity-b", "organizer": "org-b", "status": "DRAFT", "visibility": "private", "exchange": "exchange-b", "gate": "gate-b" }
+  ],
+  "documents": [
+    { "id": "document-a", "organizer": "org-a", "content": "fixture-document-a" },
+    { "id": "document-b", "organizer": "org-b", "content": "fixture-document-b" }
+  ],
+  "assignments": [
+    { "actor": "owner", "role": "Organizer Owner", "organizer": "org-a" },
+    { "actor": "owner", "role": "Organizer Admin", "organizer": "org-b" },
+    { "actor": "owner", "role": "Ticket Exchange Officer", "activity": "activity-a", "point": "exchange-a" },
+    { "actor": "reviewer-a", "role": "Verification Officer", "organizer": "org-a" },
+    { "actor": "reviewer-b", "role": "Verification Officer", "organizer": "org-b" },
+    { "actor": "gate-a", "role": "Gate Officer", "activity": "activity-a", "point": "gate-a" },
+    { "actor": "supervisor-a", "role": "Gate Supervisor", "activity": "activity-a", "point": "gate-a" },
+    { "actor": "supervisor-a", "role": "Supervisor Activity", "activity": "activity-a" },
+    { "actor": "exchange-b", "role": "Ticket Exchange Officer", "activity": "activity-b", "point": "exchange-b" },
+    { "actor": "buyer-a", "role": "Customer", "order": "order-a" },
+    { "actor": "buyer-b", "role": "Customer" }
+  ],
+  "devices": [
+    { "id": "device-a", "actor": "owner", "activity": "activity-a", "point": "exchange-a" },
+    { "id": "device-b", "actor": "gate-a", "activity": "activity-a", "point": "gate-a" }
+  ],
+  "tickets": [
+    { "id": "ticket-a1", "activity": "activity-a", "order": "order-a", "holder": "Fixture Holder", "account": "buyer-a", "identityTail": "QA01" },
+    { "id": "ticket-a2", "activity": "activity-a", "order": "order-a", "holder": "Fixture Holder", "account": null, "identityTail": "QA02" }
+  ],
+  "orders": [
+    { "id": "order-a", "activity": "activity-a", "buyer": "buyer-a", "amountIdr": 165000 }
+  ],
+  "providerEvents": [
+    { "id": "pay-a-1", "reference": "order-a", "organizer": "org-a", "state": "paid", "amountIdr": 165000 },
+    { "id": "pay-a-1", "reference": "order-a", "organizer": "org-a", "state": "paid", "amountIdr": 165000 },
+    { "id": "pay-a-0", "reference": "order-a", "organizer": "org-a", "state": "pending", "amountIdr": 165000 },
+    { "id": "pay-b-1", "reference": "missing-order-b", "organizer": "org-b", "state": "paid", "amountIdr": 180000 }
+  ],
+  "retention": {
+    "logOccurredAt": "2026-06-01T09:00:00+07:00",
+    "logReceivedAt": "2026-06-03T09:00:00+07:00",
+    "logExpiresAt": "2026-07-01T09:00:00+07:00",
+    "backupCreatedAt": "2026-06-02T09:00:00+07:00",
+    "backupExpiresAt": "2026-07-02T09:00:00+07:00"
+  }
+}

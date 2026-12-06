@@ -1,6 +1,7 @@
 //! The organizer dashboard's API: profiles, published prices and quotes, on
 //! PostgreSQL through the `kemxtri-organizer` module.
 
+pub mod documents;
 mod web;
 pub(crate) use web::{latest_prices, quote_items_valid};
 

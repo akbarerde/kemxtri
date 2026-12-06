@@ -4,7 +4,7 @@
 use kemxtri_desktop_session as session;
 use tauri::State;
 
-use crate::state::AppState;
+use crate::state::{AppState, BACKUP_SERVER};
 
 /// IPC: revokes the current Core session and finishes OIDC logout in the system browser.
 #[tauri::command]
@@ -115,6 +115,9 @@ pub fn server_url_get(state: State<'_, AppState>) -> String {
 #[tauri::command]
 #[specta::specta]
 pub fn server_url_set(state: State<'_, AppState>, url: String) -> Result<(), String> {
+    let _guard = BACKUP_SERVER
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
     session::set_server_url(
         &state.data_dir,
         &state.keychain_id,

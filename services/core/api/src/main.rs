@@ -17,6 +17,7 @@ use kemxtri_core_api::{
     events::Events,
     import, maintenance, organizer, rest, rpc, webhooks,
 };
+use kemxtri_kernel::clock::{Clock, SystemClock};
 use kemxtri_postgres::{Pool, error::CommandError, migrate, require_current, run};
 use serde_json::json;
 use tokio::net::TcpListener;
@@ -324,9 +325,10 @@ async fn log_api_timing(request: Request, next: Next) -> Response {
         });
     }
     println!(
-        "http scope=api request_id={request_id} status={} duration_ms={}",
+        "http scope=api request_id={request_id} status={} duration_ms={} occurred_at_ms={}",
         response.status().as_u16(),
-        started.elapsed().as_millis()
+        started.elapsed().as_millis(),
+        SystemClock.now_unix_ms()
     );
     response
 }

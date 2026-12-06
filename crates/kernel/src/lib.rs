@@ -3,6 +3,7 @@
 //! No IO and no serialization live here; modules convert at their own
 //! boundaries.
 
+pub mod backup_retention;
 pub mod clock;
 pub mod color;
 pub mod error;
