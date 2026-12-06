@@ -40,7 +40,7 @@ interface ErpModule {
 
 /**
  * The ERP, module by module. Inventory works; the other pages are "Soon"
- * and get built in stages (docs/superpowers/specs/2026-11-28-erp-skeleton-design.md).
+ * and get built in stages (the ERP skeleton spec, removed from the tree in R-01; see git history).
  * A new top-level path here also belongs in the ERP tab's paths
  * (src/lib/sidebar-tabs.ts).
  */

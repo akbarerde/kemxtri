@@ -6,9 +6,9 @@
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Preset               | `b3QwSmxns` → [ui.shadcn.com/create?preset=b3QwSmxns](https://ui.shadcn.com/create?preset=b3QwSmxns)                                                                                                            |
 | Component style      | `base-nova` (Base UI primitives + Nova style)                                                                                                                                                                   |
-| Source of truth      | [packages/ui/src/styles/globals.css](../packages/ui/src/styles/globals.css)                                                                                                                                     |
-| shadcn config        | [packages/ui/components.json](../packages/ui/components.json), [apps/native/console/components.json](../apps/native/console/components.json), [apps/web/main/components.json](../apps/web/main/components.json) |
-| Component location   | [packages/ui/src/components/](../packages/ui/src/components/) → `@kemxtri/ui/components/*`                                                                                                                    |
+| Source of truth      | [packages/ui/components/src/styles/globals.css](../../packages/ui/components/src/styles/globals.css)                                                                                                                                     |
+| shadcn config        | [packages/ui/components/components.json](../../packages/ui/components/components.json), [apps/native/console/components.json](../../apps/native/console/components.json), [apps/web/organizer/components.json](../../apps/web/organizer/components.json) |
+| Component location   | [packages/ui/components/src/components/](../../packages/ui/components/src/components/) → `@kemxtri/ui/components/*`                                                                                                                    |
 | Verified CLI version | `shadcn@4.23.0` (`shadcn preset resolve` → `b3QwSmxns`)                                                                                                                                                         |
 
 If this document and `globals.css` disagree, **`globals.css` wins**. Update this document to match.
@@ -466,7 +466,7 @@ import { KemxtriLogo, KemxtriMark } from "@kemxtri/ui/brand/kemxtri"
 | `KemxtriLogo` | The "KEMXTRI" wordmark (≈ 5.9 : 1) | Places where the name must be read: page headers, sign-in, about |
 
 - **Name:** the brand is always written **KEMXTRI** (all caps) in UI copy, titles, and docs, for example "KEMXTRI Console" and "KEMXTRI for Organizers". Code identifiers keep their language's conventions (`KemxtriLogo`, `kemxtri-console`, `com.kemxtri.console`).
-- **Source of truth:** the components in [packages/ui/src/brand/kemxtri.tsx](../packages/ui/src/brand/kemxtri.tsx). Their geometry was copied exactly from the original artwork; never edit the path data except to replace the artwork as a whole.
+- **Source of truth:** the components in [packages/ui/components/src/brand/kemxtri.tsx](../../packages/ui/components/src/brand/kemxtri.tsx). Their geometry was copied exactly from the original artwork; never edit the path data except to replace the artwork as a whole.
 - **Color:** both are filled with `currentColor`. Set the color with a text token (`text-foreground`, or `text-primary-foreground` on a `bg-primary` surface). Never use `primary` itself (lime is unreadable on light surfaces), chart or status colors, gradients, or effects on the brand. The Console's launch screen inks the logo with `--foreground` for the same reason.
 - **Size:** set the height only (`h-*`); width follows the aspect ratio. Default `h-6`; minimum `h-4` (16 px) so the wordmark stays legible. Inside components that force icon sizes (such as `SidebarMenuButton`), override with `h-5! w-auto!`.
 - **Accessibility:** they are labelled "KEMXTRI" (`role="img"`) by default; pass `label` to change it. Pass `aria-hidden` when visible text next to it already names the product.
@@ -527,7 +527,7 @@ Rules:
 
 ## 11. Component Specifications
 
-**`packages/ui` holds the `base-nova` components the apps use** (34 components and the `use-mobile` hook); add any other with `pnpm dlx shadcn@latest add <component> -c packages/ui` when a screen needs it, and remove a component (and dependencies only it used) when nothing imports it any more. The registry's `form` item is empty for Base UI; use `Field` (§11.5) for forms.
+**`packages/ui/components` holds the `base-nova` components the apps use** (34 components and the `use-mobile` hook); add any other with `pnpm dlx shadcn@latest add <component> -c packages/ui/components` when a screen needs it, and remove a component (and dependencies only it used) when nothing imports it any more. The registry's `form` item is empty for Base UI; use `Field` (§11.5) for forms.
 
 All components live in `@kemxtri/ui/components/*` and follow this pattern:
 
@@ -541,7 +541,7 @@ All components live in `@kemxtri/ui/components/*` and follow this pattern:
 
 ### 11.1 Button
 
-[packages/ui/src/components/button.tsx](../packages/ui/src/components/button.tsx)
+[packages/ui/components/src/components/button.tsx](../../packages/ui/components/src/components/button.tsx)
 
 | Variant       | Appearance                                                    | When to use                                       |
 | ------------- | ------------------------------------------------------------- | ------------------------------------------------- |
@@ -731,8 +731,8 @@ Use `flex`/`grid` + `gap-*` for spacing between elements. Avoid `margin` on reus
   <html lang="en" class="dark"></html>
   ```
 - Every token already has a dark value. Components don't need `dark:` except for opacity adjustments like those already present in the registry components.
-- KEMXTRI Console follows the system theme by default, live. Settings → General has a Theme select: Light and Dark are saved and stay put; System (the default) clears the choice and follows Windows again. See [src/lib/theme.ts](../apps/native/console/src/lib/theme.ts).
-- To prevent a _flash_ on load, [public/theme-init.js](../apps/native/console/public/theme-init.js) sets the `dark` class and `color-scheme` before the app renders. It is a file loaded from `<head>`, not an inline script, because the app's CSP (`default-src 'self'`) blocks inline scripts.
+- KEMXTRI Console follows the system theme by default, live. Settings → General has a Theme select: Light and Dark are saved and stay put; System (the default) clears the choice and follows Windows again. See [src/lib/theme.ts](../../apps/native/console/src/lib/theme.ts).
+- To prevent a _flash_ on load, [public/theme-init.js](../../apps/native/console/public/theme-init.js) sets the `dark` class and `color-scheme` before the app renders. It is a file loaded from `<head>`, not an inline script, because the app's CSP (`default-src 'self'`) blocks inline scripts.
 - The window starts hidden and the launch screen shows it after its first paint, so it never flashes blank.
 
 ---
@@ -778,16 +778,16 @@ Implications:
 Run from the repo root, targeting the **UI package**:
 
 ```bash
-pnpm dlx shadcn@latest add <component> -c packages/ui
+pnpm dlx shadcn@latest add <component> -c packages/ui/components
 ```
 
-Files are created in `packages/ui/src/` (`components/`, `hooks/`, `lib/`) with the `base-nova` style, Tabler icons, and the menu transforms (default/subtle) defined in `components.json`.
+Files are created in `packages/ui/components/src/` (`components/`, `hooks/`, `lib/`) with the `base-nova` style, Tabler icons, and the menu transforms (default/subtle) defined in `components.json`.
 
-> ⚠️ **Don't use `-c apps/native/console`** (the template README suggests it). With that target, registry hooks such as `use-mobile` land in `apps/native/console/src/hooks/`, and the shared component imports them via the app-only alias `@/hooks/...`. That makes `@kemxtri/ui` depend on the app and breaks its typecheck. Targeting `packages/ui` keeps every file and import inside `@kemxtri/ui/*`.
+> ⚠️ **Don't use `-c apps/native/console`** (the template README suggests it). With that target, registry hooks such as `use-mobile` land in `apps/native/console/src/hooks/`, and the shared component imports them via the app-only alias `@/hooks/...`. That makes `@kemxtri/ui` depend on the app and breaks its typecheck. Targeting `packages/ui/components` keeps every file and import inside `@kemxtri/ui/*`.
 
 ### 15.1a Adding blocks
 
-Blocks (for example `dashboard-01`) are added **from the app path**, so their page-level components land in the app while primitives stay in `packages/ui`:
+Blocks (for example `dashboard-01`) are added **from the app path**, so their page-level components land in the app while primitives stay in `packages/ui/components`:
 
 ```bash
 cd apps/native/console
@@ -796,7 +796,7 @@ npx shadcn@latest add <block>
 
 - **Answer No to every overwrite prompt** (never pass `--overwrite`). The registry copies of existing primitives differ only in `"use client"` directives and, for `sidebar`, an app-only `@/hooks/use-mobile` import that would break `@kemxtri/ui`.
 - Repoint any `@/hooks/use-mobile` import in the new app components to `@kemxtri/ui/hooks/use-mobile`, and delete the duplicate hook the CLI creates in `apps/native/console/src/hooks/`.
-- The CLI adds the block's dependencies to the app's `package.json`. Keep only the ones the app imports directly; dependencies of new primitives (for example `sonner`, `next-themes` for `sonner.tsx`) belong in `packages/ui/package.json`.
+- The CLI adds the block's dependencies to the app's `package.json`. Keep only the ones the app imports directly; dependencies of new primitives (for example `sonner`, `next-themes` for `sonner.tsx`) belong in `packages/ui/components/package.json`.
 - Non-Next.js apps don't receive the block's `page.tsx`. Recreate its layout as TanStack Router routes (see `apps/native/console/src/routes/__root.tsx`).
 - Treat a block's sample components as a starting point, not as code to keep. In KEMXTRI Console, `dashboard-01`'s `section-cards`, `chart-area-interactive`, `data-table`, `nav-documents`, `nav-secondary` and `data.json` were replaced by live-data components in `src/features/dashboard/` and `src/features/projects/`. Only the shell remains (`app-sidebar`, `nav-main`, `site-header`), rewritten for router links and the custom title bar.
 
@@ -836,12 +836,12 @@ pnpm dlx shadcn@latest apply <preset-code> --only theme -c apps/native/console
   - in `sidebar.tsx`, point `useIsMobile` back at `@kemxtri/ui/hooks/use-mobile`;
   - discard the `"use client"` lines it adds to or drops from components (Vite ignores them);
   - delete the copies it writes to `apps/native/console/src/hooks/` and `src/lib/` (`utils.ts`, `highlighter.tsx`), and the components (with their dependencies) that nothing imports;
-  - revert the UI dependencies it adds to `apps/native/console/package.json` and `pnpm-lock.yaml` (they belong to `packages/ui`), and move the versions it writes into `package.json` to the `catalog:` in `pnpm-workspace.yaml`.
+  - revert the UI dependencies it adds to `apps/native/console/package.json` and `pnpm-lock.yaml` (they belong to `packages/ui/components`), and move the versions it writes into `package.json` to the `catalog:` in `pnpm-workspace.yaml`.
 
   The last full apply (`b3QwSmxns`, shadcn 4.23.0) changed nothing else in the components, and added `html { @apply font-sans; }` to the base layer.
 
-- The CLI updates only the target's `components.json`. Set the same `baseColor` in all three (`packages/ui`, `apps/native/console`, `apps/web/main`), drop the empty `"registries": {}` it adds, and check that `preset resolve` returns the new code for each.
-- Search for raw `var(--primary)` and `text-primary` outside `packages/ui` and check them in both themes (the launch screen, selected states, drop zones).
+- The CLI updates only the target's `components.json`. Set the same `baseColor` in all three (`packages/ui/components`, `apps/native/console`, `apps/web/main`), drop the empty `"registries": {}` it adds, and check that `preset resolve` returns the new code for each.
+- Search for raw `var(--primary)` and `text-primary` outside `packages/ui/components` and check them in both themes (the launch screen, selected states, drop zones).
 
 After changing the preset, **update DESIGN.md** (tables in §2, §3, §4, §6) and re-check contrast in §14. The hex and contrast values in this document were computed from `globals.css` (OKLCH → sRGB, WCAG 2.x luminance).
 

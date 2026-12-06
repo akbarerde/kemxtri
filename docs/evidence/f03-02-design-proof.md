@@ -1,6 +1,6 @@
 # F03-02 · Pratinjau desain dan persetujuan per item
 
-Tahap independen memakai basis `a4ed0c184d5f4029ad818efce51571356db0e7a8` pada `impl/f03-02`. Fixture mewakili satu item Art Paper dengan 31 gelang, trim 225 × 20 mm, nomor 6 pt dan QR 12 mm. Artwork PNG sintetis memakai bidang gelap agar zona tenang putih terlihat pada hasil raster. Ambang modul 0,5 mm dan empat modul per sisi mengikuti pembanding digital F03-01. [F03-02](../TASKS.md#f03-02) · [FR-04](../PRD.md#fr-04) · [UAT-023](../TEST-AND-UAT-PLAN.md#uat-023)
+Tahap independen memakai basis `a4ed0c184d5f4029ad818efce51571356db0e7a8` pada `impl/f03-02`. Fixture mewakili satu item Art Paper dengan 31 gelang, trim 225 × 20 mm, nomor 6 pt dan QR 12 mm. Artwork PNG sintetis memakai bidang gelap agar zona tenang putih terlihat pada hasil raster. Ambang modul 0,5 mm dan empat modul per sisi mengikuti pembanding digital F03-01. [F03-02](../business/TASKS.md#f03-02) · [FR-04](../business/PRD.md#fr-04) · [UAT-023](../architecture/TEST-AND-UAT-PLAN.md#uat-023)
 
 | Bagian | Pemetaan ke perilaku yang diuji |
 | --- | --- |

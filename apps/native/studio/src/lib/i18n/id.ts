@@ -1,6 +1,6 @@
 /**
  * Bahasa Indonesia UI copy, split by area under `id/`. Terms follow the
- * glossary in docs/superpowers/specs/2026-11-26-full-translation-design.md.
+ * glossary in the full-translation spec (removed from the tree in R-01; see git history).
  */
 import type { en } from "./en"
 import { shell } from "./id/shell"

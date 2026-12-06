@@ -41,15 +41,15 @@ if ($LASTEXITCODE -gt 7) { throw 'Artwork copy failed.' }
 ## 2. Provision and deploy the server
 
 1. Create the VPS (Ubuntu 24.04, 4 GB RAM or more recommended; a smaller one gets a 2 GB swap file from `setup-vps.sh`). Point the **A records** for `<DOMAIN>`, `<ORGANIZER_DOMAIN>`, `<AUTH_DOMAIN>` and `<TEAM_DOMAIN>` at its IPv4 address and check each with `nslookup`.
-2. Copy `setup-vps.sh` and your SSH public key to the VPS and run it as root (see [README.md](README.md) for the details): `bash setup-vps.sh /path/to/dev-pc-key.pub`. Check you can log in as `kemxtri` with that key, then close the root session.
-3. As `kemxtri` on the VPS create `/opt/kemxtri/.env` from [.env.example](.env.example) (`chmod 600`):
+2. Copy `setup-vps.sh` and your SSH public key to the VPS and run it as root (see [README.md](PRODUCTION-DEPLOYMENT.md) for the details): `bash setup-vps.sh /path/to/dev-pc-key.pub`. Check you can log in as `kemxtri` with that key, then close the root session.
+3. As `kemxtri` on the VPS create `/opt/kemxtri/.env` from [.env.example](../../infra/deployment/prod/.env.example) (`chmod 600`):
    - `MARKETPLACE_DOMAIN=<DOMAIN>`, `ORGANIZER_DOMAIN=<ORGANIZER_DOMAIN>`
    - `AUTH_DOMAIN=<AUTH_DOMAIN>`, `TEAM_DOMAIN=<TEAM_DOMAIN>`
    - `MARKETPLACE_ORIGIN=https://<DOMAIN>`, `ORGANIZER_ORIGIN=https://<ORGANIZER_DOMAIN>`
    - `POSTGRES_PASSWORD=<POSTGRES_PASSWORD>`, `POSTGRES_SERVER_PASSWORD=<POSTGRES_SERVER_PASSWORD>`
    - `DATABASE_URL=postgresql://kemxtri_server:${POSTGRES_SERVER_PASSWORD}@postgres:5432/kemxtri`
    - `RESEND_API_KEY=<RESEND_API_KEY>`, `MAIL_FROM=<MAIL_FROM>`
-4. On this PC create `deploy/prod/.env.deploy` with `DEPLOY_HOST=<VPS_HOST>` and the same four `*_DOMAIN` settings. Run `ssh kemxtri@<VPS_HOST>` once to verify the host key.
+4. On this PC create `infra/deployment/prod/.env.deploy` with `DEPLOY_HOST=<VPS_HOST>` and the same four `*_DOMAIN` settings. Run `ssh kemxtri@<VPS_HOST>` once to verify the host key.
 5. Deploy from a clean checkout of the reviewed release commit:
 
    ```powershell
@@ -79,7 +79,7 @@ if ($LASTEXITCODE -gt 7) { throw 'Artwork copy failed.' }
    set -eu
    cd /opt/kemxtri
    active=$(sed -n '1p' deploy.verified)
-   test -f "$active/deploy/prod/compose.yaml"
+   test -f "$active/infra/deployment/prod/compose.yaml"
    layout="deploy/layouts/$(sed -n '3p' deploy.verified).json"
    test -f "$layout"
    hub() { docker compose -p kemxtri-prod --env-file /dev/null -f "$layout" "$@"; }
@@ -138,7 +138,7 @@ The import runs on this PC, writes to the VPS PostgreSQL through an SSH tunnel (
    set -eu
    cd /opt/kemxtri
    active=$(sed -n '1p' deploy.verified)
-   test -f "$active/deploy/prod/compose.yaml"
+   test -f "$active/infra/deployment/prod/compose.yaml"
    layout="deploy/layouts/$(sed -n '3p' deploy.verified).json"
    test -f "$layout"
    hub() { docker compose -p kemxtri-prod --env-file /dev/null -f "$layout" "$@"; }
@@ -183,4 +183,4 @@ The import runs on this PC, writes to the VPS PostgreSQL through an SSH tunnel (
 - The old app (`%APPDATA%\KEMXTRI`) stays as it is, read-only in spirit: do not write to it any more. Keep the backup copy folder.
 - Restart the dev app setup on a **local scratch server and scratch data**, never on the real data (`KEMXTRI_DATA_DIR` set to a scratch folder).
 - Invite staff in Console → Settings → Users.
-- Restore procedure: [README.md](README.md#restore).
+- Restore procedure: [README.md](PRODUCTION-DEPLOYMENT.md#restore).

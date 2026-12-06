@@ -2,7 +2,7 @@
 
 Keputusan pengguna, 5 Desember 2026: O-05 memakai IdP yang di-host sendiri pada Hostinger VPS KVM 2 dengan data di Indonesia. Zitadel Cloud tidak dipilih. Perbandingan paket terkelola di [README](README.md#pilihan-o-05) menjadi catatan persiapan terdahulu. Dokumen ini adalah rancangan. Belum ada VPS, DNS, instans server, atau deploy yang dibuat.
 
-**Acceptance di VPS nyata dipindah ke gerbang [G-VPS](../../TASKS.md#g-vps).** Pada 6 Desember 2026 pengguna menyatakan VPS belum dibeli dan persetujuan biaya (O-15) ditunda. Pekerjaan lokal memakai Zitadel di Docker pada komputer pengembang dengan data sintetis, dan atas keputusan pengguna F01-06 dicentang untuk cakupan kode dan bukti lokal. [Bukti pada instans VPS nyata](#bukti-penerimaan-pada-instans-nyata) wajib lulus di G-VPS sebelum cutover atau pilot dan sebelum deploy produksi apa pun. Berkas deployment dan runbook berada di [deploy/idp](../../../deploy/idp/README.md).
+**Acceptance di VPS nyata dipindah ke gerbang [G-VPS](../../business/TASKS.md#g-vps).** Pada 6 Desember 2026 pengguna menyatakan VPS belum dibeli dan persetujuan biaya (O-15) ditunda. Pekerjaan lokal memakai Zitadel di Docker pada komputer pengembang dengan data sintetis, dan atas keputusan pengguna F01-06 dicentang untuk cakupan kode dan bukti lokal. [Bukti pada instans VPS nyata](#bukti-penerimaan-pada-instans-nyata) wajib lulus di G-VPS sebelum cutover atau pilot dan sebelum deploy produksi apa pun. Berkas deployment dan runbook berada di [deploy/idp](../../runbooks/IDENTITY-PROVIDER.md).
 
 ## Verifikasi lokasi Hostinger
 
@@ -58,7 +58,7 @@ Core mengirim `prompt=login` dan `max_age=0` lalu menolak `auth_time` yang tidak
 
 Pada v4.21.0, eksekusi webhook yang gagal dibatalkan tanpa percobaan ulang dan event yang berumur lebih dari 5 menit dibuang. [worker.go](https://github.com/zitadel/zitadel/blob/v4.21.0/internal/execution/worker.go) · [defaults.yaml](https://github.com/zitadel/zitadel/blob/v4.21.0/cmd/defaults.yaml) Webhook saja tidak cukup untuk jaminan pencabutan.
 
-[Adapter](../../../deploy/idp/revocation-adapter.mjs) membaca `POST /admin/v1/events/_search` setiap 5 detik melalui alamat HTTPS publik, memakai service user dengan peran baca `IAM_OWNER_VIEWER`. Kursor waktu dibaca ulang dengan tumpang tindih satu menit dan hanya maju sesudah Core menerima seluruh event lewat `POST /api/auth/oidc/revoke`. `eventId` dibentuk dari ID agregat, jenis, sequence dan waktu event, sehingga pembacaan ulang aman karena Core idempoten. Waktu event diperlukan karena sequence berulang sesudah database provider dipulihkan. Berkas kursor yang rusak atau respons yang tidak dikenali menghentikan pengiriman. [Uji kontrak adapter](../../../tests/contract/f01-06-adapter.mjs) memakai pengganti loopback. Bentuk respons API event dicocokkan dengan [proto v4.21.0](https://github.com/zitadel/zitadel/blob/v4.21.0/proto/zitadel/admin.proto) dan terbukti pada instans lokal v4.21.0 untuk ganti password serta penonaktifan. Instans nyata masih harus membuktikannya.
+[Adapter](../../../infra/deployment/idp/revocation-adapter.mjs) membaca `POST /admin/v1/events/_search` setiap 5 detik melalui alamat HTTPS publik, memakai service user dengan peran baca `IAM_OWNER_VIEWER`. Kursor waktu dibaca ulang dengan tumpang tindih satu menit dan hanya maju sesudah Core menerima seluruh event lewat `POST /api/auth/oidc/revoke`. `eventId` dibentuk dari ID agregat, jenis, sequence dan waktu event, sehingga pembacaan ulang aman karena Core idempoten. Waktu event diperlukan karena sequence berulang sesudah database provider dipulihkan. Berkas kursor yang rusak atau respons yang tidak dikenali menghentikan pengiriman. [Uji kontrak adapter](../../../tests/contract/f01-06-adapter.mjs) memakai pengganti loopback. Bentuk respons API event dicocokkan dengan [proto v4.21.0](https://github.com/zitadel/zitadel/blob/v4.21.0/proto/zitadel/admin.proto) dan terbukti pada instans lokal v4.21.0 untuk ganti password serta penonaktifan. Instans nyata masih harus membuktikannya.
 
 Konsekuensi yang diterima: pencabutan tertunda paling lama satu interval, dan login yang terjadi beberapa detik sesudah reset dapat dicabut sekali lagi.
 
@@ -73,7 +73,7 @@ Konsekuensi yang diterima: pencabutan tertunda paling lama satu interval, dan lo
 
 ## Kecukupan KVM 2
 
-[Compose produksi](../../../deploy/prod/compose.yaml) menjalankan Caddy, Core API (`web`, juga menyajikan Main dan Organizer), Worker dan PostgreSQL. Modul ERP dan bekas hub berada di dalam Core. Auth dan Team disajikan statis oleh Caddy. Batas memori berikut ialah usulan awal, belum diukur.
+[Compose produksi](../../../infra/deployment/prod/compose.yaml) menjalankan Caddy, Core API (`web`, juga menyajikan Main dan Organizer), Worker dan PostgreSQL. Modul ERP dan bekas hub berada di dalam Core. Auth dan Team disajikan statis oleh Caddy. Batas memori berikut ialah usulan awal, belum diukur.
 
 | Layanan | Batas usulan |
 | --- | --- |
@@ -102,13 +102,13 @@ Caddy yang sudah ada menambah host `<id>` dengan sertifikat ACME otomatis. `/ui/
 
 ## Backup dan pemulihan database IdP
 
-- Setiap malam [backup.sh](../../../deploy/idp/backup.sh): `pg_dump -Fc` database Zitadel, `pg_dumpall --globals-only`, identitas image, token Login UI (hanya ditulis saat instans pertama dibuat), jumlah baris per instans dan SHA-256.
+- Setiap malam [backup.sh](../../../infra/deployment/idp/backup.sh): `pg_dump -Fc` database Zitadel, `pg_dumpall --globals-only`, identitas image, token Login UI (hanya ditulis saat instans pertama dibuat), jumlah baris per instans dan SHA-256.
 - Masterkey 32 byte disimpan di luar VPS oleh pemilik. Nilainya tidak dapat diganti, dan dump tidak dapat dipakai tanpanya. Masterkey tidak masuk arsip dump.
 - Arsip dienkripsi dengan kunci publik `age` milik pemilik sebelum keluar dari host. Kunci privat tetap offline.
 - Salinan di luar VPS diambil ke komputer pemilik di Indonesia. Backup Hostinger tidak diandalkan sebelum lokasinya dipastikan.
 - Simpan 14 hari. Usul RPO 24 jam dan RTO 2 jam, menunggu persetujuan.
-- Uji restore bulanan dan sebelum upgrade [restore-check.sh](../../../deploy/idp/restore-check.sh): proyek Compose baru yang terisolasi tanpa jalur keluar, volume kosong, periksa SHA-256, pulihkan dump, cocokkan ID instans serta jumlah pengguna dan event, lalu jalankan versi image yang sama dengan masterkey yang sama sampai sehat. Login satu akun sintetis pada salinan membuktikan masterkey cocok. Uji restore terisolasi dengan data sintetis lulus pada 5 Desember 2026 UTC ([hasil lokal](README.md#zitadel-v4210-lokal)).
-- Pemulihan ke proyek berjalan mengembalikan provider ke waktu dump. Sandi lama dan pengguna yang sesudahnya dikunci kembali berlaku, dan event-nya ikut hilang sehingga adapter tidak dapat menerapkannya lagi. Seluruh sesi Core dicabut, lalu penguncian dan perubahan sandi sesudah dump diulang sebelum Core dinyalakan ([langkah](../../../deploy/idp/README.md#recovering-the-running-provider)). Langkah ini baru dilatih pada lab loopback dengan Core dan `psql` lokal ([hasil](README.md#latihan-pemulihan-provider)). Perintah terhadap kontainer `kemxtri-prod` dan restore pada instans nyata masih terbuka.
+- Uji restore bulanan dan sebelum upgrade [restore-check.sh](../../../infra/deployment/idp/restore-check.sh): proyek Compose baru yang terisolasi tanpa jalur keluar, volume kosong, periksa SHA-256, pulihkan dump, cocokkan ID instans serta jumlah pengguna dan event, lalu jalankan versi image yang sama dengan masterkey yang sama sampai sehat. Login satu akun sintetis pada salinan membuktikan masterkey cocok. Uji restore terisolasi dengan data sintetis lulus pada 5 Desember 2026 UTC ([hasil lokal](README.md#zitadel-v4210-lokal)).
+- Pemulihan ke proyek berjalan mengembalikan provider ke waktu dump. Sandi lama dan pengguna yang sesudahnya dikunci kembali berlaku, dan event-nya ikut hilang sehingga adapter tidak dapat menerapkannya lagi. Seluruh sesi Core dicabut, lalu penguncian dan perubahan sandi sesudah dump diulang sebelum Core dinyalakan ([langkah](../../runbooks/IDENTITY-PROVIDER.md#recovering-the-running-provider)). Langkah ini baru dilatih pada lab loopback dengan Core dan `psql` lokal ([hasil](README.md#latihan-pemulihan-provider)). Perintah terhadap kontainer `kemxtri-prod` dan restore pada instans nyata masih terbuka.
 
 ## SMTP
 

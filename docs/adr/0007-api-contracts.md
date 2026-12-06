@@ -24,6 +24,6 @@ Perubahan kontrak perlu pemeriksaan kompatibilitas dan pembaruan SDK. Error dan 
 
 Uji schema response, perubahan breaking, payload berbeda memakai key yang sama dan representasi error tanpa detail internal.
 
-[§15.1](../KEMXTRI.md#151-http-conventions) · [§15.2](../KEMXTRI.md#152-contract-management) · [§21](../KEMXTRI.md#21-development-conventions-and-testing) · [Register keputusan](../ROADMAP-AND-DECISIONS.md#keputusan-arsitektur)
+[§15.1](../../KEMXTRI.md#151-http-conventions) · [§15.2](../../KEMXTRI.md#152-contract-management) · [§21](../../KEMXTRI.md#21-development-conventions-and-testing) · [Register keputusan](../business/ROADMAP-AND-DECISIONS.md#keputusan-arsitektur)
 
-[Indeks dokumen](../README.md) · [Sumber KEMXTRI 1.1.0-draft.78](../KEMXTRI.md)
+[Indeks dokumen](../README.md) · [Sumber KEMXTRI 1.1.0-draft.78](../../KEMXTRI.md)

@@ -24,6 +24,6 @@ Pemilik fitur jelas. Perjalanan loket dan gate memerlukan koordinasi Ticketing, 
 
 Uji aturan domain, kontrak antar-modul, persaingan dua perintah dan boundary akses schema masing-masing.
 
-[§7](../KEMXTRI.md#7-core-services-and-clean-architecture) · [§7.3](../KEMXTRI.md#73-shared-kernel-platform-and-workflows) · [§8](../KEMXTRI.md#8-business-modules-and-boundaries) · [§14.1](../KEMXTRI.md#141-database-ownership) · [Register keputusan](../ROADMAP-AND-DECISIONS.md#keputusan-arsitektur)
+[§7](../../KEMXTRI.md#7-core-services-and-clean-architecture) · [§7.3](../../KEMXTRI.md#73-shared-kernel-platform-and-workflows) · [§8](../../KEMXTRI.md#8-business-modules-and-boundaries) · [§14.1](../../KEMXTRI.md#141-database-ownership) · [Register keputusan](../business/ROADMAP-AND-DECISIONS.md#keputusan-arsitektur)
 
-[Indeks dokumen](../README.md) · [Sumber KEMXTRI 1.1.0-draft.78](../KEMXTRI.md)
+[Indeks dokumen](../README.md) · [Sumber KEMXTRI 1.1.0-draft.78](../../KEMXTRI.md)

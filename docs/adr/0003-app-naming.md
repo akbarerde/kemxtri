@@ -16,7 +16,7 @@ Gunakan Main, Auth, Organizer, Team, Console, Studio dan Core sebagai baseline n
 
 Jawaban A pada pertanyaan 1 wawancara kesiapan implementasi menetapkan nama internal `main` dan direktori `apps/web/main` untuk aplikasi publik. O-01 ditutup. Aplikasi ini melayani katalog Activity, pembelian, e-ticket dan refund.
 
-Jawaban A pada pertanyaan 6 menetapkan pembagian tugas produksi dan menutup O-03. Console menangani peninjauan pesanan dan pemantauan pengiriman. Studio menangani persiapan, pencetakan dan pemeriksaan fisik. Petugas QC berizin yang berbeda dari operator cetak batch meluluskan hasil di Studio. Tim pemenuhan menggunakan hasil tersebut di Console. [FR-07](../PRD.md#fr-07)
+Jawaban A pada pertanyaan 6 menetapkan pembagian tugas produksi dan menutup O-03. Console menangani peninjauan pesanan dan pemantauan pengiriman. Studio menangani persiapan, pencetakan dan pemeriksaan fisik. Petugas QC berizin yang berbeda dari operator cetak batch meluluskan hasil di Studio. Tim pemenuhan menggunakan hasil tersebut di Console. [FR-07](../business/PRD.md#fr-07)
 
 ## Pilihan dan batas penerapan
 
@@ -28,8 +28,8 @@ Gunakan `main` saat menyiapkan struktur aplikasi publik dan saat merujuknya dala
 
 ## Validasi dan tindak lanjut
 
-Cocokkan target login dan scope dengan aplikasi. Uji otorisasi pelulus di Studio serta ketersediaan hasil QC di Console sebelum pilot produksi. [Uji kelulusan QC](../TEST-AND-UAT-PLAN.md#kelulusan-qc-batch)
+Cocokkan target login dan scope dengan aplikasi. Uji otorisasi pelulus di Studio serta ketersediaan hasil QC di Console sebelum pilot produksi. [Uji kelulusan QC](../architecture/TEST-AND-UAT-PLAN.md#kelulusan-qc-batch)
 
-[§2](../KEMXTRI.md#2-architecture-decisions) · [§3](../KEMXTRI.md#3-application-ecosystem) · [§23.2](../KEMXTRI.md#232-daftar-keputusan-terbuka) · [Register keputusan](../ROADMAP-AND-DECISIONS.md#keputusan-arsitektur)
+[§2](../../KEMXTRI.md#2-architecture-decisions) · [§3](../../KEMXTRI.md#3-application-ecosystem) · [§23.2](../../KEMXTRI.md#232-daftar-keputusan-terbuka) · [Register keputusan](../business/ROADMAP-AND-DECISIONS.md#keputusan-arsitektur)
 
-[Indeks dokumen](../README.md) · [Sumber KEMXTRI 1.1.0-draft.78](../KEMXTRI.md)
+[Indeks dokumen](../README.md) · [Sumber KEMXTRI 1.1.0-draft.78](../../KEMXTRI.md)

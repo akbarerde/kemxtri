@@ -24,6 +24,6 @@ Perubahan lintas aplikasi dapat ditelusuri bersama. CI perlu menjalankan pemerik
 
 Buktikan build dan pengujian per target, kontrak/SDK konsisten dan lingkungan lokal Fase 01 dapat direproduksi.
 
-[§2](../KEMXTRI.md#2-architecture-decisions) · [§5](../KEMXTRI.md#5-monorepo-structure) · [§6.5](../KEMXTRI.md#65-shared-package-rules) · [Register keputusan](../ROADMAP-AND-DECISIONS.md#keputusan-arsitektur)
+[§2](../../KEMXTRI.md#2-architecture-decisions) · [§5](../../KEMXTRI.md#5-monorepo-structure) · [§6.5](../../KEMXTRI.md#65-shared-package-rules) · [Register keputusan](../business/ROADMAP-AND-DECISIONS.md#keputusan-arsitektur)
 
-[Indeks dokumen](../README.md) · [Sumber KEMXTRI 1.1.0-draft.78](../KEMXTRI.md)
+[Indeks dokumen](../README.md) · [Sumber KEMXTRI 1.1.0-draft.78](../../KEMXTRI.md)

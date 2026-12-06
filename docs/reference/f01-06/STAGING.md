@@ -4,7 +4,7 @@ Gunakan proyek Compose sekali pakai `kemxtri-f0106-stage` pada Docker Desktop da
 
 ## Siapkan cache dan snapshot
 
-1. Periksa image lokal dengan `docker image inspect`. Cache Linux F01-05 memakai `kemxtri-f0105-patched-builder:18cf11302c69d1e20dd7fc6a96b835e9efe5d157`, image ID `sha256:47fbeb64f3dc5d3edf8435111e4c9d9f9545bdf1404cbd86a4cf55434a9ca75c`, Rust 1.100.0 dan `/workspace/target/release` yang sudah hangat. Image runtime API dan Worker F01-05 memakai tag `18cf11302c69d1e20dd7fc6a96b835e9efe5d157` yang sama. Gunakan runtime itu sebagai dasar untuk mempertahankan `pg_dump` 17 dan UID 1000. Edge dapat memakai image `caddy:2` lokal. [Bukti cache F01-05](../../../deploy/prod/F01-05-REHEARSAL.md#hasil-lokal)
+1. Periksa image lokal dengan `docker image inspect`. Cache Linux F01-05 memakai `kemxtri-f0105-patched-builder:18cf11302c69d1e20dd7fc6a96b835e9efe5d157`, image ID `sha256:47fbeb64f3dc5d3edf8435111e4c9d9f9545bdf1404cbd86a4cf55434a9ca75c`, Rust 1.100.0 dan `/workspace/target/release` yang sudah hangat. Image runtime API dan Worker F01-05 memakai tag `18cf11302c69d1e20dd7fc6a96b835e9efe5d157` yang sama. Gunakan runtime itu sebagai dasar untuk mempertahankan `pg_dump` 17 dan UID 1000. Edge dapat memakai image `caddy:2` lokal. [Bukti cache F01-05](../../runbooks/F01-05-REHEARSAL.md#hasil-lokal)
 2. Buat snapshot sumber di scratch di luar checkout. Gunakan daftar `git ls-files --cached --others --exclude-standard`, termasuk file baru F01-06. Salin file yang masih ada dan catat basis serta SHA-256 manifest snapshot. Abaikan `.git`, `.env*`, `target`, `node_modules`, dan data lokal. Siapkan aset `dist/client` yang sudah diuji ke direktori terpisah `web/{main,organizer,auth,team}` dan periksa ulang hash `index.html`.
 3. Preflight dengan container builder `--rm --pull never --network none`. Bandingkan pasangan nama/versi crates.io pada `Cargo.lock` dengan arsip `.crate` di `/usr/local/cargo/registry/cache/index.crates.io-1949cf8c6b5b557f`. Salin arsip yang kurang dan metadata sparse-index `.cache` yang cocok dari cache Rust host yang dipasang read-only. Pertahankan arsip cache lama. Gunakan `cargo tree --locked --offline --target x86_64-unknown-linux-gnu -p kemxtri-core-api -p kemxtri-core-worker` untuk membuktikan resolusi target Linux sebelum meminta slot build. Cache lintas OS hanya menyumbang sumber registry, sementara hasil kompilasi tetap dari cache Linux. Jika preflight atau estimasi kompilasi di luar slot, catat blocker dan tinggalkan image tanpa build.
 4. Setelah slot tersedia, jalankan builder baru dengan `--network none --pull never`, overlay snapshot di `/workspace` dan salin delta registry yang sama. Jalankan satu kali dari `/workspace`:
@@ -48,7 +48,7 @@ Gunakan `docker build --pull=false --network none --target <api|worker|edge>` un
 
 ## Jalankan Compose terisolasi
 
-Buat env disposable dari [contoh env](../../../deploy/prod/.env.example). Isi `MARKETPLACE_DOMAIN=main.f0106.localhost`, `ORGANIZER_DOMAIN=organizer.f0106.localhost`, `AUTH_DOMAIN=auth.f0106.localhost`, `TEAM_DOMAIN=team.f0106.localhost`, HTTP `127.0.0.1:19080` dan HTTPS `127.0.0.1:19443`. Gunakan tiga origin HTTPS dengan port 19443, termasuk `TEAM_ORIGIN=https://team.f0106.localhost:19443`. Set `OIDC_ISSUER=http://127.0.0.1:19506`, `OIDC_END_SESSION_URL` ke path `/end-session` pada issuer yang sama, `OIDC_ALLOW_LOOPBACK_HTTP=true`, client IDs `synthetic-web`, `synthetic-console`, `synthetic-studio`, rahasia klien web fixture yang ditetapkan runner, dan rahasia revokasi acak tersendiri. Biarkan Google, Resend dan mode transisi kosong. Pakai dua sandi PostgreSQL sintetis serta volume kosong. Override Compose berikut hanya untuk laboratorium.
+Buat env disposable dari [contoh env](../../../infra/deployment/prod/.env.example). Isi `MARKETPLACE_DOMAIN=main.f0106.localhost`, `ORGANIZER_DOMAIN=organizer.f0106.localhost`, `AUTH_DOMAIN=auth.f0106.localhost`, `TEAM_DOMAIN=team.f0106.localhost`, HTTP `127.0.0.1:19080` dan HTTPS `127.0.0.1:19443`. Gunakan tiga origin HTTPS dengan port 19443, termasuk `TEAM_ORIGIN=https://team.f0106.localhost:19443`. Set `OIDC_ISSUER=http://127.0.0.1:19506`, `OIDC_END_SESSION_URL` ke path `/end-session` pada issuer yang sama, `OIDC_ALLOW_LOOPBACK_HTTP=true`, client IDs `synthetic-web`, `synthetic-console`, `synthetic-studio`, rahasia klien web fixture yang ditetapkan runner, dan rahasia revokasi acak tersendiri. Biarkan Google, Resend dan mode transisi kosong. Pakai dua sandi PostgreSQL sintetis serta volume kosong. Override Compose berikut hanya untuk laboratorium.
 
 ```yaml
 services:
@@ -81,7 +81,7 @@ Periksa hasil render tanpa mencatat rahasia. Pastikan hanya Core mendapat `OIDC_
 
 1. Periksa HTML dan aset, `/api/health` build kandidat, `/api/sites` pada Auth, kesehatan Worker dan koneksi privat PostgreSQL. Gunakan `validate-config` pada proses satu kali dengan `OIDC_WEB_CLIENT_SECRET` dikosongkan untuk menguji startup parsial. Periksa kode keluar dan pesan tersamar.
 2. Ikuti `/api/auth/oidc/start` di Main, Organizer dan Team dengan jar cookie sementara, CA uji dan host allowlist. Jalankan Organizer sebelum Team untuk menyiapkan identitas organizer fixture. Buktikan callback sukses, cookie `__Host-` memiliki Secure, HttpOnly, SameSite=Lax, dan path root, serta jar satu host tidak memberi sesi di host lainnya. Panggil `/api/auth/get-session` sesudah callback. Ulangi login dengan state salah untuk memeriksa penolakan. Uji logout dan event revokasi sintetis melalui ingress, termasuk idempotensi, bearer yang masih aktif dan handoff yang belum ditukar. Simpan kode status dan nama atribut tanpa query, header Authorization atau nilai cookie.
-3. Untuk fixture upgrade, mulai dari database sintetis accounts v1 dengan image F01-05, simpan dump dan ukuran serta referensi sebelum cutover. Jalankan satu migrator kandidat, bandingkan ID dan histori, lalu uji mode transisi pada image yang kompatibel dengan accounts v2. Image F01-05 akan menolak accounts v2, sehingga rollback lintas versi menggunakan cadangan pramigrasi pada volume terpisah. [Runbook pemulihan](../../../deploy/prod/README.md)
+3. Untuk fixture upgrade, mulai dari database sintetis accounts v1 dengan image F01-05, simpan dump dan ukuran serta referensi sebelum cutover. Jalankan satu migrator kandidat, bandingkan ID dan histori, lalu uji mode transisi pada image yang kompatibel dengan accounts v2. Image F01-05 akan menolak accounts v2, sehingga rollback lintas versi menggunakan cadangan pramigrasi pada volume terpisah. [Runbook pemulihan](../../runbooks/PRODUCTION-DEPLOYMENT.md)
 4. Catat SHA snapshot dan image, versi Docker/PostgreSQL/Caddy, penguji UTC dan hasil tersamar. Hentikan proyek bernama ini dengan `stage down --volumes` setelah memverifikasi nama dan bahwa volume hanya berisi fixture.
 
 Untuk probe noninteraktif, set `KEMXTRI_F01_06_STAGE_REVOCATION_SECRET` dari env fixture tanpa mencetak nilainya. Jalankan `node tests/contract/f01-06-staging.mjs <ca-root.pem> <release>`. Probe memakai CA lokal dan SNI untuk seluruh host, menguji aset kandidat, callback sintetis, isolasi cookie, logout, dan revokasi idempoten. Probe tidak mengulang pengujian UI WebView2.
@@ -92,15 +92,15 @@ Rehearsal lokal dapat membuktikan migrasi dan rollback sintetis, ingress TLS, is
 
 ## Checkpoint rollback yang kompatibel
 
-Cutover pilot dan deploy produksi menunggu gerbang [G-VPS](../../TASKS.md#g-vps): acceptance F01-06 pada VPS nyata wajib lulus lebih dulu (keputusan pengguna, 6 Desember 2026).
+Cutover pilot dan deploy produksi menunggu gerbang [G-VPS](../../business/TASKS.md#g-vps): acceptance F01-06 pada VPS nyata wajib lulus lebih dulu (keputusan pengguna, 6 Desember 2026).
 
 Sebelum cutover pilot, jadikan rilis yang sudah membaca accounts v2 sebagai checkpoint operasional dengan OIDC issuer yang sama dan `OIDC_ALLOW_LEGACY_SESSIONS=true`. Rekam layout dan image yang sudah dibuktikan. Setelah snapshot transisi sehat, jalankan kandidat dalam mode pilot pada database yang sama. Startup pilot mencabut seluruh token legacy tanpa profil sebelum menerima akses. Jika alur pilot perlu dikembalikan, pulihkan layout transisi yang memakai schema v2 tanpa mengubah issuer atau menurunkan skema. Pengguna lama yang belum tertaut dapat masuk ulang menggunakan jalur transisi, yaitu klien lama dan API. `/api/auth/options` tetap melaporkan OIDC pada mode ini, sehingga web serta Console dan Studio rilis ini hanya menawarkan login provider. Checkpoint ini tidak menolong pengguna klien baru saat provider bermasalah. Pengguna memutuskan pada 6 Desember 2026 (opsi B) bahwa klien baru tidak menawarkan form password selama transisi. Bila provider bermasalah, pasang kembali klien versi lama atau tunggu provider pulih ([keputusan](README.md#keputusan-login-transisi)). Token mereka yang diterbitkan sebelum cutover tetap tercabut, dan akun tertaut tetap memakai OIDC. Uji checkpoint ini dengan bearer milik akun yang belum tertaut dan yang sudah tertaut serta periksa transaksi pascamigrasi.
 
-`release.sh rollback` ke binary F01-05 berhenti pada `verify-schema` setelah accounts v2. Jika perlu kembali ke binary pramigrasi, gunakan [pemulihan lintas versi](../../../deploy/prod/README.md) pada volume terpisah dan rekonsiliasi transaksi sejak dump terakhir sebelum membuka akses. Checkpoint kompatibel di atas perlu diverifikasi ulang pada build pascareview sebelum dipakai untuk cutover.
+`release.sh rollback` ke binary F01-05 berhenti pada `verify-schema` setelah accounts v2. Jika perlu kembali ke binary pramigrasi, gunakan [pemulihan lintas versi](../../runbooks/PRODUCTION-DEPLOYMENT.md) pada volume terpisah dan rekonsiliasi transaksi sejak dump terakhir sebelum membuka akses. Checkpoint kompatibel di atas perlu diverifikasi ulang pada build pascareview sebelum dipakai untuk cutover.
 
 ## Hasil kandidat f0106-r3fix-7af378d
 
-Penguji Claude pada 6 Desember 2026 WIB. Image dibangun dari [web.Dockerfile](../../../deploy/prod/web.Dockerfile) atas `git archive` dari `7af378ddab3943faf764709eeabddead0504f056`, dengan `ENV CARGO_BUILD_JOBS=1` pada salinan scratch. Frontend 97 detik, backend 746 detik.
+Penguji Claude pada 6 Desember 2026 WIB. Image dibangun dari [web.Dockerfile](../../../infra/docker/web.Dockerfile) atas `git archive` dari `7af378ddab3943faf764709eeabddead0504f056`, dengan `ENV CARGO_BUILD_JOBS=1` pada salinan scratch. Frontend 97 detik, backend 746 detik.
 
 | Artefak | Hash |
 | --- | --- |
@@ -117,7 +117,7 @@ Penguji Claude pada 6 Desember 2026 WIB. Image dibangun dari [web.Dockerfile](..
 
 ## Hasil kandidat f0106-r2fix-8a3404d
 
-Penguji Claude pada 6 Desember 2026 WIB. Image dibangun dari [web.Dockerfile](../../../deploy/prod/web.Dockerfile) atas `git archive` dari `8a3404d1ec82f7cc696a347ffc6f3f55203f4e12`, dengan `ENV CARGO_BUILD_JOBS=1` pada salinan scratch. Frontend 88 detik, backend 724 detik.
+Penguji Claude pada 6 Desember 2026 WIB. Image dibangun dari [web.Dockerfile](../../../infra/docker/web.Dockerfile) atas `git archive` dari `8a3404d1ec82f7cc696a347ffc6f3f55203f4e12`, dengan `ENV CARGO_BUILD_JOBS=1` pada salinan scratch. Frontend 88 detik, backend 724 detik.
 
 | Artefak | Hash |
 | --- | --- |
@@ -134,7 +134,7 @@ Penguji Claude pada 6 Desember 2026 WIB. Image dibangun dari [web.Dockerfile](..
 
 ## Hasil kandidat gabungan f0106-merged-4bf3ef9
 
-Penguji Claude pada 5 Desember 2026 UTC. Image F01-05 dan cache builder lama sudah dihapus, sehingga image dibangun baru dari [web.Dockerfile](../../../deploy/prod/web.Dockerfile) atas `git archive` dari `4bf3ef9ca2028da795460246af7df1ac6da2858c`, dengan `ENV CARGO_BUILD_JOBS=1` pada salinan scratch. Frontend 107 detik, backend 935 detik. PostgreSQL 17.12 dan Caddy 2.11.9.
+Penguji Claude pada 5 Desember 2026 UTC. Image F01-05 dan cache builder lama sudah dihapus, sehingga image dibangun baru dari [web.Dockerfile](../../../infra/docker/web.Dockerfile) atas `git archive` dari `4bf3ef9ca2028da795460246af7df1ac6da2858c`, dengan `ENV CARGO_BUILD_JOBS=1` pada salinan scratch. Frontend 107 detik, backend 935 detik. PostgreSQL 17.12 dan Caddy 2.11.9.
 
 | Artefak | Hash |
 | --- | --- |

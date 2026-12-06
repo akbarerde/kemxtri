@@ -24,6 +24,6 @@ Pemakaian, check-in dan sisa kuota bertahan setelah penggantian. Riwayat binding
 
 Uji dua akun untuk satu identitas, dua loket untuk satu tiket, dua gate untuk satu hak, serta penggantian setelah pemakaian kuota zona.
 
-[§13.1](../KEMXTRI.md#131-common-credential-and-entitlement-model) · [§13.2](../KEMXTRI.md#132-ticket-marketplace) · [§13.4](../KEMXTRI.md#134-redemption) · [§13.5](../KEMXTRI.md#135-gate-access) · [§14.1](../KEMXTRI.md#141-database-ownership) · [Register keputusan](../ROADMAP-AND-DECISIONS.md#keputusan-arsitektur)
+[§13.1](../../KEMXTRI.md#131-common-credential-and-entitlement-model) · [§13.2](../../KEMXTRI.md#132-ticket-marketplace) · [§13.4](../../KEMXTRI.md#134-redemption) · [§13.5](../../KEMXTRI.md#135-gate-access) · [§14.1](../../KEMXTRI.md#141-database-ownership) · [Register keputusan](../business/ROADMAP-AND-DECISIONS.md#keputusan-arsitektur)
 
-[Indeks dokumen](../README.md) · [Sumber KEMXTRI 1.1.0-draft.78](../KEMXTRI.md)
+[Indeks dokumen](../README.md) · [Sumber KEMXTRI 1.1.0-draft.78](../../KEMXTRI.md)

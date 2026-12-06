@@ -24,6 +24,6 @@ Transaksi kritis dapat dikoordinasikan dalam PostgreSQL dan worker dapat diskala
 
 Uji satu alur lintas modul, pemulihan worker, serta tidak adanya ketergantungan crate melingkar.
 
-[§2](../KEMXTRI.md#2-architecture-decisions) · [§7.1](../KEMXTRI.md#71-runtime-composition) · [§7.3](../KEMXTRI.md#73-shared-kernel-platform-and-workflows) · [§17](../KEMXTRI.md#17-events-workflows-and-reliability) · [Register keputusan](../ROADMAP-AND-DECISIONS.md#keputusan-arsitektur)
+[§2](../../KEMXTRI.md#2-architecture-decisions) · [§7.1](../../KEMXTRI.md#71-runtime-composition) · [§7.3](../../KEMXTRI.md#73-shared-kernel-platform-and-workflows) · [§17](../../KEMXTRI.md#17-events-workflows-and-reliability) · [Register keputusan](../business/ROADMAP-AND-DECISIONS.md#keputusan-arsitektur)
 
-[Indeks dokumen](../README.md) · [Sumber KEMXTRI 1.1.0-draft.78](../KEMXTRI.md)
+[Indeks dokumen](../README.md) · [Sumber KEMXTRI 1.1.0-draft.78](../../KEMXTRI.md)

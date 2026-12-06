@@ -1,15 +1,15 @@
 # KEMXTRI Core deployment
 
-The gate [G-VPS](../../docs/TASKS.md#g-vps) must pass before the pilot cutover and
+The gate [G-VPS](../business/TASKS.md#g-vps) must pass before the pilot cutover and
 before any production deployment: the identity provider needs its acceptance on
 the real server first.
 
 ## First deployment
 
 1. Provision a Hostinger KVM 2 VPS with Ubuntu 24.04 LTS. Point the Main, Organizer, Auth and Team DNS A records at its IPv4 address. Keep the Main and Organizer domains already used by clients.
-2. From the VPS console as root, copy over [setup-vps.sh](setup-vps.sh) and the dev PC's SSH **public** key. Run `bash setup-vps.sh /path/to/dev-pc-key.pub`. Open a second connection as `kemxtri` using that key and verify it works before closing the VPS console.
-3. As `kemxtri`, create `/opt/kemxtri/.env` from [.env.example](.env.example) and set its permissions to `600`. Set all four domains, the Main and Organizer HTTPS origins, and distinct PostgreSQL passwords. For verification and password reset emails, use a Resend API key and a verified sender. To offer Google sign-in, set both Google values and register `https://<organizer-domain>/api/auth/callback/google` with the OAuth client.
-4. On the dev PC, create `deploy/prod/.env.deploy` with `DEPLOY_HOST` set to the VPS hostname or IPv4 address and the same four `*_DOMAIN` values as the VPS. Connect with SSH once to verify the VPS host key. From a clean branch, run `pnpm prod:deploy`. The host builds the commit in `releases/<commit>`, waits for Compose readiness, and verifies the web identity and the Caddy and Core API revisions through all four HTTPS hosts while holding the release lock. It records the verified release only after these checks pass.
+2. From the VPS console as root, copy over [setup-vps.sh](../../infra/deployment/prod/setup-vps.sh) and the dev PC's SSH **public** key. Run `bash setup-vps.sh /path/to/dev-pc-key.pub`. Open a second connection as `kemxtri` using that key and verify it works before closing the VPS console.
+3. As `kemxtri`, create `/opt/kemxtri/.env` from [.env.example](../../infra/deployment/prod/.env.example) and set its permissions to `600`. Set all four domains, the Main and Organizer HTTPS origins, and distinct PostgreSQL passwords. For verification and password reset emails, use a Resend API key and a verified sender. To offer Google sign-in, set both Google values and register `https://<organizer-domain>/api/auth/callback/google` with the OAuth client.
+4. On the dev PC, create `infra/deployment/prod/.env.deploy` with `DEPLOY_HOST` set to the VPS hostname or IPv4 address and the same four `*_DOMAIN` values as the VPS. Connect with SSH once to verify the VPS host key. From a clean branch, run `pnpm prod:deploy`. The host builds the commit in `releases/<commit>`, waits for Compose readiness, and verifies the web identity and the Caddy and Core API revisions through all four HTTPS hosts while holding the release lock. It records the verified release only after these checks pass.
 5. Open the dashboard at the organizer origin to confirm it loads. Console needs no token: it signs in to the server like every other client, and it publishes organizer prices through the server's API.
 
 PostgreSQL keeps accounts, sessions, Organizer data and Hub records in `pgdata`. The `web` service runs Core API and serves the Main and Organizer TanStack Start client builds. It shares `prod_data` at `/data` with the private Core Worker. Caddy serves the Auth and Team builds, proxies `/api` to Core API and stores its certificates separately. The release stops the old API and Worker before running `web migrate` once. API startup checks the migration history, and Worker owns backups and expiry cleanup by default. To keep those jobs on a current compatible API during a staged transition, set `KEMXTRI_SCHEDULE_OWNER=api` for both services. Stop legacy containers before enabling Worker scheduling. [Backups and restore](#backups-and-restore)
@@ -52,7 +52,7 @@ On the deployment host, open the last verified deployment after the web service 
 set -eu
 cd /opt/kemxtri
 active=$(sed -n '1p' deploy.verified)
-test -f "$active/deploy/prod/compose.yaml"
+test -f "$active/infra/deployment/prod/compose.yaml"
 layout="deploy/layouts/$(sed -n '3p' deploy.verified).json"
 test -f "$layout"
 hub() { docker compose -p kemxtri-prod --env-file /dev/null -f "$layout" "$@"; }
@@ -78,7 +78,7 @@ An updated Owner's Console pulls the newest set every six hours and on **Setting
 
 ### Local API timing retention
 
-Core emits request ID, status, duration and `occurred_at_ms` for API timing. Test retention in a private directory with `python -I tests/fixtures/f01-10/verify-log-retention.py`. To exercise ingestion, pass a finite batch of timing lines from an isolated API to `python -I deploy/prod/retain-api-timings.py <scratch>/timings.db --ingest`. Omit `--ingest` to sweep the stored timings without reading input. The SQLite store only accepts the timing fields and ages them by event time. Use deployment-specific log lifecycle controls for Docker, Caddy and any external collector. This helper runs only when invoked.
+Core emits request ID, status, duration and `occurred_at_ms` for API timing. Test retention in a private directory with `python -I tests/contract/fixtures/f01-10/verify-log-retention.py`. To exercise ingestion, pass a finite batch of timing lines from an isolated API to `python -I infra/deployment/prod/retain-api-timings.py <scratch>/timings.db --ingest`. Omit `--ingest` to sweep the stored timings without reading input. The SQLite store only accepts the timing fields and ages them by event time. Use deployment-specific log lifecycle controls for Docker, Caddy and any external collector. This helper runs only when invoked.
 
 ### Restore
 
@@ -267,7 +267,7 @@ Use Node 26, pnpm 11 and Rust 1.100.0 for release verification. Follow the [Core
 For a local Compose check, use the isolated settings in the [F01-05 rehearsal](F01-05-REHEARSAL.md#isolasi-dan-probe). Set `stage_env` to the scratch env file and run from the checkout.
 
 ```sh
-stage() { docker compose -p kemxtri-f0105-stage --env-file "$stage_env" -f deploy/prod/compose.yaml "$@"; }
+stage() { docker compose -p kemxtri-f0105-stage --env-file "$stage_env" -f infra/deployment/prod/compose.yaml "$@"; }
 stage build
 stage up -d --wait postgres
 stage run --rm --no-deps web migrate

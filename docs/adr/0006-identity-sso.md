@@ -21,11 +21,11 @@ Jawaban A pada pertanyaan 2 semula menetapkan layanan OpenID Connect (OIDC) terk
 | Main | Ketika mencapai 7 hari sejak login pembeli. |
 | Organizer, Team, Console dan Studio | Ketika mencapai 8 jam sejak login atau 30 menit sejak aktivitas pengguna terakhir, mana yang tercapai lebih dahulu. Aktivitas selama sesi tidak memperpanjang batas 8 jam. |
 
-Jawaban A pada pertanyaan 3 menetapkan MFA berbasis passkey dengan PIN atau biometrik untuk seluruh staf Console/Studio dan pengguna organizer yang dapat mengubah rekening tujuan atau mengajukan pencairan. Pengguna mendaftarkan passkey cadangan pada perangkat lain atau kunci keamanan. Jika seluruh faktor hilang, petugas KEMXTRI memverifikasi pemilik akun dan mencabut sesi serta faktor lama. Akses sensitif dapat dibuka kembali setelah pengguna mendaftarkan MFA baru sesuai kebijakan tersebut. [Kebijakan MFA dan pemulihan](../SECURITY-AND-PRIVACY.md#mfa-dan-pemulihan-akses)
+Jawaban A pada pertanyaan 3 menetapkan MFA berbasis passkey dengan PIN atau biometrik untuk seluruh staf Console/Studio dan pengguna organizer yang dapat mengubah rekening tujuan atau mengajukan pencairan. Pengguna mendaftarkan passkey cadangan pada perangkat lain atau kunci keamanan. Jika seluruh faktor hilang, petugas KEMXTRI memverifikasi pemilik akun dan mencabut sesi serta faktor lama. Akses sensitif dapat dibuka kembali setelah pengguna mendaftarkan MFA baru sesuai kebijakan tersebut. [Kebijakan MFA dan pemulihan](../security/SECURITY-AND-PRIVACY.md#mfa-dan-pemulihan-akses)
 
 ## Pilihan dan batas penerapan
 
-Email/password dan Google tersedia untuk akun. Usul perangkat lunak IdP adalah Zitadel self-hosted. Ketersediaan lokasi Indonesia pada saat setup, lokasi backup penyedia VPS, instalasi dan verifikasi konfigurasinya masih menjadi tindak lanjut O-05. Atas keputusan pengguna pada 6 Desember 2026, acceptance di instans nyata dipindah dari F01-06 ke gerbang [G-VPS](../TASKS.md#g-vps), yang wajib lulus sebelum cutover atau pilot dan sebelum deploy produksi apa pun.
+Email/password dan Google tersedia untuk akun. Usul perangkat lunak IdP adalah Zitadel self-hosted. Ketersediaan lokasi Indonesia pada saat setup, lokasi backup penyedia VPS, instalasi dan verifikasi konfigurasinya masih menjadi tindak lanjut O-05. Atas keputusan pengguna pada 6 Desember 2026, acceptance di instans nyata dipindah dari F01-06 ke gerbang [G-VPS](../business/TASKS.md#g-vps), yang wajib lulus sebelum cutover atau pilot dan sebelum deploy produksi apa pun.
 
 ## Konsekuensi
 
@@ -35,6 +35,6 @@ Callback dan sesi perlu isolasi per aplikasi. Keanggotaan serta approval organiz
 
 Uji redirect allowlist, rotasi dan pencabutan sesi, penolakan MFA yang belum terpenuhi serta izin dua organizer milik satu akun.
 
-[§9.1](../KEMXTRI.md#91-identity-model) · [§9.2](../KEMXTRI.md#92-authorization) · [§9.3](../KEMXTRI.md#93-login-and-sso) · [§23.2](../KEMXTRI.md#232-daftar-keputusan-terbuka) · [Register keputusan](../ROADMAP-AND-DECISIONS.md#keputusan-arsitektur)
+[§9.1](../../KEMXTRI.md#91-identity-model) · [§9.2](../../KEMXTRI.md#92-authorization) · [§9.3](../../KEMXTRI.md#93-login-and-sso) · [§23.2](../../KEMXTRI.md#232-daftar-keputusan-terbuka) · [Register keputusan](../business/ROADMAP-AND-DECISIONS.md#keputusan-arsitektur)
 
-[Indeks dokumen](../README.md) · [Sumber KEMXTRI 1.1.0-draft.78](../KEMXTRI.md)
+[Indeks dokumen](../README.md) · [Sumber KEMXTRI 1.1.0-draft.78](../../KEMXTRI.md)

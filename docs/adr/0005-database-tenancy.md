@@ -24,6 +24,6 @@ Keputusan akses dan keuangan menggunakan state otoritatif. Migrasi lintas modul 
 
 Uji lintas tenant, uniqueness klaim aktif dan binding, persaingan pencairan, rollback/restore serta RLS bila digunakan.
 
-[§9.1](../KEMXTRI.md#91-identity-model) · [§14.1](../KEMXTRI.md#141-database-ownership) · [§14.2](../KEMXTRI.md#142-conventions) · [§14.3](../KEMXTRI.md#143-data-isolation-and-read-models) · [Register keputusan](../ROADMAP-AND-DECISIONS.md#keputusan-arsitektur)
+[§9.1](../../KEMXTRI.md#91-identity-model) · [§14.1](../../KEMXTRI.md#141-database-ownership) · [§14.2](../../KEMXTRI.md#142-conventions) · [§14.3](../../KEMXTRI.md#143-data-isolation-and-read-models) · [Register keputusan](../business/ROADMAP-AND-DECISIONS.md#keputusan-arsitektur)
 
-[Indeks dokumen](../README.md) · [Sumber KEMXTRI 1.1.0-draft.78](../KEMXTRI.md)
+[Indeks dokumen](../README.md) · [Sumber KEMXTRI 1.1.0-draft.78](../../KEMXTRI.md)

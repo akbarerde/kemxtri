@@ -56,7 +56,7 @@ Sumber uji adalah **Hub versi lama nonproduksi, populasi sintetis, salinan melal
 
 `pg_dump -Fc` menghasilkan dump dengan SHA-256 `2e103fdca33a5fe8dde0e85f5c7c822ac5e755877f10620d890cff0a725e5aa6`. Pemindaian menemukan nol penanda pada sumber tersamar, dump yang didekode, hasil restore dan hasil migrasi. `pg_restore` ke database kosong lulus. Checksum 46 tabel dan 83 baris, relasi akun, pesanan, proyek serta pengiriman, dan saldo per akun cocok di ketiga tahap. Startup kandidat mencatat Studio v7 dan Hub Data v1. Startup ulang melewati versi yang sudah tercatat. Manifest pembanding memiliki SHA-256 `373a100a97005936d36d3f03fb968d7bf3b3e2c75bbf0d77f335674e0c07b286`.
 
-Cakupan bukti adalah populasi sintetis yang dijalankan dengan Hub versi lama. Uji gabungan jalur API dan klien bergantung pada hasil F01-02 di `master`. [Kriteria F01-03](TASKS.md#f01-03)
+Cakupan bukti adalah populasi sintetis yang dijalankan dengan Hub versi lama. Uji gabungan jalur API dan klien bergantung pada hasil F01-02 di `master`. [Kriteria F01-03](../business/TASKS.md#f01-03)
 
 ### Uji gabungan dengan Core
 

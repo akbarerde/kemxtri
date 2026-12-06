@@ -4,7 +4,7 @@ Delapan diagram memetakan relasi yang diperlukan oleh keputusan produk. Nama tab
 
 ## Model dan batas kepemilikan
 
-Modul pemilik menjaga invariant setiap agregat. Kardinalitas mencakup riwayat, sehingga batas pada record aktif dijelaskan sesudah gambar. Referensi lintas schema dapat diwujudkan melalui kontrak modul. Foreign key fisik lintas schema memerlukan kesepakatan untuk relasi yang stabil. [§14.1](KEMXTRI.md#141-database-ownership) · [§14.2](KEMXTRI.md#142-conventions)
+Modul pemilik menjaga invariant setiap agregat. Kardinalitas mencakup riwayat, sehingga batas pada record aktif dijelaskan sesudah gambar. Referensi lintas schema dapat diwujudkan melalui kontrak modul. Foreign key fisik lintas schema memerlukan kesepakatan untuk relasi yang stabil. [§14.1](../../KEMXTRI.md#141-database-ownership) · [§14.2](../../KEMXTRI.md#142-conventions)
 
 ### Organizer, keanggotaan dan Activity
 
@@ -314,7 +314,7 @@ erDiagram
 
 Registry mempunyai jenis credential. Setiap baris merujuk ke satu sumber sesuai jenisnya, yaitu e-ticket atau unit ber-QR. Pemindaian ditolak dapat dicatat tanpa grant. Catatan penukaran awal dan binding baru saat penggantian tetap terpisah. Sisa kunjungan dan hak venue mengikuti tiket, sehingga penggantian unit tidak mereset pemakaian.
 
-Blokir sementara pada QR gelang harus dapat ditelusuri ke laporan kerusakan dan ikatan gelang saat laporan diverifikasi. Penolakan satu laporan hanya mengakhiri blokir terkait. Gate memeriksa ikatan yang masih aktif, pencabutan QR, blokir lain dan grant pada e-ticket. [Aturan QR gelang rusak setelah check-in](BUSINESS-RULES.md#qr-gelang-rusak-setelah-check-in)
+Blokir sementara pada QR gelang harus dapat ditelusuri ke laporan kerusakan dan ikatan gelang saat laporan diverifikasi. Penolakan satu laporan hanya mengakhiri blokir terkait. Gate memeriksa ikatan yang masih aktif, pencabutan QR, blokir lain dan grant pada e-ticket. [Aturan QR gelang rusak setelah check-in](../business/BUSINESS-RULES.md#qr-gelang-rusak-setelah-check-in)
 
 Satu check-in berhasil dapat memiliki paling banyak satu koreksi. Core memeriksa penugasan supervisor terhadap gate dan Activity scan asal, lalu menyimpan koreksi dan memulihkan hak dalam satu transaksi. Bila koreksi berasal dari sengketa sinkronisasi, referensi kasus menghubungkan keputusan supervisor dengan scan yang dipersoalkan. Laporan dari gate lain dapat merujuk ke kejadian yang sama. [Data kasus dan koreksi](DATA-DICTIONARY.md#data-perangkat-fase-09)
 
@@ -401,9 +401,9 @@ erDiagram
 
 Setiap pembayaran merujuk ke satu sumber tagihan. Diagram ini mencakup pesanan gelang dan reservasi tiket. Fase 08 menambahkan penjualan POS digital sebagai sumber ketiga. Satu penerimaan provider dapat menjadi sumber beberapa refund sah. Hubungan refund ke tiket bersifat opsional, misalnya untuk transaksi surplus atau pesanan yang gagal menerbitkan tiket. Referensi Activity dan jurnal menghubungkan setoran, pencairan serta alokasi refund. [Metode pembayaran POS](#pembayaran-retur-dan-kas-per-sesi-pos)
 
-Untuk penjualan tiket, referensi bisnis pada jurnal menghubungkan bagian organizer yang dibulatkan dengan transaksi pembayaran asal. Bagian KEMXTRI merujuk ke transaksi yang sama untuk rekonsiliasi, termasuk saat bernilai negatif. Hanya bagian organizer masuk ke hasil penjualan organizer pada Activity tersebut. [Aturan pembagian hasil](BUSINESS-RULES.md#bagian-penjualan-tiket-per-transaksi)
+Untuk penjualan tiket, referensi bisnis pada jurnal menghubungkan bagian organizer yang dibulatkan dengan transaksi pembayaran asal. Bagian KEMXTRI merujuk ke transaksi yang sama untuk rekonsiliasi, termasuk saat bernilai negatif. Hanya bagian organizer masuk ke hasil penjualan organizer pada Activity tersebut. [Aturan pembagian hasil](../business/BUSINESS-RULES.md#bagian-penjualan-tiket-per-transaksi)
 
-Satu tagihan kekurangan dapat menerima beberapa transfer. Referensi pembayaran mengidentifikasi tagihan. Kombinasi penyedia, rekening merchant dan referensi transaksi mengidentifikasi satu transfer. Sampai cocok, transfer dapat disimpan tanpa kaitan ke tagihan. Setelah cocok dan dana tersedia, jurnal mengkredit saldo refund Activity satu kali untuk transfer tersebut. [Aturan setoran](BUSINESS-RULES.md#pencocokan-setoran-per-tagihan)
+Satu tagihan kekurangan dapat menerima beberapa transfer. Referensi pembayaran mengidentifikasi tagihan. Kombinasi penyedia, rekening merchant dan referensi transaksi mengidentifikasi satu transfer. Sampai cocok, transfer dapat disimpan tanpa kaitan ke tagihan. Setelah cocok dan dana tersedia, jurnal mengkredit saldo refund Activity satu kali untuk transfer tersebut. [Aturan setoran](../business/BUSINESS-RULES.md#pencocokan-setoran-per-tagihan)
 
 ### Katalog, harga dan stok POS
 
@@ -500,9 +500,9 @@ erDiagram
     }
 ```
 
-Pasangan `(activity_id, product_id)` memiliki satu harga dasar yang berlaku. Pasangan `(outlet_id, product_id)` memiliki satu saldo fisik. Outlet merujuk ke Activity, dan produk harus milik organizer yang menyelenggarakannya. Terminal dan sesi kasir memberi lokasi untuk setiap penjualan. Hitung stok tersedia dari saldo fisik dikurangi jumlah yang masih dialokasikan untuk penjualan outlet yang menunggu hasil. Baris penjualan menyimpan produk, kuantitas, harga satuan dan mata uang saat transaksi. Referensi pembayaran dikaitkan dengan penjualan untuk rekonsiliasi. [Aturan POS](BUSINESS-RULES.md#katalog-harga-dasar-dan-stok-pos)
+Pasangan `(activity_id, product_id)` memiliki satu harga dasar yang berlaku. Pasangan `(outlet_id, product_id)` memiliki satu saldo fisik. Outlet merujuk ke Activity, dan produk harus milik organizer yang menyelenggarakannya. Terminal dan sesi kasir memberi lokasi untuk setiap penjualan. Hitung stok tersedia dari saldo fisik dikurangi jumlah yang masih dialokasikan untuk penjualan outlet yang menunggu hasil. Baris penjualan menyimpan produk, kuantitas, harga satuan dan mata uang saat transaksi. Referensi pembayaran dikaitkan dengan penjualan untuk rekonsiliasi. [Aturan POS](../business/BUSINESS-RULES.md#katalog-harga-dasar-dan-stok-pos)
 
-Harga dasar menyimpan harga menu inklusif. Acuan aturan komponen menentukan rincian pajak dan biaya layanan yang berlaku. Setiap promo milik organizer bertipe nominal atau persentase. Pemetaan ke pasangan Activity dan produk dapat memuat beberapa promo yang memenuhi syarat dari organizer yang sama. Setiap baris penjualan merujuk ke nol atau satu promo terpilih. Potongan, pajak, biaya layanan dan total pada baris adalah nominal untuk seluruh kuantitas baris itu. Total penjualan sama dengan jumlah total baris. [Aturan promo dan struk](BUSINESS-RULES.md#harga-menu-promo-dan-struk-pos)
+Harga dasar menyimpan harga menu inklusif. Acuan aturan komponen menentukan rincian pajak dan biaya layanan yang berlaku. Setiap promo milik organizer bertipe nominal atau persentase. Pemetaan ke pasangan Activity dan produk dapat memuat beberapa promo yang memenuhi syarat dari organizer yang sama. Setiap baris penjualan merujuk ke nol atau satu promo terpilih. Potongan, pajak, biaya layanan dan total pada baris adalah nominal untuk seluruh kuantitas baris itu. Total penjualan sama dengan jumlah total baris. [Aturan promo dan struk](../business/BUSINESS-RULES.md#harga-menu-promo-dan-struk-pos)
 
 ### Pembayaran, retur dan kas per sesi POS
 
@@ -567,7 +567,7 @@ erDiagram
 
 Satu struk digital memiliki satu tagihan di `payments`. Percobaan dan hasil kanal merujuk ke tagihan itu. Refund digital merujuk ke pembayaran asal melalui `refunds` dan ke satu retur barang melalui `digital_refund_id`. Untuk tunai, penjualan mencatat nilai diterima serta kembaliannya. Setiap mutasi laci merujuk ke penjualan, retur atau alasan mutasi kas pada sesi yang benar. Hitungan fisik, waktu dan hasil peninjauan selisih disimpan bersama sesi.
 
-Setiap baris retur harus berasal dari struk yang dirujuk. Sesi pelaksana dan supervisor yang menyetujui harus berada dalam lingkup outlet asal. Dua permintaan yang bertumpang tindih memeriksa dan mencadangkan sisa kuantitas serta sisa nominal baris secara atomik. Jumlah layak jual paling banyak sebesar jumlah yang diterima. Catatan penambahan stok merujuk ke baris retur agar pengulangan tidak menambah saldo dua kali. [Aturan pembayaran, retur dan kas](BUSINESS-RULES.md#pembayaran-retur-dan-kas-per-sesi-pos)
+Setiap baris retur harus berasal dari struk yang dirujuk. Sesi pelaksana dan supervisor yang menyetujui harus berada dalam lingkup outlet asal. Dua permintaan yang bertumpang tindih memeriksa dan mencadangkan sisa kuantitas serta sisa nominal baris secara atomik. Jumlah layak jual paling banyak sebesar jumlah yang diterima. Catatan penambahan stok merujuk ke baris retur agar pengulangan tidak menambah saldo dua kali. [Aturan pembayaran, retur dan kas](../business/BUSINESS-RULES.md#pembayaran-retur-dan-kas-per-sesi-pos)
 
 ## Constraint yang harus bertahan saat transaksi serentak
 
@@ -579,8 +579,8 @@ Setiap baris retur harus berasal dari struk yang dirujuk. Sesi pelaksana dan sup
 | Penukaran | Unik pada e-ticket untuk penukaran awal. Maksimal satu binding aktif per tiket dan per unit. Satu laporan hanya selesai dengan satu pengganti. |
 | Grant | Satu hak venue per e-ticket melintasi semua pintu. Batas zona per tiket dan zona berlaku di semua gate zona itu. Koreksi hanya sekali untuk check-in asal. |
 | Produksi | Ruang UID tidak melebihi kapasitas. Barang yang pernah memasuki produksi fisik membatasi pembatalan. UID dicabut tetap ditolak sesudah batch lain/asal diaktifkan. |
-| Penomoran gelang | Untuk item dengan nomor cetak, pasangan item pesanan dan nomor cetak lengkap harus unik di seluruh batch milik item itu. Item dapat ditelusuri melalui batch. Untuk unit ber-QR, keunikan berlaku pada kode pindai lengkap di seluruh registry gelang. [Aturan penomoran](BUSINESS-RULES.md#penomoran-gelang) |
-| Penerimaan | Maksimal satu konfirmasi final per pesanan dan satu pemakaian per challenge. Aktivasi, konfirmasi, dan outbox satu transaksi. Hanya penerima dan alokasi yang masih berlaku dapat mengonfirmasi. Alokasi itu tidak mencakup [unit pengganti kerusakan penyimpanan](BUSINESS-RULES.md#ongkir-penggantian-stok-rusak). |
+| Penomoran gelang | Untuk item dengan nomor cetak, pasangan item pesanan dan nomor cetak lengkap harus unik di seluruh batch milik item itu. Item dapat ditelusuri melalui batch. Untuk unit ber-QR, keunikan berlaku pada kode pindai lengkap di seluruh registry gelang. [Aturan penomoran](../business/BUSINESS-RULES.md#penomoran-gelang) |
+| Penerimaan | Maksimal satu konfirmasi final per pesanan dan satu pemakaian per challenge. Aktivasi, konfirmasi, dan outbox satu transaksi. Hanya penerima dan alokasi yang masih berlaku dapat mengonfirmasi. Alokasi itu tidak mencakup [unit pengganti kerusakan penyimpanan](../business/BUSINESS-RULES.md#ongkir-penggantian-stok-rusak). |
 | Keuangan | Referensi transaksi provider berbeda disimpan terpisah. Penuhi satu kali. Satu kewajiban surplus per transaksi surplus. Kunci refund per alasan/objek, alokasi ongkir dan batas saldo diperiksa atomik. |
 | POS online | Seluruh terminal outlet bersaing atas saldo produk yang sama. Alokasi serentak tidak boleh melebihi stok tersedia. Finalisasi penjualan, penutupan alokasi dan pengurangan saldo fisik terjadi satu kali per operasi. |
 | Retur dan kas POS | Batasi kuantitas dan nominal retur ke sisa baris struk. Referensi refund digital hanya dapat ditautkan ke satu retur. Pasangan jenis mutasi dan referensi kejadian kas hanya dibukukan sekali. Setiap unit layak jual yang diterima kembali menambah stok satu kali di outlet asal. |
@@ -590,6 +590,6 @@ Setiap baris retur harus berasal dari struk yang dirujuk. Sesi pelaksana dan sup
 
 Catatan pemeriksaan merujuk ke satu tiket, operator, hasil, jenis bukti dan waktu. Laporan gelang merujuk ke tiket, unit, pelapor serta persetujuan/pengganti bila ada. Peninjauan penghentian Activity mencatat kelompok hak program, keputusan per tiket dan alokasi kewajibannya. Outbox, inbox, audit dan idempotensi memakai referensi operasi/agregat.
 
-Fase 07 menghubungkan campaign/voucher dengan entitlement dan log pemakaian. Fase 08 menghubungkan outlet, terminal, sesi kasir, sale dan sale item dengan pembayaran. Pada Fase 09, data lokal dibatasi oleh pasangan perangkat terdaftar dan penugasan petugas. Draf keranjang merujuk ke outlet di penugasan. Untuk permintaan yang sudah dikirim, ID operasi asal menghubungkan catatan perangkat dengan hasil di Core. [Data perangkat Fase 09](DATA-DICTIONARY.md#data-perangkat-fase-09) · [§13.3](KEMXTRI.md#133-point-of-sale) · [§13.4](KEMXTRI.md#134-redemption) · [§14.1](KEMXTRI.md#141-database-ownership) · [§17](KEMXTRI.md#17-events-workflows-and-reliability) · [§22](KEMXTRI.md#22-implementation-roadmap-and-acceptance-criteria)
+Fase 07 menghubungkan campaign/voucher dengan entitlement dan log pemakaian. Fase 08 menghubungkan outlet, terminal, sesi kasir, sale dan sale item dengan pembayaran. Pada Fase 09, data lokal dibatasi oleh pasangan perangkat terdaftar dan penugasan petugas. Draf keranjang merujuk ke outlet di penugasan. Untuk permintaan yang sudah dikirim, ID operasi asal menghubungkan catatan perangkat dengan hasil di Core. [Data perangkat Fase 09](DATA-DICTIONARY.md#data-perangkat-fase-09) · [§13.3](../../KEMXTRI.md#133-point-of-sale) · [§13.4](../../KEMXTRI.md#134-redemption) · [§14.1](../../KEMXTRI.md#141-database-ownership) · [§17](../../KEMXTRI.md#17-events-workflows-and-reliability) · [§22](../../KEMXTRI.md#22-implementation-roadmap-and-acceptance-criteria)
 
-[Indeks dokumen](README.md) · [Sumber KEMXTRI 1.1.0-draft.78](KEMXTRI.md)
+[Indeks dokumen](../README.md) · [Sumber KEMXTRI 1.1.0-draft.78](../../KEMXTRI.md)

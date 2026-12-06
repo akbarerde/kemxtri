@@ -4,7 +4,7 @@ Business Requirements Document untuk pemilik produk, organizer, keuangan, produk
 
 ## Masalah dan hasil yang diharapkan
 
-Satu pembelian dapat melibatkan pembeli, beberapa peserta, organizer sebagai penjual, KEMXTRI sebagai penyedia layanan, dan petugas berbeda pada produksi, loket serta gate. Mereka memerlukan jawaban yang konsisten tentang siapa yang berhak menerima gelang, siapa yang boleh masuk, dan kepada siapa dana harus dikembalikan. Bukti berpindah dari pesanan dan pembayaran ke manifest produksi, penerimaan, penukaran dan catatan gate. [§1](KEMXTRI.md#1-vision-and-scope) · [§13.1](KEMXTRI.md#131-common-credential-and-entitlement-model) · [§13.2](KEMXTRI.md#132-ticket-marketplace)
+Satu pembelian dapat melibatkan pembeli, beberapa peserta, organizer sebagai penjual, KEMXTRI sebagai penyedia layanan, dan petugas berbeda pada produksi, loket serta gate. Mereka memerlukan jawaban yang konsisten tentang siapa yang berhak menerima gelang, siapa yang boleh masuk, dan kepada siapa dana harus dikembalikan. Bukti berpindah dari pesanan dan pembayaran ke manifest produksi, penerimaan, penukaran dan catatan gate. [§1](../../KEMXTRI.md#1-vision-and-scope) · [§13.1](../../KEMXTRI.md#131-common-credential-and-entitlement-model) · [§13.2](../../KEMXTRI.md#132-ticket-marketplace)
 
 ## Cakupan dan batas rilis
 
@@ -88,11 +88,11 @@ Pembeli dapat mengetahui nominal serta status refund. Organizer memperoleh harga
 
 Petugas melihat data minimum untuk tugasnya. Peserta dapat membuktikan identitas atau memperbarui paspor tanpa menyerahkan salinan ke loket.
 
-Pembeli dapat membedakan peserta dalam pesanannya menggunakan nama dan maksimal empat karakter terakhir nomor identitas. Organizer dapat menemukan peserta melalui referensi e-ticket pada daftar Activity. Organizer, pembeli dan Ticket Holder memperoleh penjelasan tentang tujuan pemrosesan, akses dan cara meminta koreksi. [Tampilan data dan pemberitahuan](SECURITY-AND-PRIVACY.md#tampilan-data-dan-pemberitahuan-pilot)
+Pembeli dapat membedakan peserta dalam pesanannya menggunakan nama dan maksimal empat karakter terakhir nomor identitas. Organizer dapat menemukan peserta melalui referensi e-ticket pada daftar Activity. Organizer, pembeli dan Ticket Holder memperoleh penjelasan tentang tujuan pemrosesan, akses dan cara meminta koreksi. [Tampilan data dan pemberitahuan](../security/SECURITY-AND-PRIVACY.md#tampilan-data-dan-pemberitahuan-pilot)
 
 **Bukti penerimaan.** Petugas loket menyelesaikan pemeriksaan standar melalui dokumen asli atau kanal resmi yang telah diuji. Petugas KEMXTRI yang ditugaskan menindaklanjuti bukti yang belum terverifikasi atau perbedaan data di luar prosedur koreksi. Uji penghapusan nomor lengkap dan retensi catatan 30 hari. Penundaan harus memiliki kasus, tiket, jenis data, petugas dan alasan. [Aturan pemeriksaan di loket](BUSINESS-RULES.md#verifikasi-identitas-dan-eskalasi-di-loket)
 
-Pada pilot, gunakan masa simpan per kategori untuk salinan kerja verifikasi, profil pembeli yang akunnya ditutup, rekening yang dinonaktifkan, ekspor produksi yang dapat dibuat ulang, log teknis tersamar dan cadangan terenkripsi. Tim Keuangan dan Privasi mengonfirmasi jadwal arsip transaksi dan pajak sebelum pilot. [Masa simpan data operasional](SECURITY-AND-PRIVACY.md#masa-simpan-data-operasional-pilot)
+Pada pilot, gunakan masa simpan per kategori untuk salinan kerja verifikasi, profil pembeli yang akunnya ditutup, rekening yang dinonaktifkan, ekspor produksi yang dapat dibuat ulang, log teknis tersamar dan cadangan terenkripsi. Tim Keuangan dan Privasi mengonfirmasi jadwal arsip transaksi dan pajak sebelum pilot. [Masa simpan data operasional](../security/SECURITY-AND-PRIVACY.md#masa-simpan-data-operasional-pilot)
 
 [FR-20](PRD.md#fr-20)
 
@@ -126,10 +126,10 @@ Saat perangkat tersambung, peserta dapat langsung memperoleh hasil yang sudah te
 
 ## Keputusan komersial yang memengaruhi pilot
 
-- Kuota penjualan mengikuti Activity dan jenis tiket. Stok fisik dipantau tersendiri. Loket dapat dibuka dengan stok lebih sedikit selama masih ada unit layak untuk ditukar. [§13.2](KEMXTRI.md#132-ticket-marketplace)
+- Kuota penjualan mengikuti Activity dan jenis tiket. Stok fisik dipantau tersendiri. Loket dapat dibuka dengan stok lebih sedikit selama masih ada unit layak untuk ditukar. [§13.2](../../KEMXTRI.md#132-ticket-marketplace)
 - KEMXTRI menanggung biaya gelang serta ongkir untuk kekurangan atau kerusakan sebelum penerimaan yang disetujui tim pemenuhan. Jika stok yang sudah diterima layak rusak saat disimpan sebelum ditautkan ke e-ticket, organizer menanggung gelang pengganti dan 100% ongkir tambahan aktual. Untuk kiriman gabungan, biayanya hanya kenaikan ongkir. [Aturan ongkir pengganti](BUSINESS-RULES.md#ongkir-penggantian-stok-rusak)
-- Refund sukarela yang memenuhi syarat dan pembatalan sebelum mulai mengembalikan harga tiket setelah diskon. Biaya layanan tetap ditahan. Pembayaran pesanan yang gagal dipenuhi karena alokasi setelah pelunasan dilepas dikembalikan penuh termasuk biaya layanan sesuai alurnya. [§13.2](KEMXTRI.md#132-ticket-marketplace)
-- Waktu aktual, saldo yang telah tersedia dan kewajiban refund menentukan pencairan per Activity. Selisih pendanaan tetap kewajiban organizer dan ditelusuri oleh keuangan. [§11](KEMXTRI.md#11-activity-management) · [§16.1](KEMXTRI.md#161-xendit)
+- Refund sukarela yang memenuhi syarat dan pembatalan sebelum mulai mengembalikan harga tiket setelah diskon. Biaya layanan tetap ditahan. Pembayaran pesanan yang gagal dipenuhi karena alokasi setelah pelunasan dilepas dikembalikan penuh termasuk biaya layanan sesuai alurnya. [§13.2](../../KEMXTRI.md#132-ticket-marketplace)
+- Waktu aktual, saldo yang telah tersedia dan kewajiban refund menentukan pencairan per Activity. Selisih pendanaan tetap kewajiban organizer dan ditelusuri oleh keuangan. [§11](../../KEMXTRI.md#11-activity-management) · [§16.1](../../KEMXTRI.md#161-xendit)
 
 ## Anggaran pilot
 
@@ -137,10 +137,10 @@ Fase 01–06 menggunakan **satu plafon total dalam rupiah**. Operasi dan Platfor
 
 Keuangan KEMXTRI memeriksa estimasi. Pimpinan KEMXTRI yang ditunjuk sebagai pemilik anggaran menyetujui nominal plafon sebelum pengeluaran pertama. Setelah itu tim dapat membuat komitmen biaya selama totalnya masih dalam plafon. Jika komitmen berikutnya akan melampaui plafon, Operasi dan Platform mengajukan kenaikan melalui Keuangan dan menunggu persetujuan pemilik anggaran sebelum membuat komitmen tersebut.
 
-Usulan O-15 untuk Fase 01–06 adalah **Rp110.000.000 selama enam bulan**. Keuangan masih perlu memeriksa biaya dan komitmen aktual. Catat keputusan pimpinan yang ditunjuk pada lembar usulan sebelum pengeluaran pertama. [Usulan dan catatan keputusan](PILOT-BUDGET.md) · [Prosedur anggaran](STANDARD-OPERATING-PROCEDURES.md#persetujuan-anggaran-pilot) · [Bukti penerimaan](TEST-AND-UAT-PLAN.md#pemeriksaan-anggaran-pilot)
+Usulan O-15 untuk Fase 01–06 adalah **Rp110.000.000 selama enam bulan**. Keuangan masih perlu memeriksa biaya dan komitmen aktual. Catat keputusan pimpinan yang ditunjuk pada lembar usulan sebelum pengeluaran pertama. [Usulan dan catatan keputusan](PILOT-BUDGET.md) · [Prosedur anggaran](../runbooks/STANDARD-OPERATING-PROCEDURES.md#persetujuan-anggaran-pilot) · [Bukti penerimaan](../architecture/TEST-AND-UAT-PLAN.md#pemeriksaan-anggaran-pilot)
 
 ## Dependensi dan ukuran keberhasilan
 
-Pilot memerlukan hasil verifikasi kontrak kanal per ukuran pesanan, fixture cetak pada mesin yang dipakai, penyelesaian keputusan privasi sebelum pengumpulan data nyata, serta bukti uji perangkat saat loket dan gate sama-sama sibuk. Catat persetujuan nominal anggaran dan hasil uji beban serta pemulihan pada O-15. Sumber menetapkan ukuran layanan dan penerimaan operasional. Proyeksi pendapatan dan target adopsi memerlukan data bisnis tersendiri. [§20](KEMXTRI.md#20-infrastructure-and-deployment) · [§21.2](KEMXTRI.md#212-testing-strategy) · [§23.2](KEMXTRI.md#232-daftar-keputusan-terbuka)
+Pilot memerlukan hasil verifikasi kontrak kanal per ukuran pesanan, fixture cetak pada mesin yang dipakai, penyelesaian keputusan privasi sebelum pengumpulan data nyata, serta bukti uji perangkat saat loket dan gate sama-sama sibuk. Catat persetujuan nominal anggaran dan hasil uji beban serta pemulihan pada O-15. Sumber menetapkan ukuran layanan dan penerimaan operasional. Proyeksi pendapatan dan target adopsi memerlukan data bisnis tersendiri. [§20](../../KEMXTRI.md#20-infrastructure-and-deployment) · [§21.2](../../KEMXTRI.md#212-testing-strategy) · [§23.2](../../KEMXTRI.md#232-daftar-keputusan-terbuka)
 
-[Indeks dokumen](README.md) · [Sumber KEMXTRI 1.1.0-draft.78](KEMXTRI.md)
+[Indeks dokumen](../README.md) · [Sumber KEMXTRI 1.1.0-draft.78](../../KEMXTRI.md)

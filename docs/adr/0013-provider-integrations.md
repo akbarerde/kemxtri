@@ -24,6 +24,6 @@ Pencairan dan pengembalian memerlukan pencocokan transaksi per Activity. Trackin
 
 Uji notifikasi duplikat/terbalik, dua pembayaran berbeda, beberapa refund per pembayaran pada hari berbeda, retry booking dan send ulang challenge.
 
-[§16](../KEMXTRI.md#16-external-integrations) · [§16.1](../KEMXTRI.md#161-xendit) · [§16.2](../KEMXTRI.md#162-biteship) · [§16.3](../KEMXTRI.md#163-resend) · [§16.4](../KEMXTRI.md#164-webhooks) · [§23.2](../KEMXTRI.md#232-daftar-keputusan-terbuka) · [Register keputusan](../ROADMAP-AND-DECISIONS.md#keputusan-arsitektur)
+[§16](../../KEMXTRI.md#16-external-integrations) · [§16.1](../../KEMXTRI.md#161-xendit) · [§16.2](../../KEMXTRI.md#162-biteship) · [§16.3](../../KEMXTRI.md#163-resend) · [§16.4](../../KEMXTRI.md#164-webhooks) · [§23.2](../../KEMXTRI.md#232-daftar-keputusan-terbuka) · [Register keputusan](../business/ROADMAP-AND-DECISIONS.md#keputusan-arsitektur)
 
-[Indeks dokumen](../README.md) · [Sumber KEMXTRI 1.1.0-draft.78](../KEMXTRI.md)
+[Indeks dokumen](../README.md) · [Sumber KEMXTRI 1.1.0-draft.78](../../KEMXTRI.md)

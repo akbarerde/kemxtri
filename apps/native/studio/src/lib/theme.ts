@@ -1,5 +1,5 @@
 /**
- * Light or dark theme: the `dark` class on <html> (see docs/DESIGN.md §13).
+ * Light or dark theme: the `dark` class on <html> (see docs/architecture/DESIGN.md §13).
  *
  * Settings → General offers Light, Dark and System. Light and Dark are
  * saved and stay put; System (the default) clears the choice, so the app

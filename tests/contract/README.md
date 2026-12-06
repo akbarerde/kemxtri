@@ -2,8 +2,8 @@
 
 | Antarmuka | Konsumen dan generator |
 | --- | --- |
-| `POST /api/v1/rpc/{command}` | Console dan Studio memakai paket `@workspace/api-client` dengan transport HTTP Tauri. `pnpm api:client` menghasilkan [`commands.gen.ts`](../../packages/api-client/src/commands.gen.ts) dari [registri RPC](../../services/core/api/src/rpc/mod.rs). |
-| `GET /api/v1/events` | [Console](../../apps/native/console/src/lib/server-events.ts) memakai [klien SSE](../../packages/api-client/src/events.ts) dengan bearer yang sama untuk menyegarkan data setelah mutasi. |
+| `POST /api/v1/rpc/{command}` | Console dan Studio memakai paket `@workspace/api-client` dengan transport HTTP Tauri. `pnpm api:client` menghasilkan [`commands.gen.ts`](../../packages/sdk/api-client/src/rpc/commands.gen.ts) dari [registri RPC](../../services/core/api/src/rpc/mod.rs). |
+| `GET /api/v1/events` | [Console](../../apps/native/console/src/lib/server-events.ts) memakai [klien SSE](../../packages/sdk/api-client/src/rpc/events.ts) dengan bearer yang sama untuk menyegarkan data setelah mutasi. |
 | `/api/organizer/quote` | [Kalkulator Organizer](../../apps/web/organizer/src/components/price-calculator.tsx) memakai tipe dari [`protocol.gen.ts`](../../apps/web/organizer/src/lib/protocol.gen.ts). `pnpm organizer:types` menghasilkan tipe ini dari `kemxtri-organizer-core`. |
 | IPC Tauri | `pnpm bindings` menjalankan kedua exporter Specta dan menghasilkan binding lokal [Console](../../apps/native/console/src/lib/ipc/bindings.ts) dan [Studio](../../apps/native/studio/src/lib/ipc/bindings.ts). |
 
@@ -27,7 +27,7 @@ Untuk uji resource quote, tambahkan `tests/contract/f01-04-quote.mjs` ke perinta
 
 | Build dan lingkungan | Penguji dan perintah | Hasil |
 | --- | --- | --- |
-| Baseline Hub `f33d853e9367`, Windows dan PostgreSQL 17.12 | Pengujian lokal 5 Desember 2026 dalam [rekaman pembanding F01-02](../../docs/TASKS.md#hasil-pembanding-f01-02) | Item dengan `minStock: null` menghasilkan `422 error.rpc.invalidArguments`. Item dengan `minStock: 0` berhasil. |
+| Baseline Hub `f33d853e9367`, Windows dan PostgreSQL 17.12 | Pengujian lokal 5 Desember 2026 dalam [rekaman pembanding F01-02](../../docs/business/TASKS.md#hasil-pembanding-f01-02) | Item dengan `minStock: null` menghasilkan `422 error.rpc.invalidArguments`. Item dengan `minStock: 0` berhasil. |
 | Basis branch `a4ed0c1`, Windows 11 Pro 10.0.26300 dan Node.js 26.13.1 | Codex F01-04, `node --check tests/contract/f01-04-rpc-baseline.mjs` | Sintaks fixture lulus. Replay HTTP pada build terintegrasi masih menunggu F01-02 dan F01-03. |
 | Binary debug Hub yang tersedia, SHA-256 `dc1059d144cb0338c7bdc5597d739b3f38b7f3a0595172efac200c5bda756363`, Windows 11 Pro dan PostgreSQL 17.12 dalam container loopback sementara | Codex F01-04, 5 Desember 2026, `pg_isready`, `postgres --version`, `kemxtri-server create-owner --email f01-04-owner@example.test --name "F01-04 Fixture Owner"`, `GET /api/health` | PostgreSQL siap dan akun sintetis dibuat. Hub gagal mencapai keadaan sehat dalam percobaan ini sehingga fixture RPC belum dijalankan. Commit asal binary belum terverifikasi. |
 | Core API F01-02 pada basis `fca0e9ec`, SHA-256 binary debug `a9631100b6b8cfe8dde00fed654b68c3e5b4c57c65dab6d73c0ce14b4cd8b801`, Windows 11 Pro, Node.js 26.13.1, PostgreSQL 17.12 | Codex F01-04, 5 Desember 2026, `node tests/contract/run-f01-04.mjs <binary> tests/contract/f01-04-rpc-baseline.mjs` | 2 lulus. RPC menolak `null` dan nilai yang hilang dengan 422, menerima `0`, dan mengembalikan item yang sama saat key diputar ulang. Error 401/404 RPC dan SSE serta header request ID lama sesuai pembanding. Container uji sebelumnya berhasil dihapus saat Docker kembali merespons. |

@@ -1,6 +1,6 @@
 //! Material stock that follows the wristbands: each wristband reserves the
 //! sheets its next prints will use, and each Generate run consumes the
-//! sheets it printed (docs/superpowers/specs/2026-11-28-inventory-erp-design.md).
+//! sheets it printed (the inventory ERP spec, removed from the tree in R-01; see git history).
 //!
 //! Wristband facts come from the studio directory, not from Studio's modules.
 

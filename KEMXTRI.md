@@ -59,6 +59,7 @@ KEMXTRI adalah ekosistem terpadu untuk organizer, pelanggan, tim operasional lap
 | Gate Access System | Penukaran e-ticket dengan gelang QR di loket, aturan gate, check-in/check-out dan scan log |
 | Organizer Management | Registrasi, onboarding, verifikasi, activity, anggota, izin dan laporan |
 | Internal Operations | Verifikasi organizer, review order, produksi, pengiriman dan rekonsiliasi |
+| Internal ERP | Partners, inventory, sales, purchasing dan finance (jurnal, kas/bank, laporan) untuk operasi internal KEMXTRI; dipakai melalui Console |
 
 ### 1.2 Goals and non-goals
 
@@ -178,7 +179,7 @@ PWA Team menyediakan pemilihan Activity dan assignment. Pada rilis pertama, petu
 
 ### 3.5 Console
 
-Windows app yang diusulkan untuk verifikasi organizer, customer support, catalog management, order review, production monitoring, shipment, finance/reconciliation dan audit. Akses administratif tidak otomatis memberikan akses ke semua data sensitif.
+Windows app untuk verifikasi organizer, customer support, catalog management, order review, production monitoring, shipment, finance/reconciliation dan audit. Console juga menjadi klien **ERP internal** KEMXTRI: partners (customer dan supplier), inventory (stok, reservasi, biaya, opname), sales, purchasing dan finance (jurnal ganda, kas/bank, biaya, laporan). Logika ERP berjalan di Core (`services/core/modules/{partners,inventory,sales,purchasing,finance}`); Console hanya menampilkan dan mengirim perintah melalui API. Akses administratif tidak otomatis memberikan akses ke semua data sensitif.
 
 ### 3.6 Studio
 
@@ -216,6 +217,8 @@ Pin toolchain dan dependency yang telah diuji. Blueprint tidak menetapkan versi 
 
 ### 5.1 Master project tree
 
+Struktur di bawah adalah layout repositori saat ini; setiap direktori berisi kode atau dokumen nyata.
+
 ```text
 kemxtri/
 ├── apps/
@@ -225,81 +228,71 @@ kemxtri/
 │   │   ├── organizer/              # app.kemxtri.com
 │   │   └── team/                   # pwa.kemxtri.com
 │   └── native/
-│       ├── console/                # Windows
-│       └── studio/                 # Windows
+│       ├── console/                # Windows: administration and ERP client
+│       ├── studio/                 # Windows: design and production
+│       └── shared/
+│           └── desktop-session/    # Rust crate used by Console and Studio (keychain, device id, server URL)
 │
 ├── services/
 │   └── core/
-│       ├── api/                    # Axum executable crate
-│       ├── worker/                 # Background executable crate
+│       ├── api/                    # Axum executable crate (kemxtri-api)
+│       ├── worker/                 # Background executable crate (kemxtri-worker)
 │       ├── modules/
-│       │   ├── identity/
-│       │   ├── organizers/
-│       │   ├── activities/
-│       │   ├── catalog/
-│       │   ├── commerce/
-│       │   ├── wristbands/
-│       │   ├── ticketing/
-│       │   ├── pos/
-│       │   ├── redemption/
-│       │   ├── access/
-│       │   ├── payments/
-│       │   ├── fulfillment/
-│       │   ├── notifications/
-│       │   ├── reporting/
-│       │   └── audit/
-│       ├── workflows/
-│       ├── platform/
-│       ├── shared-kernel/
-│       └── migrations/
+│       │   ├── activities/         # Activity publication and schedule rules
+│       │   ├── organizer/          # Organizer price tables, tenant roles (grows into `organizers`)
+│       │   ├── organizer-core/     # Pricing and protocol types shared with the Organizer web app
+│       │   ├── partners/           # ERP: customers and suppliers
+│       │   ├── inventory/          # ERP: items, stock, reservations, cost, opname
+│       │   ├── sales/              # ERP: quotations to payments received
+│       │   ├── purchasing/         # ERP: purchase orders to payments made
+│       │   ├── finance/            # ERP: journal, cash and bank, expenses, reports
+│       │   ├── studio-directory/   # Studio project facts read by the ERP
+│       │   ├── production/         # Pure production rules (UID, numbering, QC), shared with Studio
+│       │   ├── engine/             # Print engine: PDF, QR, glyph outlines, raster preview
+│       │   ├── artwork/            # Studio: artwork import and store
+│       │   ├── dataset/            # Studio: data columns, rows, code registry
+│       │   ├── merge/              # Studio: canvas layouts and imposition
+│       │   ├── export/             # Studio: log of generation runs
+│       │   ├── projects/           # Studio: projects and wristbands
+│       │   └── project-file/       # Studio SQLite migrations and the `.kemxtri` file
+│       ├── platform/               # kemxtri-postgres: transactions and module migrations
+│       ├── shared-kernel/          # kemxtri-kernel: units, geometry, color, ids, clock, messages
+│       └── migrations/             # Cross-module SQL migrations
 │
 ├── packages/
 │   ├── ui/
-│   │   ├── components/
-│   │   ├── icons/
-│   │   └── tokens/
+│   │   └── components/             # @kemxtri/ui (shadcn/ui, brand, tokens in globals.css)
 │   ├── sdk/
-│   │   ├── api-client/
-│   │   └── auth-client/
-│   ├── editors/
-│   │   └── wristband-editor/
-│   ├── scanners/
-│   │   └── qr-scanner/
+│   │   ├── api-client/             # @kemxtri/api-client: RPC client (.) and OpenAPI client (./core)
+│   │   └── auth-client/            # @kemxtri/auth-client: web helpers (.) and session UI (./session)
 │   └── config/
-│       ├── eslint/
-│       └── typescript/
+│       ├── eslint/                 # @kemxtri/eslint-config
+│       └── typescript/             # @kemxtri/typescript-config
 │
 ├── contracts/
-│   ├── openapi/
-│   └── events/
+│   └── openapi/                    # core.v1.json (generated)
 ├── infra/
-│   ├── docker/
-│   ├── proxy/
-│   ├── monitoring/
-│   └── deployment/
-├── tooling/
-│   ├── scripts/
-│   ├── generators/
-│   └── codegen/
+│   ├── docker/                     # web.Dockerfile, PostgreSQL roles
+│   ├── proxy/                      # Caddy configuration
+│   └── deployment/                 # prod, idp and rehearsal scripts and compose files
 ├── tests/
-│   ├── e2e/
-│   ├── contract/
-│   ├── security/
-│   └── load/
+│   ├── contract/                   # Contract, runtime and release checks, plus fixtures
+│   └── load/                       # Load evaluation
 ├── docs/
-│   ├── architecture/
-│   ├── adr/
-│   ├── business/
-│   ├── database/
-│   ├── security/
-│   └── runbooks/
+│   ├── architecture/               # Architecture, API, design system, test plan
+│   ├── adr/                        # Architecture decision records
+│   ├── business/                   # BRD, PRD, business rules, roadmap, tasks, threads
+│   ├── database/                   # ERD, data dictionary, data migration
+│   ├── security/                   # Security, privacy, identity verification
+│   ├── runbooks/                   # SOP, deployment, go-live, identity provider
+│   ├── evidence/                   # Task evidence and acceptance records
+│   ├── fixtures/                   # Fixtures cited by the evidence
+│   └── reference/                  # Reference PDFs and task reference notes
 ├── .github/
 │   └── workflows/
-├── .cargo/
-│   └── config.toml
 ├── .editorconfig
+├── .env.example                    # Local PostgreSQL credentials for compose.yaml
 ├── .gitignore
-├── .env.example
 ├── Cargo.toml
 ├── Cargo.lock
 ├── rust-toolchain.toml
@@ -307,13 +300,28 @@ kemxtri/
 ├── package.json
 ├── pnpm-lock.yaml
 ├── pnpm-workspace.yaml
-├── compose.yaml
+├── turbo.json
+├── compose.yaml                    # Local PostgreSQL (port 5433)
 ├── justfile
 ├── README.md
+├── SECURITY.md
 └── KEMXTRI.md
 ```
 
-Tree merupakan target architecture. Buat direktori dan crate saat mulai dibutuhkan, bukan seluruh placeholder kosong. Unit tests dan module integration tests berada dekat source code masing-masing; root `tests/` khusus pengujian lintas sistem.
+Layout ini juga merupakan target jangka pendek. Direktori berikut belum dibuat dan baru ditambahkan saat ada isinya, bukan sebagai placeholder kosong:
+
+| Not created yet | Created when |
+| --- | --- |
+| `services/core/modules/{identity,organizers,catalog,commerce,wristbands,ticketing,pos,redemption,access,payments,fulfillment,notifications,reporting,audit}` | Fitur pemiliknya (§8) dimulai. Crate `organizer` menjadi `organizers`; logika yang kini berada di `api/src` dipindahkan ke modulnya. |
+| `services/core/workflows` | Proses lintas domain pertama (§7.3). |
+| `packages/ui/{icons,tokens}`, `packages/editors/wristband-editor`, `packages/scanners/qr-scanner` | Ada konsumen kedua atau kontrak yang jelas (§6.5). |
+| `contracts/events` | Event contract pertama yang dipublikasikan (§17). |
+| `infra/monitoring` | Stack observability pertama (§20). |
+| `tooling/{scripts,generators,codegen}` | Skrip repositori lintas workspace pertama; skrip deployment tetap di `infra/deployment`. |
+| `tests/{e2e,security}` | Suite pertamanya (§21.2). |
+| `.cargo/config.toml` | Konfigurasi Cargo bersama pertama. |
+
+Crate Studio (`artwork`, `dataset`, `merge`, `export`, `projects`, `project-file`, `engine`, `production`) berada di `services/core/modules` karena Core API membaca dan mengimpor berkas proyek `.kemxtri`, sehingga server dan aplikasi native memakai crate yang sama. Aplikasi native bergantung pada `services/core` melalui path dependency; arah sebaliknya (server bergantung pada `apps/`) tidak diperbolehkan. Alasan lengkap ada di [ADR 0014](docs/adr/0014-repository-layout-erp-and-studio-crates.md). Unit tests dan module integration tests berada dekat source code masing-masing; root `tests/` khusus pengujian lintas sistem.
 
 ### 5.2 PNPM workspace
 
@@ -339,18 +347,18 @@ Setiap package yang independen memiliki `package.json` dan nama unik. Gunakan de
 | `apps/native/console` | `@kemxtri/native-console` |
 | `apps/native/studio` | `@kemxtri/native-studio` |
 | `packages/ui/components` | `@kemxtri/ui` |
-| `packages/ui/icons` | `@kemxtri/icons` |
-| `packages/ui/tokens` | `@kemxtri/design-tokens` |
+| `packages/ui/icons` | `@kemxtri/icons` (belum dibuat) |
+| `packages/ui/tokens` | `@kemxtri/design-tokens` (belum dibuat) |
 | `packages/sdk/api-client` | `@kemxtri/api-client` |
 | `packages/sdk/auth-client` | `@kemxtri/auth-client` |
-| `packages/editors/wristband-editor` | `@kemxtri/wristband-editor` |
-| `packages/scanners/qr-scanner` | `@kemxtri/qr-scanner` |
+| `packages/editors/wristband-editor` | `@kemxtri/wristband-editor` (belum dibuat) |
+| `packages/scanners/qr-scanner` | `@kemxtri/qr-scanner` (belum dibuat) |
 | `packages/config/eslint` | `@kemxtri/eslint-config` |
 | `packages/config/typescript` | `@kemxtri/typescript-config` |
 
 ### 5.3 Cargo workspace
 
-Contoh manifest target (aktifkan hanya member yang sudah memiliki `Cargo.toml`).
+Manifest root saat ini (hanya member yang memiliki `Cargo.toml`; `modules/*` mencakup setiap crate di bawah `services/core/modules`).
 
 ```toml
 [workspace]
@@ -359,9 +367,9 @@ members = [
     "services/core/api",
     "services/core/worker",
     "services/core/modules/*",
-    "services/core/workflows",
     "services/core/platform",
     "services/core/shared-kernel",
+    "apps/native/shared/desktop-session",
     "apps/native/console/src-tauri",
     "apps/native/studio/src-tauri",
 ]
@@ -373,15 +381,16 @@ default-members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.92"
 license = "UNLICENSED"
 publish = false
 
-# Add tested shared dependency versions under [workspace.dependencies].
+# Tested shared dependency versions live under [workspace.dependencies].
 ```
 
-Contoh ini mengasumsikan Rust Edition 2024 dan toolchain kompatibel dengan dependency yang dipilih. Library crate: `kemxtri-identity`, `kemxtri-organizers`, `kemxtri-wristbands`, `kemxtri-platform`, dan seterusnya. Executable crate: `kemxtri-api`, `kemxtri-worker`. Native crate: `kemxtri-console`, `kemxtri-studio`.
+`rust-toolchain.toml` mem-pin Rust 1.100.0 (komponen clippy dan rustfmt) dan `rustfmt.toml` menetapkan Edition 2024. Library crate dinamai `kemxtri-<direktori>` (`kemxtri-activities`, `kemxtri-inventory`, ...). Pengecualian yang disengaja: `services/core/platform` = `kemxtri-postgres`, `services/core/shared-kernel` = `kemxtri-kernel` dan `services/core/modules/organizer` = `kemxtri-organizer`, agar identifier yang sudah dipakai tidak berubah. Executable crate: `kemxtri-api`, `kemxtri-worker`. Native crate: `kemxtri-console`, `kemxtri-studio`, serta `kemxtri-desktop-session` bersama keduanya.
 
-Root Cargo workspace dapat mencakup Tauri. Gunakan `default-members` dan perintah `cargo -p` untuk menghindari build native yang tidak diperlukan pada server CI; jalankan build native dalam job Windows yang sesuai. Bila target-specific dependency/toolchain mengganggu pengelolaan workspace, evaluasi pemisahan workspace native melalui ADR.
+Root Cargo workspace mencakup Tauri. Gunakan `default-members` dan perintah `cargo -p` untuk menghindari build native yang tidak diperlukan pada server CI; jalankan build native dalam job Windows yang sesuai. Bila target-specific dependency/toolchain mengganggu pengelolaan workspace, evaluasi pemisahan workspace native melalui ADR.
 
 ## 6. Web and native architecture
 
@@ -436,8 +445,10 @@ features/wristbands/
 | `auth` | `login`, `register`, `oauth`, `verification`, `forgot-password`, `reset-password`, `mfa` |
 | `organizer` | `onboarding`, `verification`, `dashboard`, `organizers`, `activities`, `wristbands`, `orders`, `cart`, `checkout`, `ticketing`, `pos`, `redemption`, `access`, `receipts`, `payouts`, `finance`, `reporting`, `team`, `settings` |
 | `team` | `dashboard`, `activities`, `assignments`, `ticketing`, `ticket-exchange`, `pos`, `redemption`, `access`, `scanner`, `sessions`, `settings` |
-| `console` | `dashboard`, `verification`, `organizers`, `activities`, `catalog`, `orders`, `production`, `fulfillment`, `finance`, `support`, `audit`, `settings` |
-| `studio` | `dashboard`, `projects`, `templates`, `design-editor`, `data-import`, `data-merge`, `sequential-number`, `qr-code`, `production`, `quality-control`, `printing`, `export`, `settings` |
+| `console` (present) | `erp-dashboard`, `verification`, `organizer` (prices), `partners`, `inventory`, `sales`, `purchasing`, `finance`, `reports`, `settings` |
+| `console` (planned) | `organizers`, `activities`, `catalog`, `orders`, `production`, `fulfillment`, `support`, `audit` |
+| `studio` (present) | `dashboard`, `projects`, `artwork`, `dataset`, `canvas`, `generate`, `codes`, `history`, `sharing`, `sync`, `settings` |
+| `studio` (planned) | `templates`, `quality-control`, `printing` |
 
 Contoh URL Organizer (proposed): `/onboarding`, `/status`, `/o/{organizerId}/activities`, `/o/{organizerId}/orders`, `/o/{organizerId}/cart`, `/o/{organizerId}/checkout`. `organizerId` pada URL adalah konteks, bukan bukti authorization. Route guards hanya untuk UX; server tetap memeriksa izin.
 
@@ -496,7 +507,7 @@ apps/native/{console|studio}/
 └── vite.config.ts
 ```
 
-Studio dapat menambah `filesystem/`, `printing/`, `rendering/`, `export/` pada Rust native layer. Tauri commands dibatasi untuk kebutuhan OS, file, printer dan kemampuan lokal; bukan akses langsung PostgreSQL atau business logic server. Gunakan capability minimal dan installer/update yang diverifikasi.
+Studio dapat menambah `filesystem/`, `printing/`, `rendering/`, `export/` pada Rust native layer. Saat ini `src-tauri/src` Studio memakai `commands/` (IPC), `workflows/` (use case lintas modul) dan `sync/` (outbox ke Core), sedangkan rendering dan export berada di crate `engine`, `merge` dan `export` pada `services/core/modules`; Console memakai `commands/`, `backups.rs` dan `state.rs`. Tauri commands dibatasi untuk kebutuhan OS, file, printer dan kemampuan lokal; bukan akses langsung PostgreSQL atau business logic server. Gunakan capability minimal dan installer/update yang diverifikasi.
 
 ### 6.5 Shared package rules
 
@@ -658,6 +669,13 @@ Workflows mengorkestrasi proses lintas domain. Contoh: checkout memanggil commer
 | `notifications` | Email templates, delivery attempts and status | Queue/send notification, process delivery event |
 | `reporting` | Read models, aggregates, exports | Query reports and authorized exports |
 | `audit` | Security and business audit events | Append and query authorized audit records |
+| `partners` | ERP customers and suppliers, tax IDs, payment terms | Create/update/deactivate partners, protect partners referenced by documents |
+| `inventory` | ERP items by category, on-hand, reserved and available stock, moving-average cost, stock history, opname | Stock in/out, reserve for a wristband, consume at generate, count and post differences |
+| `sales` | Quotations, sales orders, delivery orders, invoices, payments received, company print details | Issue, deliver, invoice and settle in parts; post journal entries |
+| `purchasing` | Purchase orders, goods receipts, supplier bills, payments made | Order, receive into stock, bill, pay; reverse a receipt only when stock allows |
+| `finance` | Chart of accounts, double-entry journal, cash and bank, expenses, ERP reports | Post and reverse entries, transfer, report sales, purchasing, stock, profit and loss, balance sheet |
+| `studio-directory` | Projection of Studio project and wristband facts for the ERP | Read project and wristband facts |
+| `production`, `engine`, `artwork`, `dataset`, `merge`, `export`, `projects`, `project-file` | Studio production toolkit: pure rules, print engine, artwork, data and code registry, canvas layout, run log, projects and the `.kemxtri` file | Shared by Studio and the Core import; not business modules with HTTP routes of their own |
 
 Untuk credential lintas domain, baseline kepemilikan berada pada `access` sebagai registry dan access grants; `redemption` tetap pemilik benefit dan konsumsi benefit. POS memiliki sales dan aturan benefit penjualan yang relevan. Entitlement merupakan konsep domain bersama, bukan keharusan menaruh seluruh jenis entitlement pada satu tabel generik. Bila credential berkembang menjadi domain independen, ekstraksi crate baru memerlukan ADR.
 
@@ -1586,7 +1604,7 @@ cargo clippy -p kemxtri-api -p kemxtri-worker --all-targets -- -D warnings
 cargo test -p kemxtri-wristbands
 ```
 
-Commands bergantung pada manifest/scripts aktual; bukan hasil eksekusi repository. `justfile` dapat menyediakan `dev`, `lint`, `test`, `migrate`, `codegen`, `infra-up` dan `infra-down` setelah recipe dibuat. CI juga perlu mencakup crate lain dan native secara eksplisit.
+Commands bergantung pada manifest/scripts aktual; bukan hasil eksekusi repository. `justfile` menyediakan `install`, `db`, `api`, `worker`, `check`, `test`, `generate` dan `installers`; setiap recipe hanya membungkus skrip pnpm atau perintah cargo. CI juga perlu mencakup crate lain dan native secara eksplisit.
 
 ### 21.2 Testing strategy
 
@@ -1853,6 +1871,7 @@ Create `docs/adr/` with one short ADR per consequential decision. Suggested file
 | `0011-credential-entitlements.md` | Ticket/wristband registry and rights | Proposed |
 | `0012-offline-policy.md` | Team online-first and future offline constraints | Proposed |
 | `0013-provider-integrations.md` | Xendit, Biteship, Resend adapters and contracts | Proposed |
+| `0014-repository-layout-erp-and-studio-crates.md` | Repository layout (R-01): ERP as Core modules, Studio crates in Core, crate renames | Accepted |
 
 ADR template:
 

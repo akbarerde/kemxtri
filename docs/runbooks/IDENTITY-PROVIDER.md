@@ -1,9 +1,9 @@
 # KEMXTRI identity provider
 
 Self-hosted Zitadel v4.21.0 for F01-06. The decision and sizing are in
-[SELF-HOSTED-IDP.md](../../docs/reference/f01-06/SELF-HOSTED-IDP.md). Nothing
+[SELF-HOSTED-IDP.md](../reference/f01-06/SELF-HOSTED-IDP.md). Nothing
 here has been deployed to a server yet: the production VPS is not purchased.
-Acceptance on a real server is the gate [G-VPS](../../docs/TASKS.md#g-vps). It
+Acceptance on a real server is the gate [G-VPS](../business/TASKS.md#g-vps). It
 must pass before the pilot cutover and before any production deployment.
 
 | File | Purpose |
@@ -123,7 +123,7 @@ sign in, which proves the masterkey matches.
 
 These steps have run only on the loopback lab with synthetic accounts, with a
 local Core and `psql` in place of the `kemxtri-prod` containers
-([result](../../docs/reference/f01-06/README.md#latihan-pemulihan-provider)).
+([result](../reference/f01-06/README.md#latihan-pemulihan-provider)).
 `service`, `docker stop` and `docker start` have not run. Rehearse the steps on
 the server before relying on them.
 

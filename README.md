@@ -11,7 +11,7 @@ The web workspace has four TanStack Start apps. **Main** is the public ticket ma
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![pnpm](https://img.shields.io/badge/pnpm-11-F69220?logo=pnpm&logoColor=white)
 
-The product design lives in [docs/superpowers/specs/2026-11-23-wristband-vdp-design.md](docs/superpowers/specs/2026-11-23-wristband-vdp-design.md), and the reference PDFs it was measured from are in [docs/reference/](docs/reference/).
+The product and architecture documents are indexed in [docs/README.md](docs/README.md) and [KEMXTRI.md](KEMXTRI.md); the reference PDFs the sheet layout was measured from are in [docs/reference/](docs/reference/). The early design specs and implementation plans (`docs/superpowers/`) were removed from the tree in R-01 and remain in git history.
 
 ## Tech stack
 
@@ -62,19 +62,9 @@ Core API and Core Worker run independently alongside the web and desktop apps.
 
 **Moving from the one-PC app.** `kemxtri-api import` copies a backup copy of the old `kemxtri.db` (and its artwork folder) into PostgreSQL and the file store, compares every table, stock figure, document total, trial balance, report and code count with the old data, and stops on any difference. The ordered steps, with placeholders for the VPS, the domain and the keys, are in [docs/runbooks/GO-LIVE.md](docs/runbooks/GO-LIVE.md). Build the installers with `pnpm console:build` and `pnpm studio:build`.
 
-## KEMXTRI Hub
+## Core server
 
-Hub stage 1 provides the Axum server, PostgreSQL migrations, shared accounts
-(Rust sign-in, no separate auth service), authenticated commands, live change events and a generated TypeScript
-client. Start the local PostgreSQL service with `pnpm dev:db` and regenerate the
-client with `pnpm api:client`. Hub stage 2 moved the ERP modules (partners,
-inventory, sales, purchasing, finance, reports, the ERP dashboard and the
-organizer price tables) onto the server and PostgreSQL, with one command per
-former Console command. Hub stage 3 made Console a client of that server and moved Studio out of it
-into its own app. Hub stage 4 adds shared Studio projects with check-out, offline
-printing within reserved stock, and a central code registry. Check out a shared
-project while online and select **Done editing** to publish your changes and
-release its lock. Studio Help covers offline work and code clashes. [Core local setup and API](services/core/api/README.md)
+The Core API (Axum, PostgreSQL 17) owns the shared accounts, the ERP modules (partners, inventory, sales, purchasing, finance, reports and the organizer price tables), the Studio directory and the central code registry. Console and Studio call it through one command per former local command and receive live change events; a generated TypeScript client (`pnpm api:client`) keeps both in step. Start PostgreSQL locally with `pnpm dev:db` (it reads `.env`; copy [.env.example](.env.example) first). Studio projects are shared: check one out while online, and select **Done editing** to publish your changes and release its lock. Studio Help covers offline work and code clashes. [Core local setup and API](services/core/api/README.md)
 
 ### Sign-in and roles
 
@@ -128,23 +118,23 @@ Artwork JPGs are decoded in full at import, so a damaged file is refused there. 
 
 The icon bar at the foot of the sidebar switches between three tabs, which follow the page you are on: **Studio** (Dashboard, Projects, Registry, History, and Recent Projects: the five changed last), **ERP** (Sales, Purchasing, Inventory, Finance and Reports, each a menu that opens to its pages) and **Chat** ("Soon"); Help and Settings sit on the right of that bar. **Projects** lists every project, with a filter and Sort by: last updated, newest, oldest, name or most wristbands. **History** lists every Generate run on this PC, newest first; deleting a wristband or project removes its runs (codes it issued stay retired in the Registry). **Registry** shows the active, retired and total UIDs as cards and finds a code by any part of it, with its project, wristband and row; the search box has the focus when the page opens, so a scanner can type straight into it (Esc clears it). **Help** sums up the flow as a seven-step guide, what happens after printing, the sheet layout, canvas keys and where the data lives. **Settings** has General (language, theme), Data & backups and About (version, schema, log file).
 
-The ERP is built in stages. **Customers** and **Suppliers** store names, contact people, phone numbers, email, addresses, cities, tax IDs (NPWP), payment terms, and notes. Each new record gets a proposed code (`CUS-0001` or `SUP-0001` onwards). Codes are editable and unique within each list, ignoring case. Use the All, Active, and Inactive views and the filter to find records. Row actions let you edit, activate, deactivate, or delete a record, and you can delete selected records together. Payment terms run from 0 (cash) to 365 days. [ERP map and stage order](docs/superpowers/specs/2026-11-28-erp-skeleton-design.md)
+The ERP is built in stages. **Customers** and **Suppliers** store names, contact people, phone numbers, email, addresses, cities, tax IDs (NPWP), payment terms, and notes. Each new record gets a proposed code (`CUS-0001` or `SUP-0001` onwards). Codes are editable and unique within each list, ignoring case. Use the All, Active, and Inactive views and the filter to find records. Row actions let you edit, activate, deactivate, or delete a record, and you can delete selected records together. Payment terms run from 0 (cash) to 365 days.
 
-**Sales** follows Quotations → Sales Orders → Delivery Orders and Invoices → Payments Received. An order can reference an existing Studio project and wristbands. You can deliver or invoice it in parts, and it closes once every line is fully delivered and invoiced. Numbers use `QUO`, `SO`, `DO`, `INV` or `RCV` followed by the local year and a sequence (for example, `INV-2026-0001`). A deleted draft's number stays reserved. Each document can apply PPN at an editable rate, with 11% prefilled when enabled. Print quotations, delivery orders and invoices on A4 or save them as PDF through your system print dialog. Set the shop's print details under **Settings → Company**. KEMXTRI blocks deletion of a customer linked to a sales document. Deactivate the customer to keep its history while removing it from the picker. [Sales design](docs/superpowers/specs/2026-11-29-sales-design.md)
+**Sales** follows Quotations → Sales Orders → Delivery Orders and Invoices → Payments Received. An order can reference an existing Studio project and wristbands. You can deliver or invoice it in parts, and it closes once every line is fully delivered and invoiced. Numbers use `QUO`, `SO`, `DO`, `INV` or `RCV` followed by the local year and a sequence (for example, `INV-2026-0001`). A deleted draft's number stays reserved. Each document can apply PPN at an editable rate, with 11% prefilled when enabled. Print quotations, delivery orders and invoices on A4 or save them as PDF through your system print dialog. Set the shop's print details under **Settings → Company**. KEMXTRI blocks deletion of a customer linked to a sales document. Deactivate the customer to keep its history while removing it from the picker.
 
 **Purchasing.** Create a **Purchase Order** for an active supplier and pick items from Inventory. Print the order on A4, and use sent orders to create **Goods Receipts** and **Bills**. Receiving adds stock at its discounted value, excluding PPN. The print header uses **Settings → Company**. Voiding a receipt requires enough stock to reverse its original quantity and value. Bills track invoice numbers and due dates, and **Payments Made** reduce their outstanding balances. The order closes when all quantities have been received and billed. Suppliers and Inventory items referenced by purchasing documents are protected from deletion.
 
-**Finance** keeps double-entry books in rupiah. The **Chart of Accounts** starts with an Indonesian small-business chart and shows posted balances. The **Journal** posts balanced manual entries and corrects posted entries by reversal. **Cash & Bank** records opening balances and transfers and shows account statements with a running balance. **Expenses** record payments with optional input VAT and a supplier. [Finance design](docs/superpowers/specs/2026-11-29-finance-design.md)
+**Finance** keeps double-entry books in rupiah. The **Chart of Accounts** starts with an Indonesian small-business chart and shows posted balances. The **Journal** posts balanced manual entries and corrects posted entries by reversal. **Cash & Bank** records opening balances and transfers and shows account statements with a running balance. **Expenses** record payments with optional input VAT and a supplier.
 
 **ERP Dashboard** is the ERP tab's home: this month's sales and net profit, cash and bank, receivables and payables with what is overdue, stock value, six months of revenue and costs from the books, and lists of overdue invoices, bills to pay and low stock. Its numbers come from the reports.
 
 **Automatic journal entries.** Issued invoices post to Piutang Usaha, Penjualan and PPN Keluaran. Goods Receipts debit Persediaan (1-1400) and accrue Utang Pembelian Belum Ditagih (2-1110). Posted Bills clear that accrual and record Utang Usaha and PPN Masukan. Closing a purchase order clears any remaining accrual against Harga Pokok Penjualan (HPP). Payments Received and Payments Made settle receivables and payables through the selected cash or bank account, with Kas selected by default. Generate charges consumed sheets to HPP and reduces Persediaan. Failed output restores both. Manual Stock in (initial or found stock) posts against Ekuitas Saldo Awal; manual Stock out and Stock Opname differences post against HPP. Voiding a document reverses its original entry when one exists.
 
-**Reports.** Open the Sales, Purchasing, Stock, Profit & Loss, or Balance Sheet reports from the ERP tab. Set a date range or a Balance Sheet date and print on A4 using the details in **Settings → Company**. In the Stock Report, **Post the difference** reconciles the current stock value with Persediaan against Ekuitas Saldo Awal. Use it to bring stock carried over from earlier versions into the books. [Reports design](docs/superpowers/specs/2026-11-29-reports-integration-design.md)
+**Reports.** Open the Sales, Purchasing, Stock, Profit & Loss, or Balance Sheet reports from the ERP tab. Set a date range or a Balance Sheet date and print on A4 using the details in **Settings → Company**. In the Stock Report, **Post the difference** reconciles the current stock value with Persediaan against Ekuitas Saldo Awal. Use it to bring stock carried over from earlier versions into the books.
 
 **Inventory** lists items by category with their code (proposed as `ITM-0001`, …), **On hand**, **Reserved**, **Available**, average cost and stock value, and an Out of stock, Low stock (at or below the item's minimum stock) or In stock status. Add categories in the **Categories** tab. Items in **Material** (initially Art Paper, LMO Paper and Tyvek® Paper) are offered in the wristband form.
 
-Materials are stocked in **sheets**: one sheet holds 30 wristbands. Saving a wristband **reserves** the sheets its next Generate will print (Available drops, On hand stays): all its rows until it is printed, then only the rows added since, which start a new sheet; after Unlock, all of them again. **Generate** takes the sheets it prints from On hand (reprints too) and is refused when there are too few; the wristband form shows "Needs N sheets · Available M". **Stock in** records a receipt at its unit cost (the item keeps a moving-average cost), **Stock out** anything the app doesn't track, both with an optional reference. Quantities are whole numbers, except for m, l and kg (up to 3 decimals). **Stock history** lists every movement (Stock in, Stock out, Opname, Production) with its balance, cost, value and reference. **Stock Opname** counts the shelves: a numbered draft (`OPN-2026-0001`) of counted items, posted as one Opname movement per difference. A reserved item can't be renamed, change unit, leave Material or be deleted; an item with stock can't be deleted. The rules are in [docs/superpowers/specs/2026-11-28-inventory-erp-design.md](docs/superpowers/specs/2026-11-28-inventory-erp-design.md).
+Materials are stocked in **sheets**: one sheet holds 30 wristbands. Saving a wristband **reserves** the sheets its next Generate will print (Available drops, On hand stays): all its rows until it is printed, then only the rows added since, which start a new sheet; after Unlock, all of them again. **Generate** takes the sheets it prints from On hand (reprints too) and is refused when there are too few; the wristband form shows "Needs N sheets · Available M". **Stock in** records a receipt at its unit cost (the item keeps a moving-average cost), **Stock out** anything the app doesn't track, both with an optional reference. Quantities are whole numbers, except for m, l and kg (up to 3 decimals). **Stock history** lists every movement (Stock in, Stock out, Opname, Production) with its balance, cost, value and reference. **Stock Opname** counts the shelves: a numbered draft (`OPN-2026-0001`) of counted items, posted as one Opname movement per difference. A reserved item can't be renamed, change unit, leave Material or be deleted; an item with stock can't be deleted. The rules above are the specification.
 
 **Language.** Settings → General switches the whole app between English (the default) and Bahasa Indonesia, including numbers and dates (10.000, 0,1 mm) and the backend's messages. The copy lives in `lib/i18n/{en,id}/` by area; `en` is the source of the keys and TypeScript checks that `id` has every one. The backend sends each message as a key into `lib/i18n/{en,id}/errors.ts` with the values of its slots (names and paths as written, numbers in the UI language's format, labels translated in turn), so **a new message in Rust needs its key in both catalogs**; a key the catalog lacks falls back to the backend's log text. Limits in a message (sizes, counts) are values from Rust, never written into the copy. Printed sheets, file names, data files and the log never depend on the language.
 
@@ -163,7 +153,7 @@ If the app can't start, it shows the reason and the log path in a dialog. Data s
 
 ## Scripts
 
-Run from the repository root. Turborepo runs the JavaScript tasks across all workspaces; `lint` and `typecheck` depend on an empty `transit` task, so a change in a workspace's dependencies (`packages/ui`, the shared configs) invalidates their cache while they still run in parallel.
+Run from the repository root. Turborepo runs the JavaScript tasks across all workspaces; `lint` and `typecheck` depend on an empty `transit` task, so a change in a workspace's dependencies (`packages/ui/components`, the shared configs) invalidates their cache while they still run in parallel.
 
 | Command             | Description                                                       |
 | ------------------- | ----------------------------------------------------------------- |
@@ -180,11 +170,14 @@ Run from the repository root. Turborepo runs the JavaScript tasks across all wor
 | `pnpm bindings`     | Regenerate the typed IPC bindings from the Rust commands          |
 | `pnpm organizer:types` | Regenerate the dashboard's TypeScript types from the shared Rust protocol |
 | `pnpm dev:db`       | Start the local PostgreSQL 17 service                              |
-| `pnpm api:client`   | Regenerate the Hub's TypeScript client                             |
-| `pnpm prod:deploy`   | Deploy the current commit to the configured VPS                    |
+| `pnpm api:client`   | Regenerate the RPC client (`packages/sdk/api-client/src/rpc/commands.gen.ts`) |
+| `pnpm api:core`     | Regenerate the OpenAPI contract and its TypeScript client         |
+| `pnpm dev:api`      | Run the Core API (`cargo run --locked -p kemxtri-api`)            |
+| `pnpm dev:worker`   | Run the Core Worker (`cargo run --locked -p kemxtri-worker`)      |
+| `pnpm prod:deploy`  | Deploy the current commit to the configured VPS (see [runbook](docs/runbooks/PRODUCTION-DEPLOYMENT.md)) |
 | `pnpm check`        | The full gate: typecheck, lint, build, format:check and rust:lint |
 
-To run a script in a single workspace, use a filter, e.g. `pnpm --filter console dev` or `pnpm --filter @kemxtri/ui typecheck`.
+To run a script in a single workspace, use a filter with its package name (`@kemxtri/web-*`, `@kemxtri/native-*`, `@kemxtri/ui`, …), e.g. `pnpm --filter @kemxtri/native-console dev` or `pnpm --filter @kemxtri/ui typecheck`. The [justfile](justfile) lists the common commands. Old paths, crate names and commands from before the R-01 restructuring are mapped in [docs/architecture/R-01-PATH-MAP.md](docs/architecture/R-01-PATH-MAP.md).
 
 ### Typed IPC bindings
 
@@ -192,119 +185,75 @@ To run a script in a single workspace, use a filter, e.g. `pnpm --filter console
 
 ## Project structure
 
-```
+The layout follows [KEMXTRI.md §5](KEMXTRI.md#5-monorepo-structure) and is the same tree as there. Directories exist only when they hold something.
+
+```text
 kemxtri/
-├── Cargo.toml                    # Rust workspace
 ├── apps/
 │   ├── web/
-│   │   ├── main/                 # Ticket Marketplace (TanStack Start, port 3000)
-│   │   ├── organizer/            # Organizer dashboard (TanStack Start, port 3002)
-│   │   ├── auth/                 # Auth entry point (TanStack Start, port 3001)
-│   │   └── team/                 # Team entry point (TanStack Start, port 3003)
+│   │   ├── main/                 # @kemxtri/web-main: ticket marketplace (TanStack Start, port 3000)
+│   │   ├── auth/                 # @kemxtri/web-auth: auth entry point (port 3001)
+│   │   ├── organizer/            # @kemxtri/web-organizer: organizer site and price calculator (port 3002)
+│   │   └── team/                 # @kemxtri/web-team: team entry point (port 3003)
 │   └── native/
-│       ├── console/              # Package "console": KEMXTRI Console, the ERP client (Tauri):
-│       │                         #   ERP screens on @kemxtri/api-client, sign-in, live updates,
-│       │                         #   offline view, users; Rust: session, keychain, window helpers
-│       └── studio/               # Package "studio": KEMXTRI Studio (Tauri): the Studio screens,
-│                                 #   commands and module crates below, plus server_link
-│           ├── src/              # React frontend (TanStack Router SPA, port 3005)
-│           │   ├── routes/       # File-based routes: /, /projects, /projects/$projectId,
-│           │   │                 #   …/wristbands/$wristbandId/artwork, …/data and …/canvas
-│           │   │                 #   (add and edit happen in modals), /exports
-│           │   │                 #   (History), /codes (Registry), /inventory, the "Soon"
-│           │   │                 #   pages (/delivery-orders, /purchase-orders, /invoices,
-│           │   │                 #   /quotations, /customers), /help, /settings
-│           │   ├── features/     # Per-module UI: projects (modals, tables, tabs), dataset
-│           │   │                 #   (import, add rows, Create/Edit Data, data table, lock),
-│           │   │                 #   artwork (import, Fill/Fit placement, security cut,
-│           │   │                 #   preview), canvas (a CorelDRAW-like editor: zoom,
-│           │   │                 #   rulers, guides, snapping, scale/rotate handles,
-│           │   │                 #   groups, undo, shortcuts, right panel; Add: Sequential
-│           │   │                 #   Number, QR Code, Static; zoomable sheet and row
-│           │   │                 #   preview, preflight), generate (folder, New
-│           │   │                 #   rows only, reprints, progress, cancel), dashboard
-│           │   ├── components/   # Data table shell (dashboard-01 style: views, columns,
-│           │   │                 #   selection, row actions, pages), and the app shell:
-│           │   │                 #   launch screen with the lime X plush mascot,
-│           │   │                 #   icon-collapsible sidebar, header with
-│           │   │                 #   Back/Forward and window buttons (custom title bar);
-│           │   │                 #   language and theme live in Settings → General
-│           │   ├── lib/i18n/     # UI copy by area per language (English default, Bahasa
-│           │   │                 #   Indonesia), translator, backend message templates
-│           │   ├── lib/theme.ts  # Light/dark theme (follows the system by default)
-│           │   └── lib/ipc/      # Generated bindings, IPC error helpers, file and folder
-│           │                     #   dialogs and drops, the Generate progress channel, window
-│           │                     #   controls
-│           └── src-tauri/        # Crate kemxtri-console: commands, workflows (preview,
-│                                 #   canvas, generate, status, cascades, dashboard), SQLite,
-│                                 #   migrations
+│       ├── console/              # @kemxtri/native-console: ERP and administration client (Tauri, port 3004)
+│       │   ├── src/              #   React frontend: routes/, features/ (erp-dashboard, partners,
+│       │   │                     #   inventory, sales, purchasing, finance, reports, organizer,
+│       │   │                     #   verification, settings), components/, lib/ (ipc, i18n)
+│       │   └── src-tauri/        #   crate kemxtri-console: commands, session, backups
+│       ├── studio/               # @kemxtri/native-studio: wristband app (Tauri, port 3005)
+│       │   ├── src/              #   React frontend: projects, artwork, dataset, canvas, generate,
+│       │   │                     #   codes, history, sharing, sync, settings
+│       │   └── src-tauri/        #   crate kemxtri-studio: commands/, workflows/, sync/, SQLite
+│       └── shared/
+│           └── desktop-session/  # crate kemxtri-desktop-session: keychain, device id, server URL
 ├── services/core/
-│   ├── api/                      # Core HTTP API (Axum, port 8080)
-│   └── worker/                   # Private PostgreSQL worker
-├── crates/
-│   ├── kernel/                   # Pure shared types (units, geometry, color, ids, clock,
-│   │                             #   messages for the UI as catalog keys)
-│   ├── postgres/                 # PostgreSQL transactions, module migrations and command errors
-│   ├── engine/                   # Crate kemxtri-engine: print engine (PDF composition, QR,
-│   │   │                         #   glyph-outline text, text and QR elements with
-│   │   │                         #   rotation, color and panels, 455 × 315 mm sheets with
-│   │   │                         #   the reference frame and "PAGE. n", PDF inspection,
-│   │   │                         #   raster preview)
-│   │   └── assets/               # Bundled fonts, ICC profile and sheet frame; provenance and
-│   │                             #   sha256 in README.md
-│   └── modules/
-│       ├── projects/             # Crate kemxtri-projects: projects and wristbands
-│       │                         #   (domain, application facade, SQLite repository)
-│       ├── artwork/              # Crate kemxtri-artwork: PDF/PNG/JPG artwork import,
-│       │                         #   225 × 20 mm placement (exact, Fill or Fit),
-│       │                         #   content-addressed asset store
-│       ├── dataset/              # Crate kemxtri-dataset: data columns and rows, imported
-│       │                         #   (XLSX/CSV) or created (UID, sequential, static), the
-│       │                         #   issued-UID registry, lock after export, data files
-│       │                         #   (XLSX/CSV)
-│       ├── merge/                # Crate kemxtri-merge: canvas layouts (text and QR
-│       │                         #   elements bound to data columns), the standard QR and
-│       │                         #   number panel presets, slot imposition by security cut
-│       ├── export/               # Crate kemxtri-export: the log of generation runs (New
-│       │                         #   rows only, reprints, dashboard totals)
-│       └── inventory/            # Crate kemxtri-inventory: warehouse items by category;
-│                                 #   the Material category feeds the wristband form
+│   ├── api/                      # crate kemxtri-api: Axum HTTP API (port 8080)
+│   ├── worker/                   # crate kemxtri-worker: private background worker
+│   ├── modules/                  # library crates kemxtri-<directory>
+│   │   ├── activities/ organizer/ organizer-core/
+│   │   ├── partners/ inventory/ sales/ purchasing/ finance/ studio-directory/    # ERP
+│   │   └── production/ engine/ artwork/ dataset/ merge/ export/ projects/ project-file/
+│   │                             # Studio production toolkit, shared with the Studio app
+│   ├── platform/                 # crate kemxtri-postgres: transactions, module migrations
+│   ├── shared-kernel/            # crate kemxtri-kernel: units, geometry, color, ids, clock
+│   └── migrations/               # cross-module SQL migrations
 ├── packages/
-│   ├── api-client/               # @kemxtri/api-client: generated Hub commands and live events
-│   ├── eslint-config/            # @kemxtri/eslint-config: ESLint for every workspace
-│   ├── typescript-config/        # @kemxtri/typescript-config: base.json (all workspaces)
-│   │                             #   and vite-app.json (the apps)
-│   └── ui/                       # Shared design system, imported as @kemxtri/ui
-│       └── src/
-│           ├── brand/            # KemxtriLogo and KemxtriMark (the only source of the brand)
-│           ├── components/       # shadcn/ui components
-│           ├── hooks/            # Shared React hooks
-│           ├── lib/              # Utilities
-│           └── styles/
-│               └── globals.css   # Design tokens (source of truth)
-├── docs/
-│   ├── DESIGN.md                 # Design system documentation
-│   ├── reference/                # Reference PDFs (spec and verification reference)
-│   └── superpowers/              # Product spec and implementation plans
-├── turbo.json
-└── pnpm-workspace.yaml
+│   ├── ui/components/            # @kemxtri/ui: shadcn/ui components, brand, design tokens
+│   ├── sdk/api-client/           # @kemxtri/api-client: RPC client (.), OpenAPI client (./core)
+│   ├── sdk/auth-client/          # @kemxtri/auth-client: web helpers (.), session UI (./session)
+│   └── config/{eslint,typescript}/   # @kemxtri/eslint-config, @kemxtri/typescript-config
+├── contracts/openapi/            # core.v1.json (generated by `pnpm api:core`)
+├── infra/
+│   ├── docker/                   # web.Dockerfile, PostgreSQL roles
+│   ├── proxy/                    # Caddy configuration
+│   └── deployment/               # prod, idp and rehearsal compose files and scripts
+├── tests/
+│   ├── contract/                 # contract, runtime and release checks, with fixtures
+│   └── load/                     # load evaluation
+├── docs/                         # architecture, adr, business, database, security, runbooks,
+│                                 #   evidence, fixtures, reference (index: docs/README.md)
+├── .github/workflows/            # CI
+├── Cargo.toml  rust-toolchain.toml  rustfmt.toml  package.json  pnpm-workspace.yaml  turbo.json
+├── compose.yaml  .env.example  justfile  .editorconfig
+└── KEMXTRI.md  README.md  SECURITY.md  LICENSE
 ```
 
 ### Architecture rules
 
-- `services/core/shared-kernel` and each module's `domain` layer must stay pure: no IO, serialization, database, or framework crates, and no `kemxtri-engine`. Modules reach the engine through their `infrastructure` adapters (for example, the artwork module's PDF inspector).
+- `services/core/shared-kernel` (`kemxtri-kernel`) and each module's `domain` layer must stay pure: no IO, serialization, database, or framework crates, and no `kemxtri-engine`. Modules reach the engine through their `infrastructure` adapters (for example, the artwork module's PDF inspector).
 - Module crates never depend on each other; the composition root (`src-tauri`) wires them together. Cross-module read models and use cases (the dashboard overview, previews, canvas checks, Generate, the wristband status, dataset commands that change the quantity, and delete cascades) live in `src-tauri/src/workflows/`.
 - Each module owns its tables, prefixed with the module name (`projects_…`), and registers its migrations in `src-tauri/src/db.rs`.
 - The frontend calls Tauri only through `src/lib/ipc/` (the generated bindings, plus `files.ts` for the file dialog and file drops and `window.ts` for the window buttons); ESLint rejects `@tauri-apps/api/core` imports elsewhere.
 - These rules are checked in code review.
 
-The repository intentionally contains no test files, test crates, or test runners. Precision is verified with throwaway scripts outside the repo; see "Verification" in the [design spec](docs/superpowers/specs/2026-11-23-wristband-vdp-design.md).
+Unit and module integration tests live next to the code they cover (`tests/` of a crate, `apps/*/tests`); cross-system checks, fixtures and runners live in the root `tests/` and are the acceptance evidence for the tasks in [docs/business/TASKS.md](docs/business/TASKS.md).
 
 ## Design system
 
-The UI is based on the shadcn/ui preset [`b3QwSmxns`](https://ui.shadcn.com/create?preset=b3QwSmxns): **Nova** style (compact), **Zinc** base with a **Lime** theme and charts, **Geist** font (Bricolage Grotesque for headings), **Tabler** icons, 10px base radius. `packages/ui` holds the shadcn/ui components the apps use; add others with the CLI when a screen needs them.
+The UI is based on the shadcn/ui preset [`b3QwSmxns`](https://ui.shadcn.com/create?preset=b3QwSmxns): **Nova** style (compact), **Zinc** base with a **Lime** theme and charts, **Geist** font (Bricolage Grotesque for headings), **Tabler** icons, 10px base radius. `packages/ui/components` holds the shadcn/ui components the apps use; add others with the CLI when a screen needs them.
 
-Read [docs/DESIGN.md](docs/DESIGN.md) before building UI. It covers color tokens, typography, spacing, component specs, dark mode, and accessibility rules.
+Read [docs/architecture/DESIGN.md](docs/architecture/DESIGN.md) before building UI. It covers color tokens, typography, spacing, component specs, dark mode, and accessibility rules.
 
 ### Using components
 
@@ -321,35 +270,35 @@ export function SaveButton({ className }: { className?: string }) {
 
 ### Adding or updating components
 
-Target the UI package (`-c packages/ui`) when running the shadcn CLI:
+Target the UI package (`-c packages/ui/components`) when running the shadcn CLI:
 
 ```bash
-pnpm dlx shadcn@latest add <component> -c packages/ui
+pnpm dlx shadcn@latest add <component> -c packages/ui/components
 ```
 
-Add **blocks** (for example `dashboard-01`) from `apps/native/console` instead; see [docs/DESIGN.md §15.1a](docs/DESIGN.md#151a-adding-blocks). The CLI writes dependency versions into `package.json`: move them to the `catalog:` in `pnpm-workspace.yaml` (ESLint's `pnpm/json-enforce-catalog` rejects anything else, and `--fix` moves it for you).
+Add **blocks** (for example `dashboard-01`) from `apps/native/console` instead; see [docs/architecture/DESIGN.md §15.1a](docs/architecture/DESIGN.md#151a-adding-blocks). The CLI writes dependency versions into `package.json`: move them to the `catalog:` in `pnpm-workspace.yaml` (ESLint's `pnpm/json-enforce-catalog` rejects anything else, and `--fix` moves it for you).
 
 > [!IMPORTANT]
-> Don't use `-c apps/native/console` for primitives. With that target, registry hooks such as `use-mobile` end up in the app, and the shared components import them through an app-only alias, which breaks `@kemxtri/ui`. See [docs/DESIGN.md §15](docs/DESIGN.md#15-workflow--code-rules) for details.
+> Don't use `-c apps/native/console` for primitives. With that target, registry hooks such as `use-mobile` end up in the app, and the shared components import them through an app-only alias, which breaks `@kemxtri/ui`. See [docs/architecture/DESIGN.md §15](docs/architecture/DESIGN.md#15-workflow--code-rules) for details.
 
 ## Code style
 
 - **Prettier:** no semicolons, double quotes, trailing commas (`es5`), 80-character lines. Tailwind classes are sorted automatically, including inside `cn()` and `cva()`.
-- **ESLint:** `@tanstack/eslint-config` and `eslint-plugin-pnpm`, shared through [packages/eslint-config](packages/eslint-config/index.js); a workspace's `eslint.config.js` only adds its own rules.
+- **ESLint:** `@tanstack/eslint-config` and `eslint-plugin-pnpm`, shared through [packages/config/eslint](packages/config/eslint/index.js); a workspace's `eslint.config.js` only adds its own rules.
 - **TypeScript:** strict mode in every workspace.
 - **UI copy and documentation:** English.
 
-- **Generated components:** shadcn/ui files in `packages/ui` are kept identical to the registry, so two type-aware ESLint rules are relaxed for them in [packages/ui/eslint.config.js](packages/ui/eslint.config.js).
+- **Generated components:** shadcn/ui files in `packages/ui/components` are kept identical to the registry, so two type-aware ESLint rules are relaxed for them in [packages/ui/components/eslint.config.js](packages/ui/components/eslint.config.js).
 
 ## Contributing
 
 Contributions are limited to authorized team members and collaborators.
 
 1. Create a feature branch from the default branch.
-2. Follow [docs/DESIGN.md](docs/DESIGN.md) for any UI work.
+2. Follow [docs/architecture/DESIGN.md](docs/architecture/DESIGN.md) for any UI work.
 3. Run `pnpm check` before every commit and pull request: it runs typecheck, lint, build, format:check and rust:lint, and all of them must pass.
 4. Never edit a migration step once any app could have applied it (including a dev build on real data); add a new step instead.
-5. Don't add test files or test tooling; keep the monorepo clean.
+5. Add tests, fixtures and runners only as acceptance evidence for a task in [docs/business/TASKS.md](docs/business/TASKS.md), next to the code or under `tests/`; keep the monorepo free of throwaway files.
 6. Every dependency version lives once, in the `catalog:` of `pnpm-workspace.yaml`; `package.json` files say `"catalog:"`. TypeScript options live in `@kemxtri/typescript-config`, and each workspace's `tsconfig.json` extends it. Workspace crates and external crates are declared once in the root `Cargo.toml` (`[workspace.dependencies]`); crates say `.workspace = true`.
 7. Write commit messages using [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, …).
 

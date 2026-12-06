@@ -1,6 +1,6 @@
 # F04-01 · Persiapan batch dan manifest Core
 
-[Backlog](../../TASKS.md#f04-01) · [FR-06](../../PRD.md#fr-06) · [FR-07](../../PRD.md#fr-07) · [Penomoran per item](../../TEST-AND-UAT-PLAN.md#penomoran-gelang-per-item) · [Model produksi](../../ERD.md#pesanan-gelang-desain-dan-produksi)
+[Backlog](../../business/TASKS.md#f04-01) · [FR-06](../../business/PRD.md#fr-06) · [FR-07](../../business/PRD.md#fr-07) · [Penomoran per item](../../architecture/TEST-AND-UAT-PLAN.md#penomoran-gelang-per-item) · [Model produksi](../../database/ERD.md#pesanan-gelang-desain-dan-produksi)
 
 ## Kontrak sementara dengan F04-02
 
