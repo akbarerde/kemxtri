@@ -22,6 +22,7 @@ FIXTURE = Path(__file__).resolve().parent
 ROOT = FIXTURE.parents[3]
 JAKARTA = timezone(timedelta(hours=7))
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+TIMING = re.compile(rb"http scope=api request_id=([0-9a-f-]{36}) status=(\d{3}) duration_ms=\d+ occurred_at_ms=\d+")
 PUBLICATION = re.compile(rb"Backup made for (\d{4}-\d{2}-\d{2}) job=backup")
 
 
@@ -52,35 +53,60 @@ def run_service(binary, env, log_path, check, label):
     return log_path.read_bytes()
 
 
+def probes(marker):
+    """Success, rejection and error paths. Every request carries the marker in the
+    query, headers and body so a leak into the technical log can be found."""
+    body = json.dumps({"fixture": marker, "email": f"{marker}@example.invalid",
+                       "password": marker, "token": marker}).encode()
+    return [
+        ("success", "GET", f"/api/health?fixture={marker}", None, lambda status: status == 200),
+        ("rejected", "POST", f"/api/v1/rpc/whoami?fixture={marker}", body, lambda status: status in (401, 403)),
+        ("rejected", "POST", "/api/auth/sign-in/email", body, lambda status: 400 <= status < 500),
+        ("error", "GET", f"/api/fixture-missing-{marker}", None, lambda status: status == 404),
+    ]
+
+
 def check_api_log(core, scratch, env):
     marker = "F0110-DUMMY-" + token_hex(8)
-    receipt = None
+    # Only the health probe echoes a request ID, so the other probes are matched by
+    # the multiset of logged statuses. Nothing else sends requests to this process.
+    observed = []
+    health_id = None
 
     def query(log):
-        nonlocal receipt
-        if receipt is None:
+        nonlocal health_id
+        if not observed:
             address = re.search(rb"KEMXTRI listening on 127\.0\.0\.1:(\d+)", log)
             if address is None:
                 return False
-            with closing(HTTPConnection("127.0.0.1", int(address.group(1)), timeout=3)) as connection:
-                connection.request("GET", f"/api/health?fixture={marker}", headers={
-                    "Authorization": f"Bearer {marker}", "Cookie": f"fixture={marker}",
-                })
-                response = connection.getresponse()
-                assert response.status == 200
-                receipt = response.getheader("x-request-id")
-                assert receipt
-                response.read()
-        timing = rb"http scope=api request_id=" + receipt.encode()
-        return re.search(timing + rb" status=200 duration_ms=\d+ occurred_at_ms=\d+", log)
+            for label, method, path, body, accepted in probes(marker):
+                with closing(HTTPConnection("127.0.0.1", int(address.group(1)), timeout=3)) as connection:
+                    connection.request(method, path, body=body, headers={
+                        "Authorization": f"Bearer {marker}", "Cookie": f"fixture={marker}",
+                        "Content-Type": "application/json", "X-Fixture": marker,
+                        "Origin": f"http://{marker}.invalid",
+                    })
+                    response = connection.getresponse()
+                    assert accepted(response.status), (label, response.status)
+                    if label == "success":
+                        health_id = response.getheader("x-request-id")
+                        assert health_id
+                    observed.append((label, response.status))
+                    response.read()
+        return len(TIMING.findall(log)) == len(observed)
 
     logs = run_service(core, {**env, "HOST": "127.0.0.1", "PORT": "0"},
                        scratch / "api.log", query, "API timing probe")
     assert marker.encode() not in logs
+    assert sorted(label for label, _ in observed) == ["error", "rejected", "rejected", "success"]
+    lines = TIMING.findall(logs)
+    assert sorted(int(status) for _, status in lines) == sorted(status for _, status in observed)
+    assert any(request_id.decode() == health_id for request_id, _ in lines)
     stored = command(sys.executable, "-I", ROOT / "infra/deployment/prod/retain-api-timings.py",
                      scratch / "timings.db", "--ingest", data=logs)
-    assert stored.stdout.strip() == b"accepted=1 expired=0"
-    print("API timing: one event accepted with a timestamp, zero synthetic marker matches")
+    assert stored.stdout.strip() == f"accepted={len(observed)} expired=0".encode()
+    print(f"API timing: {len(observed)} events (success, 2 rejected, error) accepted with a timestamp, "
+          "zero synthetic marker matches")
 
 
 def check_pending_publication(worker, scratch, env, live, dense_archive, now):
@@ -216,6 +242,8 @@ def smoke(scratch, core, worker, pg_dump, postgres):
 
     command(core, "migrate", env=env)
     sql("fixture", (FIXTURE / "legacy-hub.sql").read_text(encoding="utf8"))
+    sql("fixture", (FIXTURE / "verify-core-tenants.sql").read_text(encoding="utf8"))
+    print("Tenants: two same-tenant assignments accepted, cross-tenant Activity and membership rejected, rolled back")
     bundle = FIXTURE / "restore.kemxtri"
     digest = sha256(bundle.read_bytes()).hexdigest()
     sql("fixture", (FIXTURE / "stage-legacy-bundle.sql").read_text(encoding="utf8"),

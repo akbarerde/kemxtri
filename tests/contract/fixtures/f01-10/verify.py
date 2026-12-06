@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 import sqlite3
 from zipfile import ZipFile
 
@@ -82,7 +83,24 @@ def verify_pilot():
     assert dates["backupExpiresAt"] - dates["backupCreatedAt"] == timedelta(days=30)
 
 
+def verify_no_identity_numbers():
+    """Fixtures and the evidence document never hold a full identity, tax or account
+    number: a 15-16 digit run or an NPWP-formatted number fails the check."""
+    long_number = re.compile(r"(?<![\w.])\d{15,16}(?![\w.])")
+    npwp = re.compile(r"\d{2}\.\d{3}\.\d{3}\.\d-\d{3}\.\d{3}")
+    files = [path for path in ROOT.iterdir() if path.suffix in {".json", ".sql", ".py"}]
+    files.append(ROOT.parents[3] / "docs/evidence/F01-10-DATA-CONTROLS.md")
+    for path in files:
+        text = path.read_text(encoding="utf8")
+        assert not long_number.search(text) and not npwp.search(text), path.name
+    pilot = json.loads((ROOT / "pilot.json").read_text(encoding="utf8"))
+    assert all(len(ticket["identityTail"]) <= 4 for ticket in pilot["tickets"])
+    return len(files)
+
+
 if __name__ == "__main__":
     verify_bundle()
     verify_pilot()
-    print(f"Bundle and pilot fixture verified (SQLite {sqlite3.sqlite_version})")
+    scanned = verify_no_identity_numbers()
+    print(f"Bundle and pilot fixture verified (SQLite {sqlite3.sqlite_version}); "
+          f"no full identity number in {scanned} files")

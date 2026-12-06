@@ -52,7 +52,7 @@ Sebelum pengumpulan data nyata, keputusan O-14 tentang arsip transaksi/pajak dan
 
 Gunakan build calon rilis dengan F01-03, F01-05 dan F01-07, database sementara, dua perangkat uji, provider fixture dan jam acuan Asia/Jakarta. Rekam build, waktu, lingkungan, penguji, perintah atau langkah, hasil aktual, dan referensi bukti tersamar sesuai [rencana UAT](../architecture/TEST-AND-UAT-PLAN.md#persiapan-dan-bukti-pelaksanaan).
 
-Muat seed SQL setelah migrasi Hub lama pada database uji baru dengan `psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/f01-10/legacy-hub.sql`. Seed bertransaksi dan gagal bila dijalankan lagi pada database yang sama. Siapkan kredensial atau sesi uji melalui alur autentikasi fixture bila diperlukan.
+Muat seed SQL setelah migrasi Hub lama pada database uji baru dengan `psql -X -v ON_ERROR_STOP=1 -f tests/contract/fixtures/f01-10/legacy-hub.sql`. Seed bertransaksi dan gagal bila dijalankan lagi pada database yang sama. Siapkan kredensial atau sesi uji melalui alur autentikasi fixture bila diperlukan.
 
 Bundle `restore.kemxtri` memakai format ZIP, manifest dan migrasi SQLite Studio pada basis `a4ed0c1`. Isinya satu proyek, satu gelang, tiga baris data dan satu artwork PNG sintetis. SHA-256 bundle adalah `b13ce3a9c23e38bf735cdb263064468be20fcf7e7c9e77e8abf2978764703a5b`. SHA-256 artwork adalah `b68bf79f90db52e7584e8e552ef8cfbad9baf0f42ab57a35ef7c6d65642c7cfd`. [Bundle sintetis](../../tests/contract/fixtures/f01-10/restore.kemxtri)
 
@@ -70,7 +70,7 @@ Gunakan kembali fixture saat jalur produk tersedia. Untuk verifikasi dokumen, `r
 
 | Waktu, basis dan lingkungan | Penguji dan perintah | Hasil aktual |
 | --- | --- | --- |
-| 5 Desember 2026, `4c8683f` dan fixture worktree, Windows, Python 3.15.2 / SQLite 3.53.4 | Codex, `python -I tests/fixtures/f01-10/verify.py` | Lulus setelah kategori gelang diperbaiki. Kedua SHA-256, CRC ZIP, integritas SQLite, relasi proyek/gelang/artwork, tiga baris, referensi skenario dan jam acuan cocok. [Pemeriksa fixture](../../tests/contract/fixtures/f01-10/verify.py) |
+| 5 Desember 2026, `4c8683f` dan fixture worktree, Windows, Python 3.15.2 / SQLite 3.53.4 | Codex, `python -I tests/contract/fixtures/f01-10/verify.py` | Lulus setelah kategori gelang diperbaiki. Kedua SHA-256, CRC ZIP, integritas SQLite, relasi proyek/gelang/artwork, tiga baris, referensi skenario dan jam acuan cocok. [Pemeriksa fixture](../../tests/contract/fixtures/f01-10/verify.py) |
 | 5 Desember 2026, `a4ed0c1` dan fixture worktree, Windows, Docker Desktop | Codex, `docker run --pull=never --network=none` dengan image lokal `postgres:17`, volume sementara dan `psql -X -v ON_ERROR_STOP=1` | Terblokir. Docker tidak mengembalikan hasil SQL dan pemeriksaan `docker ps` kehabisan waktu. Ulangi verifikasi seed pada PostgreSQL uji setelah lingkungan tersedia. |
 
 ### Bukti integrasi F01-03
@@ -80,16 +80,16 @@ Pada 5 Desember 2026, Codex memakai basis `4c8683fe2f5ced00ddf64cee6898cd5288368
 Setelah menyiapkan database lama dengan `prepare_legacy_copy`, gunakan koneksi yang sama untuk seed, pencatatan bundle dan kedua snapshot. Jalankan perintah berikut dari root repositori dengan `psql` yang mengarah ke database uji sementara.
 
 ```powershell
-psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/f01-10/legacy-hub.sql
+psql -X -v ON_ERROR_STOP=1 -f tests/contract/fixtures/f01-10/legacy-hub.sql
 if ($LASTEXITCODE -ne 0) { throw 'Seed Hub gagal' }
-$bundle = Get-Item -LiteralPath tests/fixtures/f01-10/restore.kemxtri
+$bundle = Get-Item -LiteralPath tests/contract/fixtures/f01-10/restore.kemxtri
 $sha = (Get-FileHash -LiteralPath $bundle.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-psql -X -v ON_ERROR_STOP=1 -v "bundle_sha=$sha" -v "bundle_size=$($bundle.Length)" -f tests/fixtures/f01-10/stage-legacy-bundle.sql
+psql -X -v ON_ERROR_STOP=1 -v "bundle_sha=$sha" -v "bundle_size=$($bundle.Length)" -f tests/contract/fixtures/f01-10/stage-legacy-bundle.sql
 if ($LASTEXITCODE -ne 0) { throw 'Pencatatan bundle gagal' }
-$before = psql -XAt -v ON_ERROR_STOP=1 -f tests/fixtures/f01-10/legacy-snapshot.sql
+$before = psql -XAt -v ON_ERROR_STOP=1 -f tests/contract/fixtures/f01-10/legacy-snapshot.sql
 if ($LASTEXITCODE -ne 0) { throw 'Pembacaan snapshot awal gagal' }
 # Jalankan migrasi Core pada database yang sama, lalu bandingkan hasil.
-$after = psql -XAt -v ON_ERROR_STOP=1 -f tests/fixtures/f01-10/legacy-snapshot.sql
+$after = psql -XAt -v ON_ERROR_STOP=1 -f tests/contract/fixtures/f01-10/legacy-snapshot.sql
 if ($LASTEXITCODE -ne 0) { throw 'Pembacaan snapshot setelah migrasi gagal' }
 if ($before -cne $after) { throw 'Snapshot fixture berubah setelah migrasi' }
 ```
@@ -99,12 +99,14 @@ Untuk `verify-files`, salin bundle ke direktori `bundles` di penyimpanan file Co
 | Pemeriksaan | Perintah dan hasil |
 | --- | --- |
 | Migrasi fixture Hub | `f01_03_hub_data.exe --exact prepare_legacy_copy --ignored` menyiapkan Studio v6. `psql -XAt -v ON_ERROR_STOP=1` memuat `legacy-hub.sql` serta referensi proyek, gelang dan bundle dari fixture. `kemxtri-core-api.exe create-owner --email fixture-migration@example.invalid --name "Fixture Migration"` menjalankan migrasi Studio v7 dan Hub Data v1. Tiga ID akun kanonis terpetakan, termasuk satu akun nonaktif, dan ketiganya tetap tanpa sesi. Satu mutasi `F01-STOCK` mempertahankan relasi item dan pelaku, stok 12 lembar dan nilai Rp30.000. Baris sumber fixture serta referensi proyek, gelang dan bundle cocok sebelum dan sesudah migrasi. [Seed Hub](../../tests/contract/fixtures/f01-10/legacy-hub.sql) |
-| Pemisahan tenant | `psql -XAt -v ON_ERROR_STOP=1 -f tests/fixtures/f01-10/verify-core-tenants.sql` menerima dua penugasan dalam tenant masing-masing dan menolak relasi Activity serta membership lintas tenant. Transaksi uji di-rollback. Pada database kedua, `f01_03_hub_data.exe --exact empty_tenants_and_rollback --ignored --test-threads 1` lulus untuk repositori Core dengan fixture F01-03, termasuk scope akses dan audit penolakan. [Uji relasi F01-10](../../tests/contract/fixtures/f01-10/verify-core-tenants.sql) · [Uji repositori F01-03](../../services/core/api/tests/f01_03_hub_data.rs) |
+| Pemisahan tenant | `psql -XAt -v ON_ERROR_STOP=1 -f tests/contract/fixtures/f01-10/verify-core-tenants.sql` menerima dua penugasan dalam tenant masing-masing dan menolak relasi Activity serta membership lintas tenant. Transaksi uji di-rollback. Pada database kedua, `f01_03_hub_data.exe --exact empty_tenants_and_rollback --ignored --test-threads 1` lulus untuk repositori Core dengan fixture F01-03, termasuk scope akses dan audit penolakan. [Uji relasi F01-10](../../tests/contract/fixtures/f01-10/verify-core-tenants.sql) · [Uji repositori F01-03](../../services/core/api/tests/f01_03_hub_data.rs) |
 | Penyimpanan bundle | `kemxtri-core-api.exe verify-files` mengonfirmasi keberadaan satu bundle dan kecocokan ukuran 6.332 byte serta SHA-256 dengan metadata Core. Baris dummy bundle bawaan F01-03 dihapus dari database sementara sebelum pemeriksaan ini agar penyimpanan uji hanya berisi bundle F01-10. Uji buka bundle dengan Studio yang terpasang dicatat terpisah pada F01-10-04. [Bundle sintetis](../../tests/contract/fixtures/f01-10/restore.kemxtri) |
 
 Pada pengujian ulang 5 Desember 2026 dengan executable yang sama, ketiga berkas SQL untuk seed, pencatatan bundle dan snapshot dijalankan pada PostgreSQL 17.12 sementara. Snapshot JSON sebelum dan sesudah migrasi identik. SHA-256 snapshot UTF-8 tanpa baris baru adalah `2bcb03f5980f0ad12bcffb8c0f33c428497323ba0e638c92699fa7ccd541e6f4`. Pemetaan tiga ID, relasi tenant dan pemeriksaan file bundle lulus.
 
 ## Retensi pada deployment F01-05
+
+Baris bukti bertanggal 5 Desember 2026 mencatat nama dan path seperti saat dijalankan (basis `7346bf8`: crate `kemxtri-core-api`/`kemxtri-core-worker`, harness di `target/`). Baca dengan [peta R-01](../architecture/R-01-PATH-MAP.md). Harness `verify-console-module.py` dan `verify-document-adapter.py` kini ada di repositori. Bukti pada basis `4d7c330` ada di [bagian akhir](#bukti-pada-master-4d7c330-dan-sisa-yang-butuh-lingkungan-nyata).
 
 ### Cakupan bukti yang tersedia
 
@@ -125,8 +127,8 @@ Pada 5 Desember 2026, Codex menguji basis integrasi `7346bf8` melalui image lati
 Siapkan arsip sintetis berikut di folder sementara baru. `--now` dapat diisi dengan timestamp ISO 8601 ber-offset untuk merekam ulang waktu fixture. Dump lama di dalam arsip adalah penanda sintetis untuk menguji pemangkasan.
 
 ```text
-python -I tests/fixtures/f01-10/stage-backup-age.py sparse <scratch>/sparse.tar
-python -I tests/fixtures/f01-10/stage-backup-age.py dense <scratch>/dense.tar
+python -I tests/contract/fixtures/f01-10/stage-backup-age.py sparse <scratch>/sparse.tar
+python -I tests/contract/fixtures/f01-10/stage-backup-age.py dense <scratch>/dense.tar
 ```
 
 Gunakan image API L26 untuk menjalankan `kemxtri-core-api migrate` pada database PostgreSQL uji. Untuk setiap kasus, ekstrak arsip fixture dengan `tar -xf - -C /data/backups` pada volume Worker baru. Jalankan image Worker L26 dengan `KEMXTRI_SCHEDULE_OWNER=worker`, `HUB_JOBS_NOW=0`, `DATA_DIR=/data` dan origin `http://main.localhost` serta `http://organizer.localhost`. Setelah log `Backup made ... pending=0`, hentikan Worker dengan SIGINT. Hitung manifest dan periksa keberadaan ketiga komponen setiap set. Gunakan `docker run --pull=never` dan arahkan kedua proses ke database yang sama dengan `--network container:<postgres-fixture>`. [Generator fixture](../../tests/contract/fixtures/f01-10/stage-backup-age.py)
@@ -145,19 +147,19 @@ Console menyimpan manifest sebelum transfer dump, mengikat nama payload staging 
 
 Core menambahkan `occurred_at_ms` ke log timing. Penyimpanan uji SQLite mengambil empat field timing dan mengabaikan baris lain. Ia menolak entri yang datang setelah tenggat dan menghapus berdasarkan waktu kejadian. Pengiriman ulang event dengan timestamp asal tidak mengubah tenggat. Konfigurasi Compose, Caddy, kolektor operasional dan caller fallback email F01-09 tetap di luar perubahan ini. [Penyimpanan timing lokal](../../infra/deployment/prod/retain-api-timings.py) · [Uji timing sintetis](../../tests/contract/fixtures/f01-10/verify-log-retention.py)
 
-Pada 5 Desember 2026, Codex menjalankan `cargo test --offline -p kemxtri-kernel backup_retention --jobs 1` pada Windows dengan Rust 1.100.0. Kedua uji lulus, termasuk batas 29/30/31 hari dan manifest dengan tanggal saja. `python -I tests/fixtures/f01-10/verify-log-retention.py` lulus pada Python 3.15.2 / SQLite 3.53.4 untuk entri terlambat, batas umur, retry dan penyaringan field. Bukti ini menggunakan data sintetis pada basis `7346bf8` dengan perubahan worktree.
+Pada 5 Desember 2026, Codex menjalankan `cargo test --offline -p kemxtri-kernel backup_retention --jobs 1` pada Windows dengan Rust 1.100.0. Kedua uji lulus, termasuk batas 29/30/31 hari dan manifest dengan tanggal saja. `python -I tests/contract/fixtures/f01-10/verify-log-retention.py` lulus pada Python 3.15.2 / SQLite 3.53.4 untuk entri terlambat, batas umur, retry dan penyaringan field. Bukti ini menggunakan data sintetis pada basis `7346bf8` dengan perubahan worktree.
 
 Smoke berikut memakai hasil build Core dan Worker serta `pg_dump` PostgreSQL 17 yang tersedia. Ia menjalankan migrasi dan Worker pada database sementara, memeriksa batas 29/30/31 pada disk, mengulang pembersihan set yang sempat terblokir, lalu memulihkan set baru ke database kedua untuk mencocokkan snapshot dan bundle. Skrip hanya melaporkan hasil tersamar. [Smoke Worker dan restore](../../tests/contract/fixtures/f01-10/verify-worker-retention.py)
 
 ```text
-python -I tests/fixtures/f01-10/verify-worker-retention.py --core <core-api> --worker <core-worker> --pg-dump <pg_dump>
+python -I tests/contract/fixtures/f01-10/verify-worker-retention.py --core <core-api> --worker <core-worker> --pg-dump <pg_dump>
 ```
 
 Pada 5 Desember 2026, Codex menjalankan perintah berikut di Windows x64 dengan Rust 1.100.0 pada basis `7346bf89c522d8b80e881e3e5e449cb65e65f875` dan perubahan F01-10 di worktree. Profil dev dan test memakai debug info level 0. Biner Core dan Worker yang dipakai smoke disalin ke `target/f01-10-runtime-7346bf8`.
 
 ```text
-cargo test --locked --offline -p kemxtri-core-api --lib retention_tests --jobs 1
-cargo build --locked --offline -p kemxtri-core-api -p kemxtri-core-worker --jobs 1
+cargo test --locked --offline -p kemxtri-api --lib retention_tests --jobs 1
+cargo build --locked --offline -p kemxtri-api -p kemxtri-worker --jobs 1
 ```
 
 | Pemeriksaan | Hasil aktual tersamar |
@@ -250,3 +252,37 @@ Pada 5 Desember 2026, Codex menjalankan `cargo test --locked --offline -p kemxtr
 Penerimaan runtime masih mencakup penyimpanan log yang akan dipakai dan lifecycle cadangan terenkripsi di lokasi pemulihan. Terima entri log pada hari 2 dengan waktu kejadian hari 0 dan verifikasi penghapusan pada hari 30 dari kejadian. Buat cadangan terenkripsi pada hari 1 dan verifikasi penghapusan pada hari 31 berdasarkan waktu asli, termasuk penyimpanan pemulihan yang tercakup. Ulangi setelah retry dan verifikasi pemulihan cadangan yang masih aktif. [Data pilot](../../tests/contract/fixtures/f01-10/pilot.json) · [Skenario UAT 30 hari](../architecture/TEST-AND-UAT-PLAN.md#masa-simpan-data-operasional-pilot)
 
 Penerimaan penuh menunggu kontrol retensi yang operasional, F01-07, keputusan O-14, akses unduhan privat, dan validasi klien yang terpasang. Bukti F01-05 dapat dipakai untuk langkah enkripsi dan pemulihan, kompatibilitas dasar serta pemilik jadwal.
+
+## Bukti pada master 4d7c330 dan sisa yang butuh lingkungan nyata
+
+Pada 6–7 Desember 2026, Claude Sonnet 5.5 (thread F01-10) menjalankan ulang seluruh uji lokal pada `impl/f01-10` = master `4d7c3305c0664b0828ffa2ffad19c5ceb55a885b`, yaitu sesudah R-01, F01-07 dan F01-09. Perubahan hanya pada harness uji dan dokumen ini. Tidak ada berkas Rust yang berubah, sehingga `cargo fmt --all --check` lulus dan Clippy master tidak berubah. Lingkungan: Windows 11 `10.0.26300`, Rust/Cargo 1.100.0, Python 3.15.2, Docker 29.9.3 dengan image lokal `postgres:17` (17.12), satu job Cargo (`-j 1`, `CARGO_TARGET_DIR` bersama, debug info 0). Seluruh data sintetis. Hasil tersamar. Kontainer PostgreSQL bernama acak, dibuat dengan `--rm` dan terikat loopback, dan tidak ada sisa kontainer sesudah uji.
+
+| ID | Perintah | Hasil aktual |
+| --- | --- | --- |
+| F01-10-05 (kode Kernel) | `cargo test --locked --offline -j 1 -p kemxtri-kernel backup_retention` | 2/2 lulus: umur set tepat hari 30 dan manifest hanya bertanggal. |
+| F01-10-05 (kode Core) | `cargo test --locked --offline -j 1 -p kemxtri-api --lib retention_tests` | 15/15 lulus: staging, marker, pending, arsip rangkap dan dump pengganti. |
+| F01-10-05 (kode Console) | `python -I tests/contract/fixtures/f01-10/verify-console-module.py` | 14/14 lulus pada `backups::tests` tanpa build Tauri. |
+| F01-10 adapter dokumen | `python -I tests/contract/fixtures/f01-10/verify-document-adapter.py` | 3/3 lulus: scope silang, grant kedaluwarsa, batas ukuran, pemeriksa tidak tersedia dan proyeksi tersamar. |
+| Build | `cargo build --locked --offline -j 1 -p kemxtri-api -p kemxtri-worker` | Lulus. SHA-256 `kemxtri-api.exe` `5d36c1eccfc193e08b571ec75725b28b152a3ac4ec6bba8974e682e9c3d98998`, `kemxtri-worker.exe` `76e8fa71868a62605c6d7197ad92a709e726fc0ebff6b83b152e51d8666e0ebc`. |
+| F01-10-02, 03, 05 (smoke) | `python -I tests/contract/fixtures/f01-10/verify-worker-retention.py --core <api> --worker <worker> --pg-dump <pg_dump 17.12>` (SHA-256 skrip `ecce84e8b55c5e2565318594e1853ae0665a0549d87e5f87e7af90446af27db2`) | Lulus. Penugasan tenant sendiri diterima, Activity dan membership lintas tenant ditolak lalu di-rollback. Publikasi dengan staging tanggal sebelumnya dan pemulihan generasi pada tanggal yang sama sebelum dan sesudah rename arsip. Windows menolak rename dump dan retry berhasil. 16 set bertahan termasuk hari ke-29, hari ke-30 dan ke-31 dipensiunkan. Publikasi saat pembersihan terblokir, retry dan restore PostgreSQL lulus. |
+| F01-10-03 (log) | Probe yang sama menjalankan empat permintaan ke Core dengan marker sintetis di query, Authorization, Cookie, `Origin`, header lain dan body JSON: `GET /api/health` (200), `POST /api/v1/rpc/whoami` (401/403), `POST /api/auth/sign-in/email` (4xx) dan satu rute `/api/` tidak dikenal (404). | Empat baris `http scope=api` dengan status yang cocok. Nol kecocokan marker pada keluaran proses. `retain-api-timings.py --ingest` menerima `accepted=4 expired=0`. Hanya respons health yang membawa `x-request-id`. Baris lain memakai ID acak. |
+| F01-10-03 (surat) | Tidak dijalankan ulang di sini. Redaksi surat adalah cakupan F01-09 ([uji kontrak F01-09](../../tests/contract/f01-09-notifications.mjs)). | Menurut [kode](../../services/core/api/src/local_mail.rs), baris `[mail]` hanya memuat jenis, referensi opak dan status. Bukti F01-09 dibaca, bukan diulang. |
+| Fixture | `python -I tests/contract/fixtures/f01-10/verify.py` | Lulus. Kedua SHA-256 bundle, relasi proyek/gelang/artwork, skenario pilot, jam acuan 2/30/30 hari serta tidak adanya nomor identitas, NPWP atau rekening penuh pada 13 berkas fixture dan dokumen ini. |
+| Uji model F01-07 | `node docs/fixtures/f01-07-policy.cjs` | `{"legacy":10,"access":36,"mfa":22,"recovery":41}` (cocok dengan [bukti F01-07](F01-07-ACCESS-AND-MFA.md)). |
+
+Uji PostgreSQL migrasi lama dan guard tenant F01-07 (`f01_03_hub_data`, `f01_07_tenant_authorization`) tidak diulang di sini. Keduanya dimiliki F01-03/F01-07 dan lulus pada gerbang R-01 serta catatan F01-07. Pemetaan akun lama ke Core diuji pada F01-03 dan F01-07.
+
+### Keputusan O-14 dan sisa kriteria
+
+Status O-14 tetap **menunggu persetujuan pemilik**. Dokumen ini hanya mencatat rujukan dan bukti yang harus ada, bukan keputusan. Fixture dan uji lokal di atas tidak menyatakan jadwal arsip transaksi atau pajak. Kriteria berikut tidak dapat dibuktikan dengan fixture, adapter fake atau satu host dev. Tidak ada yang diklaim lulus.
+
+| Kode | Kriteria persis | Gerbang | Cara membuktikan nanti |
+| --- | --- | --- | --- |
+| D1 | Keputusan O-14 tercatat sebelum data nyata terkait dikumpulkan: jadwal arsip transaksi/pajak per kelas, yurisdiksi tiap badan dan penyedia, serta cara menunda penghapusan. | Keputusan pemilik (Privasi, Keuangan) | Catatan keputusan bertanggal dengan penyetuju, dasar hukum atau kontrak per kelas dan referensi persetujuan yang dapat diaudit, sesuai tabel [Status O-14](#status-o-14). Keuangan memverifikasi keterlacakan ke transaksi asal. |
+| D2 | Log teknis tersamar berumur 30 hari kalender sejak waktu kejadian pada penyimpanan log yang dipakai di VPS (aplikasi, akses proxy dan hasil koleksi), termasuk entri yang terlambat diterima. | G-VPS | Pada VPS, kirim entri dengan waktu kejadian hari 0, terima pada hari 2, lalu buktikan entri hilang dari semua penyimpanan log tepat hari 30 dengan jam acuan yang dimajukan. Catat hitungan, timestamp, ID korelasi dan pencarian marker nol. Compose dan Caddy belum menetapkan retensi berbasis waktu kejadian. `retain-api-timings.py` hanya bukti mekanisme lokal. |
+| D3 | Cadangan terenkripsi berumur 30 hari kalender sejak dibuat, termasuk salinan yang dapat diakses operator, salinan di luar server dan salinan Console. | G-VPS | Buat cadangan CMS terenkripsi hari 1, buktikan ciphertext terbit, restore butuh kunci sah, checksum dan aset cocok, penghapusan jatuh tempo diterapkan ulang setelah retry dan restore, serta objek hilang saat tenggat berdasarkan waktu asli. Buktikan juga enkripsi volume Core dan salinan Console. |
+| D4 | Penerapan ulang keputusan penghapusan sesudah restore dan data jatuh tempo tidak tersedia saat layanan dibuka kembali. | G-VPS | Latihan pemulihan di VPS dengan data sintetis. Bersama F02-07 dan F06-11. |
+| D5 | Validasi klien Console terpasang: IPC status cadangan, tarikan ke mirror lokal dan koneksi ke server lama maupun baru dengan izin F01-07. | G-UJI | Pasang Console lama dan baru pada perangkat uji. Jalankan status dan tarik cadangan terhadap server uji, lalu pastikan set kedaluwarsa tidak terlihat dan unduhan tanpa grant ditolak. |
+| D6 | Unduhan privat dokumen onboarding dengan sesi nyata: grant owner dan pemeriksa dari sesi dan penugasan, pemeriksa isi produksi, penyimpanan terenkripsi dengan ID opak, respons seragam untuk dokumen tidak terlihat, audit akses tanpa isi lampiran. | Tugas lanjutan F02-02 dan F02-03, lalu G-VPS | Adapter dan fixture sudah menyediakan kontrak. F02-02 memasang route dan penyimpanan memakai grant F01-07. `require_tenant_permission` belum memiliki aksi dokumen dan harus ditambah bersama sumber penugasan pemeriksa. Buktikan pada UAT F02-02 dan di VPS dengan penyimpanan terenkripsi. |
+| D7 | Redaksi log pada proxy (Caddy) dan kolektor operasional, serta jalur penyedia nyata (webhook, callback). | G-VPS | Jalankan probe marker F01-10-03 melalui Caddy dengan driver log final, lalu cari marker nol pada akses proxy dan hasil koleksi. |
+| D8 | Penyamaran sebagai kontrol bawaan pada Studio dan Console untuk nomor identitas penuh. | Fase 05–06 | Diuji bersama F05-04 dan F06 dengan identitas sintetis yang dibangkitkan pada lingkungan uji. |
