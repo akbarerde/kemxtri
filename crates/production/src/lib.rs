@@ -4,6 +4,7 @@ mod numbering;
 
 pub use numbering::DecimalNumberFormat;
 pub mod qc;
+pub mod shipping;
 
 /// Wristbands on one printed sheet.
 pub const SLOTS_PER_SHEET: u32 = 30;
