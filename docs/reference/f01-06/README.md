@@ -326,7 +326,7 @@ Penguji Claude pada 6 Desember 2026 WIB di lingkungan yang sama. Kandidat `7af37
 | Arsip backup bernama waktu sesudah dump, sehingga pengguna yang dikunci selagi backup berjalan tidak masuk daftar pemulihan | [backup.sh](../../../deploy/idp/backup.sh) mengambil waktu sebelum dump. Diuji dengan `docker` dan `age` pengganti yang memperlambat dump: nama arsip lebih lambat 3 detik dari awal dump pada skrip lama, dan tidak lebih lambat pada skrip baru. Tidak dijalankan pada provider lab |
 | `release-oidc-identity` dapat menonaktifkan akun lama yang di-unlink lalu dipulihkan, karena akun itu tanpa password dan subject Google | Akun yang pernah di-unlink ditolak. Fixture gagal pada kode lama |
 | `unlink-oidc-identity` menolak akun nonaktif, sehingga mengaktifkannya kembali mengembalikan akses identitas lama | Berlaku untuk akun nonaktif dan membiarkannya nonaktif. Fixture gagal pada kode lama. [README API](../../../services/core/api/README.md#upgrading-to-accounts-v2-oidc) kini menyebut bahwa akun internal juga dapat tertaut lewat undangan Owner |
-| Mode transisi tidak menawarkan login password pada klien baru | Perilaku tidak diubah. [Dokumen rollback](STAGING.md#checkpoint-rollback-yang-kompatibel) kini menyatakannya. Keputusan di bawah |
+| Mode transisi tidak menawarkan login password pada klien baru | Perilaku tidak diubah. [Dokumen rollback](STAGING.md#checkpoint-rollback-yang-kompatibel) kini menyatakannya. Diputuskan pengguna, 6 Desember 2026, opsi B: [keputusan](#keputusan-login-transisi) |
 | Rancangan masih menyebut `eventId` tanpa waktu event | [SELF-HOSTED-IDP.md](SELF-HOSTED-IDP.md#event-pencabutan) diperbaiki |
 | Callback web yang kedaluwarsa atau berulang berakhir sebagai JSON 401 | Kembali ke halaman masuk dengan `oidcError=expired`, tanpa cookie sesi. Cookie flow tetap, agar logout masih menemukan flow yang berjalan. Masa berlaku flow tetap 5 menit. Smoke dan probe staging kini mengharapkan 303. Smoke gagal pada Core `8a3404d` (401 bukan 303) |
 
@@ -346,10 +346,20 @@ Penguji Claude pada 6 Desember 2026 WIB di lingkungan yang sama. Kandidat `7af37
 - Image staging, probe dan upgrade: [STAGING.md](STAGING.md#hasil-kandidat-f0106-r3fix-7af378d).
 - Zitadel lokal tidak diulang untuk kandidat ini. Perubahan Core hanya menyentuh jalur callback yang kedaluwarsa dan perintah operator, dan delapan alur serta latihan pemulihan dijalankan pada Core ronde 2.
 
+## Keputusan login transisi
+
+Diputuskan pengguna pada 6 Desember 2026, opsi B. Web, Console dan Studio versi ini hanya masuk lewat provider, tanpa form password lama. Tidak ada perubahan kode. `OIDC_ALLOW_LEGACY_SESSIONS=true` tetap hanya membuka login password dan Google lama untuk klien lama dan API.
+
+Konsekuensi untuk runbook cutover dan rollback:
+
+- Bila provider bermasalah sesudah klien baru terpasang, pengguna klien baru tidak dapat masuk. Pulihkan provider, atau pasang kembali klien versi lama (web lama bersama Core, Console dan Studio lama) dan nyalakan mode transisi. Mengubah mode transisi saja tidak menolong klien baru.
+- Pulihkan provider lebih dulu bila mungkin: [pemulihan provider](../../../deploy/idp/README.md#recovering-the-running-provider) dan [pemantauan](SELF-HOSTED-IDP.md#pemantauan) memberi peringatan dini.
+- Pasang ulang klien lama hanya setelah memeriksa [checkpoint rollback](STAGING.md#checkpoint-rollback-yang-kompatibel). Akun yang sudah tertaut tetap memakai provider, dan pengguna yang belum tertaut dapat masuk dengan klien lama.
+- Jangan menambah form password pada klien baru tanpa keputusan baru dari pengguna.
+
 ## Yang masih terbuka
 
 - **Acceptance pada instans VPS nyata**, syarat merge: [daftar bukti](SELF-HOSTED-IDP.md#bukti-penerimaan-pada-instans-nyata). Instans lokal tidak membuktikan TLS publik, SMTP nyata, Google, passkey, atau pemulihan pada server. F01-06 tetap terbuka.
-- Keputusan sebelum cutover pilot: apakah klien baru menawarkan form password selama mode transisi. Saat ini rollback itu hanya menolong klien lama dan API.
 - Catatan review ronde 4 (disetujui, semuanya non-blocking, belum dikerjakan karena setiap perubahan Core mengulang build dan image):
   - Setelah `unlink-oidc-identity` pada akun nonaktif, pesan CLI menyuruh menerbitkan kode pemulihan, padahal `issue-oidc-recovery` menolak akun nonaktif. Aktifkan akun lebih dulu. Pesan di `services/core/api/src/main.rs` perlu menyebut itu.
   - Pengguna yang sudah masuk dan membuka ulang URL callback lama melihat peringatan gagal masuk di `web-account.tsx` selagi sesinya valid. Hanya tampilan.
