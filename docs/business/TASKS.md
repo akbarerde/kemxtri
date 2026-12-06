@@ -146,9 +146,11 @@ Untuk mengulang pembanding Studio, gunakan proyek `Baseline F01`, gelang `Admiss
 
 ## Fase 02 · Organizer dan Activity
 
-- [ ] <a id="f02-01"></a>**F02-01 · Migrasikan profil per pengguna ke membership organizer** · Identity dan Organizer · Setelah [F01-06](#f01-06), [F01-07](#f01-07)
+- [x] <a id="f02-01"></a>**F02-01 · Migrasikan profil per pengguna ke membership organizer** · Identity dan Organizer · Setelah [F01-06](#f01-06), [F01-07](#f01-07)
 
   Teruskan tujuan `next` pada callback web Organizer, yang dari F01-06 selalu menuju `/account`. Perbaiki juga banner gagal masuk yang tampil untuk pengguna yang sudah masuk saat membuka ulang URL callback lama (`oidcError`, `packages/session/src/web-account.tsx`). Sediakan akun pembeli di Main dan pemilihan organizer di Auth/Organizer. Tambahkan `organizer_id` dan membership untuk memisahkan akun dari `organizer.profiles.user_id`. Salin profil serta relasi pemilik yang terverifikasi dengan referensi ke ID lama. Mulai pengajuan Personal atau Organization dengan draf dan membership pemilik. **Selesai bila** menjalankan migrasi ulang mempertahankan jumlah akun dan membership. Pengguna yang sama dapat membeli dan berganti organizer sesuai peran. Data usaha, rekening dan pajak diminta pada alur pengajuan. Profil yang dipindah hanya memperoleh status persetujuan jika ada bukti keputusan. [FR-01](PRD.md#fr-01) · [BR-01](BRD.md#br-01)
+
+  **Status 7 Desember 2026: dicentang untuk cakupan kode dan bukti lokal.** Profil per pengguna dimigrasikan ke membership organizer (modul `organizer_onboarding` v1 dan v2, repository, endpoint `/v1` dan `/api/v1/organizers`, callback `next`, UI Organizer). Lulus: fmt, clippy -D warnings, tes unit (api 35, organizer 24), tes PostgreSQL 17 Docker baru (`f02_01_onboarding` termasuk uji paralel batas 10 draf, `f01_03_hub_data`, `f01_06_oidc`, `f01_07_access`, `f01_07_tenant_authorization`, `f03_03_uid_capacity`), `migrate` dua kali dan `verify-schema`, tes Node dan tsc/ESLint/Prettier; review independen APPROVED tanpa P0/P1. Sisa, tidak diklaim lulus: aktivasi Google belum meneruskan `next`; formulir bisnis, bank dan pajak adalah [F02-02](#f02-02); 409 batas draf masih generik di UI; uji login OIDC/Google nyata dan browser pada VPS untuk [G-VPS](#g-vps) dan [G-UJI](#g-uji). Rinci di [bukti F02-01](../evidence/f02-01-membership.md).
 
 - [ ] <a id="f02-02"></a>**F02-02 · Bangun formulir Personal dan Organization** · Organizer dan Privasi · Setelah [F02-01](#f02-01), [F01-10](#f01-10)
 
