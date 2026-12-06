@@ -107,7 +107,8 @@ Caddy yang sudah ada menambah host `<id>` dengan sertifikat ACME otomatis. `/ui/
 - Arsip dienkripsi dengan kunci publik `age` milik pemilik sebelum keluar dari host. Kunci privat tetap offline.
 - Salinan di luar VPS diambil ke komputer pemilik di Indonesia. Backup Hostinger tidak diandalkan sebelum lokasinya dipastikan.
 - Simpan 14 hari. Usul RPO 24 jam dan RTO 2 jam, menunggu persetujuan.
-- Uji restore bulanan dan sebelum upgrade [restore-check.sh](../../../deploy/idp/restore-check.sh): proyek Compose baru yang terisolasi tanpa jalur keluar, volume kosong, periksa SHA-256, pulihkan dump, cocokkan ID instans serta jumlah pengguna dan event, lalu jalankan versi image yang sama dengan masterkey yang sama sampai sehat. Login satu akun sintetis pada salinan membuktikan masterkey cocok. Setelah restore sungguhan, mundurkan kursor adapter ke waktu dump. Uji restore lokal dengan data sintetis lulus pada 5 Desember 2026 UTC ([hasil lokal](README.md#zitadel-v4210-lokal)). Restore pada instans nyata masih terbuka.
+- Uji restore bulanan dan sebelum upgrade [restore-check.sh](../../../deploy/idp/restore-check.sh): proyek Compose baru yang terisolasi tanpa jalur keluar, volume kosong, periksa SHA-256, pulihkan dump, cocokkan ID instans serta jumlah pengguna dan event, lalu jalankan versi image yang sama dengan masterkey yang sama sampai sehat. Login satu akun sintetis pada salinan membuktikan masterkey cocok. Uji restore terisolasi dengan data sintetis lulus pada 5 Desember 2026 UTC ([hasil lokal](README.md#zitadel-v4210-lokal)).
+- Pemulihan ke proyek berjalan mengembalikan provider ke waktu dump. Sandi lama dan pengguna yang sesudahnya dikunci kembali berlaku, dan event-nya ikut hilang sehingga adapter tidak dapat menerapkannya lagi. Seluruh sesi Core dicabut, lalu penguncian dan perubahan sandi sesudah dump diulang sebelum Core dinyalakan ([langkah](../../../deploy/idp/README.md#recovering-the-running-provider)). Langkah ini belum pernah dilatih. Restore pada instans nyata masih terbuka.
 
 ## SMTP
 
@@ -119,7 +120,7 @@ Zitadel memerlukan penyedia SMTP sendiri untuk verifikasi email dan reset. Layan
 | --- | --- |
 | Pemeriksa dari luar VPS: `https://<id>/.well-known/openid-configuration` dan `/api/health` | Dua kegagalan berturut-turut |
 | Healthcheck kontainer (`/app/zitadel ready`, healthcheck Login, PostgreSQL) | Tidak sehat atau restart berulang |
-| Kursor adapter pencabutan | Tidak maju lebih dari 5 menit |
+| Healthcheck adapter pencabutan (`checkedAt`, putaran lengkap terakhir) | Lebih dari 5 menit. Kursor hanya maju bila ada event |
 | Backup IdP terakhir | Lebih dari 26 jam |
 | Disk dan memori | Disk 75% dan 85%, memori tersedia di bawah 800 MB |
 | Sertifikat dan SMTP | Sisa kurang dari 14 hari, kegagalan kirim |
