@@ -778,6 +778,7 @@ impl PendingOutput {
 }
 
 #[cfg(test)]
+#[allow(clippy::items_after_test_module)]
 mod publication_tests {
     use super::*;
     use kemxtri_project_file::db::{all_migrations, migrate};

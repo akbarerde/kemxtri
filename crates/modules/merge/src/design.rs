@@ -392,7 +392,7 @@ impl QrLayer {
     }
 }
 
-fn normalize_prefix(prefix: &mut String) -> Result<(), DesignError> {
+fn normalize_prefix(prefix: &mut str) -> Result<(), DesignError> {
     if prefix.len() > 4 || !prefix.bytes().all(|byte| byte.is_ascii_alphanumeric()) {
         return Err(DesignError::Prefix);
     }
