@@ -7,6 +7,7 @@ mod application;
 mod domain;
 mod infrastructure;
 pub mod tenant;
+pub mod shipping;
 
 pub use application::{error::OrganizerError, facade::Organizer};
 pub use domain::verification;

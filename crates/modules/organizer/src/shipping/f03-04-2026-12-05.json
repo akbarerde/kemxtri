@@ -1,0 +1,62 @@
+{
+  "description": "Synthetic F03-04 fixture. 2026-12-05 10:00 WIB (03:00 UTC). No account, contacts or booking.",
+  "observedAtMs": 1796439600000,
+  "validForMs": 60000,
+  "publishedTable": {
+    "version": 7,
+    "materials": [{
+      "name": "Sintetis",
+      "tiers": [{ "minQty": 1, "priceRp": 3800 }, { "minQty": 100, "priceRp": 3500 }],
+      "minimumQty": 50,
+      "gramsPer100": 125
+    }],
+    "qrRp": 500,
+    "numberRp": 200,
+    "taxRateBp": 1100,
+    "leadDays": 4,
+    "quoteAbove": 500,
+    "publishedAtMs": 1796436000000
+  },
+  "items": [
+    { "material": "Sintetis", "quantity": 100, "qr": true, "number": false },
+    { "material": "sintetis", "quantity": 50, "qr": false, "number": true }
+  ],
+  "initialRequest": {
+    "origin_postal_code": 12440,
+    "destination_postal_code": 12240,
+    "couriers": "jne",
+    "items": [{ "name": "Paket sintetis", "value": 600000, "quantity": 1, "weight": 250 }]
+  },
+  "otherDestinationPostalCode": 40111,
+  "initialRates": {
+    "success": true,
+    "object": "courier_pricing",
+    "code": 20001007,
+    "pricing": [
+      { "courier_code": "jne", "courier_service_code": "reg", "currency": "IDR", "duration": "2 days", "shipping_fee": 48000, "shipping_fee_surcharge": 2000, "price": 50000 },
+      { "courier_code": "jne", "courier_service_code": "yes", "currency": "IDR", "duration": "1 days", "shipping_fee": 70000, "price": 70000 }
+    ]
+  },
+  "otherAddressRates": {
+    "success": true,
+    "object": "courier_pricing",
+    "code": 20001007,
+    "pricing": [{ "courier_code": "jne", "courier_service_code": "reg", "currency": "IDR", "price": 40000 }]
+  },
+  "refreshedRates": {
+    "success": true,
+    "object": "courier_pricing",
+    "code": 20001007,
+    "pricing": [{ "courier_code": "jne", "courier_service_code": "reg", "currency": "IDR", "price": 60000 }]
+  },
+  "providerError": { "success": false, "code": 40001010 },
+  "expectedInvoiceTotalsMinor": { "initial": 72150000, "refreshed": 73260000 },
+  "legacyEstimate": {
+    "lines": [{ "unitRp": 4000.0, "quantity": 100, "amountRp": 400000.0 }, { "unitRp": 4000.0, "quantity": 50, "amountRp": 200000.0 }],
+    "shippingRp": 50000.0,
+    "subtotalRp": 650000.0,
+    "taxRp": 71500.0,
+    "totalRp": 721500.0,
+    "needsQuote": false
+  }
+}

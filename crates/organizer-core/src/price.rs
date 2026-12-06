@@ -5,7 +5,9 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 const MAX_QUANTITY: u32 = 100_000;
-const MAX_SAFE_RUPIAH: i64 = (1_i64 << 53) - 1;
+/// Maximum whole-rupiah amount that the legacy quote contract can represent safely.
+pub const MAX_SAFE_RUPIAH: i64 = (1_i64 << 53) - 1;
+const IDR_MINOR_PER_RUPIAH: i64 = 100;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -72,6 +74,25 @@ pub struct Quote {
     pub subtotal_rp: f64,
     pub tax_rp: f64,
     pub total_rp: f64,
+    pub needs_quote: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IdrQuoteLine {
+    pub unit_minor: i64,
+    pub quantity: u32,
+    pub amount_minor: i64,
+}
+
+/// IDR amounts use the ISO 4217 scale of 100 minor units per rupiah.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IdrQuote {
+    pub currency: &'static str,
+    pub lines: Vec<IdrQuoteLine>,
+    pub shipping_minor: i64,
+    pub subtotal_minor: i64,
+    pub tax_minor: i64,
+    pub total_minor: i64,
     pub needs_quote: bool,
 }
 
@@ -158,6 +179,30 @@ pub fn price_order(
     items: &[PriceItem],
     shipping_rp: i64,
 ) -> Result<Quote, PriceError> {
+    let quote = price_order_idr(table, items, shipping_rp)?;
+    Ok(Quote {
+        lines: quote
+            .lines
+            .into_iter()
+            .map(|line| QuoteLine {
+                unit_rp: (line.unit_minor / IDR_MINOR_PER_RUPIAH) as f64,
+                quantity: line.quantity,
+                amount_rp: (line.amount_minor / IDR_MINOR_PER_RUPIAH) as f64,
+            })
+            .collect(),
+        shipping_rp: (quote.shipping_minor / IDR_MINOR_PER_RUPIAH) as f64,
+        subtotal_rp: (quote.subtotal_minor / IDR_MINOR_PER_RUPIAH) as f64,
+        tax_rp: (quote.tax_minor / IDR_MINOR_PER_RUPIAH) as f64,
+        total_rp: (quote.total_minor / IDR_MINOR_PER_RUPIAH) as f64,
+        needs_quote: quote.needs_quote,
+    })
+}
+
+pub fn price_order_idr(
+    table: &PriceTable,
+    items: &[PriceItem],
+    shipping_rp: i64,
+) -> Result<IdrQuote, PriceError> {
     check_table(table)?;
     if !(0..=MAX_SAFE_RUPIAH).contains(&shipping_rp) {
         return Err(PriceError::TooLarge);
@@ -197,10 +242,10 @@ pub fn price_order(
         if subtotal > MAX_SAFE_RUPIAH {
             return Err(PriceError::TooLarge);
         }
-        lines.push(QuoteLine {
-            unit_rp: unit as f64,
+        lines.push(IdrQuoteLine {
+            unit_minor: unit * IDR_MINOR_PER_RUPIAH,
             quantity,
-            amount_rp: amount as f64,
+            amount_minor: amount * IDR_MINOR_PER_RUPIAH,
         });
         needs_quote |= quantity > table.quote_above;
     }
@@ -212,12 +257,13 @@ pub fn price_order(
     if total > MAX_SAFE_RUPIAH {
         return Err(PriceError::TooLarge);
     }
-    Ok(Quote {
+    Ok(IdrQuote {
+        currency: "IDR",
         lines,
-        shipping_rp: shipping_rp as f64,
-        subtotal_rp: subtotal as f64,
-        tax_rp: tax as f64,
-        total_rp: total as f64,
+        shipping_minor: shipping_rp * IDR_MINOR_PER_RUPIAH,
+        subtotal_minor: subtotal * IDR_MINOR_PER_RUPIAH,
+        tax_minor: tax * IDR_MINOR_PER_RUPIAH,
+        total_minor: total * IDR_MINOR_PER_RUPIAH,
         needs_quote,
     })
 }
