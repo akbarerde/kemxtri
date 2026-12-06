@@ -2831,6 +2831,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "kemxtri-activities"
+version = "0.1.0"
+dependencies = [
+ "jiff 0.2.46",
+ "uuid",
+]
+
+[[package]]
 name = "kemxtri-artwork"
 version = "0.1.0"
 dependencies = [

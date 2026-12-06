@@ -8,6 +8,7 @@ members = [
     "crates/production",
     "crates/project-file",
     "crates/organizer-core",
+    "crates/modules/activities",
     "crates/modules/artwork",
     "crates/modules/dataset",
     "crates/modules/finance",
