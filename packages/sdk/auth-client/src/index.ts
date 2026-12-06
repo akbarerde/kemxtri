@@ -1,3 +1,5 @@
+import { oidcActivationUrl } from "./session/landing"
+
 export type DesktopApp = "console" | "studio"
 
 export type AuthOptions = {
@@ -15,6 +17,13 @@ type Activation =
 const AUTH = "/api/auth"
 
 export const oidcLoginPath = `${AUTH}/oidc/start`
+export {
+  oidcActivationUrl,
+  oidcLoginUrl,
+  safeLanding,
+  showSignInFailure,
+  withoutSignInFailure,
+} from "./session/landing"
 export const googleActivationPath = `${AUTH}/google?activate=true`
 
 export async function readAuthOptions(send: typeof fetch = fetch, server = "") {
@@ -77,8 +86,8 @@ function navigationUrl(value: unknown) {
   }
 }
 
-export async function activateWebAccount(input: Activation) {
-  const response = await fetch(`${AUTH}/oidc/activate`, {
+export async function activateWebAccount(input: Activation, next?: string) {
+  const response = await fetch(oidcActivationUrl(next), {
     method: "POST",
     credentials: "same-origin",
     headers: { "Content-Type": "application/json" },

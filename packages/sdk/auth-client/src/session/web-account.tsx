@@ -4,11 +4,13 @@ import {
   activateWebAccount,
   googleActivationPath,
   noteUserActivity,
-  oidcLoginPath,
+  oidcLoginUrl,
   readAuthOptions,
   readWebUser,
+  showSignInFailure,
   signOutWeb,
   watchUserActivity,
+  withoutSignInFailure,
 } from "../index"
 import type { AuthOptions, WebUser } from "../index"
 import { Button, buttonVariants } from "@kemxtri/ui/components/button"
@@ -54,11 +56,14 @@ export function OidcSignIn({
   language = "id",
   failed = false,
   showActivation = false,
+  next,
 }: {
   google: boolean
   language?: Language
   failed?: boolean
   showActivation?: boolean
+  /** A plain path on this site to open after sign-in. */
+  next?: string
 }) {
   const t = copy[language]
   const fields = useId()
@@ -81,14 +86,14 @@ export function OidcSignIn({
             password: String(form.get("password") ?? ""),
           }
         : { method, code: String(form.get("code") ?? "").trim() }
-    const redirected = await activateWebAccount(input).catch(() => false)
+    const redirected = await activateWebAccount(input, next).catch(() => false)
     setError(!redirected)
     setBusy(false)
   }
 
   return (
     <div className="flex w-full max-w-sm flex-col items-start gap-3">
-      <a href={oidcLoginPath} className={buttonVariants()}>
+      <a href={oidcLoginUrl(next)} className={buttonVariants()}>
         {t.signIn}
       </a>
       <p className="text-sm text-muted-foreground">{t.returning}</p>
@@ -177,7 +182,14 @@ export function WebAccount({
         if (controller.signal.aborted) return
         setOptions(available)
         setUser(currentUser)
-        setProblem(new URLSearchParams(window.location.search).has("oidcError"))
+        setProblem(
+          showSignInFailure(Boolean(currentUser), window.location.search)
+        )
+        if (currentUser) {
+          // An old callback link: drop its failure marker so a refresh stays clean.
+          const clean = withoutSignInFailure(window.location.href)
+          if (clean) window.history.replaceState(null, "", clean)
+        }
       })
       .catch(() => undefined)
     return () => controller.abort()
@@ -206,7 +218,6 @@ export function WebAccount({
         >
           {copy[language].signOut}
         </Button>
-        {problem && <p role="alert">{copy[language].failed}</p>}
         {signOutFailed && <p role="alert">{copy[language].signOutFailed}</p>}
       </div>
     )

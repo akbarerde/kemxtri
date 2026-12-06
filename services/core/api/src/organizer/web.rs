@@ -62,15 +62,21 @@ pub(super) async fn contact() -> Json<Value> {
 }
 
 /// The signed-in organizer, or `None` for a visitor without a valid session.
-/// Other accounts (Console users, attendees) count as signed out here, so
-/// they never get an organizer profile.
+/// Platform staff count as signed out here, so they never get an organizer
+/// profile. A buyer may have one: it holds the contact details that prefill a
+/// first application.
 fn session(
     tx: &Tx<'_>,
     headers: &HeaderMap,
     cookie_name: &str,
 ) -> Result<Option<Actor>, CommandError> {
     match authenticate(tx, headers, cookie_name) {
-        Ok(actor) if matches!(actor.kind, UserKind::Organizer | UserKind::OrganizerStaff) => {
+        Ok(actor)
+            if matches!(
+                actor.kind,
+                UserKind::Organizer | UserKind::OrganizerStaff | UserKind::Attendee
+            ) =>
+        {
             Ok(Some(actor))
         }
         Ok(_) => Ok(None),
@@ -92,7 +98,7 @@ fn organizers<T>(
 }
 
 /// The response for a command that failed.
-fn failed(error: CommandError) -> Error {
+pub(super) fn failed(error: CommandError) -> Error {
     match error {
         CommandError::Validation { .. } => invalid(),
         CommandError::Conflict { .. } => (
@@ -100,6 +106,10 @@ fn failed(error: CommandError) -> Error {
             Json(json!({"key":"error.conflict","params":{}})),
         ),
         CommandError::Unauthorized { .. } => unauthorized(),
+        CommandError::Forbidden { .. } => (
+            StatusCode::FORBIDDEN,
+            Json(json!({"key":"error.auth.forbidden","params":{}})),
+        ),
         error => internal(error),
     }
 }
@@ -108,7 +118,7 @@ fn unauthorized() -> Error {
     (StatusCode::UNAUTHORIZED, Json(json!({"error":"session"})))
 }
 
-fn same_origin(organizer: &Organizer, headers: &HeaderMap) -> Result<(), Error> {
+pub(super) fn same_origin(organizer: &Organizer, headers: &HeaderMap) -> Result<(), Error> {
     if headers
         .get(header::ORIGIN)
         .is_some_and(|origin| origin.as_bytes() == organizer.site.origin.as_bytes())

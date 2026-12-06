@@ -27,6 +27,7 @@ pub const MIGRATIONS: ModuleMigrations = ModuleMigrations {
     steps: &[
         (1, include_str!("auth/schema.sql")),
         (2, include_str!("auth/oidc.sql")),
+        (3, include_str!("auth/oidc_next.sql")),
     ],
 };
 

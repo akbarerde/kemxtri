@@ -2,6 +2,7 @@
 //! PostgreSQL through the `kemxtri-organizer` module.
 
 pub mod documents;
+mod onboarding;
 mod web;
 pub(crate) use web::{latest_prices, quote_items_valid};
 
@@ -44,6 +45,14 @@ pub fn router(pool: Pool, config: &Config) -> Router {
         .route(
             "/api/organizer/language",
             get(web::language).post(web::set_language),
+        )
+        .route(
+            "/api/v1/organizers",
+            get(onboarding::list).post(onboarding::start),
+        )
+        .route(
+            "/v1/organizers",
+            get(onboarding::list).post(onboarding::start),
         )
         .layer(DefaultBodyLimit::max(1024 * 1024))
         .layer(axum::middleware::map_response(

@@ -149,8 +149,28 @@ fn site_accepts(site_name: &str, kind: &str, native: bool) -> bool {
         return true;
     }
     match site_name {
-        "organizer" => matches!(kind, "organizer" | "organizerStaff"),
+        "organizer" | "marketplace" => matches!(kind, "attendee" | "organizer" | "organizerStaff"),
+        // Any other site (Team) keeps its earlier rule: this change opens nothing there.
         _ => kind == "attendee",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::site_accepts;
+
+    #[test]
+    fn password_sign_in_lets_one_account_use_both_sites_but_never_staff() {
+        for kind in ["attendee", "organizer", "organizerStaff"] {
+            assert!(site_accepts("organizer", kind, false), "{kind}");
+            assert!(site_accepts("marketplace", kind, false), "{kind}");
+        }
+        assert!(!site_accepts("organizer", "internal", false));
+        assert!(!site_accepts("marketplace", "internal", false));
+        assert!(site_accepts("marketplace", "internal", true));
+        assert!(site_accepts("team", "attendee", false));
+        assert!(!site_accepts("team", "organizer", false));
+        assert!(!site_accepts("team", "internal", false));
     }
 }
 

@@ -377,12 +377,18 @@ pub(super) fn revoke_identity(
     Ok(())
 }
 
+/// A buyer (`attendee`) may open Organizer to start an application, and an
+/// organizer account may buy in Main: one account holds both roles.
 fn app_accepts(app: SessionApp, kind: &str) -> bool {
     match app {
         SessionApp::Main => true,
-        SessionApp::Organizer | SessionApp::Team => {
-            matches!(kind, "organizer" | "organizerStaff" | "internal")
+        SessionApp::Organizer => {
+            matches!(
+                kind,
+                "organizer" | "organizerStaff" | "attendee" | "internal"
+            )
         }
+        SessionApp::Team => matches!(kind, "organizer" | "organizerStaff" | "internal"),
         SessionApp::Console | SessionApp::Studio => kind == "internal",
     }
 }
@@ -476,4 +482,28 @@ pub fn create_session(
     )?;
     crate::access::store::bind_session(tx, &digest(&value), user_id, authenticated_at)?;
     Ok(value)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_account_can_buy_and_open_organizer_but_staff_apps_stay_closed() {
+        for kind in ["attendee", "organizer", "organizerStaff"] {
+            assert!(app_accepts(SessionApp::Main, kind), "{kind} in Main");
+            assert!(
+                app_accepts(SessionApp::Organizer, kind),
+                "{kind} in Organizer"
+            );
+        }
+        assert!(!app_accepts(SessionApp::Team, "attendee"));
+        for app in [SessionApp::Console, SessionApp::Studio] {
+            for kind in ["attendee", "organizer", "organizerStaff"] {
+                assert!(!app_accepts(app, kind), "{kind} in {app:?}");
+            }
+            assert!(app_accepts(app, "internal"));
+        }
+        assert!(!app_accepts(SessionApp::Organizer, "unknown"));
+    }
 }

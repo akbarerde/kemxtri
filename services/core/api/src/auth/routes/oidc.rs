@@ -61,15 +61,36 @@ fn provider(state: &AccountState, site: &Site) -> Result<Arc<Provider>, Error> {
         .ok_or_else(|| error(StatusCode::SERVICE_UNAVAILABLE, "OIDC_UNAVAILABLE"))
 }
 
+/// Where to send the person after sign-in. Anything that is not a plain path on
+/// this site is dropped, so the default landing page applies.
+#[derive(Deserialize, Default)]
+pub(super) struct Landing {
+    next: Option<String>,
+}
+
+pub(super) fn safe_next(value: &str) -> Option<String> {
+    let allowed = value.len() <= 512
+        && value.starts_with('/')
+        && !value.starts_with("//")
+        && !value.starts_with("/api/")
+        && value != "/api"
+        && value
+            .bytes()
+            .all(|byte| (0x21..=0x7e).contains(&byte) && byte != b'\\');
+    allowed.then(|| value.to_owned())
+}
+
 pub(super) async fn start(
     State(state): State<AccountState>,
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
+    Query(landing): Query<Landing>,
 ) -> Reply {
     let site = site(&state, &headers)?;
     provider(&state, site)?;
     limit(&state, peer, &headers).await?;
-    start_web(&state, site, None).await
+    let next = landing.next.as_deref().and_then(safe_next);
+    start_web(&state, site, None, next).await
 }
 
 #[derive(Deserialize)]
@@ -83,6 +104,7 @@ pub(super) async fn activate(
     State(state): State<AccountState>,
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
+    Query(landing): Query<Landing>,
     Json(input): Json<Activation>,
 ) -> Reply {
     let site = allowed(&state, &headers)?;
@@ -123,15 +145,17 @@ pub(super) async fn activate(
         Activation::Recovery { .. } => return Err(invalid()),
     };
     // The client navigates explicitly following the same-origin POST.
-    web_authorization(&state, site, Some(evidence), true).await
+    let next = landing.next.as_deref().and_then(safe_next);
+    web_authorization(&state, site, Some(evidence), true, next).await
 }
 
 pub(super) async fn start_web(
     state: &AccountState,
     site: &Site,
     evidence: Option<(&'static str, String)>,
+    next: Option<String>,
 ) -> Reply {
-    web_authorization(state, site, evidence, false).await
+    web_authorization(state, site, evidence, false, next).await
 }
 
 async fn web_authorization(
@@ -139,6 +163,7 @@ async fn web_authorization(
     site: &Site,
     evidence: Option<(&'static str, String)>,
     json_reply: bool,
+    next: Option<String>,
 ) -> Reply {
     let app = web_app(site);
     let provider = provider(state, site)?;
@@ -159,9 +184,9 @@ async fn web_authorization(
     let (evidence_kind, evidence_value) = evidence.unzip();
     run(&state.pool, move |tx| {
         tx.execute("INSERT INTO accounts.oidc_flows
-                   (state_hash,browser_hash,application,origin,nonce,provider_verifier,evidence_kind,evidence_value,expires_at)
-                   VALUES ($1,$2,$3,$4,$5,$6,$7,$8,now()+interval '5 minutes')",
-                   &[&state_hash,&browser_hash,&app.as_str(),&origin,&auth.nonce,&auth.verifier,&evidence_kind,&evidence_value])?;
+                   (state_hash,browser_hash,application,origin,nonce,provider_verifier,evidence_kind,evidence_value,next_path,expires_at)
+                   VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,now()+interval '5 minutes')",
+                   &[&state_hash,&browser_hash,&app.as_str(),&origin,&auth.nonce,&auth.verifier,&evidence_kind,&evidence_value,&next])?;
         Ok(())
     }).await.map_err(internal)?;
     let mut response = if json_reply {
@@ -290,7 +315,7 @@ pub(super) async fn callback(
     let cookie_name = flow_cookie(&state_hash);
     // The provider sends a person here, so an expired or repeated flow returns
     // to sign-in. Cookies stay: a sign-out must still find a flow in progress.
-    let expired = || Ok(sign_in_redirect(site, "expired"));
+    let expired = || Ok(sign_in_redirect(site, "expired", None));
     let Some(browser) =
         cookie(&headers, &site.cookie_name(&cookie_name)).filter(|value| valid_token(value))
     else {
@@ -304,7 +329,7 @@ pub(super) async fn callback(
             "UPDATE accounts.oidc_flows SET claimed=true
            WHERE state_hash=$1 AND origin=$2 AND browser_hash=$3 AND expires_at>now() AND NOT claimed
            RETURNING application,nonce,provider_verifier,evidence_kind,evidence_value,
-                     native_redirect,native_challenge,native_state,started_at",
+                     native_redirect,native_challenge,native_state,started_at,next_path",
             &[&flow, &origin, &browser_hash],
         )?)
     })
@@ -319,12 +344,14 @@ pub(super) async fn callback(
     let native = read("native_redirect")?
         .zip(read("native_challenge")?)
         .zip(read("native_state")?);
+    let next = read("next_path")?.and_then(|value| safe_next(&value));
     let fail = |error| {
         callback_result(
             site,
             &cookie_name,
             native.as_ref().map(|((url, _), state)| (url, state)),
             Err(error),
+            next.as_deref(),
         )
     };
     let Some(code) = input
@@ -430,6 +457,7 @@ pub(super) async fn callback(
         &cookie_name,
         native.as_ref().map(|((url, _), state)| (url, state)),
         session.as_ref().ok_or("activation_required"),
+        next.as_deref(),
     )
 }
 
@@ -443,6 +471,7 @@ fn callback_result(
     cookie_name: &str,
     native: Option<(&String, &String)>,
     result: Result<&Completion, &str>,
+    next: Option<&str>,
 ) -> Reply {
     let mut response = if let Some((redirect, state)) = native {
         let mut url = loopback(redirect).ok_or_else(failed_flow)?;
@@ -461,11 +490,11 @@ fn callback_result(
                 Redirect::to("/sign-in?oidcDesktop=ready").into_response()
             }
             Ok(Completion::Credential(value)) => {
-                let path = if site.name == "organizer" {
+                let path = next.unwrap_or(if site.name == "organizer" {
                     "/account"
                 } else {
                     "/"
-                };
+                });
                 let mut response = Redirect::to(path).into_response();
                 set_cookie(
                     site,
@@ -476,20 +505,24 @@ fn callback_result(
                 );
                 response
             }
-            Err(reason) => sign_in_redirect(site, reason),
+            Err(reason) => sign_in_redirect(site, reason, next),
         }
     };
     set_cookie(site, &mut response, cookie_name, "", 0);
     Ok(response)
 }
 
-fn sign_in_redirect(site: &Site, reason: &str) -> Response {
-    let path = if site.name == "organizer" {
-        "/sign-in"
-    } else {
-        "/"
-    };
-    Redirect::to(&format!("{path}?oidcError={reason}")).into_response()
+/// Back to sign-in with the reason. Organizer keeps the person's destination, so
+/// the next attempt still ends where they were headed.
+fn sign_in_redirect(site: &Site, reason: &str, next: Option<&str>) -> Response {
+    let organizer = site.name == "organizer";
+    let path = if organizer { "/sign-in" } else { "/" };
+    let mut url = format!("{path}?oidcError={reason}");
+    if let Some(next) = next.filter(|_| organizer) {
+        url.push_str("&next=");
+        url.extend(url::form_urlencoded::byte_serialize(next.as_bytes()));
+    }
+    Redirect::to(&url).into_response()
 }
 
 #[derive(Deserialize)]
@@ -634,4 +667,35 @@ fn provider_failed() -> Error {
 }
 fn failed_flow() -> Error {
     error(StatusCode::UNAUTHORIZED, "OIDC_FLOW_INVALID")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::safe_next;
+
+    #[test]
+    fn next_is_a_plain_path_on_this_site() {
+        for ok in ["/account", "/account?tab=1#top", "/onboarding/abc", "/"] {
+            assert_eq!(safe_next(ok).as_deref(), Some(ok), "{ok}");
+        }
+        let long = format!("/{}", "a".repeat(512));
+        let bad = [
+            "",
+            "account",
+            "//evil.example",
+            "/\\evil.example",
+            "/a\\b",
+            "https://evil.example",
+            "/api/auth/sign-out",
+            "/api",
+            "/a b",
+            "/a\nb",
+            "/a\u{7f}",
+            "/caf\u{e9}",
+            long.as_str(),
+        ];
+        for value in bad {
+            assert_eq!(safe_next(value), None, "{value:?}");
+        }
+    }
 }

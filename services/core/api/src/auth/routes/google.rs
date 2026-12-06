@@ -150,7 +150,8 @@ pub(super) async fn callback(
         return failure();
     };
     if action == "link" {
-        let mut response = super::oidc::start_web(&state, site, Some(("google", info.sub))).await?;
+        let mut response =
+            super::oidc::start_web(&state, site, Some(("google", info.sub)), None).await?;
         set_cookie(site, &mut response, "kemxtri-oauth", "", 0);
         return Ok(response);
     }

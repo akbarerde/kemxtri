@@ -1,4 +1,5 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router"
+import { z } from "zod"
 import { useState } from "react"
 import type { FormEvent } from "react"
 import { Button } from "@kemxtri/ui/components/button"
@@ -23,9 +24,28 @@ import { languages } from "@/lib/i18n/language"
 import { profileLimits, profileSchema } from "@/lib/profile"
 import type { ProfileField } from "@/lib/profile"
 import { OrganizerRequestError, getProfile, saveProfile } from "@/lib/organizer"
+import { OrganizerSwitcher } from "@/components/organizer-switcher"
+import { listOrganizers, selectContext } from "@/lib/organizers"
 
 export const Route = createFileRoute("/_site/_account/account")({
-  loader: () => getProfile(),
+  validateSearch: z.object({
+    organizer: z.string().optional().catch(undefined),
+  }),
+  loaderDeps: ({ search }) => ({ organizer: search.organizer }),
+  loader: async ({ deps }) => {
+    const [profile, contexts] = await Promise.all([
+      getProfile(),
+      listOrganizers().catch(() => undefined),
+    ])
+    return {
+      profile,
+      contexts,
+      selected: contexts && selectContext(contexts, deps.organizer),
+      unknownRequested: Boolean(
+        contexts && deps.organizer && !selectContext(contexts, deps.organizer)
+      ),
+    }
+  },
   component: Account,
 })
 
@@ -34,7 +54,8 @@ const fields = Object.keys(profileLimits) as Array<ProfileField>
 function Account() {
   const t = useT()
   const router = useRouter()
-  const profile = Route.useLoaderData()
+  const { profile, contexts, selected, unknownRequested } =
+    Route.useLoaderData()
   const { user } = Route.useRouteContext()
   const [language, setLanguage] = useState(profile.language)
   const [invalid, setInvalid] = useState<Array<PropertyKey>>([])
@@ -94,6 +115,17 @@ function Account() {
           {t("auth.signOut")}
         </Button>
       </header>
+      {contexts ? (
+        <OrganizerSwitcher
+          contexts={contexts}
+          selected={selected}
+          unknownRequested={unknownRequested}
+        />
+      ) : (
+        <p role="alert" className="text-sm text-destructive">
+          {t("organizers.loadFailed")}
+        </p>
+      )}
       <h2 className="font-heading text-2xl font-semibold">
         {t("account.billing")}
       </h2>

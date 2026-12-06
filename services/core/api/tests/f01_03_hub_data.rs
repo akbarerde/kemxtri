@@ -94,7 +94,8 @@ async fn upgrade_legacy_copy() {
             ("studio", 7),
             ("studio", 8),
             ("hub_data", 1),
-            ("organizer_onboarding", 1)
+            ("organizer_onboarding", 1),
+            ("organizer_onboarding", 2)
         ]
     );
     assert_eq!(before, legacy_fingerprint(&pool).await);

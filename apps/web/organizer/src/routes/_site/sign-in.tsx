@@ -1,9 +1,10 @@
-import { createFileRoute, Link } from "@tanstack/react-router"
+import { createFileRoute, Link, redirect } from "@tanstack/react-router"
 import { z } from "zod"
 import { AuthForm, AuthPage } from "@/components/auth-form"
 import { OidcSignIn } from "@kemxtri/auth-client/session/web"
 import { useLanguage, useT } from "@/lib/i18n"
-import { getAuthOptions } from "@/lib/organizer"
+import { safeNext } from "@/lib/auth-client"
+import { getAuthOptions, getSession } from "@/lib/organizer"
 
 export const Route = createFileRoute("/_site/sign-in")({
   validateSearch: z.object({
@@ -13,6 +14,14 @@ export const Route = createFileRoute("/_site/sign-in")({
     oidcDesktop: z.literal("ready").optional().catch(undefined),
     reset: z.boolean().optional().catch(undefined),
   }),
+  // A person who is already signed in has nothing to fix here: an old callback
+  // link (`oidcError`) or a bookmark goes on to where they were headed.
+  beforeLoad: async ({ search }) => {
+    const session = await getSession().catch(() => null)
+    if (session && !search.oidcDesktop && !search.reset) {
+      throw redirect({ href: safeNext(search.next) })
+    }
+  },
   loader: () => getAuthOptions(),
   component: SignIn,
 })
@@ -42,6 +51,7 @@ function SignIn() {
           language={language}
           failed={Boolean(oidcError)}
           showActivation={reset}
+          next={next ? safeNext(next) : undefined}
         />
       </AuthPage>
     )

@@ -5,6 +5,7 @@ import { legal } from "./id/legal"
 import { account } from "./id/account"
 import { prices } from "./id/prices"
 import { design } from "./id/design"
+import { organizers } from "./id/organizers"
 
 export const id: Messages<typeof en> = {
   ...site,
@@ -12,4 +13,5 @@ export const id: Messages<typeof en> = {
   ...account,
   ...prices,
   ...design,
+  ...organizers,
 } satisfies Record<keyof typeof en, Message>

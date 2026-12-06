@@ -8,6 +8,7 @@ pub mod catalog;
 mod domain;
 mod infrastructure;
 pub mod late_confirmation;
+pub mod onboarding;
 pub mod shipping;
 pub mod tenant;
 

@@ -68,8 +68,10 @@ async fn linking_preserves_identity_and_history_and_revokes_legacy_credentials()
             let mut modules = vec![SYSTEM_MIGRATIONS, auth::MIGRATIONS];
             modules.extend(services::migrations());
             let applied = migrate(&pool, &modules).unwrap();
-            assert_eq!(applied.len(), 1);
-            assert_eq!(applied[0].version, 2);
+            assert_eq!(
+                applied.iter().map(|step| step.version).collect::<Vec<_>>(),
+                [2, 3]
+            );
         }
     })
     .await
