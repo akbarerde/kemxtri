@@ -2092,6 +2092,9 @@ try {
   assert.equal(await sql(`SELECT status FROM system.idempotency WHERE key='${invitationKey}'`), '404')
   await delay(600)
   assert.ok(!api.output.join('').includes(invite.email), 'Rolled-back invitation reached delivery sink')
+  assert.ok(!worker.output.join('').includes(invite.email), 'Rolled-back invitation reached the Worker')
+  assert.equal(await sql('SELECT count(*) FROM notifications.deliveries'), '0')
+  assert.equal(await sql("SELECT count(*) FROM system.jobs WHERE consumer='notifications.email'"), '0')
   assert.deepEqual(await readdir(mailDir), [])
   const privateInvite = { ...invite, email: 'f0108-capture@example.invalid' }
   assert.equal((await rpc('invite_user', privateInvite, randomUUID())).status, 200)
@@ -2100,8 +2103,12 @@ try {
   const link = new URL((await readFile(join(mailDir, linkFile), 'utf8')).trim())
   assert.equal(link.origin, origin)
   assert.ok(link.searchParams.has('token'))
-  assert.ok(!api.output.join('').includes(link.searchParams.get('token')))
-  assert.ok(!api.output.join('').includes(privateInvite.email))
+  for (const child of [api, worker]) {
+    assert.ok(!child.output.join('').includes(link.searchParams.get('token')))
+    assert.ok(!child.output.join('').includes(privateInvite.email))
+  }
+  assert.equal(await sql("SELECT state FROM notifications.deliveries WHERE kind='internal-invitation'"), 'local_captured')
+  assert.equal(await sql("SELECT count(*) FROM notifications.deliveries WHERE recipient IS NOT NULL OR link IS NOT NULL OR display_name IS NOT NULL"), '0')
   console.log('PASS invitation callback remains silent when the handler rolls back and caches 404')
 
   {
@@ -2131,8 +2138,8 @@ try {
     assert.equal(await sql(`SELECT count(*) FROM system.outbox_events WHERE request_key='${keys.race}'`), '1')
     const nonLocal = { email: 'f0108-nonlocal@example.invalid', name: 'Fixture Nonlocal', role: 'staff' }
     assert.equal((await rpc('invite_user', nonLocal, randomUUID())).status, 200)
-    await eventually(() => api.output.join('').includes('kind=internal-invitation status=unconfigured'), 'Nonlocal invitation status missing')
-    assert.ok(!api.output.join('').includes(nonLocal.email))
+    await eventually(() => /kind=internal-invitation notification=[0-9a-f-]{36} status=unconfigured/.test(fallbackWorker.output.join('')), 'Nonlocal invitation status missing')
+    for (const child of [api, fallbackWorker]) assert.ok(!child.output.join('').includes(nonLocal.email))
     assert.deepEqual(await readdir(mailDir), [linkFile])
     const fallbackWriteKey = randomUUID()
     assert.equal((await request(addItem, { body: item('F0108-COMPAT-WRITE'), key: fallbackWriteKey })).status, 201)

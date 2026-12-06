@@ -1,18 +1,17 @@
 //! Internal users, managed by an Owner in Console (Settings → Users). They live
 //! in `accounts.users`, which this process owns, so no extra grant is needed.
 
-use std::time::Duration;
-
 use kemxtri_kernel::message::Message;
 use kemxtri_postgres::{Tx, error::CommandError};
 use serde::Serialize;
-use serde_json::json;
 use uuid::Uuid;
 
 use crate::{
     auth::{digest, email, legacy_sessions_allowed, token},
     config::optional,
     local_mail::MailKind,
+    notifications::{self, Challenge},
+    resend::Locale,
     rpc::{Actor, Role},
 };
 
@@ -206,8 +205,7 @@ pub fn invite(
         "INSERT INTO accounts.links VALUES ($1, $2, 'invite', now() + make_interval(days => $3::int))",
         &[&digest(&value), &id, &(INVITATION_DAYS as i32)],
     )?;
-    let name = name.to_owned();
-    tx.after_commit(move || send_invitation(&address, &name, &value));
+    queue_invitation(tx, &address, name, &value)?;
     load(tx, &id)
 }
 
@@ -217,45 +215,30 @@ fn env(key: &str) -> Option<String> {
         .filter(|value| !value.trim().is_empty())
 }
 
-/// Mails the organizer's reset link. Called after commit so the link already
-/// works. The sending itself runs detached.
-fn send_invitation(address: &str, name: &str, value: &str) {
+/// Queues the organizer's set-password link in the invitation's own transaction, so a
+/// rolled-back invitation sends nothing. The Worker mails it, or captures it locally.
+fn queue_invitation(
+    tx: &Tx<'_>,
+    address: &str,
+    name: &str,
+    value: &str,
+) -> Result<(), CommandError> {
     let origin = env("ORGANIZER_ORIGIN").unwrap_or_else(|| "http://localhost:3002".into());
     let link = format!(
         "{}/reset-password?token={value}",
         origin.trim_end_matches('/')
     );
-    let local = url::Url::parse(&origin).is_ok_and(|url| {
-        matches!(url.scheme(), "http" | "https")
-            && url.host_str().is_some_and(|host| {
-                host == "localhost" || host == "127.0.0.1" || host.ends_with(".localhost")
-            })
-    });
-    let mail = env("RESEND_API_KEY").zip(env("MAIL_FROM"));
-    let (address, name) = (address.to_owned(), name.to_owned());
-    std::thread::spawn(move || {
-        let kind = MailKind::InternalInvitation;
-        let subject = "You're invited to KEMXTRI / Anda diundang ke KEMXTRI";
-        let body = format!(
-            "Hi {name},\n\nSet your KEMXTRI password to sign in to Console and Studio:\n{link}\n\n\
-             Halo {name},\n\nAtur kata sandi KEMXTRI Anda untuk masuk ke Console dan Studio:\n{link}\n"
-        );
-        if let Some((key, from)) = mail {
-            let agent: ureq::Agent = ureq::Agent::config_builder()
-                .timeout_global(Some(Duration::from_secs(10)))
-                .build()
-                .into();
-            let result = agent
-                .post("https://api.resend.com/emails")
-                .header("Authorization", format!("Bearer {key}"))
-                .send_json(
-                    json!({ "from": from, "to": address, "subject": subject, "text": body }),
-                );
-            if result.is_err() {
-                kind.log("provider_failed");
-            }
-        } else {
-            kind.capture(local, &link);
-        }
-    });
+    notifications::enqueue(
+        tx,
+        &Challenge {
+            kind: MailKind::InternalInvitation,
+            locale: Locale::Indonesian,
+            recipient: address,
+            link: &link,
+            name,
+            token_hash: &digest(value),
+            lifetime_seconds: INVITATION_DAYS * 24 * 3600,
+        },
+    )?;
+    Ok(())
 }

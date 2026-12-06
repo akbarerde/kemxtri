@@ -15,7 +15,7 @@ use kemxtri_api::{
     config::{Config, Sites},
     durable,
     events::Events,
-    import, maintenance, organizer, rest, rpc, webhooks,
+    import, maintenance, notifications, organizer, rest, rpc, webhooks,
 };
 use kemxtri_kernel::clock::{Clock, SystemClock};
 use kemxtri_postgres::{Pool, error::CommandError, migrate, require_current, run};
@@ -280,6 +280,8 @@ async fn serve(
         .merge(organizer::router(pool.clone(), &config))
         .merge(rest::router(pool.clone(), &config, events.clone()))
         .merge(durable::operations(pool.clone(), events.clone()))
+        .merge(notifications::operations(pool.clone()))
+        .merge(notifications::webhook_router(pool.clone())?)
         .merge(if durable::compatibility_writer() {
             Router::new()
         } else {

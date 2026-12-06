@@ -13,6 +13,8 @@ use crate::{
 pub fn migrations() -> Vec<ModuleMigrations> {
     let mut modules = vec![SYSTEM_MIGRATIONS, auth::MIGRATIONS];
     modules.extend(services::migrations());
+    // Last: the `notifications` schema itself comes from the Hub data migration.
+    modules.push(crate::notifications::MIGRATIONS);
     modules
 }
 

@@ -297,7 +297,7 @@ fn owner_actor(tx: &Tx<'_>, headers: &HeaderMap) -> Result<Actor, CommandError> 
     Ok(actor)
 }
 
-fn owner(tx: &Tx<'_>, headers: &HeaderMap) -> Result<String, CommandError> {
+pub(crate) fn owner(tx: &Tx<'_>, headers: &HeaderMap) -> Result<String, CommandError> {
     Ok(owner_actor(tx, headers)?.user_id)
 }
 
@@ -683,7 +683,7 @@ fn resolution_result(result: Result<bool, CommandError>) -> Response {
     }
 }
 
-fn operation_error(error: CommandError) -> Response {
+pub(crate) fn operation_error(error: CommandError) -> Response {
     match error {
         CommandError::Unauthorized { .. } => StatusCode::UNAUTHORIZED,
         CommandError::Forbidden { .. } => StatusCode::FORBIDDEN,

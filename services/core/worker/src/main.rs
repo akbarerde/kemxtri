@@ -3,7 +3,7 @@ use std::error::Error;
 use kemxtri_api::{
     backups,
     config::{Config, optional},
-    durable, maintenance,
+    durable, maintenance, notifications,
 };
 use kemxtri_postgres::{Pool, require_current};
 
@@ -25,18 +25,23 @@ fn main() -> Result<(), Box<dyn Error>> {
             let (stop_durable, durable_stop) = tokio::sync::watch::channel(false);
             let durable = (!durable::compatibility_writer())
                 .then(|| tokio::spawn(durable::consume(pool.clone(), durable_stop)));
+            // Queued mail does not depend on the legacy writer: only Core enqueues it.
+            let (stop_mail, mail_stop) = tokio::sync::watch::channel(false);
+            let mail = tokio::spawn(notifications::consume(pool.clone(), mail_stop));
             let jobs = config.as_ref().map(|config| {
                 backups::configure(config);
                 maintenance::spawn(config, pool.clone(), "worker")
             });
             let stopped = tokio::signal::ctrl_c().await;
             let _ = stop_durable.send(true);
+            let _ = stop_mail.send(true);
             if let Some(jobs) = jobs {
                 maintenance::stop(jobs).await;
             }
             if let Some(durable) = durable {
                 let _ = durable.await;
             }
+            let _ = mail.await;
             stopped
         })?;
     Ok(())

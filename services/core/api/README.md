@@ -57,7 +57,7 @@ via their own web dev or preview commands.
 | `XENDIT_BUSINESS_ID`, `XENDIT_CALLBACK_TOKEN` | optional pair | Enable verified Payments API capture intake at `POST /v1/webhooks/xendit` for one configured merchant |
 | `XENDIT_LOOKUP_API_KEY` | optional | Worker credential for read-only Payments API lookup. Capture jobs wait for this credential before lookup. |
 | `XENDIT_LOOKUP_ORIGIN` | `https://api.xendit.co` | Local fixture override accepts only a numeric HTTP loopback origin. |
-| `HUB_LOCAL_MAIL_DIR` | optional | Private directory for invitation links when `ORGANIZER_ORIGIN` is local and Resend is unconfigured |
+| `HUB_LOCAL_MAIL_DIR` | optional | Private directory the Worker writes verification, reset and invitation links to when the link origin is local and Resend is unconfigured. See [local account links](#local-account-links) |
 | `DATA_DIR` | required | Data folder: uploaded files under `files/` and, from hub stage 6, `backups/` |
 | `ORGANIZER_ORIGIN` | `http://localhost:3002` | Dashboard origin; sets cookie names, link targets and the allowed `Origin` |
 | `MARKETPLACE_ORIGIN` | `http://localhost:3000` | Marketplace origin, same use; must differ from the dashboard origin |
@@ -66,8 +66,71 @@ via their own web dev or preview commands.
 | `FILES_DIR` | `$DATA_DIR/files` | Content-addressed file store |
 | `TRUST_PROXY` | `false` | Trust the proxy's `X-Client-IP` for rate limits |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | empty | Both enable Google sign-in |
-| `RESEND_API_KEY`, `MAIL_FROM` | empty | Verification and reset email; blank prints links to the server terminal |
+| `RESEND_API_KEY`, `MAIL_FROM` | empty | Worker only. Both enable Resend delivery of verification, reset and invitation email. Blank keeps the queued email local (see below) |
+| `RESEND_WEBHOOK_SECRET` | empty | Core only. Signing secret (`whsec_…`) that enables `POST /api/v1/webhooks/resend` to project delivery status |
 | `CONTACT_EMAIL`, `CONTACT_PHONE`, `CONTACT_ADDRESS` | empty | Shown on the Contact page |
+
+### Email delivery
+
+Verification, password reset and staff invitation emails go through one queue.
+The request that issues the link also inserts a `notifications.deliveries` row and
+an outbox job, so a rolled-back or replayed operation sends nothing extra. The
+Worker (`kemxtri-worker`) claims the job and sends through Resend with
+`Idempotency-Key: kemxtri-email/<delivery id>`. Retries reuse the same ID and
+payload. The template revision is stored per email, so a rollout never changes a
+queued message. Address, link and name stay in the row only while the email is
+queued. Logs, outbox events, job rows and status carry the opaque delivery ID,
+kind, template version, attempt and status.
+
+An email is skipped as `superseded` when its link was replaced, consumed, expired
+or released, or when the account moved to an identity provider
+(`oidc_issuer IS NOT NULL`). The provider then owns that account's email.
+
+`POST /api/v1/webhooks/resend` verifies the Svix signature and stores each event
+once. The Worker projects `delivered`, `delayed`, `bounced`, `failed`,
+`suppressed` and `complained`, ignoring stale events. Owners (Console session)
+read `GET /api/v1/operations/notifications` for the newest deliveries (filters
+`kind`, `state`, `limit` up to 100, no addresses or links) and
+`GET /api/v1/operations/notifications/{id}` for the state, template version,
+attempts and provider ID. States: `queued`, `accepted`,
+`delayed`, `delivered`, `bounced`, `failed`, `suppressed`, `complained`,
+`local_captured`, `local_capture_failed`, `unconfigured`, `superseded`,
+`expired`, `rejected` and `review`. `review` means the outcome needs an operator,
+for example after the safety cap of 120 attempts or a payload conflict. Reissue
+the link instead of replaying it.
+
+Retries follow time, not a short attempt count: the delay doubles from 10 seconds
+to 15 minutes (a `Retry-After` can only lengthen it) and stops when the link
+expires or 24 hours after the first attempt, the lifetime of the idempotency key.
+A refused API key or sender (401, 403, 422 `invalid_from_address`) keeps the
+email queued until the configuration is fixed. A Worker without a Resend key
+logs a warning and only captures local links. The Worker handles one email per
+500 ms tick, below Resend's default of two requests per second.
+
+### Local account links
+
+For the F01-02 login comparison or a local reset or invitation test, use the
+default HTTP localhost origins and leave the Resend settings blank. Start Core and
+the Worker with `HUB_LOCAL_MAIL_DIR` set to an existing scratch directory that only
+your user can read and that lies outside the served directories and backups.
+After the Worker logs `status=local_captured` for the delivery, read the newest
+`verification-*.txt`, `password-reset-*.txt` or `internal-invitation-*.txt` from
+that directory. Treat the file as a credential and remove it after the test.
+Non-local origins never write files and end as `unconfigured`.
+
+Send the fixture's account requests directly to Core API (`http://127.0.0.1:8080`
+by default) with `Host: localhost:3002` and `Origin: http://localhost:3002`.
+The Vite proxies can replace `Host` and log query strings.
+
+- Login comparison: `POST /api/auth/sign-up/email`, then send the verification
+  link's path and query to the same listener and check the redirect to
+  `/verify-email?verified=true` without following it.
+- Password reset: `POST /api/auth/request-password-reset`. Invitation: use the
+  link captured after `invite_user`. Read the query's `token` locally and send it
+  with `newPassword` as JSON to `POST /api/auth/reset-password` with the same
+  headers. Expect HTTP 204.
+
+Avoid verbose request output, which can expose credentials from URLs or bodies.
 
 `GET /health` returns `200 ok` when the server can reach PostgreSQL, and
 `GET /api/health` returns `{"ok":true}` for the same check. Startup waits up to
@@ -358,9 +421,10 @@ users:
 
 The **Owner** commands `list_users`, `invite_user`, `set_user_role` and
 `set_user_disabled` manage internal accounts (topic `users`). An invitation
-creates a verified user without a password and sends the reset link, valid for a
-week, to the email address; set `RESEND_API_KEY` and `MAIL_FROM` to mail it, or on
-a local origin it is printed in the server log. The last enabled Owner can't be
+creates a verified user without a password and queues the reset link, valid for a
+week, for the email address in the same transaction. The Worker mails it when
+`RESEND_API_KEY` and `MAIL_FROM` are set, or captures it for a local test (see
+[local account links](#local-account-links)). The last enabled Owner can't be
 demoted or disabled (`error.users.lastOwner`); disabling a user deletes their
 sessions, so the next call of a signed-in user answers 401.
 

@@ -56,10 +56,12 @@ try:
         if url.hostname != "postgres" or url.path != "/kemxtri" or url.port not in (None, 5432) or url.query:
             raise ValueError()
     web = c["services"]["web"]["environment"]
+    worker = c["services"]["worker"]["environment"]
     if (
         web["DATA_DIR"] != "/data"
-        or c["services"]["worker"]["environment"]["DATA_DIR"] != "/data"
-        or any(web.get(key) for key in ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "RESEND_API_KEY"))
+        or worker["DATA_DIR"] != "/data"
+        or any(web.get(key) for key in ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "RESEND_WEBHOOK_SECRET"))
+        or any(worker.get(key) for key in ("RESEND_API_KEY", "MAIL_FROM"))
     ):
         raise ValueError()
     for key, domain in zip(keys[:2], domains[:2], strict=True):

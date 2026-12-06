@@ -83,3 +83,7 @@ Harness membuka binary dari `pnpm console:build` dengan profil WebView2 sementar
 | Codex F01-04, hasil regenerasi akhir OpenAPI SHA-256 `f981d2baa7d51ea5ac9e0d90d8bb2dcc735e8d141a3a20bdf1d65cb9eb4be8e7` dan Core debug SHA-256 `3984a228b7d4b1fc88ab2e494bed2eea819726fda81e3822600a5550c21a7b47` | Fixture HTTP lulus 5/5 setelah kontrak menetapkan panjang `Idempotency-Key` 1–100 karakter. Key sintetis 101 karakter menghasilkan `422 error.rpc.invalidIdempotencyKey`.                                                                                                                         |
 
 Workflow mencakup pemeriksaan drift Windows dan perbandingan OpenAPI pada pull request. Pemeriksaan dijalankan secara lokal. Pembanding OpenAPI juga menolak salinan snapshot yang menghapus operasi inventaris dengan exit code 1. [Review independen pada basis `b373544`](t3-thread://v2/cd66508e-9d50-4538-8cd8-5f09de8aee91/thread:delegated-task:command%3Amcp%3Abaec967d-76ba-4cf2-bb7a-bdd7379aa582%3Adelegate-task%3Akemxtri-f01-04-recheck-b373544-v5)
+
+## F01-09 notifikasi email
+
+Uji Rust `f01_09_notifications` (PostgreSQL 17 baru lewat `KEMXTRI_F01_09_DATABASE_URL`, provider palsu) dan `resend_contract` (fixture `resend-notifications.json`) membuktikan antrean, retry, dedup, status dan redaksi. `f01-09-notifications.mjs <core-api> <core-worker>` menjalankan alur HTTP asli di loopback dengan `F01_09_DATABASE_URL` dan `F01_09_PG_CONTAINER`. Semua data sintetis tanpa jaringan provider.

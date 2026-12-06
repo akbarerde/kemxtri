@@ -17,6 +17,9 @@ use uuid::Uuid;
 use super::oidc::Provider;
 use super::{authenticate, cookie, digest, email, hash_password, password_matches, token};
 use crate::config::{Config, Site, Sites, optional};
+use crate::local_mail::MailKind;
+use crate::notifications::{self, Challenge};
+use crate::resend::Locale;
 
 type Error = (StatusCode, Json<serde_json::Value>);
 type Reply = Result<Response, Error>;
@@ -26,7 +29,6 @@ struct AccountState {
     pool: Pool,
     sites: Arc<Sites>,
     trust_proxy: bool,
-    mail: Option<(Arc<str>, Arc<str>)>,
     google: Option<(Arc<str>, Arc<str>)>,
     oidc: Option<Arc<Provider>>,
     /// Confirms passkey logins and credentials. None until an adapter is configured,
@@ -41,9 +43,6 @@ pub fn router(pool: Pool, config: &Config) -> Result<Router, String> {
         pool,
         sites: Arc::new(config.sites.clone()),
         trust_proxy: config.trust_proxy,
-        mail: optional("RESEND_API_KEY")
-            .zip(optional("MAIL_FROM"))
-            .map(|(key, from)| (key.into(), from.into())),
         google: optional("GOOGLE_CLIENT_ID")
             .zip(optional("GOOGLE_CLIENT_SECRET"))
             .map(|(id, secret)| (id.into(), secret.into())),
@@ -361,17 +360,18 @@ async fn sign_up(
     let permit = hashing(&state).await?;
     let address = email.clone();
     let kind = kind_for(site);
-    let link = run(&state.pool, move |tx| {
+    let mail = Mail::new(site, &headers);
+    run(&state.pool, move |tx| {
         let _permit = permit;
         let id = Uuid::now_v7().to_string();
         Audit::new("anonymous:registration", SystemClock.now_unix_ms())
             .set_context(tx, "email_registration_pending_verification")?;
         let inserted = tx.execute("INSERT INTO accounts.users (id,email,name,password,kind) VALUES ($1,$2,$3,$4,$5) ON CONFLICT(email) DO NOTHING",
             &[&id,&address,&name,&hash_password(&input.credentials.password),&kind])?;
-        if inserted == 0 { return Ok(None); }
-        issue_link(tx,&id,"verify").map(Some)
+        if inserted == 0 { return Ok(()); }
+        let value = issue_link(tx,&id,"verify")?;
+        mail.queue(tx, &address, "verify", &value)
     }).await.map_err(internal)?;
-    deliver(&state, site, &headers, email, "verify", link);
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
@@ -428,6 +428,9 @@ async fn sign_out(State(state): State<AccountState>, headers: HeaderMap) -> Repl
     ))
 }
 
+/// Lifetime of the verification and reset links, and of the email that carries them.
+const LINK_SECONDS: i64 = 3600;
+
 fn issue_link(tx: &Tx<'_>, id: &str, purpose: &str) -> Result<String, CommandError> {
     let value = token();
     tx.execute(
@@ -435,8 +438,8 @@ fn issue_link(tx: &Tx<'_>, id: &str, purpose: &str) -> Result<String, CommandErr
         &[&id, &purpose],
     )?;
     tx.execute(
-        "INSERT INTO accounts.links VALUES ($1,$2,$3,now()+interval '1 hour')",
-        &[&digest(&value), &id, &purpose],
+        "INSERT INTO accounts.links VALUES ($1,$2,$3,now()+make_interval(secs => $4))",
+        &[&digest(&value), &id, &purpose, &(LINK_SECONDS as f64)],
     )?;
     Ok(value)
 }
@@ -469,20 +472,22 @@ async fn request_link(
     let site = allowed(&state, &headers)?;
     limit(&state, peer, &headers).await?;
     let email = email(&input.email).ok_or_else(invalid)?;
-    let address = email.clone();
-    let link = run(&state.pool, move |tx| {
+    let mail = Mail::new(site, &headers);
+    run(&state.pool, move |tx| {
         let row = tx.query_opt(
             "SELECT id FROM accounts.users WHERE email=$1 AND NOT disabled AND oidc_issuer IS NULL
              AND (($2='reset' AND (kind<>'internal' OR password IS NOT NULL))
                   OR ($2='verify' AND NOT verified)) FOR UPDATE",
-            &[&address, &purpose],
+            &[&email, &purpose],
         )?;
-        row.map(|row| issue_link(tx, row.try_get(0)?, purpose))
-            .transpose()
+        if let Some(row) = row {
+            let value = issue_link(tx, row.try_get(0)?, purpose)?;
+            mail.queue(tx, &email, purpose, &value)?;
+        }
+        Ok(())
     })
     .await
     .map_err(internal)?;
-    deliver(&state, site, &headers, email, purpose, link);
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
@@ -570,60 +575,51 @@ async fn reset_password(
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
-fn deliver(
-    state: &AccountState,
-    site: &Site,
-    headers: &HeaderMap,
-    email: String,
-    purpose: &str,
-    value: Option<String>,
-) {
-    let Some(value) = value else {
-        return;
-    };
-    let english = cookie(headers, "lang") == Some("en");
-    let (path, subject, body) = match (purpose, english) {
-        ("verify", true) => (
-            "/api/auth/verify-email",
-            "Verify your KEMXTRI email address",
-            "Confirm your KEMXTRI email address",
-        ),
-        ("verify", false) => (
-            "/api/auth/verify-email",
-            "Verifikasi alamat email KEMXTRI Anda",
-            "Konfirmasi alamat email KEMXTRI Anda",
-        ),
-        (_, true) => (
-            "/reset-password",
-            "Reset your KEMXTRI password",
-            "Reset your KEMXTRI password",
-        ),
-        (_, false) => (
-            "/reset-password",
-            "Atur ulang kata sandi KEMXTRI",
-            "Atur ulang kata sandi KEMXTRI Anda",
-        ),
-    };
-    let link = format!("{}{path}?token={value}", site.origin);
-    let mail = state.mail.clone();
-    let local = site.is_local();
-    // Detached, so the response time doesn't reveal whether an email was sent.
-    let delivery = tokio::task::spawn_blocking(move || {
-        if let Some((key, from)) = mail {
-            google::agent().post("https://api.resend.com/emails")
-                .header("Authorization", format!("Bearer {key}"))
-                .send_json(json!({ "from": from.as_ref(), "to": email, "subject": subject, "text": format!("{body}\n\n{link}") }))
-                .map_err(|_| "Resend request failed")?;
-        } else if local {
-            println!("[mail] To: {email}\n{subject}\n{link}");
+/// What the account emails need from the request: the site's origin and the language cookie.
+struct Mail {
+    origin: String,
+    locale: Locale,
+}
+
+impl Mail {
+    fn new(site: &Site, headers: &HeaderMap) -> Self {
+        Self {
+            origin: site.origin.clone(),
+            locale: if cookie(headers, "lang") == Some("en") {
+                Locale::English
+            } else {
+                Locale::Indonesian
+            },
+        }
+    }
+
+    /// Queues the verification or reset email in the transaction that issued the link.
+    /// The Worker sends it, so the response never reveals whether an email exists.
+    fn queue(
+        &self,
+        tx: &Tx<'_>,
+        address: &str,
+        purpose: &str,
+        value: &str,
+    ) -> Result<(), CommandError> {
+        let (kind, path) = if purpose == "verify" {
+            (MailKind::Verification, "/api/auth/verify-email")
         } else {
-            return Err("Email delivery is not configured");
-        }
+            (MailKind::PasswordReset, "/reset-password")
+        };
+        let link = format!("{}{path}?token={value}", self.origin);
+        notifications::enqueue(
+            tx,
+            &Challenge {
+                kind,
+                locale: self.locale,
+                recipient: address,
+                link: &link,
+                name: "",
+                token_hash: &digest(value),
+                lifetime_seconds: LINK_SECONDS,
+            },
+        )?;
         Ok(())
-    });
-    tokio::spawn(async move {
-        if !matches!(delivery.await, Ok(Ok(()))) {
-            eprintln!("KEMXTRI account email delivery failed");
-        }
-    });
+    }
 }
