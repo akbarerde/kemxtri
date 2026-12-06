@@ -54,15 +54,20 @@ def run_service(binary, env, log_path, check, label):
 
 
 def probes(marker):
-    """Success, rejection and error paths. Every request carries the marker in the
-    query, headers and body so a leak into the technical log can be found."""
+    """Success, gate rejection, credential rejection and error paths. Every request
+    carries the marker in the query, an extra header, the cookie, the bearer value
+    and the JSON body, so a leak into the technical log can be found. The origin
+    stays valid on the credential probes so the request reaches the handler."""
     body = json.dumps({"fixture": marker, "email": f"{marker}@example.invalid",
                        "password": marker, "token": marker}).encode()
+    site = {"Host": "main.localhost", "Origin": "http://main.localhost"}
     return [
-        ("success", "GET", f"/api/health?fixture={marker}", None, lambda status: status == 200),
-        ("rejected", "POST", f"/api/v1/rpc/whoami?fixture={marker}", body, lambda status: status in (401, 403)),
-        ("rejected", "POST", "/api/auth/sign-in/email", body, lambda status: 400 <= status < 500),
-        ("error", "GET", f"/api/fixture-missing-{marker}", None, lambda status: status == 404),
+        ("success", "GET", f"/api/health?fixture={marker}", None, {}, (200,)),
+        ("rpc-rejected", "POST", f"/api/v1/rpc/whoami?fixture={marker}", body, {}, (401,)),
+        ("credentials-rejected", "POST", "/api/auth/sign-in/email", body, site, (400, 401, 422)),
+        ("origin-rejected", "POST", "/api/auth/sign-in/email", body,
+         {"Origin": f"http://{marker.lower()}.invalid"}, (403,)),
+        ("error", "GET", f"/api/fixture-missing-{marker}", None, {}, (404,)),
     ]
 
 
@@ -79,15 +84,13 @@ def check_api_log(core, scratch, env):
             address = re.search(rb"KEMXTRI listening on 127\.0\.0\.1:(\d+)", log)
             if address is None:
                 return False
-            for label, method, path, body, accepted in probes(marker):
+            for label, method, path, body, extra, statuses in probes(marker):
                 with closing(HTTPConnection("127.0.0.1", int(address.group(1)), timeout=3)) as connection:
-                    connection.request(method, path, body=body, headers={
-                        "Authorization": f"Bearer {marker}", "Cookie": f"fixture={marker}",
-                        "Content-Type": "application/json", "X-Fixture": marker,
-                        "Origin": f"http://{marker}.invalid",
-                    })
+                    headers = {"Authorization": f"Bearer {marker}", "Cookie": f"fixture={marker}",
+                               "Content-Type": "application/json", "X-Fixture": marker, **extra}
+                    connection.request(method, path, body=body, headers=headers)
                     response = connection.getresponse()
-                    assert accepted(response.status), (label, response.status)
+                    assert response.status in statuses, (label, response.status)
                     if label == "success":
                         health_id = response.getheader("x-request-id")
                         assert health_id
@@ -97,17 +100,21 @@ def check_api_log(core, scratch, env):
 
     logs = run_service(core, {**env, "HOST": "127.0.0.1", "PORT": "0"},
                        scratch / "api.log", query, "API timing probe")
-    assert marker.encode() not in logs
-    assert sorted(label for label, _ in observed) == ["error", "rejected", "rejected", "success"]
+    leak = re.compile(rb"F0110-DUMMY|f0110-dummy", re.IGNORECASE)
+    assert not leak.search(logs)
+    assert sorted(label for label, _ in observed) == sorted(
+        ["success", "rpc-rejected", "credentials-rejected", "origin-rejected", "error"])
     lines = TIMING.findall(logs)
     assert sorted(int(status) for _, status in lines) == sorted(status for _, status in observed)
     assert any(request_id.decode() == health_id for request_id, _ in lines)
+    store = scratch / "timings.db"
     stored = command(sys.executable, "-I", ROOT / "infra/deployment/prod/retain-api-timings.py",
-                     scratch / "timings.db", "--ingest", data=logs)
+                     store, "--ingest", data=logs)
     assert stored.stdout.strip() == f"accepted={len(observed)} expired=0".encode()
-    print(f"API timing: {len(observed)} events (success, 2 rejected, error) accepted with a timestamp, "
-          "zero synthetic marker matches")
-
+    assert not leak.search(stored.stdout + stored.stderr + store.read_bytes())
+    print(f"API timing: {len(observed)} events (health, RPC bearer rejection, credential rejection, "
+          "origin-gate rejection, 404) accepted with a timestamp, zero synthetic marker matches in the "
+          "log, the ingest output and the stored events")
 
 def check_pending_publication(worker, scratch, env, live, dense_archive, now):
     data = scratch / "pending-publication"

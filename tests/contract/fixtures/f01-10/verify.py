@@ -83,24 +83,45 @@ def verify_pilot():
     assert dates["backupExpiresAt"] - dates["backupCreatedAt"] == timedelta(days=30)
 
 
+UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+HEX = re.compile(r"(?<![0-9A-Za-z])[0-9a-fA-F]{32,}(?![0-9A-Za-z])")
+NPWP = re.compile(r"(?<!\d)\d{2}\.\d{3}\.\d{3}\.\d-\d{3}\.\d{3}(?!\d)")
+LONG_NUMBER = re.compile(r"(?<!\d)\d{15,}(?!\d)")
+GROUPED = re.compile(r"(?<!\d)\d{4}(?: \d{4}){3,}(?!\d)")
+
+
+def has_identity_number(text):
+    """True for a run of 15 or more digits, with or without
+    dot or dash separators, four-digit groups separated by spaces, or an NPWP-formatted
+    number. UUIDs and long hex digests are removed first. This file is skipped because
+    its self-test strings are deliberate examples. Shorter account numbers cannot be
+    told apart from other values and are covered by review and by the dummy-value convention, not by this scan."""
+    text = HEX.sub("", UUID.sub("", text))
+    if NPWP.search(text):
+        return True
+    return bool(GROUPED.search(text) or LONG_NUMBER.search(re.sub(r"(?<=\d)[.-](?=\d)", "", text)))
+
+
 def verify_no_identity_numbers():
-    """Fixtures and the evidence document never hold a full identity, tax or account
-    number: a 15-16 digit run or an NPWP-formatted number fails the check."""
-    long_number = re.compile(r"(?<![\w.])\d{15,16}(?![\w.])")
-    npwp = re.compile(r"\d{2}\.\d{3}\.\d{3}\.\d-\d{3}\.\d{3}")
-    files = [path for path in ROOT.iterdir() if path.suffix in {".json", ".sql", ".py"}]
+    """Fixtures, the bundle contents and the evidence document hold no full identity
+    or tax number."""
+    assert has_identity_number("NIK 3171 2345 6789 0123.") and has_identity_number("no.3171234567890123")
+    assert has_identity_number("NPWP 01.234.567.8-901.000") and has_identity_number("31712345678901234")
+    assert not has_identity_number("10000000-0000-4000-8000-000000000001, 1764998400000, 0000-0000-4321")
+    files = [path for path in ROOT.iterdir() if path.suffix in {".json", ".sql", ".py"} and path != Path(__file__).resolve()]
     files.append(ROOT.parents[3] / "docs/evidence/F01-10-DATA-CONTROLS.md")
     for path in files:
-        text = path.read_text(encoding="utf8")
-        assert not long_number.search(text) and not npwp.search(text), path.name
+        assert not has_identity_number(path.read_text(encoding="utf8")), path.name
+    with ZipFile(ROOT / "restore.kemxtri") as bundle:
+        for name in ("project.json", "project.db"):
+            assert not has_identity_number(bundle.read(name).decode("latin-1")), name
     pilot = json.loads((ROOT / "pilot.json").read_text(encoding="utf8"))
     assert all(len(ticket["identityTail"]) <= 4 for ticket in pilot["tickets"])
     return len(files)
-
 
 if __name__ == "__main__":
     verify_bundle()
     verify_pilot()
     scanned = verify_no_identity_numbers()
     print(f"Bundle and pilot fixture verified (SQLite {sqlite3.sqlite_version}); "
-          f"no full identity number in {scanned} files")
+          f"no full identity number in {scanned} files and the bundle")

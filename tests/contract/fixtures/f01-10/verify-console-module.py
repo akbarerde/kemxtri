@@ -2,13 +2,14 @@
 
 The temporary Cargo package sits outside the workspace. It compiles only
 `state.rs` and `backups.rs` from the Console crate with the Kernel and
-desktop-session crates, so no WebView or Tauri build is involved. Run it from
-the repository root with `CARGO_BUILD_JOBS=1`.
+desktop-session crates, so no WebView or Tauri build is involved.
 """
 
 import os
 from pathlib import Path
+import re
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 root = Path(__file__).resolve().parents[4]
@@ -48,5 +49,10 @@ with TemporaryDirectory(prefix="f01-10-console-check-") as temporary:
     env = os.environ.copy()
     env.setdefault("CARGO_TARGET_DIR", str(root / "target"))
     env.update(CARGO_PROFILE_DEV_DEBUG="0", CARGO_PROFILE_TEST_DEBUG="0")
-    subprocess.run(["cargo", "test", "--offline", "--manifest-path", str(scratch / "Cargo.toml"),
-                    "--jobs", "1", "backups::tests"], env=env, check=True)
+    result = subprocess.run(["cargo", "test", "--offline", "--manifest-path", str(scratch / "Cargo.toml"),
+                    "--jobs", "1", "backups::tests"], env=env, check=True, capture_output=True, text=True)
+    print(result.stdout, end="")
+    print(result.stderr, end="", file=sys.stderr)
+    expected = 14
+    passed = [int(count) for count in re.findall(r"test result: ok\. (\d+) passed; 0 failed", result.stdout)]
+    assert passed == [expected], f"expected {expected} passing tests, saw {passed}"
