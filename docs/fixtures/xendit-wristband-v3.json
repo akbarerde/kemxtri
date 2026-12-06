@@ -1,0 +1,159 @@
+{
+  "api_version": "2024-11-11",
+  "invoice": {
+    "id": "fixture-invoice-01",
+    "business_id": "000000000000000000000001",
+    "currency": "IDR",
+    "amount": 150000,
+    "due_at": "2026-12-05T03:00:00Z",
+    "attempts": [
+      {
+        "reference_id": "fixture-wristband-01-a",
+        "payment_request_id": "pr-10000000-0000-4000-8000-000000000001"
+      },
+      {
+        "reference_id": "fixture-wristband-01-b",
+        "payment_request_id": "pr-10000000-0000-4000-8000-000000000002"
+      }
+    ]
+  },
+  "capture": {
+    "event": "payment.capture",
+    "business_id": "000000000000000000000001",
+    "created": "2026-12-05T02:55:02Z",
+    "data": {
+      "business_id": "000000000000000000000001",
+      "reference_id": "fixture-wristband-01-a",
+      "payment_request_id": "pr-10000000-0000-4000-8000-000000000001",
+      "payment_id": "py-10000000-0000-4000-8000-000000000001",
+      "type": "PAY",
+      "country": "ID",
+      "currency": "IDR",
+      "request_amount": 150000,
+      "capture_method": "AUTOMATIC",
+      "channel_code": "QRIS",
+      "status": "SUCCEEDED",
+      "captures": [
+        {
+          "capture_id": "cptr-10000000-0000-4000-8000-000000000001",
+          "capture_timestamp": "2026-12-05T02:55:00Z",
+          "capture_amount": 150000
+        }
+      ],
+      "created": "2026-12-05T02:50:00Z",
+      "updated": "2026-12-05T02:55:00Z"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "exact_then_repeat_then_second_payment",
+      "deliveries": [
+        {
+          "expected": "paid_once"
+        },
+        {
+          "expected": "same_result_no_new_effect"
+        },
+        {
+          "data_overrides": {
+            "reference_id": "fixture-wristband-01-b",
+            "payment_request_id": "pr-10000000-0000-4000-8000-000000000002",
+            "payment_id": "py-10000000-0000-4000-8000-000000000002"
+          },
+          "capture_overrides": {
+            "capture_id": "cptr-10000000-0000-4000-8000-000000000002"
+          },
+          "expected": "second_receipt_one_surplus_refund_for_150000"
+        }
+      ],
+      "expected_effects": { "receipts": 2, "paid_orders": 1, "surplus_refunds": 1 }
+    },
+    {
+      "name": "captured_less_than_invoice",
+      "deliveries": [
+        {
+          "capture_overrides": { "capture_amount": 149999 },
+          "expected": "finance_review"
+        }
+      ],
+      "expected_effects": { "receipts": 1, "paid_orders": 0, "surplus_refunds": 0 }
+    },
+    {
+      "name": "reported_capture_above_request",
+      "deliveries": [
+        {
+          "capture_overrides": { "capture_amount": 150001 },
+          "expected": "finance_review"
+        }
+      ],
+      "expected_effects": { "receipts": 1, "paid_orders": 0, "surplus_refunds": 0 }
+    },
+    {
+      "name": "capture_lookup_pending_then_late_delivery",
+      "deliveries": [
+        {
+          "received_at": "2026-12-05T02:56:00Z",
+          "lookup_overrides": { "status": "PENDING", "captures": [] },
+          "expected": "awaiting_reconciliation"
+        },
+        {
+          "received_at": "2026-12-05T03:10:00Z",
+          "expected": "paid_once_using_original_due_at_comparison"
+        },
+        {
+          "event": "payment.failure",
+          "received_at": "2026-12-05T03:12:00Z",
+          "data_overrides": { "status": "FAILED", "captures": [] },
+          "expected": "paid_state_preserved"
+        }
+      ],
+      "expected_effects": { "receipts": 1, "paid_orders": 1, "surplus_refunds": 0 }
+    },
+    {
+      "name": "capture_after_invoice_due",
+      "deliveries": [
+        {
+          "created": "2026-12-05T03:05:02Z",
+          "received_at": "2026-12-05T03:06:00Z",
+          "data_overrides": { "updated": "2026-12-05T03:05:00Z" },
+          "capture_overrides": { "capture_timestamp": "2026-12-05T03:05:00Z" },
+          "expected": "verified_receipt_requires_late_payment_rules"
+        }
+      ],
+      "expected_effects": { "receipts": 1, "paid_orders": 0, "surplus_refunds": 0 }
+    }
+  ],
+  "surplus_refund": {
+    "requested": {
+      "reference_id": "fixture-surplus-10000000-0000-4000-8000-000000000002",
+      "payment_id": "py-10000000-0000-4000-8000-000000000002",
+      "amount": 150000,
+      "reason": "DUPLICATE"
+    },
+    "response": {
+      "refund_id": "rfd-10000000-0000-4000-8000-000000000001",
+      "reference_id": "fixture-surplus-10000000-0000-4000-8000-000000000002",
+      "business_id": "000000000000000000000001",
+      "payment_id": "py-10000000-0000-4000-8000-000000000002",
+      "status": "PENDING",
+      "amount": 150000,
+      "currency": "IDR",
+      "channel_code": "QRIS",
+      "reason": "DUPLICATE",
+      "created": "2026-12-05T02:56:00Z",
+      "updated": "2026-12-05T02:56:00Z"
+    },
+    "confirmation": {
+      "event": "refund.succeeded",
+      "api_version": "v3",
+      "business_id": "000000000000000000000001",
+      "created": "2026-12-05T03:15:01Z",
+      "data_overrides": { "status": "SUCCEEDED", "updated": "2026-12-05T03:15:00Z" }
+    },
+    "expected": {
+      "after_response": "awaiting_confirmation",
+      "after_confirmation": "funds_returned",
+      "after_repeat": "same_result_no_new_effect"
+    }
+  }
+}
