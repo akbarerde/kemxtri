@@ -3,6 +3,10 @@
 //! and activity from storage and answer a missing design and a foreign one with
 //! the same `forbidden`.
 
+// Handlers answer a refusal with a ready axum `Response` as the `Err` side so
+// `?` can leave a flow early; boxing it would only add noise to every call.
+#![allow(clippy::result_large_err)]
+
 use std::sync::Arc;
 
 use axum::{
@@ -267,7 +271,8 @@ async fn create_design(
             }),
         ))
     };
-    flow.await.map_or_else(|response| response, IntoResponse::into_response)
+    flow.await
+        .map_or_else(|response| response, IntoResponse::into_response)
 }
 
 async fn upload(
@@ -289,7 +294,8 @@ async fn upload(
         .await?;
         Ok::<_, Response>((StatusCode::CREATED, Json(receipt)))
     };
-    flow.await.map_or_else(|response| response, IntoResponse::into_response)
+    flow.await
+        .map_or_else(|response| response, IntoResponse::into_response)
 }
 
 async fn upload_artwork_organizer(
@@ -329,7 +335,8 @@ async fn create_revision(
         .await?;
         Ok::<_, Response>((StatusCode::CREATED, Json(revision)))
     };
-    flow.await.map_or_else(|response| response, IntoResponse::into_response)
+    flow.await
+        .map_or_else(|response| response, IntoResponse::into_response)
 }
 
 async fn create_revision_organizer(
@@ -359,7 +366,8 @@ async fn list(state: Designs, headers: HeaderMap, role: Role, design: String) ->
         .await?;
         Ok::<_, Response>(Json(revisions))
     };
-    flow.await.map_or_else(|response| response, IntoResponse::into_response)
+    flow.await
+        .map_or_else(|response| response, IntoResponse::into_response)
 }
 
 async fn list_organizer(
@@ -428,7 +436,8 @@ async fn approve(
         .await?;
         Ok::<_, Response>(Json(summary))
     };
-    flow.await.map_or_else(|response| response, IntoResponse::into_response)
+    flow.await
+        .map_or_else(|response| response, IntoResponse::into_response)
 }
 
 async fn review(
@@ -446,7 +455,8 @@ async fn review(
         .await?;
         Ok::<_, Response>(Json(summary))
     };
-    flow.await.map_or_else(|response| response, IntoResponse::into_response)
+    flow.await
+        .map_or_else(|response| response, IntoResponse::into_response)
 }
 
 async fn review_sample(

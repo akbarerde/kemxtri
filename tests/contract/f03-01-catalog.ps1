@@ -69,7 +69,8 @@ try {
     Stop-Core
     if ((Invoke-Sql "SELECT count(*) FROM public.schema_migrations WHERE module = 'catalog' AND version = 1") -ne '1') { throw 'catalog v1 was not recorded' }
     Invoke-Sql "INSERT INTO organizer.price_tables (version, json, state, saved_at_ms, changed_by, changed_at_ms) VALUES (9, jsonb_build_object('version',9,'materials',jsonb_build_array(jsonb_build_object('name','Art Paper','tiers',jsonb_build_array(jsonb_build_object('minQty',1,'priceRp',1234)),'minimumQty',1,'gramsPer100',80)),'publishedAtMs',123,'qrRp',0,'numberRp',0,'leadDays',5,'quoteAbove',1000), 'published',123,'import',123)" | Out-Null
-    Invoke-Sql "DROP TABLE catalog.print_template_approvals, catalog.product_variants, catalog.print_template_revisions CASCADE; DELETE FROM public.schema_migrations WHERE module = 'catalog'" | Out-Null
+    # The F03-02 design tables reference these tables; CASCADE reports them as a NOTICE.
+    Invoke-Sql "SET client_min_messages = warning; DROP TABLE catalog.print_template_approvals, catalog.product_variants, catalog.print_template_revisions CASCADE; DELETE FROM public.schema_migrations WHERE module = 'catalog'" | Out-Null
     Start-Core 'upgrade'
     if ((Get-Content $stdout | Select-String -Pattern 'Applied migration catalog v1').Count -ne 1) { throw 'catalog v1 was not applied on upgrade' }
     $old = Invoke-RestMethod -Uri "$origin/api/organizer/prices"

@@ -8,7 +8,7 @@
 import assert from "node:assert/strict"
 import { execFileSync, spawn } from "node:child_process"
 import { createHash, randomBytes, randomUUID } from "node:crypto"
-import { mkdtempSync, rmSync } from "node:fs"
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { createServer } from "node:net"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
@@ -98,6 +98,8 @@ async function main() {
 
   const port = await freePort()
   const origin = `http://127.0.0.1:${port}`
+  // Browser acceptance serves the Organizer app from another origin (see HOLD below).
+  const siteOrigin = process.env.F03_02_SITE_ORIGIN ?? origin
   const core = spawn(coreExe, [], {
     cwd: runRoot,
     windowsHide: true,
@@ -108,7 +110,7 @@ async function main() {
       PORT: String(port),
       DATA_DIR: runRoot,
       FILES_DIR: join(runRoot, "files"),
-      ORGANIZER_ORIGIN: origin,
+      ORGANIZER_ORIGIN: siteOrigin,
       MARKETPLACE_ORIGIN: "http://localhost:3000",
       TRUST_PROXY: "false",
     },
@@ -127,7 +129,7 @@ async function main() {
       await delay(500)
     }
     assert.match(coreLog, /Applied migration design_revisions v1/)
-    const facts = await scenario(origin)
+    const facts = await scenario(origin, siteOrigin)
     // The checkout hooks are Rust APIs for F03-04, so they run on this database.
     execFileSync("cargo", ["test", "--locked", "-j", "1", "-p", "kemxtri-api", "--test", "f03_02_design_store", "--", "--ignored"], {
       stdio: "inherit",
@@ -142,12 +144,20 @@ async function main() {
       },
     })
     console.log("PASS Rust checkout hooks: newest approved revision r2 frozen with template paper-art/r2; other organizer and Studio refused; r1 opens by id")
+    // F03_02_HOLD=<file>: keep Core and the database up for browser acceptance
+    // until that file is deleted. The sessions are synthetic and die with the container.
+    const hold = process.env.F03_02_HOLD
+    if (hold) {
+      writeFileSync(hold, JSON.stringify({ core: origin, site: siteOrigin, cookie: `kemxtri-organizer=${tokens.ownerA}`, organizerId: ids.organizerA, activityId: ids.activityA, design: facts.design, pg: pgName }))
+      console.log(`HOLD ${hold}`)
+      while (existsSync(hold)) await delay(500)
+    }
   } finally {
     core.kill()
   }
 }
 
-async function scenario(origin) {
+async function scenario(origin, siteOrigin) {
   // Synthetic accounts, memberships and sessions. Only owner A holds the permission.
   const digest = (value) => sha(value)
   psql(`
@@ -173,7 +183,7 @@ async function scenario(origin) {
   const organizer = (who, path, init = {}) =>
     fetch(`${origin}/api/organizer/designs${path}`, {
       ...init,
-      headers: { Origin: origin, ...(who ? { Cookie: `kemxtri-organizer=${tokens[who]}` } : {}), ...init.headers },
+      headers: { Origin: siteOrigin, ...(who ? { Cookie: `kemxtri-organizer=${tokens[who]}` } : {}), ...init.headers },
     })
   const studio = (path, init = {}) =>
     fetch(`${origin}/api/v1/studio/designs${path}`, {

@@ -1,66 +1,101 @@
-# F03-02 · Pratinjau desain dan persetujuan per item
+# F03-02 · Editor Organizer, pratinjau Studio dan persetujuan per item
 
-Tahap independen memakai basis `a4ed0c184d5f4029ad818efce51571356db0e7a8` pada `impl/f03-02`. Fixture mewakili satu item Art Paper dengan 31 gelang, trim 225 × 20 mm, nomor 6 pt dan QR 12 mm. Artwork PNG sintetis memakai bidang gelap agar zona tenang putih terlihat pada hasil raster. Ambang modul 0,5 mm dan empat modul per sisi mengikuti pembanding digital F03-01. [F03-02](../business/TASKS.md#f03-02) · [FR-04](../business/PRD.md#fr-04) · [UAT-023](../architecture/TEST-AND-UAT-PLAN.md#uat-023)
+Branch `impl/f03-02` di atas master `3980fa8`. Satu desain per item gelang disimpan sebagai revisi append-only di Core. Organizer membuat pratinjau dan menyetujui revisi yang persis ia lihat. Studio meninjau PDF sampel dari revisi yang sama. Checkout (F03-04) dan Studio membuka revisi yang disetujui walau katalog berubah. Tahap ini hanya pengembangan: tanpa deploy, VPS, push, atau pembelian. [F03-02](../business/TASKS.md#f03-02) · [FR-04](../business/PRD.md#fr-04) · [UAT-023](../architecture/TEST-AND-UAT-PLAN.md#uat-023)
 
-| Bagian | Pemetaan ke perilaku yang diuji |
+## Pemetaan kriteria penerimaan
+
+| Kriteria | Bukti pada kode | Uji |
+| --- | --- | --- |
+| Model canvas, artwork dan merge Studio menjadi satu revisi desain bersama | `kemxtri_merge::design` (`DesignRevision`, `TemplateRevision`, `ProofBinding`) dipakai Core dan mesin Studio. Posisi dari sudut kiri atas dalam mm, ukuran huruf dalam pt, warna tinta. | `f03_02_design` (9 uji), harness langkah 3 |
+| Desain yang sama dari pratinjau Organizer sampai PDF Studio | PNG Organizer dan PDF Studio berasal dari satu proses render. Raster PNG 1.200 × 107 px diturunkan dari PDF yang sama. | Harness langkah 3 dan 5: hash PDF Studio sama dengan PDF yang disetujui Organizer |
+| Unggah artwork privat, posisi nomor/QR, ukuran dan warna | `PUT …/artwork` memeriksa magic bytes dan mem-parse dengan renderer (PNG, JPEG, PDF satu halaman, maksimal 5 MiB). Objek tersimpan per desain dengan SHA-256 dan tidak dapat dibaca silang organizer. | Harness langkah 1, 2 dan 4 |
+| Simpan revisi template/desain, hash aset, hasil persetujuan per item | Tabel `wristbands.designs`, `design_objects`, `design_revisions`, `design_decisions`. Dokumen JSON desain dan template disimpan persis seperti yang di-hash. Keputusan Organizer dan Studio unik per revisi dan tercatat di `audit.audit_logs`. | Harness langkah 8 |
+| Checkout dan Studio membuka revisi yang disetujui walau katalog berubah | `approved_for_checkout` mengembalikan ikatan revisi terbaru yang disetujui. Revisi menyimpan template beserta revisinya sendiri. | Harness langkah 6 dan uji Rust `checkout_freezes_the_latest_approved_revision` |
+| Perubahan terlihat di cetak butuh revisi, pratinjau dan persetujuan baru | Setiap `POST …/revisions` membuat revisi baru. Persetujuan harus menyebut hash pratinjau yang dilihat, jika tidak ditolak `stale`. Studio menolak PDF sampai kedua keputusan ada pada revisi itu. | Harness langkah 4, 5 dan 7. UI menghapus status disetujui saat input berubah |
+
+## Titik akhir
+
+Organizer (cookie sesi, mutasi wajib `Origin` sama dengan situs Organizer, izin `wristbands.orders.create` pada Activity desain):
+
+| Metode dan jalur | Fungsi |
 | --- | --- |
-| Canvas dan merge | Posisi dari sudut kiri atas dalam mm, ukuran huruf dalam pt, dan pilihan warna dipetakan ke elemen teks dan QR pada mesin Studio. Mesin menghasilkan PDF sampel dan raster PNG dari PDF yang sama. |
-| Artwork | Revisi merujuk ID objek privat, SHA-256, dan penempatan Exact, Fit, atau Fill. Aturan Studio dipakai kembali, termasuk pemilihan Exact bila artwork masih dalam toleransi. PNG, JPEG, dan PDF satu halaman tunduk pada batas 5 MiB. |
-| Katalog | Revisi template menyatakan dimensi, zona aman, zona masing-masing fitur, kombinasi fitur, serta batas font dan QR. Kontras QR dihitung dari tinta dan panel yang dikonversi dengan profil ICC Japan Color 2001 Coated. Jalur ini memakai slot lama 225 × 20 mm tanpa bleed. Dimensi atau bleed di luar kemampuan renderer ditolak. |
-| Penomoran | Prefix dinormalkan ke kapital ASCII sebelum render. Pemeriksaan mencakup jumlah item, lebar digit, batas nomor akhir, batas tinta di setiap posisi digit sepanjang rentang, dan batas ruang nominal QR. QR pada PDF sampel memakai digit nol. Reservasi dan alokasi UID menjadi tanggung jawab F03-03. |
-| Persetujuan | Checkout mengambil ikatan pratinjau yang disetujui untuk item yang sama, termasuk hash desain, template, aset, PNG dan PDF. Studio memeriksa persetujuan Organizer dan keputusan teknis Studio pada ikatan yang sama. Keputusan mencatat aktor dan waktu. |
+| `POST /api/organizer/designs` | Membuat desain untuk organizer, Activity dan varian katalog |
+| `PUT /api/organizer/designs/{design}/artwork` | Unggah artwork privat, kembalian struk dengan SHA-256 |
+| `GET` dan `POST /api/organizer/designs/{design}/revisions` | Riwayat revisi dan pembuatan revisi baru (render) |
+| `GET …/revisions/{revision}/preview.png` | PNG persis yang diikat persetujuan |
+| `POST …/revisions/{revision}/approval` | Persetujuan atas hash yang dilihat, idempoten |
 
-## Menyambungkan aplikasi
+Studio (token bearer sesi aplikasi Studio, `Access::Internal`): `PUT …/artwork`, `GET`/`POST …/revisions`, `GET …/preview.png`, `GET …/review-sample.pdf`, `POST …/review`, `GET …/sample.pdf` (hanya setelah kedua keputusan) dan `GET …/ready` di bawah `/api/v1/studio/designs/{design}`. Satu kode galat JSON `{"code": …}` dipakai untuk semua penolakan. Desain yang tidak ada dan milik organizer lain sama-sama dijawab `forbidden`.
 
-1. Core menurunkan hak akses dari sesi dan izin item, termasuk organizer dan Activity, sebelum mengambil desain, keputusan atau objek privat. Endpoint unggah membatasi ukuran sebelum membaca seluruh file dan menghitung hash dari byte asli. Batas template berasal dari revisi katalog yang dipilih. Uji akses lintas scope mencakup unggah, pratinjau, keputusan, dan pengambilan PDF.
-2. Simpan revisi desain dan template secara immutable bersama hash serta objek PNG/PDF. Core dengan izin persiapan memakai `artifacts_for_storage` begitu render selesai. Organizer menampilkan PNG yang persis sama dengan yang diikat oleh persetujuan. Peninjau teknis dengan izin item membuka PDF sampel melalui `review_sample_pdf` sebelum mencatat keputusan. Checkout mengunci kandidat aktif saat menyalin binding dan persetujuan ke snapshot item. Produksi memilih revisi yang diizinkan dalam transaksi yang sama dengan pemeriksaan keputusan. Buat revisi baru untuk perubahan yang terlihat di cetak dan simpan keputusan terdahulu untuk riwayat.
-3. Setelah checkout, ubah revisi katalog lalu buka item lama di Studio. Cek hash PDF, ukuran, aset dan koordinat sesuai pratinjau Organizer. Geser QR pada revisi baru dan verifikasi bahwa preview lama gagal saat menyetujui revisi baru serta Studio baru bisa memakai revisi baru setelah kedua keputusan tercatat. Produksi memakai baris resmi dari manifest. F03-02 tetap terbuka sampai UAT-023 dijalankan melalui aplikasi.
+Kode berada di `services/core/api/src/design/` (`design.sql`, `store.rs`, `routes.rs`), migrasi modul `design_revisions` pada skema `wristbands`. Aplikasi Organizer: `apps/web/organizer/src/routes/_site/_account/designs.new.tsx`, `designs.$designId.tsx`, `src/components/design-editor.tsx`, `src/lib/design-revisions.ts`. Rute `/design-preview` tetap sebagai fixture mode pengembangan yang memakai editor yang sama.
 
-## Perintah uji terarah
+## Integritas data
+
+- Keempat tabel menolak `UPDATE` dan `DELETE` lewat pemicu (`wristbands design records are append-only`).
+- `design_objects.sha256` wajib sama dengan `sha256(bytes)` (CHECK bawaan PostgreSQL). Kunci asing mengikat revisi ke objek artwork, pratinjau dan PDF milik desain yang sama, serta ke `catalog.print_template_revisions`.
+- Revisi mengunci baris desain (`FOR UPDATE`) sehingga nomor revisi berurutan tanpa balapan.
+- Parameter katalog masih berstatus `assumed`. Revisi mencatat status kalibrasi itu dan UI menampilkan peringatan.
+
+## Hasil pengujian (7 Desember 2026)
+
+Lingkungan: Windows 11 10.0.26300, Rust/Cargo 1.100.0, Node 26.13.1, pnpm 11.25.0, Vite 8.3.8, Docker 29.9.3, PostgreSQL 17.12 (`postgres:17`). Satu pekerjaan cargo dengan `-j 1` dan `CARGO_TARGET_DIR=D:/Projects/kemxtri/target`. Semua data sintetis, kontainer PostgreSQL baru dengan nama unik per jalan.
+
+| Gerbang | Perintah | Hasil |
+| --- | --- | --- |
+| Build | `cargo check --locked --offline -j 1 -p kemxtri-merge -p kemxtri-api --all-targets` dan build biner `kemxtri-api` | Lulus. `Cargo.lock` hanya menambah satu dependensi (`kemxtri-merge` pada `kemxtri-api`) |
+| Format | `cargo fmt --all --check` | Lulus |
+| Clippy | `cargo clippy --locked --offline -j 1 -p kemxtri-merge -p kemxtri-api --all-targets -- -D warnings` | Lulus |
+| Uji kode | `cargo test --locked --offline -j 1 -p kemxtri-merge` | 9 uji lulus |
+| Kontrak HTTP + DB | `node tests/contract/f03-02-design.mjs D:/Projects/kemxtri/target/debug/kemxtri-api.exe` | 9 PASS (di bawah) |
+| Regresi F03-01 | `./tests/contract/f03-01-catalog.ps1 D:/Projects/kemxtri/target/debug/kemxtri-api.exe` | Lulus. Satu baris `DROP … CASCADE` kini memakai `client_min_messages = warning` karena kunci asing tabel desain ke tabel katalog menghasilkan NOTICE |
+| Web Organizer | typecheck, ESLint dan prettier pada `apps/web/organizer` | Lulus setelah perubahan terakhir pada rute live |
+
+Harness menjalankan biner Core asli terhadap PostgreSQL baru, menanam pengguna, organizer, Activity, izin dan sesi sintetis, lalu mengeksekusi:
+
+1. Batas akses: Origin asing 403 `origin`, tanpa sesi 401 `signedOut`, organizer lain, Activity lain, dan varian tak dikenal ditolak.
+2. Unggah artwork: struk berhash `a8e5e3ecba23e5b5ec024809536294b4e83d5defe42f6b833625beb110f36bb1` sama dengan byte yang dikirim. Berkas di atas 5 MiB ditolak.
+3. Revisi 1 dengan template `paper-art/r1` (assumed). PNG 1.200 × 107 px berhash sama dengan pratinjau tersimpan. Tata letak tak valid ditolak (`qrZone`, `capacity`, `prefix`, `numberZone`, `artwork`).
+4. Persetujuan butuh hash pratinjau yang tepat dan izin organizer. Pengulangan mengembalikan keputusan pertama.
+5. PDF Studio ditolak (409 `approvalRequired`, `reviewRequired`) sampai persetujuan Organizer dan tinjauan Studio ada. Setelah itu hash PDF sama dengan PDF yang disetujui.
+6. Katalog memasang template r2 (modul QR ≥ 0,6 mm): r1 tetap terbuka byte per byte, sedangkan tata letak yang sama kini gagal `qrZone`.
+7. QR digeser (x 186 mm, y 3,6 mm, 12,7 mm) menjadi revisi 2 dengan hash baru dan tanpa keputusan. Studio membukanya hanya setelah persetujuan dan tinjauan baru, r1 tetap dapat dibuka.
+8. `UPDATE`/`DELETE` pada keempat tabel ditolak. Empat objek tersimpan berhash sama dengan catatannya. Empat baris audit `wristbands.designs.*`.
+9. Uji Rust `checkout_freezes_the_latest_approved_revision` pada basis data itu: `approved_for_checkout` membekukan revisi r2 dengan template `paper-art/r2`, organizer lain dan Studio ditolak, r1 tetap terbuka dengan id.
+
+### Penerimaan di browser (rute live)
+
+Core asli, PostgreSQL baru, dan Vite dev (proksi `/api`, `F03_02_HOLD` pada harness menahan lingkungan). Cookie sesi sintetis disuntik lewat proksi dev sementara karena panel pratinjau memblokir cookie. Perubahan proksi itu tidak dikomit. Hasil:
+
+- Halaman `/designs/{id}` menampilkan riwayat revisi dari Core (Revisi 1 dan 2 berstatus disetujui dan sudah dicek Studio).
+- Unggah PNG sintetis lalu pratinjau dengan QR bawaan menampilkan pesan validasi QR karena template r2 menolaknya.
+- Setelah QR digeser ke x 186, y 3,6 dan 12,7 mm, Revisi 3 terbentuk (PNG 1.200 × 107 px, hash diverifikasi klien terhadap `previewSha256`) dan peringatan "nilai template masih asumsi" tampil.
+- Tombol setujui mengubah status menjadi Disetujui, riwayat menampilkan "Pengecekan Studio menunggu".
+- Mengubah posisi QR sesudahnya menghapus pratinjau dan status disetujui. Pada lebar 390 px tidak ada scroll horizontal.
+
+## Sisa untuk G-VPS dan G-UJI
+
+Butir berikut **tidak diklaim lulus**. Pengguna menunda semua uji fisik, penyedia, VPS dan printer ke gerbang. Tidak ada pembelian atau deploy.
+
+| Gerbang | Butir | Kriteria lulus yang tepat | Cara membuktikan nanti |
+| --- | --- | --- | --- |
+| G-UJI | Cetak fisik dan O-06 | PDF sampel yang disetujui tercetak 225 × 20 mm pada material Art Paper. QR terbaca pemindai pada kondisi cahaya nyata dan nomor terbaca. Dimensi terukur dalam toleransi template | Cetak PDF dari `GET …/sample.pdf`, ukur dengan penggaris/kaliper, pindai QR, simpan foto dan hasil dalam dokumen bukti |
+| G-UJI | Kalibrasi parameter template | Margin, modul QR minimum, kontras dan bleed per varian bukan lagi `assumed` dan memiliki catatan pengukuran | Produksi mengukur pada printer, lalu mempublikasikan revisi template terkalibrasi. Revisi desain lama tetap memakai templatenya sendiri |
+| G-UJI | Penawaran varian pada produksi | Hanya varian terkalibrasi yang ditawarkan di katalog. Checkout (F03-04) menolak kombinasi fitur di luar penawaran | Lewat F03-04 setelah kalibrasi |
+| G-VPS | Penyimpanan objek privat nyata | Artwork, PNG dan PDF berada di object storage privat dengan enkripsi, retensi dan pencadangan. Hash dibaca ulang sama setelah pemulihan | Ganti penyimpanan `bytea` pengembangan dengan adaptor object storage, ulangi harness pada VPS, lalu uji pemulihan cadangan |
+| G-VPS | Cookie sesi dan Origin pada domain nyata | Mutasi Organizer hanya lolos dari origin situs resmi di balik proxy TLS | Jalankan langkah 1 harness terhadap domain staging |
+| G-UJI | Integrasi UI Studio native | Aplikasi Studio membuka revisi lewat `ready` dan `sample.pdf` dan menolak revisi tanpa dua keputusan | F04-02 (manifest Core pada jalur cetak Studio). Di sini hanya API dan kontrak HTTP yang diuji |
+| G-UJI | Pemetaan izin produksi | Izin Studio untuk tinjauan teknis dipetakan ke `platform.production.manage` atau grant khusus yang disepakati | Keputusan produk, lalu uji akses dengan akun Studio nyata |
+| G-UJI | Checkout memakai ikatan beku | Item pesanan menyimpan `ProofBinding` dan `approved_for_checkout` dipakai dalam transaksi checkout | F03-04. Fungsi dan uji Rust sudah ada di sini |
+
+## Reproduksi
 
 ```powershell
-cargo test --locked --offline -j 1 -p kemxtri-merge --test f03_02_design -- --nocapture
+$env:CARGO_BUILD_JOBS = '1'
+$env:CARGO_TARGET_DIR = 'D:/Projects/kemxtri/target'
+cargo build --locked --offline -j 1 -p kemxtri-api --bin kemxtri-api
+node tests/contract/f03-02-design.mjs D:/Projects/kemxtri/target/debug/kemxtri-api.exe
 ```
 
-Penguji Codex pada 5 Desember 2026 memakai Windows 10.0.26300, Rust/Cargo 1.100.0, dan Python 3.15.2. Untuk memakai ulang cache F03-01 tanpa memulai build workspace, penguji mengompilasi sumber `kemxtri-artwork` dan `kemxtri-merge` sebagai rlib lokal dengan `rustc --edition=2024 -Dwarnings -Funsafe-code`, menautkan dependensi artefak F03-01, lalu mengompilasi `crates/modules/merge/tests/f03_02_design.rs` dengan `rustc --test` dan menjalankannya dengan `--nocapture`. Cargo metadata terkunci untuk target Windows, pemeriksaan rustfmt, dan `git diff --check` lulus.
+Untuk uji browser: jalankan harness dengan `F03_02_SITE_ORIGIN=http://localhost:3002` dan `F03_02_HOLD=<berkas>`, lalu jalankan `KEMXTRI_DEV_SERVER=<core dari berkas> pnpm --filter @kemxtri/web-organizer dev`. Hapus berkas hold untuk mengakhiri dan membersihkan kontainer.
 
-Sembilan tes pustaka lulus setelah perbaikan review. Penyimpanan dan pemulihan PNG/PDF berhasil sebelum persetujuan, termasuk akses PDF untuk peninjau. Kotak yang hanya memuat tinta `111111` menolak rentang hingga `111112`. Abu-abu RGB `[115, 115, 115]` gagal mencapai kontras cetak 4,5:1. PNG 451 × 40 dalam toleransi ukuran menghasilkan PDF dan binding yang sama untuk Exact, Fit, dan Fill. PDF sampel Studio berukuran 225 × 20 mm, satu halaman, dengan raster 1.200 × 107 px identik dengan PNG Organizer. Tes memeriksa piksel pada artwork gelap, zona tenang putih, dan modul QR.
-
-| Objek | SHA-256 |
-| --- | --- |
-| Artwork sintetis | `c47eb81d89b6132bb9e4c82ed4c231681e23e0852692141a5592da58dfc28340` |
-| Pratinjau PNG | `a4ce0e5421df8b4ffb8fad9dfc0028fe35f081bfe7e532f57eeb239ae2ea874b` |
-| PDF sampel | `b75a7ce647d7ac98cf608881ae3d84e3547e8ed3f51ee4c209d4528e3bdbf3ed` |
-
-## Editor digital di Organizer
-
-Basis editor adalah `df00aae1285568eadda2324f340a0699bb027966`. Route pengembangan `/design-preview` memakai komponen formulir dan lokalisasi Organizer. Atur jumlah, artwork dan penempatannya, serta posisi, ukuran, warna, prefix dan digit tiap fitur. Perubahan input menghapus pratinjau lama. PNG dibuat oleh mesin Studio melalui adapter fixture lokal. Input dan output diproses di memori. Jalur ini khusus fixture, menerima artwork sintetis, dan hanya dapat dibuka di mode pengembangan. Empat kombinasi fitur tersedia untuk uji digital, dengan status produksi masih menunggu bukti F03-01. Endpoint produksi dan SDK terbit mengikuti integrasi katalog.
-
-Untuk reproduksi dengan cache yang tersedia, kompilasi contoh renderer Rust lalu jalankan dua proses lokal dari akar repositori.
-
-```powershell
-cargo build --locked --offline -j 1 -p kemxtri-merge --example f03_02_preview
-node tests/contract/f03-02-preview.mjs (Resolve-Path target/debug/examples/f03_02_preview.exe).Path
-```
-
-```powershell
-$env:KEMXTRI_DEV_SERVER = 'http://127.0.0.1:3082'
-pnpm --filter organizer dev
-```
-
-Buka `http://localhost:3001/design-preview`. Gunakan PNG sintetis berasio 225:20 atau pilih penempatan yang sesuai. Buat pratinjau, geser QR 1 mm, lalu buat ulang. Coba ukuran QR 10 mm untuk memeriksa pesan validasi. Rute fixture hanya mengembalikan PNG atau kode validasi dan menolak POST dari origin lain.
-
-### Hasil pemeriksaan editor
-
-Codex menguji pada 5 Desember 2026 di Windows 10.0.26300 dengan Rust 1.100.0, Node 26.13.1, pnpm 11.25.0, Vite 8.3.8, dan Chromium headless build 1255. Renderer contoh dan sembilan uji pustaka dikompilasi melalui `rustc` dengan dependensi cache F03-01. Seluruh uji pustaka lulus dan ketiga hash di atas tetap sama pada basis baru. Tidak ada build workspace atau container.
-
-Uji HTTP melalui proxy Vite memakai `node tests/contract/f03-02-preview.mjs <renderer>`. Empat kombinasi fitur serta satu pergeseran QR menghasilkan lima PNG unik berukuran 1.200 × 107 px dengan `Cache-Control: no-store`. Enam kasus invalid mengembalikan 422 (rentang nomor, ukuran modul, zona tenang, kontras, prefix, dan file artwork). POST dari origin lain mengembalikan 403.
-
-Chromium headless membuka route Organizer pada 1.200 × 900 dan 390 × 844. Unggahan PNG sintetis berhasil. Mengubah QR mengosongkan pratinjau lama, ukuran 10 mm menampilkan pesan validasi berbahasa Indonesia, dan keluaran setelah menggeser QR 1 mm identik dengan respons HTTP untuk konfigurasi yang sama. Tombol pratinjau terlihat pada kedua viewport dan tidak ada overflow horizontal pada lebar 390 px. Asersi browser tidak menemukan exception JavaScript. Typecheck, ESLint target, pemeriksaan desain, rustfmt dan whitespace lulus.
-
-| PNG dari editor | SHA-256 |
-| --- | --- |
-| Artwork sintetis dengan nomor dan QR | `2b1139278722dce4bffebd13a04a954615bd7b7af0433bdfd55e5beb35383373` |
-| Desain yang sama setelah QR digeser 1 mm | `99eebc162eeeb46c07dce571d74a2d7bbb4fe49e177a9e8a303585116addd1f0` |
-
-Pemeriksaan ini memakai server fixture lokal. Penerimaan aplikasi dengan katalog resmi, storage privat Core, SDK, checkout, dan Studio menunggu F03-01 serta bukti yang diminta backlog. O-06 ditunda.
+Rute fixture `/design-preview` dan renderer contoh `examples/f03_02_preview.rs` dengan `tests/contract/f03-02-preview.mjs` dipertahankan untuk pemeriksaan editor tanpa Core.

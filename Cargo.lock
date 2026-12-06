@@ -2852,6 +2852,7 @@ dependencies = [
  "kemxtri-finance",
  "kemxtri-inventory",
  "kemxtri-kernel",
+ "kemxtri-merge",
  "kemxtri-organizer",
  "kemxtri-organizer-core",
  "kemxtri-partners",

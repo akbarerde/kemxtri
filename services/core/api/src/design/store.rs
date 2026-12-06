@@ -8,8 +8,8 @@
 //! catalog change cannot reach it.
 
 use kemxtri_merge::design::{
-    Access, Action, ArtworkRef, Decision, DesignError, DesignProof, DesignRevision, Features,
-    Fit, ItemScope, NumberLayer, ProofBinding, QrLayer, RectMm, Sha256Digest, TemplateRevision,
+    Access, Action, ArtworkRef, Decision, DesignError, DesignProof, DesignRevision, Features, Fit,
+    ItemScope, NumberLayer, ProofBinding, QrLayer, RectMm, Sha256Digest, TemplateRevision,
     inspect_artwork,
 };
 use kemxtri_organizer::{
@@ -416,9 +416,11 @@ struct RevisionRow {
 }
 
 fn digest(value: Vec<u8>) -> Result<Sha256Digest, Failure> {
-    value
-        .try_into()
-        .map_err(|_| Failure::Command(CommandError::storage_failure("stored hash has a bad length")))
+    value.try_into().map_err(|_| {
+        Failure::Command(CommandError::storage_failure(
+            "stored hash has a bad length",
+        ))
+    })
 }
 
 fn load_revision(
@@ -464,7 +466,10 @@ impl RevisionRow {
         ProofBinding {
             scope: self.design.scope(),
             design_revision_id: self.id.to_string(),
-            template_revision_id: format!("{}/r{}", self.template_variant_id, self.template_revision),
+            template_revision_id: format!(
+                "{}/r{}",
+                self.template_variant_id, self.template_revision
+            ),
             design_sha256: self.design_sha256,
             template_sha256: self.template_sha256,
             asset_sha256: self.asset_sha256,
@@ -491,11 +496,7 @@ fn object(tx: &Tx<'_>, design_id: Uuid, sha256: &Sha256Digest) -> Result<Vec<u8>
 }
 
 /// Opens the stored proof; its hashes are checked against the stored bytes.
-fn restore(
-    tx: &Tx<'_>,
-    access: &Access,
-    revision: &RevisionRow,
-) -> Result<DesignProof, Failure> {
+fn restore(tx: &Tx<'_>, access: &Access, revision: &RevisionRow) -> Result<DesignProof, Failure> {
     let png = object(tx, revision.design.id, &revision.preview_sha256)?;
     let pdf = object(tx, revision.design.id, &revision.pdf_sha256)?;
     Ok(DesignProof::restore(access, revision.binding(), png, pdf)?)
@@ -728,10 +729,12 @@ fn record_decision(
     let revision = load_revision(tx, &design, revision_id, true)?;
     let proof = restore(tx, &access, &revision)?;
     let seen = seen_binding(&revision, seen)?;
-    let decided = proof.decide(&access, &seen, now_ms).map_err(|error| match error {
-        DesignError::Revision => Failure::Stale,
-        error => Failure::Design(error),
-    })?;
+    let decided = proof
+        .decide(&access, &seen, now_ms)
+        .map_err(|error| match error {
+            DesignError::Revision => Failure::Stale,
+            error => Failure::Design(error),
+        })?;
     let inserted = tx.execute(
         "INSERT INTO wristbands.design_decisions (id, revision_id, kind, actor_id, decided_at_ms, decision)
          VALUES ($1::text::uuid, $2::text::uuid, $3, $4, $5, $6)
