@@ -27,7 +27,6 @@
     "@tanstack/react-router": "catalog:",
     "@tanstack/react-table": "catalog:",
     "@tauri-apps/api": "catalog:",
-    "@tauri-apps/plugin-dialog": "catalog:",
     "@tauri-apps/plugin-http": "catalog:",
     "idb-keyval": "catalog:",
     "react": "catalog:",

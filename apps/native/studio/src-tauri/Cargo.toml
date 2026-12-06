@@ -22,7 +22,6 @@ kemxtri-export.workspace = true
 kemxtri-kernel.workspace = true
 kemxtri-merge.workspace = true
 kemxtri-postgres = { workspace = true, features = ["specta"] }
-kemxtri-production.workspace = true
 kemxtri-project-file.workspace = true
 kemxtri-projects.workspace = true
 rfd.workspace = true

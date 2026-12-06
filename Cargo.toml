@@ -65,7 +65,6 @@ scrypt = { version = "0.11", default-features = false }
 subtle = "2"
 unicode-normalization = "0.1"
 hex = "0.4"
-libc = "0.2"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 http-body = "1"
 postgres = { version = "0.19", features = ["with-serde_json-1"] }
