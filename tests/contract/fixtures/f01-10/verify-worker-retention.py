@@ -19,7 +19,7 @@ import time
 
 
 FIXTURE = Path(__file__).resolve().parent
-ROOT = FIXTURE.parents[2]
+ROOT = FIXTURE.parents[3]
 JAKARTA = timezone(timedelta(hours=7))
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 PUBLICATION = re.compile(rb"Backup made for (\d{4}-\d{2}-\d{2}) job=backup")

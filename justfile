@@ -25,7 +25,7 @@ check:
 
 # Tests of the server workspace (needs PostgreSQL; see services/core/api/README.md).
 test:
-    cargo test --workspace --locked -j 1
+    cargo test --workspace --exclude kemxtri-console --exclude kemxtri-studio --locked -j 1
 
 # Regenerate the OpenAPI contract, the TypeScript clients and the IPC bindings.
 generate:

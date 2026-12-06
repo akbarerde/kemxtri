@@ -13,11 +13,11 @@ Gunakan dua pengajuan, dua pemilik, dan dua pemeriksa dari fixture. Siapkan akun
 
 Basis `a4ed0c184d5f4029ad818efce51571356db0e7a8`, branch `impl/f02-03`. Lingkungan lokal Windows `10.0.26300.0`, `x86_64-pc-windows-msvc`, Rust/Cargo `1.100.0`, Python `3.15.2`. Penguji Codex pada 5 Desember 2026 WIB. Bukti memakai alias sintetis dari fixture.
 
-| Pemeriksaan | Perintah atau bukti | Hasil aktual |
-| --- | --- | --- |
+| Pemeriksaan                              | Perintah atau bukti                                                                                          | Hasil aktual                                                                                                                                                                                                      |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Struktur fixture dan hitungan independen | `python -` dengan parser `json` dan aritmetika `datetime` untuk empat pengiriman pada masing-masing kalender | 18 ID langkah unik. Urutan waktu, offset `+07:00`, serta referensi dokumen, penggantian bukti, riwayat dan retry konsisten. Seluruh 12 tenggat cocok pada kalender tanpa libur, libur nasional, dan cuti bersama. |
-| Kalender kernel | `cargo test --locked --offline -j 1 -p kemxtri-kernel --lib work_calendar::tests` | Build uji `kemxtri-kernel 0.1.0` selesai. Ringkasan runner `5 passed; 0 failed`, mencakup batas tanggal WIB, jam layanan, akhir pekan, libur, dan pergantian tahun. |
-| UAT-002 dan penerimaan F02-03 | Jalankan fixture dengan setiap varian kalender. Cocokkan Console, Core, catatan audit dan pesan hasil. | Terblokir oleh F02-02 dan F01-09. Build Console/Core terintegrasi dan bukti pengiriman masih menunggu. |
+| Kalender kernel                          | `cargo test --locked --offline -j 1 -p kemxtri-kernel --lib work_calendar::tests`                            | Build uji `kemxtri-kernel 0.1.0` selesai. Ringkasan runner `5 passed; 0 failed`, mencakup batas tanggal WIB, jam layanan, akhir pekan, libur, dan pergantian tahun.                                               |
+| UAT-002 dan penerimaan F02-03            | Jalankan fixture dengan setiap varian kalender. Cocokkan Console, Core, catatan audit dan pesan hasil.       | Terblokir oleh F02-02 dan F01-09. Build Console/Core terintegrasi dan bukti pengiriman masih menunggu.                                                                                                            |
 
 ## Pratinjau antrean Console
 
@@ -26,7 +26,7 @@ Route `/organizer-verification` tersedia di menu Penjualan pada Console mode pen
 Jalankan server lokal dan buka `/tests/verification-queue.html` pada port tersebut.
 
 ```powershell
-pnpm --filter console exec vite --host 127.0.0.1 --port 43023 --strictPort
+pnpm --filter @kemxtri/native-console exec vite --host 127.0.0.1 --port 43023 --strictPort
 ```
 
 Jalankan pemeriksaan browser di terminal lain. Siapkan Microsoft Edge dan direktori `node_modules` yang memuat `playwright-core` serta `axe-core`.

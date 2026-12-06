@@ -110,6 +110,8 @@ Port dev tetap: main 3000, auth 3001, organizer 3002, team 3003, Console 3004, S
 | dependensi `libc` di `kemxtri-api` dan `libc` di `[workspace.dependencies]`                                                           | Tidak dipakai di source mana pun.                                                                     |
 | dependensi npm `@tauri-apps/plugin-dialog` di Console                                                                                 | Tidak diimpor dari TypeScript Console (plugin Rust tetap terpasang).                                  |
 
+Catatan tambahan: penunjuk path lama di `docs/business/TASKS.md` (misalnya `crates/postgres`, `packages/session`) sengaja tidak diubah karena isi TASKS tidak boleh berubah; gunakan tabel di atas untuk menerjemahkannya. Komentar di migrasi SQL `catalog.sql` yang menyebut `docs/F03-01-CATALOG-AND-PRINT.md` juga dibiarkan karena berkas migrasi tidak boleh berubah; dokumennya kini `docs/evidence/F03-01-CATALOG-AND-PRINT.md`.
+
 ## Verifikasi
 
 Gerbang dijalankan pada 6 Desember 2026 di worktree `impl/r-01` (Docker PostgreSQL 17 baru dengan proyek `kemxtri-r01-gate`, data sintetis, semua container, volume, network, dan image dihapus sesudahnya).
@@ -122,7 +124,7 @@ Gerbang dijalankan pada 6 Desember 2026 di worktree `impl/r-01` (Docker PostgreS
 | `cargo fmt --all --check`                                                                            | lulus                                                                                                                                                                         |
 | `cargo clippy --locked --workspace --all-targets --features kemxtri-api/client-types -- -D warnings` | lulus (juga memvalidasi `Cargo.lock`)                                                                                                                                         |
 | `pnpm api:core`, `api:client`, `organizer:types`, `bindings`                                         | nol diff pada OpenAPI, klien generated, `commands.gen.ts`, `protocol.gen.ts`, kedua `bindings.ts`                                                                             |
-| `cargo test --locked` (workspace tanpa dua aplikasi Tauri)                                           | semua lulus, 0 gagal                                                                                                                                                          |
+| `cargo test --workspace --exclude kemxtri-console --exclude kemxtri-studio --locked -j 1`            | semua lulus, 0 gagal                                                                                                                                                          |
 | Tes PostgreSQL ignored, satu per satu pada DB terpisah                                               | `prepare_legacy_copy`, `upgrade_legacy_copy` (salinan DB), `empty_tenants_and_rollback` (DB kosong), `import::wipe`, `f01_06_oidc`: lulus                                     |
 | `tests/contract/f03-01-catalog.ps1`                                                                  | lulus (kontainer sendiri, dibersihkan)                                                                                                                                        |
 | `core migrate` dua kali + `verify-schema` pada DB legacy                                             | urutan `system v2, v3, studio v7, v8, hub_data v1, organizer_onboarding v1, catalog v1`; migrate kedua kosong; verify-schema lulus                                            |
