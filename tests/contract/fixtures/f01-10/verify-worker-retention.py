@@ -64,9 +64,9 @@ def probes(marker):
     return [
         ("success", "GET", f"/api/health?fixture={marker}", None, {}, (200,)),
         ("rpc-rejected", "POST", f"/api/v1/rpc/whoami?fixture={marker}", body, {}, (401,)),
-        ("credentials-rejected", "POST", "/api/auth/sign-in/email", body, site, (400, 401, 422)),
+        ("credentials-rejected", "POST", "/api/auth/sign-in/email", body, site, (401,)),
         ("origin-rejected", "POST", "/api/auth/sign-in/email", body,
-         {"Origin": f"http://{marker.lower()}.invalid"}, (403,)),
+         {"Host": "main.localhost", "Origin": f"http://{marker.lower()}.invalid"}, (403,)),
         ("error", "GET", f"/api/fixture-missing-{marker}", None, {}, (404,)),
     ]
 
