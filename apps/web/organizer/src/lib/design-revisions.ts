@@ -92,6 +92,8 @@ export function revisionRenderer(designId: string) {
     layers: LayerInput
   ): Promise<RenderResult<{ revision: Revision }>> {
     if (artworkTooLarge(layers.artwork)) return { error: "artwork" }
+    // Clearing the file input removes the artwork from the next revision too.
+    if (!layers.artwork) artwork = null
     if (
       layers.artwork &&
       !(artwork && sameFile(artwork.file, layers.artwork))

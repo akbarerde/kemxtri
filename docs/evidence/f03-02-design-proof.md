@@ -54,7 +54,7 @@ Harness menjalankan biner Core asli terhadap PostgreSQL baru, menanam pengguna, 
 
 1. Batas akses: Origin asing 403 `origin`, tanpa sesi 401 `signedOut`, organizer lain, Activity lain, dan varian tak dikenal ditolak.
 2. Unggah artwork: struk berhash `a8e5e3ecba23e5b5ec024809536294b4e83d5defe42f6b833625beb110f36bb1` sama dengan byte yang dikirim. Berkas di atas 5 MiB ditolak.
-3. Revisi 1 dengan template `paper-art/r1` (assumed). PNG 1.200 × 107 px berhash sama dengan pratinjau tersimpan. Tata letak tak valid ditolak (`qrZone`, `capacity`, `prefix`, `numberZone`, `artwork`).
+3. Revisi 1 dengan template `paper-art/r1` (assumed). PNG 1.200 × 107 px berhash sama dengan pratinjau tersimpan. Tata letak tak valid ditolak (`qrZone`, `capacity` dan kolom tak dikenal). Kode `prefix`, `numberZone` dan `artwork` dicakup uji pustaka `f03_02_design`, bukan harness HTTP.
 4. Persetujuan butuh hash pratinjau yang tepat dan izin organizer. Pengulangan mengembalikan keputusan pertama.
 5. PDF Studio ditolak (409 `approvalRequired`, `reviewRequired`) sampai persetujuan Organizer dan tinjauan Studio ada. Setelah itu hash PDF sama dengan PDF yang disetujui.
 6. Katalog memasang template r2 (modul QR ≥ 0,6 mm): r1 tetap terbuka byte per byte, sedangkan tata letak yang sama kini gagal `qrZone`.
@@ -86,6 +86,19 @@ Butir berikut **tidak diklaim lulus**. Pengguna menunda semua uji fisik, penyedi
 | G-UJI | Integrasi UI Studio native | Aplikasi Studio membuka revisi lewat `ready` dan `sample.pdf` dan menolak revisi tanpa dua keputusan | F04-02 (manifest Core pada jalur cetak Studio). Di sini hanya API dan kontrak HTTP yang diuji |
 | G-UJI | Pemetaan izin produksi | Izin Studio untuk tinjauan teknis dipetakan ke `platform.production.manage` atau grant khusus yang disepakati | Keputusan produk, lalu uji akses dengan akun Studio nyata |
 | G-UJI | Checkout memakai ikatan beku | Item pesanan menyimpan `ProofBinding` dan `approved_for_checkout` dipakai dalam transaksi checkout | F03-04. Fungsi dan uji Rust sudah ada di sini |
+
+## Tindak lanjut dari review independen
+
+Review Sonnet 5.5 High menyatakan APPROVED tanpa P0/P1. Perbaikan yang sudah masuk: artwork yang dikosongkan di editor tidak lagi terbawa ke revisi berikutnya, dan klaim harness diluruskan. Catatan terbuka (bukan syarat merge) dan pemiliknya:
+
+| Catatan | Pemilik |
+| --- | --- |
+| Checkout membekukan revisi disetujui terbaru, sedangkan `ready` Studio mengikuti revisi yang sudah disetujui dan ditinjau. Checkout dan Studio harus memakai id revisi beku eksplisit, dan checkout menolak bila ada revisi lebih baru yang belum disetujui | F03-04, F04-02 |
+| Margin 1 mm dan kontras QR 4,5 adalah konstanta kode. Setelah kalibrasi katalog perlu kolom parameter sendiri agar status `calibrated` tidak menyembunyikan peringatan asumsi | G-UJI |
+| Kuota dan batas laju unggah/render, batas badan khusus rute JSON, pemisahan peran pemilik dan runtime, serta pemicu `BEFORE TRUNCATE` | G-VPS |
+| Jumlah halaman dan rasio PDF baru diperiksa saat revisi dibuat, bukan saat unggah | F03-04 |
+| Uji kontrak untuk sesi `SessionApp::Studio` dengan `ACCESS_ENFORCEMENT=true`, konkurensi nomor revisi, dan artwork lintas desain | F04-02 |
+| UI: pesan galat 401 dan 500, penyegaran riwayat setelah render, membuka atau menyetujui revisi lama | F03-04 |
 
 ## Reproduksi
 
