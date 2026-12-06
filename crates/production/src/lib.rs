@@ -1,5 +1,9 @@
 //! Production rules the server and Studio must compute the same way.
 
+mod numbering;
+
+pub use numbering::DecimalNumberFormat;
+
 /// Wristbands on one printed sheet.
 pub const SLOTS_PER_SHEET: u32 = 30;
 

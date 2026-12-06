@@ -1,0 +1,11 @@
+hub_active	wristband-01	A1000
+hub_retired	wristband-01	A1001
+local_retired	wristband-01	A1001
+print_artifact	wristband-08	A1001
+local_print	wristband-02	A1002
+print_artifact	wristband-02	A1002
+queued_retirement	wristband-03	A1003
+print_artifact	wristband-04	a1004
+hub_active	wristband-05	VIP-00AF
+print_artifact	wristband-06	Q0000000007
+local_print	wristband-07	0007
