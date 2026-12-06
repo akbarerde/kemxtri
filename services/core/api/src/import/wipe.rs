@@ -110,6 +110,7 @@ pub(super) fn reset(tx: &Tx<'_>, names: &[&str]) -> Result<(), ImportError> {
     }
     if replaced_schema {
         tx.batch(services::HUB_PROJECTIONS)?;
+        tx.batch(services::UID_CAPACITY_GUARD)?;
     }
     Ok(())
 }
@@ -207,6 +208,15 @@ mod tests {
             assert!(tx.query_one("SELECT EXISTS(SELECT FROM wristbands.legacy_issued_codes)", &[])?
                 .get::<_, bool>(0));
             reset(tx, &["studio", "codes"])?;
+            // The Studio schema was recreated; reserved UIDs must stay out of the new registry.
+            assert!(tx
+                .query_one(
+                    "SELECT EXISTS(SELECT FROM pg_trigger WHERE NOT tgisinternal
+                        AND tgname = 'reject_reserved_uid'
+                        AND tgrelid = 'studio.issued_codes'::regclass)",
+                    &[],
+                )?
+                .get::<_, bool>(0));
             tx.batch(PROJECT)?;
             tx.batch(CODE)?;
             let row = tx.query_one(

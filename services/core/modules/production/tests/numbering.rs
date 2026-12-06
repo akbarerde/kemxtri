@@ -88,10 +88,14 @@ fn counts_distinct_exact_codes_from_hub_studio_and_print_history() {
         ])
     );
 
-    let used: HashSet<_> = evidence.iter().map(|&(_, _, code)| code).collect();
+    // Codes are compared in capitals: `a1004` blocks `A1004`, while the stored text stays as printed.
+    let used: HashSet<_> = evidence
+        .iter()
+        .map(|&(_, _, code)| code.to_ascii_uppercase())
+        .collect();
     for (prefix, digits, available) in [
-        ("a1", 3, 996),
-        ("a", 4, 9996),
+        ("a1", 3, 995),
+        ("a", 4, 9995),
         ("q", 10, 9_999_999_999),
         ("", 4, 9_999),
     ] {
@@ -99,8 +103,7 @@ fn counts_distinct_exact_codes_from_hub_studio_and_print_history() {
         let blocked = used.iter().filter(|code| space.contains_code(code)).count() as u64;
         assert_eq!(space.capacity() - blocked, available);
     }
-    assert!(used.contains("a1004"));
-    assert!(!used.contains("A1004"));
+    assert!(used.contains("A1004"));
     assert!(used.contains("VIP-00AF"));
     assert!(!used.contains("VIP00AF"));
 }

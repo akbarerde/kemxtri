@@ -14,6 +14,7 @@ pub mod sales;
 pub mod stock;
 pub mod studio_directory;
 pub mod studio_projects;
+pub mod uid_capacity;
 pub mod users;
 
 use kemxtri_kernel::clock::Clock;
@@ -23,6 +24,11 @@ use crate::rpc::Actor;
 
 pub(crate) const HUB_PROJECTIONS: &str =
     include_str!("../../../migrations/202612050001_hub_projections.sql");
+
+/// The Studio registry trigger that keeps reserved UIDs out of the registry. The
+/// import reset recreates the Studio schema and applies it again.
+pub(crate) const UID_CAPACITY_GUARD: &str =
+    include_str!("../../../migrations/202612060001_uid_capacity_guard.sql");
 
 /// Every ERP module's migrations, in the order they are applied.
 pub fn migrations() -> Vec<ModuleMigrations> {
@@ -61,6 +67,17 @@ pub fn migrations() -> Vec<ModuleMigrations> {
         kemxtri_organizer::catalog::migrations(),
         crate::design::MIGRATIONS,
         crate::access::MIGRATIONS,
+        ModuleMigrations {
+            module: "wristband_uid_capacity",
+            schema: "wristbands",
+            steps: &[(
+                1,
+                concat!(
+                    include_str!("../../../migrations/202612060001_uid_capacity.sql"),
+                    include_str!("../../../migrations/202612060001_uid_capacity_guard.sql")
+                ),
+            )],
+        },
     ]
 }
 

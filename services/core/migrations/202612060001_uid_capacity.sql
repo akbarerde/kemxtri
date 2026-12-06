@@ -1,10 +1,24 @@
--- Candidate reservation schema for isolated F03-03 tests. Core startup does not load it.
+-- F03-03: reserve QR UID capacity before a checkout is billed.
+--
+-- A space is a prefix (0-4 ASCII letters or digits, stored in capitals) plus a
+-- fixed number of digits (1-10). Spaces overlap whenever one's full codes can
+-- equal another's (`A1` + `001` and `A` + `1001` both produce `A1001`), so every
+-- reservation is checked against every code in use: Studio's registry in all
+-- statuses, printed codes found outside the registry, and earlier claims. Code
+-- text is compared exactly; legacy codes keep the text that was printed.
+--
+-- Fail closed: no reservation succeeds until the legacy history is recorded as
+-- complete for the registry's current generation (record_uid_legacy_coverage).
+
 CREATE TABLE wristbands.uid_legacy_coverage (
     singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
     evidence_ref text NOT NULL CHECK (btrim(evidence_ref) <> ''),
-    registry_generation bigint NOT NULL CHECK (registry_generation >= 0)
+    registry_generation bigint NOT NULL CHECK (registry_generation >= 0),
+    recorded_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
 
+-- Codes printed by Studio that never reached studio.issued_codes (unsynchronized
+-- prints, retired local history, print artifacts), exactly as printed.
 CREATE TABLE wristbands.uid_legacy_print_codes (
     code text COLLATE "C" PRIMARY KEY CHECK (code <> '')
 );
@@ -18,6 +32,8 @@ CREATE TABLE wristbands.uid_capacity_reservations (
     PRIMARY KEY (organizer_id, checkout_id)
 );
 
+-- One row per reserved code. The primary key makes a full code belong to one
+-- unit across items, batches, organizers and activities.
 CREATE TABLE wristbands.uid_capacity_claims (
     code text COLLATE "C" PRIMARY KEY,
     organizer_id uuid NOT NULL,
@@ -30,9 +46,37 @@ CREATE TABLE wristbands.uid_capacity_claims (
 CREATE INDEX uid_capacity_claims_by_checkout
     ON wristbands.uid_capacity_claims (organizer_id, checkout_id);
 
+-- Records that the legacy history is complete for the registry as it is now and
+-- adds printed codes found outside it. Run it after the field inventory.
+CREATE FUNCTION wristbands.record_uid_legacy_coverage(p_evidence_ref text, p_print_codes text[])
+RETURNS void LANGUAGE plpgsql SET search_path = pg_catalog SET lock_timeout = '10s' AS $$
+BEGIN
+    IF p_evidence_ref IS NULL OR btrim(p_evidence_ref) = '' OR p_print_codes IS NULL
+       OR array_position(p_print_codes, NULL) IS NOT NULL OR array_position(p_print_codes, '') IS NOT NULL THEN
+        RAISE EXCEPTION 'Invalid UID coverage record' USING ERRCODE = '22023';
+    END IF;
+    LOCK TABLE wristbands.uid_capacity_reservations IN SHARE ROW EXCLUSIVE MODE;
+    LOCK TABLE studio.issued_codes IN SHARE MODE;
+    INSERT INTO wristbands.uid_legacy_print_codes (code)
+    SELECT DISTINCT code FROM unnest(p_print_codes) AS code ON CONFLICT DO NOTHING;
+    INSERT INTO wristbands.uid_legacy_coverage (evidence_ref, registry_generation)
+    VALUES (p_evidence_ref, coalesce((
+        SELECT generation FROM audit.target_generations WHERE target_type = 'studio.issued_codes'
+    ), 0))
+    ON CONFLICT (singleton) DO UPDATE SET evidence_ref = EXCLUDED.evidence_ref,
+        registry_generation = EXCLUDED.registry_generation, recorded_at = clock_timestamp();
+END;
+$$;
+
+-- Reserves every requested space in one transaction, or none of them. A lock held
+-- longer than 10 seconds by another transaction fails with SQLSTATE 55P03 instead
+-- of queueing every checkout behind it. The caller
+-- must run it on the checkout's own transaction, before creating the invoice, so
+-- a failure rolls back the whole checkout. Retrying the same checkout with the same
+-- request and expiry returns the saved reservation.
 CREATE FUNCTION wristbands.reserve_uid_capacity(
     p_organizer uuid, p_checkout uuid, p_items jsonb, p_expires_at timestamptz
-) RETURNS void LANGUAGE plpgsql SET search_path = pg_catalog AS $$
+) RETURNS void LANGUAGE plpgsql SET search_path = pg_catalog SET lock_timeout = '10s' AS $$
 DECLARE
     item record;
     saved wristbands.uid_capacity_reservations%ROWTYPE;
@@ -54,7 +98,8 @@ BEGIN
       FROM items
     HAVING count(*) = count(DISTINCT item_id) AND count(*) > 0
        AND bool_and(prefix ~ '^[A-Za-z0-9]{0,4}$' AND digits IS NOT NULL
-                    AND digits BETWEEN 1 AND 10 AND quantity IS NOT NULL AND quantity > 0);
+                    AND digits BETWEEN 1 AND 10 AND quantity IS NOT NULL
+                    AND quantity BETWEEN 1 AND 1000000);
 
     IF normalized IS NULL THEN
         RAISE EXCEPTION 'Invalid UID reservation items' USING ERRCODE = '22023';
@@ -63,7 +108,9 @@ BEGIN
         RAISE EXCEPTION 'UID reservation requires read committed' USING ERRCODE = '55000';
     END IF;
 
-    -- Every reservation uses the same lock because different formats can overlap.
+    -- Every reservation takes the same lock because different formats can overlap.
+    -- The registry lock keeps Studio from registering a code while the search runs;
+    -- reject_reserved_uid protects the codes once the checkout has committed.
     LOCK TABLE wristbands.uid_capacity_reservations IN SHARE ROW EXCLUSIVE MODE;
     LOCK TABLE studio.issued_codes IN SHARE MODE;
     IF NOT EXISTS (
@@ -103,8 +150,8 @@ BEGIN
         ORDER BY length(prefix) DESC, item_id
     LOOP
         WITH occupied_codes AS (
-            SELECT code COLLATE "C" AS code FROM wristbands.legacy_issued_codes
-            UNION ALL SELECT code FROM wristbands.uid_legacy_print_codes
+            SELECT upper(code COLLATE "C") AS code FROM wristbands.legacy_issued_codes
+            UNION ALL SELECT upper(code) FROM wristbands.uid_legacy_print_codes
             UNION ALL SELECT code FROM wristbands.uid_capacity_claims
         ), occupied_values AS (
             SELECT DISTINCT right(code, item.digits)::bigint AS value
@@ -138,9 +185,10 @@ BEGIN
 END;
 $$;
 
--- Call only after resolving any unsettled payment for this checkout.
+-- Releases a reservation whose deadline has passed. Call it only after resolving
+-- any unsettled payment for this checkout; it returns whether it released one.
 CREATE FUNCTION wristbands.release_expired_uid_capacity(p_organizer uuid, p_checkout uuid)
-RETURNS boolean LANGUAGE plpgsql SET search_path = pg_catalog AS $$
+RETURNS boolean LANGUAGE plpgsql SET search_path = pg_catalog SET lock_timeout = '10s' AS $$
 BEGIN
     LOCK TABLE wristbands.uid_capacity_reservations IN SHARE ROW EXCLUSIVE MODE;
     UPDATE wristbands.uid_capacity_reservations SET released_at = clock_timestamp()

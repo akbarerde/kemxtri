@@ -27,6 +27,11 @@ impl DecimalNumberFormat {
         })
     }
 
+    /// The prefix in capitals.
+    pub fn prefix(&self) -> &str {
+        &self.prefix
+    }
+
     pub fn capacity(&self) -> u64 {
         10_u64.pow(self.digits)
     }
