@@ -3,20 +3,46 @@
   "currency": "IDR",
   "checkout": {
     "channels": {
-      "SYNTH_SINGLE": { "singleFull": "pass", "singlePartial": "pass", "groupSizes": [] },
-      "SYNTH_GROUP": { "singleFull": "pass", "singlePartial": "pass", "groupSizes": [2, 3] },
-      "SYNTH_FULL_ONLY": { "singleFull": "pass", "singlePartial": "fail", "groupSizes": [] },
-      "SYNTH_UNVERIFIED": { "singleFull": "pending", "singlePartial": "pending", "groupSizes": [] }
+      "SYNTH_SINGLE": {
+        "singleFull": "pass",
+        "singlePartial": "pass",
+        "groupSizes": []
+      },
+      "SYNTH_GROUP": {
+        "singleFull": "pass",
+        "singlePartial": "pass",
+        "groupSizes": [2, 3]
+      },
+      "SYNTH_FULL_ONLY": {
+        "singleFull": "pass",
+        "singlePartial": "fail",
+        "groupSizes": []
+      },
+      "SYNTH_UNVERIFIED": {
+        "singleFull": "pending",
+        "singlePartial": "pending",
+        "groupSizes": []
+      }
     },
     "snapshots": {
       "single": {
         "quantityByType": { "regular": 1 },
-        "configured": ["SYNTH_SINGLE", "SYNTH_GROUP", "SYNTH_FULL_ONLY", "SYNTH_UNVERIFIED"],
+        "configured": [
+          "SYNTH_SINGLE",
+          "SYNTH_GROUP",
+          "SYNTH_FULL_ONLY",
+          "SYNTH_UNVERIFIED"
+        ],
         "expectedOptions": ["SYNTH_SINGLE", "SYNTH_GROUP"]
       },
       "mixedPair": {
         "quantityByType": { "regular": 1, "vip": 1 },
-        "configured": ["SYNTH_SINGLE", "SYNTH_GROUP", "SYNTH_FULL_ONLY", "SYNTH_UNVERIFIED"],
+        "configured": [
+          "SYNTH_SINGLE",
+          "SYNTH_GROUP",
+          "SYNTH_FULL_ONLY",
+          "SYNTH_UNVERIFIED"
+        ],
         "expectedOptions": ["SYNTH_GROUP"]
       },
       "sameTypePair": {
@@ -126,7 +152,9 @@
       "paymentId": "synth-payment-full",
       "paidAt": "2026-12-01T09:00:00+07:00",
       "paid": 200000,
-      "tickets": [{ "id": "synth-full-1", "priceAfterDiscount": 200000, "serviceFee": 0 }],
+      "tickets": [
+        { "id": "synth-full-1", "priceAfterDiscount": 200000, "serviceFee": 0 }
+      ],
       "refunds": [
         {
           "ticketId": "synth-full-1",
@@ -143,7 +171,13 @@
       "paymentId": "synth-payment-partial",
       "paidAt": "2026-12-01T09:00:00+07:00",
       "paid": 210000,
-      "tickets": [{ "id": "synth-partial-1", "priceAfterDiscount": 200000, "serviceFee": 10000 }],
+      "tickets": [
+        {
+          "id": "synth-partial-1",
+          "priceAfterDiscount": 200000,
+          "serviceFee": 10000
+        }
+      ],
       "refunds": [
         {
           "ticketId": "synth-partial-1",
@@ -160,7 +194,13 @@
       "paymentId": "synth-payment-group-channel-full",
       "paidAt": "2026-12-01T09:00:00+07:00",
       "paid": 200000,
-      "tickets": [{ "id": "synth-group-full-1", "priceAfterDiscount": 200000, "serviceFee": 0 }],
+      "tickets": [
+        {
+          "id": "synth-group-full-1",
+          "priceAfterDiscount": 200000,
+          "serviceFee": 0
+        }
+      ],
       "refunds": [
         {
           "ticketId": "synth-group-full-1",
@@ -177,7 +217,13 @@
       "paymentId": "synth-payment-group-channel-partial",
       "paidAt": "2026-12-01T09:00:00+07:00",
       "paid": 210000,
-      "tickets": [{ "id": "synth-group-partial-1", "priceAfterDiscount": 200000, "serviceFee": 10000 }],
+      "tickets": [
+        {
+          "id": "synth-group-partial-1",
+          "priceAfterDiscount": 200000,
+          "serviceFee": 10000
+        }
+      ],
       "refunds": [
         {
           "ticketId": "synth-group-partial-1",
@@ -195,9 +241,21 @@
       "paidAt": "2026-12-01T09:00:00+07:00",
       "paid": 480000,
       "tickets": [
-        { "id": "synth-group-1", "priceAfterDiscount": 100000, "serviceFee": 10000 },
-        { "id": "synth-group-2", "priceAfterDiscount": 150000, "serviceFee": 10000 },
-        { "id": "synth-group-3", "priceAfterDiscount": 200000, "serviceFee": 10000 }
+        {
+          "id": "synth-group-1",
+          "priceAfterDiscount": 100000,
+          "serviceFee": 10000
+        },
+        {
+          "id": "synth-group-2",
+          "priceAfterDiscount": 150000,
+          "serviceFee": 10000
+        },
+        {
+          "id": "synth-group-3",
+          "priceAfterDiscount": 200000,
+          "serviceFee": 10000
+        }
       ],
       "refunds": [
         {
@@ -255,8 +313,16 @@
       "paidAt": "2026-12-01T09:00:00+07:00",
       "paid": 270000,
       "tickets": [
-        { "id": "synth-pair-1", "priceAfterDiscount": 100000, "serviceFee": 10000 },
-        { "id": "synth-pair-2", "priceAfterDiscount": 150000, "serviceFee": 10000 }
+        {
+          "id": "synth-pair-1",
+          "priceAfterDiscount": 100000,
+          "serviceFee": 10000
+        },
+        {
+          "id": "synth-pair-2",
+          "priceAfterDiscount": 150000,
+          "serviceFee": 10000
+        }
       ],
       "refunds": [
         {

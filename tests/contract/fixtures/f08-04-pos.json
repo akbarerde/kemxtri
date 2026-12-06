@@ -5,8 +5,16 @@
   "currency": "IDR",
   "outlet": "outlet-demo",
   "sessions": {
-    "pagi": { "closed_at": "2026-12-05T12:00:00+07:00", "cash_open": 100000, "cash_close": 100000 },
-    "sore": { "closed_at": "2026-12-05T18:00:00+07:00", "cash_open": 100000, "cash_close": 100000 }
+    "pagi": {
+      "closed_at": "2026-12-05T12:00:00+07:00",
+      "cash_open": 100000,
+      "cash_close": 100000
+    },
+    "sore": {
+      "closed_at": "2026-12-05T18:00:00+07:00",
+      "cash_open": 100000,
+      "cash_close": 100000
+    }
   },
   "sales": [
     {
@@ -32,91 +40,192 @@
   "menu_price_at_return": { "minuman": 24000, "camilan": 10000 },
   "returns": [
     {
-      "reference_id": "retur-penuh", "payment_id": "py-demo-penuh", "refund_id": "rfd-demo-penuh",
-      "session": "sore", "lines": [{ "id": "minuman", "units": 2 }], "amount": 34000
+      "reference_id": "retur-penuh",
+      "payment_id": "py-demo-penuh",
+      "refund_id": "rfd-demo-penuh",
+      "session": "sore",
+      "lines": [{ "id": "minuman", "units": 2 }],
+      "amount": 34000
     },
     {
-      "reference_id": "retur-unit-1", "payment_id": "py-demo-parsial", "refund_id": "rfd-demo-unit-1",
-      "session": "sore", "lines": [{ "id": "minuman", "units": 1 }], "amount": 17000
+      "reference_id": "retur-unit-1",
+      "payment_id": "py-demo-parsial",
+      "refund_id": "rfd-demo-unit-1",
+      "session": "sore",
+      "lines": [{ "id": "minuman", "units": 1 }],
+      "amount": 17000
     },
     {
-      "reference_id": "retur-baris-lain", "payment_id": "py-demo-parsial", "refund_id": "rfd-demo-baris-lain",
-      "session": "sore", "lines": [{ "id": "camilan", "units": 1 }], "amount": 8000
+      "reference_id": "retur-baris-lain",
+      "payment_id": "py-demo-parsial",
+      "refund_id": "rfd-demo-baris-lain",
+      "session": "sore",
+      "lines": [{ "id": "camilan", "units": 1 }],
+      "amount": 8000
     },
     {
-      "reference_id": "retur-unit-2", "payment_id": "py-demo-parsial", "refund_id": "rfd-demo-unit-2",
-      "session": "sore", "lines": [{ "id": "minuman", "units": 1 }], "amount": 17000
+      "reference_id": "retur-unit-2",
+      "payment_id": "py-demo-parsial",
+      "refund_id": "rfd-demo-unit-2",
+      "session": "sore",
+      "lines": [{ "id": "minuman", "units": 1 }],
+      "amount": 17000
     }
   ],
   "capture_pending": {
-    "payment_request_id": "pr-demo-parsial", "reference_id": "pos-parsial",
-    "status": "REQUIRES_ACTION", "pos_status": "AWAITING_CONFIRMATION", "request_amount": 42000
+    "payment_request_id": "pr-demo-parsial",
+    "reference_id": "pos-parsial",
+    "status": "REQUIRES_ACTION",
+    "pos_status": "AWAITING_CONFIRMATION",
+    "request_amount": 42000
   },
   "captures": [
     {
-      "event": "payment.capture", "business_id": "merchant-demo", "channel_code": "SHOPEEPAY", "currency": "IDR",
-      "payment_request_id": "pr-demo-penuh", "payment_id": "py-demo-penuh", "reference_id": "pos-penuh",
-      "status": "SUCCEEDED", "amount": 34000, "confirmed_at": "2026-12-05T10:00:00+07:00"
+      "event": "payment.capture",
+      "business_id": "merchant-demo",
+      "channel_code": "SHOPEEPAY",
+      "currency": "IDR",
+      "payment_request_id": "pr-demo-penuh",
+      "payment_id": "py-demo-penuh",
+      "reference_id": "pos-penuh",
+      "status": "SUCCEEDED",
+      "amount": 34000,
+      "confirmed_at": "2026-12-05T10:00:00+07:00"
     },
     {
-      "event": "payment.capture", "business_id": "merchant-demo", "channel_code": "SHOPEEPAY", "currency": "IDR",
-      "payment_request_id": "pr-demo-parsial", "payment_id": "py-demo-parsial", "reference_id": "pos-parsial",
-      "status": "SUCCEEDED", "amount": 42000, "confirmed_at": "2026-12-05T11:00:00+07:00"
+      "event": "payment.capture",
+      "business_id": "merchant-demo",
+      "channel_code": "SHOPEEPAY",
+      "currency": "IDR",
+      "payment_request_id": "pr-demo-parsial",
+      "payment_id": "py-demo-parsial",
+      "reference_id": "pos-parsial",
+      "status": "SUCCEEDED",
+      "amount": 42000,
+      "confirmed_at": "2026-12-05T11:00:00+07:00"
     }
   ],
   "refund_pending": {
-    "refund_id": "rfd-demo-unit-2", "reference_id": "retur-unit-2", "payment_id": "py-demo-parsial",
-    "status": "PENDING", "amount": 17000, "observed_at": "2026-12-05T17:58:00+07:00"
+    "refund_id": "rfd-demo-unit-2",
+    "reference_id": "retur-unit-2",
+    "payment_id": "py-demo-parsial",
+    "status": "PENDING",
+    "amount": 17000,
+    "observed_at": "2026-12-05T17:58:00+07:00"
   },
   "refunds": [
     {
-      "event": "refund.succeeded", "business_id": "merchant-demo", "channel_code": "SHOPEEPAY", "currency": "IDR",
-      "refund_id": "rfd-demo-penuh", "reference_id": "retur-penuh", "payment_id": "py-demo-penuh",
-      "status": "SUCCEEDED", "amount": 34000, "confirmed_at": "2026-12-05T13:00:00+07:00"
+      "event": "refund.succeeded",
+      "business_id": "merchant-demo",
+      "channel_code": "SHOPEEPAY",
+      "currency": "IDR",
+      "refund_id": "rfd-demo-penuh",
+      "reference_id": "retur-penuh",
+      "payment_id": "py-demo-penuh",
+      "status": "SUCCEEDED",
+      "amount": 34000,
+      "confirmed_at": "2026-12-05T13:00:00+07:00"
     },
     {
-      "event": "refund.succeeded", "business_id": "merchant-demo", "channel_code": "SHOPEEPAY", "currency": "IDR",
-      "refund_id": "rfd-demo-unit-1", "reference_id": "retur-unit-1", "payment_id": "py-demo-parsial",
-      "status": "SUCCEEDED", "amount": 17000, "confirmed_at": "2026-12-05T14:00:00+07:00"
+      "event": "refund.succeeded",
+      "business_id": "merchant-demo",
+      "channel_code": "SHOPEEPAY",
+      "currency": "IDR",
+      "refund_id": "rfd-demo-unit-1",
+      "reference_id": "retur-unit-1",
+      "payment_id": "py-demo-parsial",
+      "status": "SUCCEEDED",
+      "amount": 17000,
+      "confirmed_at": "2026-12-05T14:00:00+07:00"
     },
     {
-      "event": "refund.succeeded", "business_id": "merchant-demo", "channel_code": "SHOPEEPAY", "currency": "IDR",
-      "refund_id": "rfd-demo-baris-lain", "reference_id": "retur-baris-lain", "payment_id": "py-demo-parsial",
-      "status": "SUCCEEDED", "amount": 8000, "confirmed_at": "2026-12-05T16:00:00+07:00"
+      "event": "refund.succeeded",
+      "business_id": "merchant-demo",
+      "channel_code": "SHOPEEPAY",
+      "currency": "IDR",
+      "refund_id": "rfd-demo-baris-lain",
+      "reference_id": "retur-baris-lain",
+      "payment_id": "py-demo-parsial",
+      "status": "SUCCEEDED",
+      "amount": 8000,
+      "confirmed_at": "2026-12-05T16:00:00+07:00"
     },
     {
-      "event": "refund.succeeded", "business_id": "merchant-demo", "channel_code": "SHOPEEPAY", "currency": "IDR",
-      "refund_id": "rfd-demo-unit-2", "reference_id": "retur-unit-2", "payment_id": "py-demo-parsial",
-      "status": "SUCCEEDED", "amount": 17000, "confirmed_at": "2026-12-05T18:04:00+07:00"
+      "event": "refund.succeeded",
+      "business_id": "merchant-demo",
+      "channel_code": "SHOPEEPAY",
+      "currency": "IDR",
+      "refund_id": "rfd-demo-unit-2",
+      "reference_id": "retur-unit-2",
+      "payment_id": "py-demo-parsial",
+      "status": "SUCCEEDED",
+      "amount": 17000,
+      "confirmed_at": "2026-12-05T18:04:00+07:00"
     }
   ],
   "report": [
     {
-      "Type": "PAYMENT", "Status": "SUCCESSFUL", "Reference": "pos-penuh", "Payment ID": "py-demo-penuh",
-      "Transaction ID": "txn-demo-1", "Currency": "IDR", "Amount": 34000, "Debit/Credit": "CREDIT"
+      "Type": "PAYMENT",
+      "Status": "SUCCESSFUL",
+      "Reference": "pos-penuh",
+      "Payment ID": "py-demo-penuh",
+      "Transaction ID": "txn-demo-1",
+      "Currency": "IDR",
+      "Amount": 34000,
+      "Debit/Credit": "CREDIT"
     },
     {
-      "Type": "PAYMENT", "Status": "SUCCESSFUL", "Reference": "pos-parsial", "Payment ID": "py-demo-parsial",
-      "Transaction ID": "txn-demo-2", "Currency": "IDR", "Amount": 42000, "Debit/Credit": "CREDIT"
+      "Type": "PAYMENT",
+      "Status": "SUCCESSFUL",
+      "Reference": "pos-parsial",
+      "Payment ID": "py-demo-parsial",
+      "Transaction ID": "txn-demo-2",
+      "Currency": "IDR",
+      "Amount": 42000,
+      "Debit/Credit": "CREDIT"
     },
     {
-      "Type": "REFUND", "Status": "SUCCESSFUL", "Reference": "retur-penuh", "Refund ID": "rfd-demo-penuh",
-      "Parent Payment ID": "py-demo-penuh", "Transaction ID": "txn-demo-3", "Currency": "IDR", "Amount": 34000,
+      "Type": "REFUND",
+      "Status": "SUCCESSFUL",
+      "Reference": "retur-penuh",
+      "Refund ID": "rfd-demo-penuh",
+      "Parent Payment ID": "py-demo-penuh",
+      "Transaction ID": "txn-demo-3",
+      "Currency": "IDR",
+      "Amount": 34000,
       "Debit/Credit": "DEBIT"
     },
     {
-      "Type": "REFUND", "Status": "SUCCESSFUL", "Reference": "retur-unit-1", "Refund ID": "rfd-demo-unit-1",
-      "Parent Payment ID": "py-demo-parsial", "Transaction ID": "txn-demo-4", "Currency": "IDR", "Amount": 17000,
+      "Type": "REFUND",
+      "Status": "SUCCESSFUL",
+      "Reference": "retur-unit-1",
+      "Refund ID": "rfd-demo-unit-1",
+      "Parent Payment ID": "py-demo-parsial",
+      "Transaction ID": "txn-demo-4",
+      "Currency": "IDR",
+      "Amount": 17000,
       "Debit/Credit": "DEBIT"
     },
     {
-      "Type": "REFUND", "Status": "SUCCESSFUL", "Reference": "retur-baris-lain", "Refund ID": "rfd-demo-baris-lain",
-      "Parent Payment ID": "py-demo-parsial", "Transaction ID": "txn-demo-5", "Currency": "IDR", "Amount": 8000,
+      "Type": "REFUND",
+      "Status": "SUCCESSFUL",
+      "Reference": "retur-baris-lain",
+      "Refund ID": "rfd-demo-baris-lain",
+      "Parent Payment ID": "py-demo-parsial",
+      "Transaction ID": "txn-demo-5",
+      "Currency": "IDR",
+      "Amount": 8000,
       "Debit/Credit": "DEBIT"
     },
     {
-      "Type": "REFUND", "Status": "SUCCESSFUL", "Reference": "retur-unit-2", "Refund ID": "rfd-demo-unit-2",
-      "Parent Payment ID": "py-demo-parsial", "Transaction ID": "txn-demo-6", "Currency": "IDR", "Amount": 17000,
+      "Type": "REFUND",
+      "Status": "SUCCESSFUL",
+      "Reference": "retur-unit-2",
+      "Refund ID": "rfd-demo-unit-2",
+      "Parent Payment ID": "py-demo-parsial",
+      "Transaction ID": "txn-demo-6",
+      "Currency": "IDR",
+      "Amount": 17000,
       "Debit/Credit": "DEBIT"
     }
   ]

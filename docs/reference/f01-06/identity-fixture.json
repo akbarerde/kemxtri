@@ -2,66 +2,344 @@
   "issuer": "https://identity.example.test",
   "comparisonIssuer": "https://other-identity.example.test",
   "legacyUsers": [
-    { "id": "legacy-password", "email": "organizer@example.test", "kind": "organizer", "hasPassword": true, "verified": true, "disabled": false, "googleSubject": null },
-    { "id": "legacy-google", "email": "google-old@example.test", "kind": "organizer", "hasPassword": false, "verified": true, "disabled": false, "googleSubject": "google-subject-original", "googleSubjectProven": false },
-    { "id": "legacy-unverified", "email": "unverified@example.test", "kind": "organizer", "hasPassword": true, "verified": false, "disabled": false, "googleSubject": null },
-    { "id": "legacy-staff", "email": "staff@example.test", "kind": "internal", "hasPassword": true, "verified": true, "disabled": false, "googleSubject": null },
-    { "id": "legacy-disabled", "email": "disabled@example.test", "kind": "organizer", "hasPassword": true, "verified": true, "disabled": true, "googleSubject": null }
+    {
+      "id": "legacy-password",
+      "email": "organizer@example.test",
+      "kind": "organizer",
+      "hasPassword": true,
+      "verified": true,
+      "disabled": false,
+      "googleSubject": null
+    },
+    {
+      "id": "legacy-google",
+      "email": "google-old@example.test",
+      "kind": "organizer",
+      "hasPassword": false,
+      "verified": true,
+      "disabled": false,
+      "googleSubject": "google-subject-original",
+      "googleSubjectProven": false
+    },
+    {
+      "id": "legacy-unverified",
+      "email": "unverified@example.test",
+      "kind": "organizer",
+      "hasPassword": true,
+      "verified": false,
+      "disabled": false,
+      "googleSubject": null
+    },
+    {
+      "id": "legacy-staff",
+      "email": "staff@example.test",
+      "kind": "internal",
+      "hasPassword": true,
+      "verified": true,
+      "disabled": false,
+      "googleSubject": null
+    },
+    {
+      "id": "legacy-disabled",
+      "email": "disabled@example.test",
+      "kind": "organizer",
+      "hasPassword": true,
+      "verified": true,
+      "disabled": true,
+      "googleSubject": null
+    }
   ],
   "legacySessions": [
-    { "label": "organizer-cookie", "userId": "legacy-password", "transport": "cookie", "client": "Organizer" },
-    { "label": "organizer-other-device", "userId": "legacy-password", "transport": "cookie", "client": "Organizer" },
-    { "label": "google-cookie", "userId": "legacy-google", "transport": "cookie", "client": "Organizer" },
-    { "label": "console-keyring", "userId": "legacy-staff", "transport": "bearer", "client": "Console" },
-    { "label": "studio-keyring", "userId": "legacy-staff", "transport": "bearer", "client": "Studio" }
+    {
+      "label": "organizer-cookie",
+      "userId": "legacy-password",
+      "transport": "cookie",
+      "client": "Organizer"
+    },
+    {
+      "label": "organizer-other-device",
+      "userId": "legacy-password",
+      "transport": "cookie",
+      "client": "Organizer"
+    },
+    {
+      "label": "google-cookie",
+      "userId": "legacy-google",
+      "transport": "cookie",
+      "client": "Organizer"
+    },
+    {
+      "label": "console-keyring",
+      "userId": "legacy-staff",
+      "transport": "bearer",
+      "client": "Console"
+    },
+    {
+      "label": "studio-keyring",
+      "userId": "legacy-staff",
+      "transport": "bearer",
+      "client": "Studio"
+    }
   ],
   "legacyReferences": [
-    { "table": "organizer.profiles", "keyColumn": "user_id", "key": "legacy-password", "actorColumn": "user_id", "userId": "legacy-password" },
-    { "table": "organizer.profiles", "keyColumn": "user_id", "key": "legacy-google", "actorColumn": "user_id", "userId": "legacy-google" },
-    { "table": "studio.issued_codes", "keyColumn": "code", "key": "F0106-0001", "actorColumn": "changed_by", "userId": "legacy-staff" }
+    {
+      "table": "organizer.profiles",
+      "keyColumn": "user_id",
+      "key": "legacy-password",
+      "actorColumn": "user_id",
+      "userId": "legacy-password"
+    },
+    {
+      "table": "organizer.profiles",
+      "keyColumn": "user_id",
+      "key": "legacy-google",
+      "actorColumn": "user_id",
+      "userId": "legacy-google"
+    },
+    {
+      "table": "studio.issued_codes",
+      "keyColumn": "code",
+      "key": "F0106-0001",
+      "actorColumn": "changed_by",
+      "userId": "legacy-staff"
+    }
   ],
   "identities": {
-    "password": { "sub": "oidc-password", "email": "organizer@example.test", "emailVerified": true },
-    "google": { "sub": "oidc-google", "email": "google-current@example.test", "emailVerified": true, "upstreamGoogleSubject": "google-subject-original" },
-    "sameGoogleEmail": { "sub": "oidc-other-google", "email": "google-old@example.test", "emailVerified": true, "upstreamGoogleSubject": "google-subject-different" },
-    "unverified": { "sub": "oidc-unverified", "email": "unverified@example.test", "emailVerified": false },
-    "staff": { "sub": "oidc-staff", "email": "staff@example.test", "emailVerified": true },
-    "disabled": { "sub": "oidc-disabled", "email": "disabled@example.test", "emailVerified": true },
-    "newBuyer": { "sub": "oidc-buyer", "email": "buyer@example.test", "emailVerified": false }
+    "password": {
+      "sub": "oidc-password",
+      "email": "organizer@example.test",
+      "emailVerified": true
+    },
+    "google": {
+      "sub": "oidc-google",
+      "email": "google-current@example.test",
+      "emailVerified": true,
+      "upstreamGoogleSubject": "google-subject-original"
+    },
+    "sameGoogleEmail": {
+      "sub": "oidc-other-google",
+      "email": "google-old@example.test",
+      "emailVerified": true,
+      "upstreamGoogleSubject": "google-subject-different"
+    },
+    "unverified": {
+      "sub": "oidc-unverified",
+      "email": "unverified@example.test",
+      "emailVerified": false
+    },
+    "staff": {
+      "sub": "oidc-staff",
+      "email": "staff@example.test",
+      "emailVerified": true
+    },
+    "disabled": {
+      "sub": "oidc-disabled",
+      "email": "disabled@example.test",
+      "emailVerified": true
+    },
+    "newBuyer": {
+      "sub": "oidc-buyer",
+      "email": "buyer@example.test",
+      "emailVerified": false
+    }
   },
   "linkingScenarios": [
-    { "id": "password-proof", "identity": "password", "legacyUserId": "legacy-password", "proof": "fresh-legacy-password-and-oidc", "expected": "link-same-user" },
-    { "id": "password-recovery", "identity": "password", "legacyUserId": "legacy-password", "proof": "reviewed-ownership-and-oidc", "expected": "link-same-user" },
-    { "id": "verified-email-only", "identity": "password", "legacyUserId": "legacy-password", "proof": "oidc-email-only", "expected": "deny-link" },
-    { "id": "google-changed-email", "identity": "google", "legacyUserId": "legacy-google", "proof": "reviewed-ownership-and-oidc", "expected": "link-same-user" },
-    { "id": "google-ambiguous-origin", "identity": "google", "legacyUserId": "legacy-google", "proof": "fresh-google-subject-and-oidc", "expected": "requires-reviewed-ownership" },
-    { "id": "google-matching-email-different-subject", "identity": "sameGoogleEmail", "legacyUserId": "legacy-google", "proof": "fresh-google-subject-and-oidc", "expected": "deny-link" },
-    { "id": "inactive-email", "identity": "unverified", "legacyUserId": "legacy-unverified", "proof": "oidc-email-only", "expected": "deny-link" },
-    { "id": "staff-proof", "identity": "staff", "legacyUserId": "legacy-staff", "proof": "fresh-legacy-password-and-oidc", "expected": "link-same-user" },
-    { "id": "disabled-legacy", "identity": "disabled", "legacyUserId": "legacy-disabled", "proof": "fresh-legacy-password-and-oidc", "expected": "deny-link" }
+    {
+      "id": "password-proof",
+      "identity": "password",
+      "legacyUserId": "legacy-password",
+      "proof": "fresh-legacy-password-and-oidc",
+      "expected": "link-same-user"
+    },
+    {
+      "id": "password-recovery",
+      "identity": "password",
+      "legacyUserId": "legacy-password",
+      "proof": "reviewed-ownership-and-oidc",
+      "expected": "link-same-user"
+    },
+    {
+      "id": "verified-email-only",
+      "identity": "password",
+      "legacyUserId": "legacy-password",
+      "proof": "oidc-email-only",
+      "expected": "deny-link"
+    },
+    {
+      "id": "google-changed-email",
+      "identity": "google",
+      "legacyUserId": "legacy-google",
+      "proof": "reviewed-ownership-and-oidc",
+      "expected": "link-same-user"
+    },
+    {
+      "id": "google-ambiguous-origin",
+      "identity": "google",
+      "legacyUserId": "legacy-google",
+      "proof": "fresh-google-subject-and-oidc",
+      "expected": "requires-reviewed-ownership"
+    },
+    {
+      "id": "google-matching-email-different-subject",
+      "identity": "sameGoogleEmail",
+      "legacyUserId": "legacy-google",
+      "proof": "fresh-google-subject-and-oidc",
+      "expected": "deny-link"
+    },
+    {
+      "id": "inactive-email",
+      "identity": "unverified",
+      "legacyUserId": "legacy-unverified",
+      "proof": "oidc-email-only",
+      "expected": "deny-link"
+    },
+    {
+      "id": "staff-proof",
+      "identity": "staff",
+      "legacyUserId": "legacy-staff",
+      "proof": "fresh-legacy-password-and-oidc",
+      "expected": "link-same-user"
+    },
+    {
+      "id": "disabled-legacy",
+      "identity": "disabled",
+      "legacyUserId": "legacy-disabled",
+      "proof": "fresh-legacy-password-and-oidc",
+      "expected": "deny-link"
+    }
   ],
   "lifecycleScenarios": [
-    { "id": "new-buyer", "identity": "newBuyer", "steps": ["register", "verify-email", "sign-in", "logout", "reset-password", "sign-in"], "expected": "one-new-user-id; protected-access-after-verification; revoked-session-denied" },
-    { "id": "repeat-link", "linkingScenario": "password-proof", "steps": ["link-in-two-concurrent-requests", "read-legacy-references", "check-all-legacy-sessions"], "expected": "one-link-to-legacy-password; same-references; all-user-legacy-sessions-revoked" },
-    { "id": "identity-conflict", "linkingScenario": "password-proof", "steps": ["link", "attempt-to-reuse-identity-for-different-legacy-user", "attempt-to-link-different-identity-to-same-legacy-user"], "expected": "original-link-unchanged; both-collisions-require-review" },
-    { "id": "link-rollback", "linkingScenario": "google-changed-email", "steps": ["fail-before-cutover-commit", "check-legacy-references-and-sessions", "retry"], "expected": "failure-preserves-prior-state; retry-links-once-and-revokes-legacy-sessions" },
-    { "id": "reset-linked-user", "linkingScenario": "password-proof", "steps": ["link", "sign-in-on-two-apps", "reset-password", "sign-in", "read-legacy-references"], "expected": "old-sessions-revoked; new-login-uses-legacy-password-id; same-references" },
-    { "id": "web-host-binding", "linkingScenario": "password-proof", "steps": ["sign-in-to-organizer", "check-main-and-team-cookies", "sign-in-to-team", "logout-from-organizer"], "expected": "each-cookie-is-host-only; organizer-session-is-revoked" },
-    { "id": "windows-client-binding", "linkingScenario": "staff-proof", "steps": ["sign-in-to-console-with-system-browser", "sign-in-to-studio-with-system-browser", "change-studio-server", "logout-from-console"], "expected": "both-use-pkce; credentials-are-app-and-server-bound; console-session-is-revoked" }
+    {
+      "id": "new-buyer",
+      "identity": "newBuyer",
+      "steps": [
+        "register",
+        "verify-email",
+        "sign-in",
+        "logout",
+        "reset-password",
+        "sign-in"
+      ],
+      "expected": "one-new-user-id; protected-access-after-verification; revoked-session-denied"
+    },
+    {
+      "id": "repeat-link",
+      "linkingScenario": "password-proof",
+      "steps": [
+        "link-in-two-concurrent-requests",
+        "read-legacy-references",
+        "check-all-legacy-sessions"
+      ],
+      "expected": "one-link-to-legacy-password; same-references; all-user-legacy-sessions-revoked"
+    },
+    {
+      "id": "identity-conflict",
+      "linkingScenario": "password-proof",
+      "steps": [
+        "link",
+        "attempt-to-reuse-identity-for-different-legacy-user",
+        "attempt-to-link-different-identity-to-same-legacy-user"
+      ],
+      "expected": "original-link-unchanged; both-collisions-require-review"
+    },
+    {
+      "id": "link-rollback",
+      "linkingScenario": "google-changed-email",
+      "steps": [
+        "fail-before-cutover-commit",
+        "check-legacy-references-and-sessions",
+        "retry"
+      ],
+      "expected": "failure-preserves-prior-state; retry-links-once-and-revokes-legacy-sessions"
+    },
+    {
+      "id": "reset-linked-user",
+      "linkingScenario": "password-proof",
+      "steps": [
+        "link",
+        "sign-in-on-two-apps",
+        "reset-password",
+        "sign-in",
+        "read-legacy-references"
+      ],
+      "expected": "old-sessions-revoked; new-login-uses-legacy-password-id; same-references"
+    },
+    {
+      "id": "web-host-binding",
+      "linkingScenario": "password-proof",
+      "steps": [
+        "sign-in-to-organizer",
+        "check-main-and-team-cookies",
+        "sign-in-to-team",
+        "logout-from-organizer"
+      ],
+      "expected": "each-cookie-is-host-only; organizer-session-is-revoked"
+    },
+    {
+      "id": "windows-client-binding",
+      "linkingScenario": "staff-proof",
+      "steps": [
+        "sign-in-to-console-with-system-browser",
+        "sign-in-to-studio-with-system-browser",
+        "change-studio-server",
+        "logout-from-console"
+      ],
+      "expected": "both-use-pkce; credentials-are-app-and-server-bound; console-session-is-revoked"
+    }
   ],
   "sessionClock": {
     "loginAt": "2026-12-05T00:00:00Z",
     "limits": [
       { "clients": ["Main"], "absoluteSeconds": 604800, "idleSeconds": null },
-      { "clients": ["Organizer", "Team", "Console", "Studio"], "absoluteSeconds": 28800, "idleSeconds": 1800 }
+      {
+        "clients": ["Organizer", "Team", "Console", "Studio"],
+        "absoluteSeconds": 28800,
+        "idleSeconds": 1800
+      }
     ],
     "scenarios": [
-      { "id": "main-before", "clients": ["Main"], "elapsedSeconds": 604799, "lastActivitySeconds": 0, "expected": "allow" },
-      { "id": "main-exact", "clients": ["Main"], "elapsedSeconds": 604800, "lastActivitySeconds": 604799, "expected": "reauthenticate" },
-      { "id": "idle-before", "clients": ["Organizer", "Team", "Console", "Studio"], "elapsedSeconds": 1799, "lastActivitySeconds": 0, "expected": "allow" },
-      { "id": "idle-exact", "clients": ["Organizer", "Team", "Console", "Studio"], "elapsedSeconds": 1800, "lastActivitySeconds": 0, "expected": "reauthenticate" },
-      { "id": "work-before", "clients": ["Organizer", "Team", "Console", "Studio"], "elapsedSeconds": 28799, "lastActivitySeconds": 28790, "expected": "allow" },
-      { "id": "work-exact", "clients": ["Organizer", "Team", "Console", "Studio"], "elapsedSeconds": 28800, "lastActivitySeconds": 28799, "expected": "reauthenticate" }
+      {
+        "id": "main-before",
+        "clients": ["Main"],
+        "elapsedSeconds": 604799,
+        "lastActivitySeconds": 0,
+        "expected": "allow"
+      },
+      {
+        "id": "main-exact",
+        "clients": ["Main"],
+        "elapsedSeconds": 604800,
+        "lastActivitySeconds": 604799,
+        "expected": "reauthenticate"
+      },
+      {
+        "id": "idle-before",
+        "clients": ["Organizer", "Team", "Console", "Studio"],
+        "elapsedSeconds": 1799,
+        "lastActivitySeconds": 0,
+        "expected": "allow"
+      },
+      {
+        "id": "idle-exact",
+        "clients": ["Organizer", "Team", "Console", "Studio"],
+        "elapsedSeconds": 1800,
+        "lastActivitySeconds": 0,
+        "expected": "reauthenticate"
+      },
+      {
+        "id": "work-before",
+        "clients": ["Organizer", "Team", "Console", "Studio"],
+        "elapsedSeconds": 28799,
+        "lastActivitySeconds": 28790,
+        "expected": "allow"
+      },
+      {
+        "id": "work-exact",
+        "clients": ["Organizer", "Team", "Console", "Studio"],
+        "elapsedSeconds": 28800,
+        "lastActivitySeconds": 28799,
+        "expected": "reauthenticate"
+      }
     ]
   }
 }

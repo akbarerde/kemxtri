@@ -19,9 +19,23 @@
     }
   },
   "grants": {
-    "ownerA": { "role": "owner", "scope": "a", "canEdit": true, "expiresAtMs": 2000 },
-    "ownerB": { "role": "owner", "scope": "b", "canEdit": true, "expiresAtMs": 2000 },
-    "reviewerA": { "role": "assignedReviewer", "scope": "a", "expiresAtMs": 2000 }
+    "ownerA": {
+      "role": "owner",
+      "scope": "a",
+      "canEdit": true,
+      "expiresAtMs": 2000
+    },
+    "ownerB": {
+      "role": "owner",
+      "scope": "b",
+      "canEdit": true,
+      "expiresAtMs": 2000
+    },
+    "reviewerA": {
+      "role": "assignedReviewer",
+      "scope": "a",
+      "expiresAtMs": 2000
+    }
   },
   "document": {
     "id": "40000000-0000-4000-8000-000000000001",
@@ -46,6 +60,11 @@
   "cases": {
     "ownerA": ["upload:a", "download:a"],
     "ownerB": ["upload:b", "download:b", "deny:download:a", "deny:upload:a"],
-    "reviewerA": ["download:a", "deny:upload:a", "deny:download:b", "deny:after-expiry"]
+    "reviewerA": [
+      "download:a",
+      "deny:upload:a",
+      "deny:download:b",
+      "deny:after-expiry"
+    ]
   }
 }

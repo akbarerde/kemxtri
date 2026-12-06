@@ -66,7 +66,11 @@
           "expected": "second_receipt_one_surplus_refund_for_150000"
         }
       ],
-      "expected_effects": { "receipts": 2, "paid_orders": 1, "surplus_refunds": 1 }
+      "expected_effects": {
+        "receipts": 2,
+        "paid_orders": 1,
+        "surplus_refunds": 1
+      }
     },
     {
       "name": "captured_less_than_invoice",
@@ -76,7 +80,11 @@
           "expected": "finance_review"
         }
       ],
-      "expected_effects": { "receipts": 1, "paid_orders": 0, "surplus_refunds": 0 }
+      "expected_effects": {
+        "receipts": 1,
+        "paid_orders": 0,
+        "surplus_refunds": 0
+      }
     },
     {
       "name": "reported_capture_above_request",
@@ -86,7 +94,11 @@
           "expected": "finance_review"
         }
       ],
-      "expected_effects": { "receipts": 1, "paid_orders": 0, "surplus_refunds": 0 }
+      "expected_effects": {
+        "receipts": 1,
+        "paid_orders": 0,
+        "surplus_refunds": 0
+      }
     },
     {
       "name": "capture_lookup_pending_then_late_delivery",
@@ -107,7 +119,11 @@
           "expected": "paid_state_preserved"
         }
       ],
-      "expected_effects": { "receipts": 1, "paid_orders": 1, "surplus_refunds": 0 }
+      "expected_effects": {
+        "receipts": 1,
+        "paid_orders": 1,
+        "surplus_refunds": 0
+      }
     },
     {
       "name": "capture_after_invoice_due",
@@ -120,7 +136,11 @@
           "expected": "verified_receipt_requires_late_payment_rules"
         }
       ],
-      "expected_effects": { "receipts": 1, "paid_orders": 0, "surplus_refunds": 0 }
+      "expected_effects": {
+        "receipts": 1,
+        "paid_orders": 0,
+        "surplus_refunds": 0
+      }
     }
   ],
   "surplus_refund": {
@@ -148,7 +168,10 @@
       "api_version": "v3",
       "business_id": "000000000000000000000001",
       "created": "2026-12-05T03:15:01Z",
-      "data_overrides": { "status": "SUCCEEDED", "updated": "2026-12-05T03:15:00Z" }
+      "data_overrides": {
+        "status": "SUCCEEDED",
+        "updated": "2026-12-05T03:15:00Z"
+      }
     },
     "expected": {
       "after_response": "awaiting_confirmation",

@@ -71,7 +71,11 @@
       "actor": "owner-a",
       "submission": "submission-a",
       "action": "submit_complete",
-      "expect": { "status": "SUBMITTED", "round": 1, "dueAt": "2026-07-08T15:00:00+07:00" }
+      "expect": {
+        "status": "SUBMITTED",
+        "round": 1,
+        "dueAt": "2026-07-08T15:00:00+07:00"
+      }
     },
     {
       "id": "b-submit-1",
@@ -79,7 +83,11 @@
       "actor": "owner-b",
       "submission": "submission-b",
       "action": "submit_complete",
-      "expect": { "status": "SUBMITTED", "round": 1, "dueAt": "2026-07-08T07:30:00+07:00" }
+      "expect": {
+        "status": "SUBMITTED",
+        "round": 1,
+        "dueAt": "2026-07-08T07:30:00+07:00"
+      }
     },
     {
       "id": "a-start-1",
@@ -87,7 +95,11 @@
       "actor": "reviewer-a",
       "submission": "submission-a",
       "action": "start_review",
-      "expect": { "status": "UNDER_REVIEW", "round": 1, "dueAt": "2026-07-08T15:00:00+07:00" }
+      "expect": {
+        "status": "UNDER_REVIEW",
+        "round": 1,
+        "dueAt": "2026-07-08T15:00:00+07:00"
+      }
     },
     {
       "id": "a-read-assigned",
@@ -121,7 +133,12 @@
       "action": "decide",
       "decision": "APPROVED",
       "reason": "Percobaan sintetis dari pemeriksa di luar penugasan.",
-      "expect": { "allowed": false, "status": "UNDER_REVIEW", "round": 1, "resultMessages": 0 }
+      "expect": {
+        "allowed": false,
+        "status": "UNDER_REVIEW",
+        "round": 1,
+        "resultMessages": 0
+      }
     },
     {
       "id": "b-start-1",
@@ -129,7 +146,11 @@
       "actor": "reviewer-b",
       "submission": "submission-b",
       "action": "start_review",
-      "expect": { "status": "UNDER_REVIEW", "round": 1, "dueAt": "2026-07-08T07:30:00+07:00" }
+      "expect": {
+        "status": "UNDER_REVIEW",
+        "round": 1,
+        "dueAt": "2026-07-08T07:30:00+07:00"
+      }
     },
     {
       "id": "b-reject-1",
@@ -139,7 +160,12 @@
       "action": "decide",
       "decision": "REJECTED",
       "reason": "Dokumen NIB sintetis tidak sesuai dengan pengajuan.",
-      "expect": { "status": "REJECTED", "round": 1, "recipient": "owner-b@example.test", "resultMessages": 1 }
+      "expect": {
+        "status": "REJECTED",
+        "round": 1,
+        "recipient": "owner-b@example.test",
+        "resultMessages": 1
+      }
     },
     {
       "id": "a-at-deadline-1",
@@ -163,7 +189,12 @@
       "action": "decide",
       "decision": "REVISION_REQUIRED",
       "reason": "Bukti rekening sintetis perlu diperbarui.",
-      "expect": { "status": "REVISION_REQUIRED", "round": 1, "recipient": "owner-a@example.test", "resultMessages": 1 }
+      "expect": {
+        "status": "REVISION_REQUIRED",
+        "round": 1,
+        "recipient": "owner-a@example.test",
+        "resultMessages": 1
+      }
     },
     {
       "id": "a-partial-revision",
@@ -198,7 +229,11 @@
       "actor": "reviewer-a",
       "submission": "submission-a",
       "action": "start_review",
-      "expect": { "status": "UNDER_REVIEW", "round": 2, "dueAtFrom": "a-submit-2" }
+      "expect": {
+        "status": "UNDER_REVIEW",
+        "round": 2,
+        "dueAtFrom": "a-submit-2"
+      }
     },
     {
       "id": "a-approve-2",
@@ -208,7 +243,12 @@
       "action": "decide",
       "decision": "APPROVED",
       "reason": "Bukti perbaikan sintetis sesuai.",
-      "expect": { "status": "APPROVED", "round": 2, "recipient": "owner-a@example.test", "resultMessages": 1 }
+      "expect": {
+        "status": "APPROVED",
+        "round": 2,
+        "recipient": "owner-a@example.test",
+        "resultMessages": 1
+      }
     },
     {
       "id": "a-approve-2-retry",
