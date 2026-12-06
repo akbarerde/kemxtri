@@ -13,7 +13,7 @@ import { api, configure } from "@workspace/api-client"
 import type { CommandError, Role } from "@workspace/api-client"
 import {
   noteUserActivity,
-  readAuthOptions,
+  readDesktopSignIn,
   signInLegacyDesktop,
   signOutDesktop,
   watchUserActivity,
@@ -179,6 +179,16 @@ export function SessionProvider({
   const dropRef = useRef(dropSession)
   dropRef.current = dropSession
 
+  /** Reads how the server signs this app in; throws when it can't say. */
+  const readSignInMode = useCallback(
+    async (server: string) => {
+      const browser = await readDesktopSignIn(send, server, app)
+      if (url.current === server) setBrowserSignIn(browser)
+      return browser
+    },
+    [app, send]
+  )
+
   const load = useCallback(async () => {
     setPhase({ status: "loading" })
     setBrowserSignIn(false)
@@ -224,9 +234,9 @@ export function SessionProvider({
       setPhase({ status: "signedOut", problem: "session.failed" })
       return
     }
-    const options = await readAuthOptions(send, baseUrl).catch(() => null)
+    // If this fails, signing out or signing in reads it again.
+    await readSignInMode(baseUrl).catch(() => undefined)
     if (url.current !== baseUrl) return
-    setBrowserSignIn(options?.oidcNative?.[app] === true)
     if (!savedToken) {
       setPhase({ status: "signedOut", problem: null })
       return
@@ -260,11 +270,17 @@ export function SessionProvider({
       }
       setPhase({ status: "signedOut", problem: "session.failed" })
     }
-  }, [app, lastUser, rememberUser, send, storage])
+  }, [lastUser, readSignInMode, rememberUser, send, storage])
 
   useEffect(() => {
     void load()
   }, [load])
+
+  // A session can end long after a start that couldn't read the options.
+  const signedOut = phase.status === "signedOut"
+  useEffect(() => {
+    if (signedOut) void readSignInMode(url.current).catch(() => undefined)
+  }, [readSignInMode, signedOut])
 
   const signIn = useCallback(
     async (email: string, password: string) => {
@@ -279,7 +295,11 @@ export function SessionProvider({
           isOffline(error) ? "session.unreachable" : "session.failed"
         )
       }
-      const value = browserSignIn
+      // Never send a password on a guess about how this server signs in.
+      const browser = await readSignInMode(server).catch(() => {
+        throw new SessionError("session.failed")
+      })
+      const value = browser
         ? await storage.signInBrowser(server).catch((error: unknown) => {
             throw new SessionError(
               error === "ACTIVATION_REQUIRED"
@@ -325,7 +345,7 @@ export function SessionProvider({
       setBrowserLogoutPending(false)
       setPhase({ status: "signedIn", user, verified: true })
     },
-    [browserSignIn, rememberUser, send, storage]
+    [readSignInMode, rememberUser, send, storage]
   )
 
   const signOut = useCallback(async () => {

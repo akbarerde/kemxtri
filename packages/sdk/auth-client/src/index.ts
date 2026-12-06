@@ -25,6 +25,20 @@ export async function readAuthOptions(send: typeof fetch = fetch, server = "") {
   return (await response.json()) as AuthOptions
 }
 
+/** Whether a desktop app signs in through the browser. Throws when unknown. */
+export async function readDesktopSignIn(
+  send: typeof fetch,
+  server: string,
+  app: DesktopApp
+) {
+  const response = await send(`${server}${AUTH}/options`, {
+    signal: AbortSignal.timeout(10_000),
+  })
+  if (!response.ok) throw new Error(`Sign-in options: ${response.status}`)
+  const options = (await response.json()) as AuthOptions
+  return options.oidcNative?.[app] === true
+}
+
 export async function readWebUser(signal?: AbortSignal) {
   const response = await fetch(`${AUTH}/get-session`, {
     credentials: "same-origin",

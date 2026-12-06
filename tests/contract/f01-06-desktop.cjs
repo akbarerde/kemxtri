@@ -10,6 +10,7 @@ const {
   rm,
   writeFile,
 } = require("node:fs/promises")
+const { createServer: createHttpServer, request } = require("node:http")
 const { createServer } = require("node:net")
 const { tmpdir } = require("node:os")
 const { basename, dirname, join, resolve } = require("node:path")
@@ -47,7 +48,7 @@ async function main() {
   const scratch = await mkdtemp(join(tempRoot, "kemxtri-f0106-cdp-"))
   assert.equal(dirname(scratch), tempRoot)
 
-  let app, browser, page, token
+  let app, browser, page, proxy, token
   const api = (path, body) =>
     fetch(origin + path, {
       method: "POST",
@@ -189,10 +190,59 @@ async function main() {
     console.log(
       "PASS: UI logout cleared Windows credentials and revoked the Core bearer"
     )
+
+    step = "unreadable sign-in options at start"
+    // A saved credential the server rejects, while the first options read fails.
+    const core = new URL(origin)
+    let optionsReads = 0
+    let passwordSignIns = 0
+    proxy = createHttpServer((incoming, reply) => {
+      if (incoming.url === "/api/auth/sign-in/email") passwordSignIns++
+      if (incoming.url === "/api/auth/options" && ++optionsReads === 1) {
+        return reply.writeHead(503).end()
+      }
+      const upstream = request(
+        {
+          host: core.hostname,
+          port: core.port,
+          method: incoming.method,
+          path: incoming.url,
+          headers: { ...incoming.headers, host: core.host },
+        },
+        (answer) => {
+          reply.writeHead(answer.statusCode, answer.headers)
+          answer.pipe(reply)
+        }
+      )
+      upstream.on("error", () => reply.destroy())
+      incoming.pipe(upstream)
+    }).listen(0, "127.0.0.1")
+    await once(proxy, "listening")
+    const proxied = `http://127.0.0.1:${proxy.address().port}`
+    await writeFile(settings, JSON.stringify({ serverUrl: proxied }))
+    await invoke("session_set", { token: "x".repeat(43), serverUrl: proxied })
+    await page.reload()
+    await page
+      .getByText(
+        /lanjutkan di browser bawaan|continue in your default browser/i
+      )
+      .waitFor()
+    assert.equal(await page.locator("#session-password").count(), 0)
+    assert.ok(
+      (await invoke("session_get", { serverUrl: proxied })) === null,
+      "rejected credential stayed in Windows"
+    )
+    assert.ok(optionsReads >= 2, "sign-in options were not read again")
+    assert.equal(passwordSignIns, 0)
+    console.log(
+      "PASS: sign-in mode is read again after a failed options request"
+    )
   } finally {
     if (token) await api("/api/auth/sign-out", {}).catch(() => undefined)
     if (page) await invoke("session_clear").catch(() => undefined)
     if (browser) await browser.close().catch(() => undefined)
+    proxy?.closeAllConnections()
+    proxy?.close()
     if (app?.pid && app.exitCode === null && app.signalCode === null) {
       const closed = once(app, "exit")
       app.kill()
