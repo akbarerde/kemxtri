@@ -125,10 +125,11 @@ local Core and `psql` in place of the `kemxtri-prod` containers
 `service`, `docker stop` and `docker start` have not run. Rehearse the steps on
 the server before relying on them.
 
-A restore returns the provider to the time of the dump, the time in the archive
-name. Users registered since then are gone, changed passwords revert, and users
-locked, deactivated or removed since then work again. The provider loses those
-events too, so the adapter cannot apply them again. Leave its cursor alone.
+A restore returns the provider to the time of the dump. The archive name holds
+the time just before it. Users registered since then are gone, changed passwords
+revert, and users locked, deactivated or removed since then work again. The
+provider loses those events too, so the adapter cannot apply them again. Leave
+its cursor alone.
 
 Run in this folder as the deployment user:
 

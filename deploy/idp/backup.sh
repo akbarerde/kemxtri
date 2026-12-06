@@ -23,6 +23,10 @@ mkdir -p "$IDP_BACKUP_DIR"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
+# The archive is named by the time before the dump. Recovery treats every later
+# security event as missing from the restored database.
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+
 # Counted before the dump, so a restore must hold at least these.
 counts="SELECT instance_id, count(DISTINCT aggregate_id) FILTER (WHERE aggregate_type = 'user'), count(*)
   FROM eventstore.events2 WHERE instance_id <> '' GROUP BY instance_id ORDER BY instance_id"
@@ -38,7 +42,7 @@ files="globals.sql zitadel.dump instances.txt image.json login-client.pat"
 (cd "$work" && sha256sum $files >SHA256SUMS)
 # shellcheck disable=SC2086
 tar -C "$work" -cf "$work/archive.tar" $files SHA256SUMS
-archive="$IDP_BACKUP_DIR/idp-$(date -u +%Y%m%dT%H%M%SZ).tar.age"
+archive="$IDP_BACKUP_DIR/idp-$stamp.tar.age"
 age -r "$IDP_AGE_RECIPIENT" -o "$archive.partial" "$work/archive.tar"
 mv "$archive.partial" "$archive"
 
