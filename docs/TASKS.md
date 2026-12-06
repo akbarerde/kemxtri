@@ -174,9 +174,11 @@ Untuk mengulang pembanding Studio, gunakan proyek `Baseline F01`, gelang `Admiss
 
 ## Fase 03 · Pemesanan gelang
 
-- [ ] <a id="f03-01"></a>**F03-01 · Validasi katalog dan template menggunakan printer** · Produk, Studio dan Produksi · Setelah [F01-03](#f01-03)
+- [x] <a id="f03-01"></a>**F03-01 · Validasi katalog dan template menggunakan printer** · Produk, Studio dan Produksi · Setelah [F01-03](#f01-03)
 
   Petakan varian dan tier dari `organizer.price_tables` ke katalog target, termasuk versi harga yang sudah terbit. Kalibrasi layout menurut material dan printer. Jadikan asumsi 30 slot per lembar di `crates/production` sebagai titik pembanding untuk fixture cetak. Definisikan varian kertas Art Paper/LMO/Tyvek dan kain Polyester/Satin/Tissue, harga, kuantitas minimum, ketersediaan, pilihan fitur dan revisi template. Ukur area cetak, bleed, font, toleransi, QR minimum serta format unggahan pada printer yang akan dipakai. **Selesai bila** O-06 memiliki sampel fisik dan parameter per template sebelum template disetujui. Varian hanya menawarkan kombinasi fitur yang dapat diproduksi. [BR-02](BRD.md#br-02) · [FR-04](PRD.md#fr-04) · [Katalog gelang](KEMXTRI.md#121-product-catalog)
+
+  **Status 6 Desember 2026: dicentang untuk cakupan development.** Katalog `catalog` v1 (enam varian, revisi template, parameter layout bertipe berstatus `assumed`, persetujuan per kombinasi fitur, sisi penutup dan profil printer yang terikat ke harga terbit dan generasi sumber) lulus tes PostgreSQL 17.12 fresh dengan data sintetis, termasuk upgrade dari ledger F01-03, quote Rp165.000 dan `--wipe`. Sampel fisik O-06, pengukuran printer, kalibrasi pada material nyata dan pengesahan Produk **belum ada** dan dipindah ke [G-UJI](#g-uji). Sampai itu lulus, tidak ada varian yang ditawarkan. [Bukti dan sisa G-UJI](F03-01-CATALOG-AND-PRINT.md#sisa-untuk-g-uji)
 
 - [ ] <a id="f03-02"></a>**F03-02 · Hubungkan editor Organizer ke pratinjau dan persetujuan Studio** · Organizer dan Studio · Setelah [F03-01](#f03-01), [F01-04](#f01-04)
 

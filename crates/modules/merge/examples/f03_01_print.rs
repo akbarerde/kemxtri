@@ -67,7 +67,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                 .enumerate()
                 .map(|(position, (uid, number))| {
                     let row = page * SLOTS_PER_SHEET as usize + position + 1;
-                    let both = baseline || row == 31 || row % 4 == 0;
+                    let both = baseline || row == 31 || row.is_multiple_of(4);
                     let qr = both || row % 4 == 3;
                     let numbered = both || row % 4 == 2;
                     let mut elements = Vec::new();

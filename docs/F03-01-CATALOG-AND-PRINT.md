@@ -43,9 +43,9 @@ Revisi baru selalu dimulai sebagai `assumed` tanpa persetujuan, sehingga perubah
 | `minimumQty`, `gramsPer100` | Salin minimum terpisah dari batas tier pertama. Pertahankan gram per 100 unit dan jangan mengonversi ke berat lembar. |
 | `qrRp`, `numberRp`, `taxRateBp`, `leadDays`, `quoteAbove` | Pertahankan biaya tambahan per gelang, basis poin pajak opsional, estimasi hari dan batas penawaran manual per versi. Boolean fitur dalam quote lama menentukan biaya. Kelayakan produksi di katalog target berasal dari revisi dan kombinasi yang lulus O-06. |
 
-Uji gabungan sintetis berjalan pada basis Core `4c8683fe2f5ced00ddf64cee6898cd5288368899` dengan PostgreSQL 17.12 terisolasi dan role non-superuser. Probe startup memakai daftar migrasi dari kode Core di branch ini serta komponen router dan import dari build F01-03. `migrate` menambah satu entri `catalog` v1, mempertahankan seluruh ledger lama dan harga versi 9 sintetis, serta menerapkan nol langkah saat diulang. Probe ini memakai artefak build yang tersedia agar uji katalog dapat berjalan tanpa membangun ulang Core secara penuh.
+Uji gabungan sintetis memakai binary Core penuh hasil `cargo build --locked -p kemxtri-core-api` pada basis `master` `f5048af` dan satu container `postgres:17` baru (17.12) dengan role non-superuser. Harness [`tests/contract/f03-01-catalog.ps1`](../tests/contract/f03-01-catalog.ps1) menjalankan Core pada database kosong, mensimulasikan database yang berhenti di ledger F01-03 dengan harga terbit lama, lalu memulai ulang Core. Hasilnya: `catalog` v1 tercatat satu kali, ledger lama tidak berubah, harga lama versi 9 tetap dilayani, dan start ketiga menerapkan nol langkah. Harness tidak memakai data lama atau arsip, dan container dihapus sesudahnya.
 
-Uji katalog membandingkan seluruh baris harga sumber beserta metadata sebelum dan sesudah pembacaan. Uji mencakup benturan alias, material hilang, revisi dan cakupan cetak yang belum disahkan, perubahan payload atau generasi sumber, serta penerbitan draf menjadi versi 3 lewat facade lama. Setelah migrasi tercatat, `/api/organizer/prices` mengembalikan versi 3 dan `/api/organizer/quote` mengembalikan Rp1.650 per gelang atau Rp165.000 untuk 100 gelang. Impor ulang Organizer memakai `--wipe` dengan payload versi 2 identik. Proyeksi harga terbentuk kembali, checksum tiga tabel katalog tetap cocok, dan generasi sumber naik dari 0 ke 1 sehingga persetujuan generasi 0 berhenti berlaku. Alat impor melaporkan nol selisih. Sesudah impor, `catalog::load` mengembalikan versi 2 dengan nol penawaran, dan endpoint lama menghitung quote Rp190.000 untuk fixture versi tersebut. Penerimaan data bisnis masih menunggu rekonsiliasi harga yang diotorisasi. [Baseline F01-02](TASKS.md#hasil-pembanding-f01-02) · [F01-03](TASKS.md#f01-03) · [Uji katalog](../crates/modules/organizer/tests/f03_01_catalog.rs)
+Uji katalog membandingkan seluruh baris harga sumber beserta metadata sebelum dan sesudah pembacaan. Uji mencakup nilai awal parameter layout berstatus `assumed` (termasuk 30 slot yang sama dengan `kemxtri_production::SLOTS_PER_SHEET`), penolakan persetujuan pada revisi yang belum `calibrated`, penolakan status `calibrated` tanpa bukti atau ukuran lengkap, penolakan penurunan status revisi yang sudah disetujui, revisi baru yang kembali `assumed` tanpa penawaran, benturan alias, material hilang, revisi dan cakupan cetak yang belum disahkan, perubahan payload atau generasi sumber, serta penerbitan draf menjadi versi 3 lewat facade lama. Setelah migrasi tercatat, `/api/organizer/prices` mengembalikan versi 3 dan `/api/organizer/quote` mengembalikan Rp1.650 per gelang atau Rp165.000 untuk 100 gelang. Impor ulang Organizer memakai `--wipe` dengan payload versi 2 identik. Proyeksi harga terbentuk kembali, checksum tiga tabel katalog tetap cocok, dan generasi sumber naik dari 0 ke 1 sehingga persetujuan generasi 0 berhenti berlaku. Alat impor melaporkan nol selisih. Sesudah impor, `catalog::load` mengembalikan versi 2 dengan nol penawaran, dan endpoint lama menghitung quote Rp190.000 untuk fixture versi tersebut. Penerimaan data bisnis masih menunggu rekonsiliasi harga yang diotorisasi. [Baseline F01-02](TASKS.md#hasil-pembanding-f01-02) · [F01-03](TASKS.md#f01-03) · [Uji katalog](../crates/modules/organizer/tests/f03_01_catalog.rs)
 
 ## Referensi Studio dan fixture
 
@@ -54,20 +54,18 @@ Uji katalog membandingkan seluruh baris harga sumber beserta metadata sebelum da
 - Preset digital memakai Geist Mono Bold 5 pt untuk teks UID dan 6 pt untuk nomor. Nilai preflight QR lama **0,5 mm per modul**. Pada simbol 21 modul selebar 16 mm, ukuran modul adalah 0,762 mm. Ruang putih panel lama di sisi kiri, kanan dan atas hanya 1 mm. Empat modul per sisi memerlukan sekitar 3,05 mm pada ukuran ini, sehingga tinggi total sekitar 22,10 mm melebihi tinggi slot lama. Uji ukuran yang lebih kecil dengan zona tenang penuh dan buktikan posisi caption sebelum mengusulkan revisi ber-QR. [Preset lama](../crates/modules/merge/src/domain/presets.rs) · [Preflight lama](../crates/modules/merge/src/domain/mod.rs) · [Panduan zona tenang DENSO WAVE](https://www.qrcode.com/en/howto/code.html/index.html)
 - Studio saat ini menerima PNG, JPEG atau PDF satu halaman tanpa rotasi sampai **5 MiB**. Toleransi trim PDF ±0,01 mm menentukan penempatan digital `Exact`. Gambar raster menggunakan toleransi proporsi 1%. Verifikasi format input, resolusi, profil warna, bleed dan perbedaan `Fit`/`Fill` pada alur unggah dan RIP yang dipilih. [Aturan artwork lama](../crates/modules/artwork/src/domain/artwork.rs)
 
-Jalankan dari akar repo memakai PowerShell. Generator membuat direktori baru dan berkas output lokal.
+Jalankan dari akar repo memakai PowerShell. Generator membuat direktori baru dan berkas output lokal. Harness Docker memerlukan Docker, Node.js 26 dan satu job Cargo (`-j 1`).
 
 ```powershell
-cargo test --locked --offline -p kemxtri-organizer --test f03_01_catalog
+cargo build --locked -p kemxtri-core-api --bin kemxtri-core-api
+./tests/contract/f03-01-catalog.ps1 target/debug/kemxtri-core-api.exe
+cargo test --locked -p kemxtri-organizer --test f03_01_catalog
 $out = Join-Path $env:TEMP ("kemxtri-f03-01-" + [guid]::NewGuid())
 cargo run --locked --offline -p kemxtri-merge --example f03_01_print -- $out
 Get-FileHash (Join-Path $out 'baseline-1.png')
 ```
 
-Untuk mengulang uji katalog PostgreSQL, arahkan `KEMXTRI_F03_01_DATABASE_URL` ke database sintetis yang sudah dimigrasikan Core hingga `catalog` v1 dengan `organizer.price_tables` kosong. Uji memeriksa ledger migrasi sebelum menyisipkan harga dan persetujuan sintetis.
-
-```powershell
-cargo test --locked --offline -j 1 -p kemxtri-organizer --test f03_01_catalog -- --ignored
-```
+Harness juga menjalankan dua uji `--ignored` di `f03_01_catalog.rs` melalui `KEMXTRI_F03_01_DATABASE_URL`. Uji ini hanya boleh diarahkan ke database sintetis sekali pakai yang sudah dimigrasikan Core hingga `catalog` v1 tanpa harga.
 
 | Berkas | Data dan pemeriksaan |
 | --- | --- |

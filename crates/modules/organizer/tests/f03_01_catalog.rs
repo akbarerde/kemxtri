@@ -309,7 +309,13 @@ async fn reimported_source_cannot_reuse_old_approvals() {
                 "{} reused an approval from the old source generation",
                 v.id
             );
-            assert_eq!(v.parameters.calibration, Calibration::Calibrated);
+            // Art Paper moved to an unmeasured revision 2 earlier in the fixture.
+            let expected = if v.id == "paper-art" {
+                Calibration::Assumed
+            } else {
+                Calibration::Calibrated
+            };
+            assert_eq!(v.parameters.calibration, expected, "{}", v.id);
         }
         Ok(())
     })
