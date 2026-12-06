@@ -288,9 +288,14 @@ pub(super) async fn callback(
     }
     let state_hash = digest(&input.state);
     let cookie_name = flow_cookie(&state_hash);
-    let browser = cookie(&headers, &site.cookie_name(&cookie_name))
-        .filter(|value| valid_token(value))
-        .ok_or_else(failed_flow)?;
+    // The provider sends a person here, so an expired or repeated flow returns
+    // to sign-in. Cookies stay: a sign-out must still find a flow in progress.
+    let expired = || Ok(sign_in_redirect(site, "expired"));
+    let Some(browser) =
+        cookie(&headers, &site.cookie_name(&cookie_name)).filter(|value| valid_token(value))
+    else {
+        return expired();
+    };
     let browser_hash = digest(browser);
     let origin = site.origin.clone();
     let flow = state_hash.clone();
@@ -304,8 +309,10 @@ pub(super) async fn callback(
         )?)
     })
     .await
-    .map_err(internal)?
-    .ok_or_else(failed_flow)?;
+    .map_err(internal)?;
+    let Some(row) = row else {
+        return expired();
+    };
     let read = |name| row.try_get::<_, Option<String>>(name).map_err(internal);
     let app = SessionApp::from_name(row.try_get("application").map_err(internal)?)
         .ok_or_else(failed_flow)?;
@@ -456,18 +463,20 @@ fn callback_result(
                 );
                 response
             }
-            Err(reason) => {
-                let path = if site.name == "organizer" {
-                    "/sign-in"
-                } else {
-                    "/"
-                };
-                Redirect::to(&format!("{path}?oidcError={reason}")).into_response()
-            }
+            Err(reason) => sign_in_redirect(site, reason),
         }
     };
     set_cookie(site, &mut response, cookie_name, "", 0);
     Ok(response)
+}
+
+fn sign_in_redirect(site: &Site, reason: &str) -> Response {
+    let path = if site.name == "organizer" {
+        "/sign-in"
+    } else {
+        "/"
+    };
+    Redirect::to(&format!("{path}?oidcError={reason}")).into_response()
 }
 
 #[derive(Deserialize)]

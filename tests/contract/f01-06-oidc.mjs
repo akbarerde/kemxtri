@@ -355,22 +355,25 @@ const finishLogin = async (
     .filter(Boolean)
     .map(cookie)
     .join("; ")
-  assert.equal(
-    (await request(host, callback.pathname + callback.search)).status,
-    401
-  )
+  // A browser without this flow's cookie, and a repeated callback, return to
+  // sign-in without a session.
+  const assertRefused = async (headers) => {
+    const refused = await request(host, callback.pathname + callback.search, {
+      headers,
+    })
+    assert.equal(refused.status, 303)
+    assert.equal(
+      refused.headers.get("location"),
+      `${host === hosts.organizer ? "/sign-in" : "/"}?oidcError=expired`
+    )
+    assert.deepEqual(refused.headers.getSetCookie(), [])
+  }
+  await assertRefused({})
   const finish = await request(host, callback.pathname + callback.search, {
     headers: { cookie: pending },
   })
   assert.equal(finish.status, 303)
-  assert.equal(
-    (
-      await request(host, callback.pathname + callback.search, {
-        headers: { cookie: pending },
-      })
-    ).status,
-    401
-  )
+  await assertRefused({ cookie: pending })
   return finish
 }
 

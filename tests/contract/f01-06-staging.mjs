@@ -68,11 +68,20 @@ async function login(app) {
   const headers = { cookie: cookie(start.headers["set-cookie"][0]) }
   const wrongState = new URL(callback)
   wrongState.searchParams.set("state", "A".repeat(43))
-  assert.equal((await probe(app, path(wrongState), { headers })).status, 401)
-  assert.equal((await probe(app, path(callback))).status, 401)
+  const assertRefused = async (url, options) => {
+    const refused = await probe(app, path(url), options)
+    assert.equal(refused.status, 303)
+    assert.equal(
+      refused.headers.location,
+      `${app === "organizer" ? "/sign-in" : "/"}?oidcError=expired`
+    )
+    assert.equal(refused.headers["set-cookie"], undefined)
+  }
+  await assertRefused(wrongState, { headers })
+  await assertRefused(callback)
   const done = await probe(app, path(callback), { headers })
   assert.equal(done.status, 303)
-  assert.equal((await probe(app, path(callback), { headers })).status, 401)
+  await assertRefused(callback, { headers })
   const name = app === "main" ? "marketplace" : app
   const issued = done.headers["set-cookie"]?.find((item) =>
     item.startsWith(`__Host-kemxtri-${name}=`)

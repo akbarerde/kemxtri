@@ -257,19 +257,23 @@ commands. Each takes a reviewer ID and a case reference without personal data,
 after the person's ownership has been checked outside the app:
 
 - `issue-oidc-recovery <user-id> <reviewer-id> <case-ref>` prints a recovery
-  code, valid for 30 minutes, for an account that is not linked.
+  code, valid for 30 minutes, for an enabled account that is not linked.
 - `release-oidc-identity <user-id> <reviewer-id> <case-ref>` is for someone who
   signed in with a new email before activating their earlier account. It
   disables that new account, keeping its data, and frees the identity. Check the
-  new account's activity first. It refuses internal accounts and accounts with a
-  password or Google subject.
+  new account's activity first. It refuses internal accounts, accounts with a
+  password or Google subject, and accounts that were unlinked before.
 - `unlink-oidc-identity <user-id> <reviewer-id> <case-ref>` is for a linked
   account whose provider user is lost, or was linked by someone else. The
   account keeps its ID and data. The command ends its sessions and removes the
   identity, password, Google subject and pending links, so nothing earlier can
-  link or sign in to it. Lock or remove a misused provider user first, then
-  issue a recovery code. The person signs in at the provider with their new
-  user and activates the account with that code.
+  link or sign in to it. It also works on a disabled account, which stays
+  disabled; unlink a misused account before enabling it again. Lock or remove a
+  misused provider user first, then issue a recovery code. The person signs in
+  at the provider with their new user and activates the account with that code.
+  An Owner can also invite an unlinked internal account again, and the password
+  from that invitation can link it. Do not invite it while its mailbox is
+  suspect.
 
 Refused links and email collisions are recorded in `audit.audit_logs` with
 `target_type = 'oidc_identity'` and outcome `denied`. The identity is stored as a

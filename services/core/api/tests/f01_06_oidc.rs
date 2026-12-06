@@ -365,6 +365,33 @@ async fn linking_preserves_identity_and_history_and_revokes_legacy_credentials()
     .await
     .unwrap();
 
+    // The relinked account has neither earlier credential, but it has history,
+    // so it must not pass for an account that sign-in created.
+    assert!(!release("returning").await.unwrap());
+    // Unlinking a disabled account removes the identity and leaves it disabled.
+    run(&pool, |tx| {
+        tx.execute(
+            "UPDATE accounts.users SET disabled=true WHERE id='returning'",
+            &[],
+        )?;
+        Ok(())
+    })
+    .await
+    .unwrap();
+    assert!(unlink("returning").await.unwrap());
+    run(&pool, |tx| {
+        assert!(
+            tx.query_one(
+                "SELECT disabled AND oidc_subject IS NULL FROM accounts.users WHERE id='returning'",
+                &[]
+            )?
+            .try_get::<_, bool>(0)?
+        );
+        Ok(())
+    })
+    .await
+    .unwrap();
+
     // Logout while a callback is attaching a session waits for it and ends it.
     let (attached, wait_attached) = tokio::sync::oneshot::channel();
     let callback = run(&pool, move |tx| {

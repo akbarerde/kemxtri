@@ -75,9 +75,11 @@ pub async fn release_identity(
     }
     run(pool, move |tx| {
         // Only an account that sign-in created has neither earlier credential.
+        // Unlinking removes both, and marks the account.
         const CREATED: &str = "SELECT oidc_issuer, oidc_subject FROM accounts.users
              WHERE id=$1 AND NOT disabled AND kind IN ('attendee','organizer')
-               AND oidc_issuer IS NOT NULL AND password IS NULL AND google_subject IS NULL";
+               AND oidc_issuer IS NOT NULL AND password IS NULL AND google_subject IS NULL
+               AND NOT legacy_password_recovery_required";
         let Some(row) = tx.query_opt(CREATED, &[&user_id])? else {
             return Ok(false);
         };
@@ -125,8 +127,9 @@ pub async fn release_identity(
 }
 
 /// Take a linked account back after a reviewed loss or misuse of its identity.
-/// The account keeps its ID and data. Every earlier way in is removed, so only
-/// a recovery code can link the next identity.
+/// The account keeps its ID, data and disabled state. Every earlier way in is
+/// removed. The next identity needs a recovery code, or for an internal account
+/// the password from a new invitation.
 pub async fn unlink_identity(
     pool: &Pool,
     user_id: String,
@@ -138,7 +141,7 @@ pub async fn unlink_identity(
     }
     run(pool, move |tx| {
         const LINKED: &str = "SELECT oidc_issuer, oidc_subject FROM accounts.users
-             WHERE id=$1 AND NOT disabled AND oidc_issuer IS NOT NULL";
+             WHERE id=$1 AND oidc_issuer IS NOT NULL";
         let Some(row) = tx.query_opt(LINKED, &[&user_id])? else {
             return Ok(false);
         };
