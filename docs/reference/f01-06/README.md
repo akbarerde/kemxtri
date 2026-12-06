@@ -271,6 +271,38 @@ Temuan yang diperbaiki: tanpa `EMAIL_VERIFICATION=true` pada Login UI, alamat be
 
 Adapter juga dijalankan sebagai container dari Compose dengan override loopback: sehat, tanpa capability, kursor tersimpan. Satu polling pertama gagal 502 saat provider baru menyala lalu pulih. [backup.sh](../../../deploy/idp/backup.sh) menghasilkan arsip `age` (lewat container pengganti karena `age` tidak terpasang di host) dan [restore-check.sh](../../../deploy/idp/restore-check.sh) memulihkannya ke proyek terisolasi dalam 23 detik. Pada salinan itu, pembuatan sesi akun sintetis menjawab 201 dan sandi salah 400. Lab memakai sekitar 560 MiB di VM Docker. Semua container, volume dan image buatan sendiri dihapus.
 
+## Kandidat sesudah review ronde 2
+
+Penguji Claude pada 6 Desember 2026 WIB di lingkungan yang sama. Kandidat `8a3404d` (tree `dff31563995f4356226aeb1698bced241194ac25`), basis master `8715a0a`. Review ronde 2 atas `ec11855` meminta perubahan. Bagian ini menggantikan bagian gabungan di atas untuk Core, Console, Studio dan image.
+
+| Temuan | Perbaikan |
+| --- | --- |
+| Blocking: nomor urut event berulang sesudah database IdP dipulihkan, sehingga pencabutan baru dianggap duplikat | `eventId` adapter memuat waktu event |
+| Lebih dari 200 event pada satu waktu menghentikan adapter | Halaman 1000, batas API. Di atas itu adapter berhenti dengan waktunya dan [langkah manual](../../../deploy/idp/README.md) |
+| Console dan Studio menganggap login password saat opsi login tidak terbaca | Mode dibaca ulang saat sesi berakhir dan sebelum setiap login. Password tidak dikirim bila mode tidak diketahui |
+| Akun yang sudah tertaut tidak dapat dipulihkan | Perintah operator [`unlink-oidc-identity`](../../../services/core/api/README.md#upgrading-to-accounts-v2-oidc): ID dan data tetap, sesi, identitas, password, subject Google dan tautan dihapus, penautan berikutnya hanya lewat kode pemulihan |
+| Runbook restore dan sinyal pemantauan keliru | [Pemulihan provider](../../../deploy/idp/README.md#recovering-the-running-provider) ditulis ulang |
+| Adapter tanpa capability tidak dapat membaca secret mode 600 milik user lain | File secret adapter mode 644 dalam folder mode 700. Pada container Linux, root tanpa capability mendapat `EACCES` untuk mode 600 milik UID 1000 dan dapat membaca mode 644 |
+
+Dua temuan di luar review: perintah operator identitas yang ditolak keluar lewat panic tanpa pesan saat migrasi tidak dikelola (pada binary sebelum perbaikan 13 dan 18 dari 20 percobaan, sesudahnya 0 dari 80), dan `deploy/idp/.env.example` diabaikan `.gitignore` sehingga belum pernah ter-commit.
+
+| Artefak | SHA-256 |
+| --- | --- |
+| Core API | `49cd4f642879cf43e8dca84f3bb1232ab909ec2278cdac81bea590024077bde3` |
+| Core Worker | `25aaca88caa785a57bc7eab6487194e2ffedf4f5c7b8a83149aad3c11a205af7` |
+| Unit Core | `7a792ca8739a5f7697981e30c9aa99b44ee7f12582a1967303d1436545ce8fc5` |
+| Fixture `f01_06_oidc` | `1e45fc812c997168bfdd9c8f3d0b2ce3f3086020a90791d8f8fa350ee71703f4` |
+| Pembanding `f01_03_hub_data` | `f91ae29b7ebac770663f9b9c3b6148ed0d77bf73c81ee2d665eddcfa59e10a24` |
+| Console release | `25cabe327c67fef97359925618b058d6ec77d5b383912811d7f2519d07ea47eb` |
+| Studio release | `184b451d3eb3ecf5aa3b2be452cc9b0b37012cb54290e09bb9cfcb179c2afc75` |
+
+- `cargo build` dan `cargo test` Core, Worker dan desktop-session exit 0. Unit Core 5/5 dan `f01_06_oidc --ignored` 1/1, termasuk alur unlink lalu pemulihan. Unit Studio dipakai ulang dari `56e8824` karena sumber Rust Studio dan `crates` tidak berubah.
+- Smoke `f01-06-oidc.mjs` lulus pada mode pilot dan transisi, kini termasuk perintah operator yang ditolak dan unlink yang mengakhiri sesi. Pemeriksaan penolakan gagal pada binary sebelum perbaikan.
+- [Uji adapter](../../../tests/contract/f01-06-adapter.mjs) lulus 8/8.
+- `f01-08-runtime.mjs` exit 0 dengan 59 baris PASS, termasuk pembanding F01-03 4/4, F01-04 5/5 dan harness Studio. Oracle policy dan release F01-08 tidak diulang karena berkas yang diujinya tidak berubah. Rehearsal cutover Studio lama dan fixture PGlite tetap tidak dijalankan.
+- `f01-06-desktop.cjs` lulus untuk Console dan Studio release di atas, dengan satu kasus baru: kredensial tersimpan yang ditolak ketika pembacaan opsi pertama gagal tetap berakhir pada login browser tanpa mengirim password. Kasus itu gagal pada Console `4bf3ef9`.
+- Image staging dan upgrade: [STAGING.md](STAGING.md#hasil-kandidat-f0106-r2fix-8a3404d).
+
 ### Yang masih terbuka
 
 - **Acceptance pada instans VPS nyata**, syarat merge: [daftar bukti](SELF-HOSTED-IDP.md#bukti-penerimaan-pada-instans-nyata). Instans lokal tidak membuktikan TLS publik, SMTP nyata, Google, atau passkey. F01-06 tetap terbuka.

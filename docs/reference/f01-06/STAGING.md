@@ -96,6 +96,23 @@ Sebelum cutover pilot, jadikan rilis yang sudah membaca accounts v2 sebagai chec
 
 `release.sh rollback` ke binary F01-05 berhenti pada `verify-schema` setelah accounts v2. Jika perlu kembali ke binary pramigrasi, gunakan [pemulihan lintas versi](../../../deploy/prod/README.md) pada volume terpisah dan rekonsiliasi transaksi sejak dump terakhir sebelum membuka akses. Checkpoint kompatibel di atas perlu diverifikasi ulang pada build pascareview sebelum dipakai untuk cutover.
 
+## Hasil kandidat f0106-r2fix-8a3404d
+
+Penguji Claude pada 6 Desember 2026 WIB. Image dibangun dari [web.Dockerfile](../../../deploy/prod/web.Dockerfile) atas `git archive` dari `8a3404d1ec82f7cc696a347ffc6f3f55203f4e12`, dengan `ENV CARGO_BUILD_JOBS=1` pada salinan scratch. Frontend 88 detik, backend 724 detik.
+
+| Artefak | Hash |
+| --- | --- |
+| Binary Linux API | `e5fbbe8cd50eee9f576b4c34a4b7f59c7988604d8f5bf0b6d474686613627115` |
+| Binary Linux Worker | `242dcd3420ccdc5c882e731af729de9a6d42068bf2f15af146bd5ad7ab37636c` |
+| Image API | `sha256:50c96d3708fcc7b3c24152e09eb84d0eb4b0ca5f820139e74a5545ebd79090fb` |
+| Image Worker | `sha256:e134c3d3885223f9a1665a62737a00fc261ad9c3d3d6a35bba94da92082cf09e` |
+| Image Edge | `sha256:bc886c3713363d4ea03070ef14ac6ed2010936390ab32fef3ee26ddb6ff09981` |
+
+- Render Compose: hanya Core mendapat sepuluh pengaturan `OIDC_*`, port fixture hanya loopback. `validate-config` menerima konfigurasi lengkap dan menolak yang kehilangan rahasia klien web. Migrasi pertama menerapkan 21 langkah dan pengulangannya nol.
+- `up --no-build --pull never --wait` sehat dan [probe staging](../../../tests/contract/f01-06-staging.mjs) lulus tiga bagian.
+- Upgrade: binary API master `8715a0a` (hash pada tabel di bawah) dalam image kandidat membuat accounts v1 dengan identitas, profil (penanda waktu 42) dan satu sesi sintetis. Migrator kandidat hanya menerapkan accounts v2. ID, email, nama, profil, penanda waktu, jumlah sesi dan jumlah audit tidak berubah. `verify-schema` master menolak dengan `error.newerData`, kandidat lulus.
+- Proyek, volume dan image buatan sendiri dihapus sesudah uji.
+
 ## Hasil kandidat gabungan f0106-merged-4bf3ef9
 
 Penguji Claude pada 5 Desember 2026 UTC. Image F01-05 dan cache builder lama sudah dihapus, sehingga image dibangun baru dari [web.Dockerfile](../../../deploy/prod/web.Dockerfile) atas `git archive` dari `4bf3ef9ca2028da795460246af7df1ac6da2858c`, dengan `ENV CARGO_BUILD_JOBS=1` pada salinan scratch. Frontend 107 detik, backend 935 detik. PostgreSQL 17.12 dan Caddy 2.11.9.
