@@ -31,7 +31,7 @@ In a second terminal, set the same `DATABASE_URL` and run `pnpm dev:worker`.
 The worker connects to PostgreSQL independently and waits for shutdown.
 Core API still owns migrations, scheduled backups and expiry cleanup.
 
-Start each web with `pnpm --filter <app> dev` in its own terminal.
+Start each web with `pnpm --filter @kemxtri/web-<app> dev` (`main`, `auth`, `organizer`, `team`) in its own terminal.
 
 | App | Local URL |
 | --- | --- |
