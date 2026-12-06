@@ -109,6 +109,7 @@ hayro-syntax = "0.7"
 skrifa = "0.42"
 qrcode = { version = "=0.14.1", default-features = false }
 miniz_oxide = "0.8"
+moxcms = "0.8"
 png = "0.18"
 zune-jpeg = "0.5"
 sha2 = "0.10"

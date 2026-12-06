@@ -14,6 +14,7 @@ import { Route as SiteIndexRouteImport } from './routes/_site/index'
 import { Route as SiteSplatRouteImport } from './routes/_site/$'
 import { Route as SiteAccountRouteImport } from './routes/_site/_account'
 import { Route as SiteContactRouteImport } from './routes/_site/contact'
+import { Route as SiteDesignPreviewRouteImport } from './routes/_site/design-preview'
 import { Route as SiteFaqRouteImport } from './routes/_site/faq'
 import { Route as SiteForgotPasswordRouteImport } from './routes/_site/forgot-password'
 import { Route as SiteHowToOrderRouteImport } from './routes/_site/how-to-order'
@@ -47,6 +48,11 @@ const SiteAccountRoute = SiteAccountRouteImport.update({
 const SiteContactRoute = SiteContactRouteImport.update({
   id: '/contact',
   path: '/contact',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteDesignPreviewRoute = SiteDesignPreviewRouteImport.update({
+  id: '/design-preview',
+  path: '/design-preview',
   getParentRoute: () => SiteRoute,
 } as any)
 const SiteFaqRoute = SiteFaqRouteImport.update({
@@ -109,6 +115,7 @@ export interface FileRoutesByFullPath {
   '/': typeof SiteIndexRoute
   '/$': typeof SiteSplatRoute
   '/contact': typeof SiteContactRoute
+  '/design-preview': typeof SiteDesignPreviewRoute
   '/faq': typeof SiteFaqRoute
   '/forgot-password': typeof SiteForgotPasswordRoute
   '/how-to-order': typeof SiteHowToOrderRoute
@@ -125,6 +132,7 @@ export interface FileRoutesByTo {
   '/$': typeof SiteSplatRoute
   '/': typeof SiteIndexRoute
   '/contact': typeof SiteContactRoute
+  '/design-preview': typeof SiteDesignPreviewRoute
   '/faq': typeof SiteFaqRoute
   '/forgot-password': typeof SiteForgotPasswordRoute
   '/how-to-order': typeof SiteHowToOrderRoute
@@ -143,6 +151,7 @@ export interface FileRoutesById {
   '/_site/$': typeof SiteSplatRoute
   '/_site/_account': typeof SiteAccountRouteWithChildren
   '/_site/contact': typeof SiteContactRoute
+  '/_site/design-preview': typeof SiteDesignPreviewRoute
   '/_site/faq': typeof SiteFaqRoute
   '/_site/forgot-password': typeof SiteForgotPasswordRoute
   '/_site/how-to-order': typeof SiteHowToOrderRoute
@@ -162,6 +171,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/contact'
+    | '/design-preview'
     | '/faq'
     | '/forgot-password'
     | '/how-to-order'
@@ -178,6 +188,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/'
     | '/contact'
+    | '/design-preview'
     | '/faq'
     | '/forgot-password'
     | '/how-to-order'
@@ -195,6 +206,7 @@ export interface FileRouteTypes {
     | '/_site/$'
     | '/_site/_account'
     | '/_site/contact'
+    | '/_site/design-preview'
     | '/_site/faq'
     | '/_site/forgot-password'
     | '/_site/how-to-order'
@@ -248,6 +260,13 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof SiteContactRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/design-preview': {
+      id: '/_site/design-preview'
+      path: '/design-preview'
+      fullPath: '/design-preview'
+      preLoaderRoute: typeof SiteDesignPreviewRouteImport
       parentRoute: typeof SiteRoute
     }
     '/_site/faq': {
@@ -346,6 +365,7 @@ interface SiteRouteChildren {
   SiteSplatRoute: typeof SiteSplatRoute
   SiteAccountRoute: typeof SiteAccountRouteWithChildren
   SiteContactRoute: typeof SiteContactRoute
+  SiteDesignPreviewRoute: typeof SiteDesignPreviewRoute
   SiteFaqRoute: typeof SiteFaqRoute
   SiteForgotPasswordRoute: typeof SiteForgotPasswordRoute
   SiteHowToOrderRoute: typeof SiteHowToOrderRoute
@@ -363,6 +383,7 @@ const SiteRouteChildren: SiteRouteChildren = {
   SiteSplatRoute: SiteSplatRoute,
   SiteAccountRoute: SiteAccountRouteWithChildren,
   SiteContactRoute: SiteContactRoute,
+  SiteDesignPreviewRoute: SiteDesignPreviewRoute,
   SiteFaqRoute: SiteFaqRoute,
   SiteForgotPasswordRoute: SiteForgotPasswordRoute,
   SiteHowToOrderRoute: SiteHowToOrderRoute,

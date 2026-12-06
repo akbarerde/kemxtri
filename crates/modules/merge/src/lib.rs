@@ -8,6 +8,7 @@
 //! registers [`migrations`] under [`MODULE`].
 
 mod application;
+pub mod design;
 mod domain;
 mod infrastructure;
 

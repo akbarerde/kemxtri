@@ -19,7 +19,6 @@ use crate::infrastructure::sqlite::SqliteArtworkRepository;
 pub struct Artworks<'a> {
     repo: SqliteArtworkRepository<'a>,
     store: FsAssetStore,
-    inspector: EngineInspector,
     clock: &'a dyn Clock,
 }
 
@@ -30,7 +29,6 @@ impl<'a> Artworks<'a> {
         Self {
             repo: SqliteArtworkRepository::new(conn),
             store: FsAssetStore::new(assets_dir),
-            inspector: EngineInspector,
             clock,
         }
     }
@@ -45,7 +43,7 @@ impl<'a> Artworks<'a> {
     /// already 225 × 20 mm.
     pub fn inspect(&self, file_name: &str, bytes: &[u8]) -> Result<ArtworkFileDto, ArtworksError> {
         let file_name = FileName::parse(file_name)?;
-        let (facts, exact) = self.facts(bytes)?;
+        let (facts, exact) = Self::facts(bytes)?;
         let (width_mm, height_mm, width_px, height_px) = sizes(&facts);
         Ok(ArtworkFileDto {
             file_name: file_name.as_str().to_owned(),
@@ -70,7 +68,7 @@ impl<'a> Artworks<'a> {
         fit: Option<ArtworkFitDto>,
     ) -> Result<ArtworkDto, ArtworksError> {
         let file_name = FileName::parse(file_name)?;
-        let (facts, exact) = self.facts(bytes)?;
+        let (facts, exact) = Self::facts(bytes)?;
         let fit = ArtworkRules::fit(exact, fit.map(fit_domain))?;
         let kind = facts.kind();
         let sha256 = self
@@ -173,10 +171,18 @@ impl<'a> Artworks<'a> {
     }
 
     /// Inspects and checks `bytes`: the facts and whether they are exact.
-    fn facts(&self, bytes: &[u8]) -> Result<(ArtworkFacts, bool), ArtworksError> {
+    /// Validates artwork bytes and resolves the placement used by Studio.
+    pub fn resolve_fit(
+        bytes: &[u8],
+        chosen: Option<ArtworkFitDto>,
+    ) -> Result<ArtworkFitDto, ArtworksError> {
+        let (_, exact) = Self::facts(bytes)?;
+        Ok(fit_dto(ArtworkRules::fit(exact, chosen.map(fit_domain))?))
+    }
+
+    fn facts(bytes: &[u8]) -> Result<(ArtworkFacts, bool), ArtworksError> {
         ArtworkRules::check_size(bytes.len() as u64)?;
-        let facts = self
-            .inspector
+        let facts = EngineInspector
             .inspect(bytes)
             .map_err(ArtworksError::inspect)?;
         let exact = ArtworkRules::check(&facts, bytes.len() as u64)?;
