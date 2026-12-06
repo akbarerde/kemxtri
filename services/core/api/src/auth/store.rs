@@ -124,6 +124,69 @@ pub async fn release_identity(
     .await
 }
 
+/// Take a linked account back after a reviewed loss or misuse of its identity.
+/// The account keeps its ID and data. Every earlier way in is removed, so only
+/// a recovery code can link the next identity.
+pub async fn unlink_identity(
+    pool: &Pool,
+    user_id: String,
+    reviewer: String,
+    case_ref: String,
+) -> Result<bool, CommandError> {
+    if !valid_references([&user_id, &reviewer, &case_ref]) {
+        return Ok(false);
+    }
+    run(pool, move |tx| {
+        const LINKED: &str = "SELECT oidc_issuer, oidc_subject FROM accounts.users
+             WHERE id=$1 AND NOT disabled AND oidc_issuer IS NOT NULL";
+        let Some(row) = tx.query_opt(LINKED, &[&user_id])? else {
+            return Ok(false);
+        };
+        let issuer: String = row.try_get(0)?;
+        let subject: String = row.try_get(1)?;
+        let identity = OidcIdentity {
+            issuer: &issuer,
+            subject: &subject,
+        };
+        // Same lock order as sign-in: the identity first, then the account.
+        lock_identity(tx, identity)?;
+        let unchanged = tx.query_opt(
+            &format!("{LINKED} AND oidc_issuer=$2 AND oidc_subject=$3 FOR UPDATE"),
+            &[&user_id, &issuer, &subject],
+        )?;
+        if unchanged.is_none() {
+            return Ok(false);
+        }
+        Audit::new(&reviewer, SystemClock.now_unix_ms()).set_context(tx, "oidc_identity_unlink")?;
+        // An old password or Google login may be what was stolen.
+        tx.execute(
+            "UPDATE accounts.users SET oidc_issuer=NULL, oidc_subject=NULL, password=NULL,
+                 google_subject=NULL, google_subject_proven=false,
+                 legacy_password_recovery_required=true
+             WHERE id=$1",
+            &[&user_id],
+        )?;
+        tx.execute(
+            "DELETE FROM accounts.sessions WHERE user_id=$1",
+            &[&user_id],
+        )?;
+        tx.execute(
+            "DELETE FROM accounts.oidc_handoffs WHERE user_id=$1",
+            &[&user_id],
+        )?;
+        tx.execute("DELETE FROM accounts.links WHERE user_id=$1", &[&user_id])?;
+        tx.execute(
+            "INSERT INTO audit.audit_logs (actor_id,action,target_type,target_ref,reason,outcome)
+             VALUES ($1,'unlink','oidc_identity',
+                     jsonb_build_object('identity',$2::text,'user_id',$3::text,'case_ref',$4::text),
+                     'ownership_review','succeeded')",
+            &[&reviewer, &identity_digest(identity), &user_id, &case_ref],
+        )?;
+        Ok(true)
+    })
+    .await
+}
+
 fn identity_digest(identity: OidcIdentity<'_>) -> String {
     let OidcIdentity { issuer, subject } = identity;
     digest(&format!("{}:{issuer}{subject}", issuer.len()))

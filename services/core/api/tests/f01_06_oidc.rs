@@ -308,6 +308,63 @@ async fn linking_preserves_identity_and_history_and_revokes_legacy_credentials()
     .await
     .unwrap();
 
+    // The returning person's identity is lost or misused. Unlinking keeps the
+    // account and leaves a recovery code as the only way to link the next one.
+    let unlink = |id: &str| {
+        store::unlink_identity(
+            &pool,
+            id.into(),
+            "fixture-reviewer".into(),
+            "F01-06-unlink".into(),
+        )
+    };
+    run(&pool, |tx| {
+        tx.execute(
+            "UPDATE accounts.users SET google_subject='returning-google', google_subject_proven=true
+             WHERE id='returning'",
+            &[],
+        )?;
+        store::create_session(tx, "returning", SessionApp::Organizer, SystemTime::now())?;
+        Ok(())
+    })
+    .await
+    .unwrap();
+    assert!(!unlink("missing").await.unwrap());
+    assert!(unlink("returning").await.unwrap());
+    assert!(!unlink("returning").await.unwrap());
+    let code = store::issue_recovery(
+        &pool,
+        "returning".into(),
+        "fixture-reviewer".into(),
+        "F01-06-unlink".into(),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    run(&pool, move |tx| {
+        assert!(tx.query_one("SELECT password IS NULL AND google_subject IS NULL AND oidc_subject IS NULL
+                                    AND legacy_password_recovery_required
+                             FROM accounts.users WHERE id='returning'", &[])?.try_get::<_, bool>(0)?);
+        assert_eq!(tx.query_one("SELECT count(*) FROM accounts.sessions WHERE user_id='returning'", &[])?.try_get::<_, i64>(0)?, 0);
+        assert_ne!(store::login(tx, &returning(), SessionApp::Organizer, None)?.as_deref(), Some("returning"));
+        let replacement = IdentityLogin {
+            verified_email: Some("returning@example.test"),
+            ..login("replacement-subject")
+        };
+        for evidence in [
+            LinkEvidence::Password("returning"),
+            LinkEvidence::Google("returning-google"),
+        ] {
+            assert_eq!(store::login(tx, &replacement, SessionApp::Organizer, Some(evidence))?, None);
+        }
+        let hash = auth::digest(&code);
+        assert_eq!(store::login(tx, &replacement, SessionApp::Organizer, Some(LinkEvidence::Recovery(&hash)))?.as_deref(), Some("returning"));
+        assert_eq!(tx.query_one("SELECT count(*) FROM audit.audit_logs WHERE action='unlink' AND target_ref->>'case_ref'='F01-06-unlink'", &[])?.try_get::<_, i64>(0)?, 1);
+        Ok(())
+    })
+    .await
+    .unwrap();
+
     // Logout while a callback is attaching a session waits for it and ends it.
     let (attached, wait_attached) = tokio::sync::oneshot::channel();
     let callback = run(&pool, move |tx| {

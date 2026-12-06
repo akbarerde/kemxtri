@@ -1110,6 +1110,35 @@ async function runContracts() {
       401
     )
   }
+  // A refused operator command explains itself and exits without a panic.
+  // Without managed migrations the command opens more connections, which is
+  // where the panic showed.
+  const operator = (command, user) =>
+    coreCommand([command, user, "fixture-reviewer", "F01-06-smoke"], {
+      ...env,
+      KEMXTRI_MANAGED_MIGRATIONS: "",
+    })
+  // The panic this guards against depended on timing, so each runs a few times.
+  for (const [command, message] of [
+    ["issue-oidc-recovery", "Could not issue recovery code"],
+    ["release-oidc-identity", "cannot release its identity"],
+    ["unlink-oidc-identity", "no identity to unlink"],
+  ]) {
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const refused = await operator(command, "missing")
+      assert.equal(refused.status, 1, `${command} did not fail cleanly`)
+      assert.ok(refused.error.includes(message), `${command} lost its reason`)
+    }
+  }
+  assert.equal((await operator("unlink-oidc-identity", id)).status, 0)
+  assert.equal(
+    await (
+      await request(hosts.team, "/api/auth/get-session", {
+        headers: { cookie: cookie(fresh) },
+      })
+    ).json(),
+    null
+  )
   console.log(
     "PASS: synthetic OIDC cookies, cutover, legacy activation, parallel PKCE, RPC scope, revocation and logout"
   )
