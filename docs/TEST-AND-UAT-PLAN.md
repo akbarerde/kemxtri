@@ -417,6 +417,8 @@ Gunakan nominal dan konfigurasi pajak serta biaya layanan sintetis. Cocokkan tot
 
 Gunakan dua sesi kasir di outlet yang sama dan struk dua minuman senilai Rp34.000 setelah promo. Jalankan skenario tunai dan digital secara terpisah. Untuk setiap kanal digital yang hendak ditawarkan, simpan bukti hasil dari penyedia pada O-16. [FR-22](PRD.md#fr-22) · [Aturan pembayaran, retur dan kas](BUSINESS-RULES.md#pembayaran-retur-dan-kas-per-sesi-pos)
 
+[Catatan kontrak, fixture dan bukti O-16 POS](evidence/f08-04.md) memuat contoh refund lintas sesi dan langkah uji kanal aktual.
+
 | Skenario | Hasil yang diharapkan |
 | --- | --- |
 | Pelanggan menyerahkan Rp50.000 tunai untuk struk Rp34.000. Coba membagi struk antara tunai dan digital. Uji juga struk Rp0 setelah promo penuh. | Kasir memberi kembalian Rp16.000 dan kas sesi bertambah Rp34.000 satu kali. Pembayaran campuran ditolak sebelum uang diproses. Struk Rp0 selesai tanpa mutasi uang. |
