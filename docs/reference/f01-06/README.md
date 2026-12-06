@@ -350,4 +350,8 @@ Penguji Claude pada 6 Desember 2026 WIB di lingkungan yang sama. Kandidat `7af37
 
 - **Acceptance pada instans VPS nyata**, syarat merge: [daftar bukti](SELF-HOSTED-IDP.md#bukti-penerimaan-pada-instans-nyata). Instans lokal tidak membuktikan TLS publik, SMTP nyata, Google, passkey, atau pemulihan pada server. F01-06 tetap terbuka.
 - Keputusan sebelum cutover pilot: apakah klien baru menawarkan form password selama mode transisi. Saat ini rollback itu hanya menolong klien lama dan API.
+- Catatan review ronde 4 (disetujui, semuanya non-blocking, belum dikerjakan karena setiap perubahan Core mengulang build dan image):
+  - Setelah `unlink-oidc-identity` pada akun nonaktif, pesan CLI menyuruh menerbitkan kode pemulihan, padahal `issue-oidc-recovery` menolak akun nonaktif. Aktifkan akun lebih dulu. Pesan di `services/core/api/src/main.rs` perlu menyebut itu.
+  - Pengguna yang sudah masuk dan membuka ulang URL callback lama melihat peringatan gagal masuk di `web-account.tsx` selagi sesinya valid. Hanya tampilan.
+  - Alur desktop yang kedaluwarsa tidak memberi tahu aplikasi, karena tidak ada baris flow untuk dibaca. Aplikasi menunggu batas waktunya sendiri. Sama seperti sebelumnya. Perhatikan saat acceptance di VPS.
 - Callback web Organizer selalu menuju `/account` dan belum meneruskan tujuan `next`.
