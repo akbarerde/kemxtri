@@ -170,7 +170,7 @@ Run from the repository root. Turborepo runs the JavaScript tasks across all wor
 | `pnpm tauri dev`    | Run KEMXTRI Console in development mode                           |
 | `pnpm tauri build`  | Build the release app and its NSIS installer                      |
 | `pnpm tauri:studio` | The same Tauri CLI for KEMXTRI Studio (`dev`, `build`)            |
-| `pnpm dev`          | Start the dev servers (web 3000–3003, Console 3004, Studio 3010)  |
+| `pnpm dev`          | Start the dev servers (web 3000–3003, Console 3004, Studio 3005)  |
 | `pnpm build`        | Build all workspaces for production                               |
 | `pnpm typecheck`    | Type-check all workspaces with `tsc --noEmit`                     |
 | `pnpm lint`         | Lint all workspaces with ESLint                                   |
@@ -207,7 +207,7 @@ kemxtri/
 │       │                         #   offline view, users; Rust: session, keychain, window helpers
 │       └── studio/               # Package "studio": KEMXTRI Studio (Tauri): the Studio screens,
 │                                 #   commands and module crates below, plus server_link
-│           ├── src/              # React frontend (TanStack Router SPA, port 3010)
+│           ├── src/              # React frontend (TanStack Router SPA, port 3005)
 │           │   ├── routes/       # File-based routes: /, /projects, /projects/$projectId,
 │           │   │                 #   …/wristbands/$wristbandId/artwork, …/data and …/canvas
 │           │   │                 #   (add and edit happen in modals), /exports

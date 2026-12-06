@@ -5,10 +5,10 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-    "dev": "vite --port 3010 --strictPort",
+    "dev": "vite --port 3005 --strictPort",
     "generate-routes": "tsr generate",
     "build": "vite build",
-    "preview": "vite preview --port 3010",
+    "preview": "vite preview --port 3005",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "tauri": "tauri",

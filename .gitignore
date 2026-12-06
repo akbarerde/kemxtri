@@ -25,3 +25,6 @@ todos.json
 /target/
 apps/native/console/src-tauri/gen/schemas
 apps/native/studio/src-tauri/gen/schemas
+
+# Python bytecode from test helpers
+__pycache__/

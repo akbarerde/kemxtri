@@ -15,7 +15,7 @@ const config = defineConfig({
   // Tauri: keep Rust errors visible and serve on the fixed devUrl port.
   clearScreen: false,
   server: {
-    port: 3010,
+    port: 3005,
     strictPort: true,
     watch: { ignored: ["**/src-tauri/**"] },
   },
