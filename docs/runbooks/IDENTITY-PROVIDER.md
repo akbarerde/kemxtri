@@ -46,6 +46,7 @@ must pass before the pilot cutover and before any production deployment.
 - Set `OIDC_TRUSTED_AUDIENCES` to the project ID and the three client IDs.
 - Email verification is enforced by `EMAIL_VERIFICATION` on the login service in
   `compose.yaml`. Configure the SMTP provider and send a test mail.
+- **Turn off the provider's own invitation notification.** Product decision of 6 December 2026: KEMXTRI sends internal staff invitations itself, through Resend from the Worker, using KEMXTRI's templates and sender domain (see [O-16](../evidence/O-16-RESEND-NOTIFICATIONS.md#kepemilikan-email-saat-transisi-oidc)). Disable the provider's invitation and initial-user notifications in the instance and the login-service settings so one invitation produces one email. Keep the provider's mail only for what KEMXTRI does not send (provider-owned verification and reset for accounts that have moved to it) and check that no flow is sent twice.
 - Signing out of an application ends the Core session at once. The provider then
   asks the person to pick the account whose provider session should end. Core
   requests a fresh sign-in and rejects an older authentication time, so a skipped
