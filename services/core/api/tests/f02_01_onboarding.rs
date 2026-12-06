@@ -495,7 +495,12 @@ async fn membership_drafts_and_decisions_follow_evidence() {
     run(&pool, move |tx| {
         let mut index = 0;
         while (contexts(tx, "legacy-first-visit")?.len() as i64) < MAX_OPEN_DRAFTS - 1 {
-            start(tx, "legacy-first-visit", &format!("pcap-{index}"), Kind::Personal)?;
+            start(
+                tx,
+                "legacy-first-visit",
+                &format!("pcap-{index}"),
+                Kind::Personal,
+            )?;
             index += 1;
         }
         Ok(())
@@ -511,11 +516,8 @@ async fn membership_drafts_and_decisions_follow_evidence() {
             .await
         }
     };
-    let (one, two, three) = tokio::join!(
-        parallel("pcap-a"),
-        parallel("pcap-b"),
-        parallel("pcap-c")
-    );
+    let (one, two, three) =
+        tokio::join!(parallel("pcap-a"), parallel("pcap-b"), parallel("pcap-c"));
     let created = [one, two, three]
         .iter()
         .filter(|outcome| outcome.is_ok())
