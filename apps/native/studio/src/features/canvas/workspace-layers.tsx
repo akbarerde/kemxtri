@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { cn } from "@workspace/ui/lib/utils"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 import { BAND_HEIGHT_MM, BAND_WIDTH_MM, cmykToCss } from "./element"
 import type { CanvasElement } from "./element"

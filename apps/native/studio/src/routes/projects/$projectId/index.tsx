@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { IconPlus } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 
 import { EditProjectDialog } from "@/features/projects/edit-project-dialog"
 import { ProjectActions } from "@/features/projects/project-actions"

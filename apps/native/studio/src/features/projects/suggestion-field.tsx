@@ -1,5 +1,5 @@
-import { Button } from "@workspace/ui/components/button"
-import { Input } from "@workspace/ui/components/input"
+import { Button } from "@kemxtri/ui/components/button"
+import { Input } from "@kemxtri/ui/components/input"
 
 import { suggestCategories } from "./suggest-categories"
 

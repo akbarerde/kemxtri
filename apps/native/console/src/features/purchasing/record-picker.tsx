@@ -1,20 +1,20 @@
 import { useId, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { IconSearch } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@workspace/ui/components/dialog"
+} from "@kemxtri/ui/components/dialog"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-} from "@workspace/ui/components/input-group"
-import { Spinner } from "@workspace/ui/components/spinner"
+} from "@kemxtri/ui/components/input-group"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 
 import { useT } from "@/lib/i18n"
 

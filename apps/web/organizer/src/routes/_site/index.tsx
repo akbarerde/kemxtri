@@ -5,7 +5,7 @@ import {
   IconSend,
   IconTicket,
 } from "@tabler/icons-react"
-import { buttonVariants } from "@workspace/ui/components/button"
+import { buttonVariants } from "@kemxtri/ui/components/button"
 import { useT } from "@/lib/i18n"
 
 export const Route = createFileRoute("/_site/")({ component: HomePage })

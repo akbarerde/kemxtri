@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "@tanstack/react-router"
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react"
-import { cn } from "@workspace/ui/lib/utils"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 import {
   canGoBack,

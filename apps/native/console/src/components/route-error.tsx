@@ -1,7 +1,7 @@
 import { useRouter } from "@tanstack/react-router"
 import type { ErrorComponentProps } from "@tanstack/react-router"
 import { IconAlertTriangle, IconRefresh } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Empty,
   EmptyContent,
@@ -9,7 +9,7 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@workspace/ui/components/empty"
+} from "@kemxtri/ui/components/empty"
 
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { useT } from "@/lib/i18n"

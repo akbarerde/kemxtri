@@ -5,7 +5,7 @@
  * are kept (the OS keychain and the settings file, through Tauri commands).
  */
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http"
-import type { SessionStorage } from "@workspace/session"
+import type { SessionStorage } from "@kemxtri/auth-client/session"
 
 import { commands } from "@/lib/ipc/bindings"
 

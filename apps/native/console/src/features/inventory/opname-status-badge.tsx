@@ -1,7 +1,7 @@
-import { Badge } from "@workspace/ui/components/badge"
+import { Badge } from "@kemxtri/ui/components/badge"
 
 import { useT } from "@/lib/i18n"
-import type { OpnameStatus } from "@workspace/api-client"
+import type { OpnameStatus } from "@kemxtri/api-client"
 
 /** Draft or Posted. */
 export function OpnameStatusBadge({ status }: { status: OpnameStatus }) {

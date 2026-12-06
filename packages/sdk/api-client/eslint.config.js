@@ -1,5 +1,8 @@
 // @ts-check
 
-import { config } from "@workspace/eslint-config"
+import { config } from "@kemxtri/eslint-config"
 
-export default [...config, { ignores: ["src/generated/**", "dist/**"] }]
+export default [
+  ...config,
+  { ignores: ["src/generated/**", "src/rpc/commands.gen.ts", "dist/**"] },
+]

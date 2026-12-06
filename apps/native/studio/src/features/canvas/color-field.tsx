@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { IconColorPicker } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
-import { Field, FieldLabel } from "@workspace/ui/components/field"
+import { Button } from "@kemxtri/ui/components/button"
+import { Field, FieldLabel } from "@kemxtri/ui/components/field"
 import { toast } from "sonner"
 
 import { K100, WHITE, cmykToCss, rgbToCmyk, sameColor } from "./element"

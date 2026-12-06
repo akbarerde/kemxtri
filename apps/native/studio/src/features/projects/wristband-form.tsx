@@ -8,8 +8,8 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
-} from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
+} from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
 import {
   Select,
   SelectContent,
@@ -17,9 +17,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@workspace/ui/components/select"
-import { Textarea } from "@workspace/ui/components/textarea"
-import { cn } from "@workspace/ui/lib/utils"
+} from "@kemxtri/ui/components/select"
+import { Textarea } from "@kemxtri/ui/components/textarea"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 import { parseQuantity } from "./quantity"
 import { categoriesQuery } from "./queries"
@@ -35,7 +35,7 @@ import {
   inventoryCategoriesQuery,
   inventoryQuery,
 } from "./materials"
-import { api } from "@workspace/api-client"
+import { api } from "@kemxtri/api-client"
 import type { SecurityCutDto, WristbandInput } from "@/lib/ipc/bindings"
 import {
   commandErrorMessage,

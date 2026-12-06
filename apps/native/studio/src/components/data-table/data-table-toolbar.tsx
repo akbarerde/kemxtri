@@ -6,16 +6,16 @@ import {
   IconDotsVertical,
   IconLayoutColumns,
 } from "@tabler/icons-react"
-import { Badge } from "@workspace/ui/components/badge"
-import { Button } from "@workspace/ui/components/button"
-import { Checkbox } from "@workspace/ui/components/checkbox"
+import { Badge } from "@kemxtri/ui/components/badge"
+import { Button } from "@kemxtri/ui/components/button"
+import { Checkbox } from "@kemxtri/ui/components/checkbox"
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuTrigger,
-} from "@workspace/ui/components/dropdown-menu"
-import { Label } from "@workspace/ui/components/label"
+} from "@kemxtri/ui/components/dropdown-menu"
+import { Label } from "@kemxtri/ui/components/label"
 import {
   Select,
   SelectContent,
@@ -23,8 +23,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@workspace/ui/components/select"
-import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
+} from "@kemxtri/ui/components/select"
+import { Tabs, TabsList, TabsTrigger } from "@kemxtri/ui/components/tabs"
 
 import type { DataTableInstance } from "./data-table"
 import type { DataTableFeatures } from "./features"

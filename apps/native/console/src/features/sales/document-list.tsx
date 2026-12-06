@@ -3,7 +3,7 @@ import { IconFileDescription, IconPlus, IconSearch } from "@tabler/icons-react"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { createColumnHelper, useTable } from "@tanstack/react-table"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Empty,
   EmptyContent,
@@ -11,12 +11,12 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@workspace/ui/components/empty"
+} from "@kemxtri/ui/components/empty"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-} from "@workspace/ui/components/input-group"
+} from "@kemxtri/ui/components/input-group"
 
 import {
   DataTable,
@@ -31,13 +31,13 @@ import type { DataTableFeatures } from "@/components/data-table/features"
 import { formatMoney } from "@/features/inventory/format"
 import { useT } from "@/lib/i18n"
 import type { T } from "@/lib/i18n"
-import { api } from "@workspace/api-client"
+import { api } from "@kemxtri/api-client"
 import type {
   InvoicePaymentStatus,
   SalesKind,
   SalesStatus,
   SalesSummaryDto as SalesSummaryDto,
-} from "@workspace/api-client"
+} from "@kemxtri/api-client"
 
 import { CustomerPicker } from "./customer-picker"
 import {

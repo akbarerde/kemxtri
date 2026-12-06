@@ -1,7 +1,7 @@
 import { queryOptions, useQueryClient } from "@tanstack/react-query"
 
-import { api, useWriteMutation } from "@workspace/api-client"
-import type { PartnerInput, PartnerKind } from "@workspace/api-client"
+import { api, useWriteMutation } from "@kemxtri/api-client"
+import type { PartnerInput, PartnerKind } from "@kemxtri/api-client"
 
 export function partnersQuery(kind: PartnerKind) {
   return queryOptions({

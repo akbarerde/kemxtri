@@ -9,8 +9,8 @@ import {
   IconRowInsertBottom,
 } from "@tabler/icons-react"
 import { toast } from "sonner"
-import { Button } from "@workspace/ui/components/button"
-import { DropdownMenuItem } from "@workspace/ui/components/dropdown-menu"
+import { Button } from "@kemxtri/ui/components/button"
+import { DropdownMenuItem } from "@kemxtri/ui/components/dropdown-menu"
 
 import { FORMAT_LABEL_KEYS, FORMAT_NAMES } from "./column-format"
 import { rowsPageQuery } from "./queries"

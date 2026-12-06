@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router"
 import { IconClipboardCheck, IconPlus } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Empty,
   EmptyContent,
@@ -9,8 +9,8 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@workspace/ui/components/empty"
-import { Spinner } from "@workspace/ui/components/spinner"
+} from "@kemxtri/ui/components/empty"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 import {
   Table,
   TableBody,
@@ -18,7 +18,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@workspace/ui/components/table"
+} from "@kemxtri/ui/components/table"
 
 import { formatMoney } from "@/features/inventory/format"
 import { OpnameStatusBadge } from "@/features/inventory/opname-status-badge"

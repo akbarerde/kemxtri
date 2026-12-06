@@ -4,8 +4,8 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@workspace/ui/components/dialog"
-import { Kbd, KbdGroup } from "@workspace/ui/components/kbd"
+} from "@kemxtri/ui/components/dialog"
+import { Kbd, KbdGroup } from "@kemxtri/ui/components/kbd"
 
 import { useT } from "@/lib/i18n"
 import type { MessageKey, T } from "@/lib/i18n"

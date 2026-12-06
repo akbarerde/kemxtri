@@ -1,4 +1,12 @@
 {
-  "extends": "@workspace/typescript-config/base.json",
-  "include": ["src/**/*.ts"]
+  "extends": "@kemxtri/typescript-config/base.json",
+  "include": ["src/**/*.ts", "src/**/*.tsx"],
+  "compilerOptions": {
+    "verbatimModuleSyntax": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "paths": {
+      "@kemxtri/ui/*": ["../../ui/components/src/*"]
+    }
+  }
 }

@@ -1,6 +1,6 @@
 import { decimalSeparator, parseNumber } from "@/features/inventory/format"
 import type { T } from "@/lib/i18n"
-import type { AccountDto, DateRange } from "@workspace/api-client"
+import type { AccountDto, DateRange } from "@kemxtri/api-client"
 
 export const MAX_SEN = 9_223_372_036_854_775_807n
 const groupFormat = {

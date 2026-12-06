@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
-import { KemxtriLogo } from "@workspace/ui/brand/kemxtri"
-import { buttonVariants } from "@workspace/ui/components/button"
+import { KemxtriLogo } from "@kemxtri/ui/brand/kemxtri"
+import { buttonVariants } from "@kemxtri/ui/components/button"
 
 export const Route = createFileRoute("/")({
   component: AuthApps,

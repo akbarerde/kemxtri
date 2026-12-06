@@ -18,19 +18,19 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@workspace/ui/components/alert-dialog"
-import { Button } from "@workspace/ui/components/button"
+} from "@kemxtri/ui/components/alert-dialog"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
-} from "@workspace/ui/components/dropdown-menu"
+} from "@kemxtri/ui/components/dropdown-menu"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-} from "@workspace/ui/components/input-group"
-import { Spinner } from "@workspace/ui/components/spinner"
+} from "@kemxtri/ui/components/input-group"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 
 import { CategoryDialog } from "./category-dialog"
 import { MATERIAL_CATEGORY, useDeleteCategories } from "./queries"
@@ -47,7 +47,7 @@ import {
 import { dataTableFeatures } from "@/components/data-table/features"
 import type { DataTableFeatures } from "@/components/data-table/features"
 import { useT } from "@/lib/i18n"
-import type { CategoryDto } from "@workspace/api-client"
+import type { CategoryDto } from "@kemxtri/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 
 type CategoryRow = CategoryDto & { children?: Array<CategoryRow> }

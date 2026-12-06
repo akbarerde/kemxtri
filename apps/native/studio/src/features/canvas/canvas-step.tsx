@@ -17,9 +17,9 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@workspace/ui/components/alert-dialog"
-import { Button } from "@workspace/ui/components/button"
-import { Spinner } from "@workspace/ui/components/spinner"
+} from "@kemxtri/ui/components/alert-dialog"
+import { Button } from "@kemxtri/ui/components/button"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 import {
   Empty,
   EmptyContent,
@@ -27,7 +27,7 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@workspace/ui/components/empty"
+} from "@kemxtri/ui/components/empty"
 
 import { PreviewDialog } from "./preview-dialog"
 import { columnFor } from "./element"

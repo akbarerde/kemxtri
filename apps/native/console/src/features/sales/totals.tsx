@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { Separator } from "@workspace/ui/components/separator"
+import { Separator } from "@kemxtri/ui/components/separator"
 
 import { formatMoney } from "@/features/inventory/format"
 import { useT } from "@/lib/i18n"

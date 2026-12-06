@@ -1,4 +1,4 @@
-import { Skeleton } from "@workspace/ui/components/skeleton"
+import { Skeleton } from "@kemxtri/ui/components/skeleton"
 
 import { useT } from "@/lib/i18n"
 

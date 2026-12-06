@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { SessionProvider } from "@workspace/session"
+import { SessionProvider } from "@kemxtri/auth-client/session"
 
 import { useT } from "@/lib/i18n"
 import { clearPersistedCache } from "@/lib/query-cache"

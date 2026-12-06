@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { IconPlus, IconTrash } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
-import { Input } from "@workspace/ui/components/input"
+import { Button } from "@kemxtri/ui/components/button"
+import { Input } from "@kemxtri/ui/components/input"
 import {
   Table,
   TableBody,
@@ -9,12 +9,12 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@workspace/ui/components/table"
+} from "@kemxtri/ui/components/table"
 
 import { formatMoney } from "@/features/inventory/format"
 import { studioWristbandsQuery } from "./studio-queries"
 import { useT } from "@/lib/i18n"
-import type { SalesDocumentDto as SalesDocumentDto } from "@workspace/api-client"
+import type { SalesDocumentDto as SalesDocumentDto } from "@kemxtri/api-client"
 
 import { lineSen, parseQuantity } from "./amounts"
 import { snapshotLabel } from "./documents"

@@ -1,11 +1,11 @@
 import { useId } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Field,
   FieldDescription,
   FieldLabel,
-} from "@workspace/ui/components/field"
+} from "@kemxtri/ui/components/field"
 
 import { useT } from "@/lib/i18n"
 import { commandErrorMessage } from "@/lib/ipc/errors"

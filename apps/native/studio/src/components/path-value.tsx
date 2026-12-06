@@ -1,6 +1,6 @@
 import { IconCopy } from "@tabler/icons-react"
 import { toast } from "sonner"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 
 import { useT } from "@/lib/i18n"
 

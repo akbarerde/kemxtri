@@ -15,7 +15,7 @@ import { CACHE_MAX_AGE, restoreQueryCache } from "./lib/query-cache"
 import "./lib/server-events"
 import { createAppRouter } from "./router"
 
-import "@workspace/ui/globals.css"
+import "@kemxtri/ui/globals.css"
 import "./app.css"
 
 // A server error is an answer, not a network blip: retrying a "not found" or

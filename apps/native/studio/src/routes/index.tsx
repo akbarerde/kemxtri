@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { Skeleton } from "@workspace/ui/components/skeleton"
+import { Skeleton } from "@kemxtri/ui/components/skeleton"
 
 import { TableSkeleton } from "@/components/page-skeleton"
 import { ExportActivityChart } from "@/features/dashboard/export-activity-chart"

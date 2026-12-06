@@ -1,6 +1,6 @@
 //  @ts-check
 
-import { config } from "@workspace/eslint-config"
+import { config } from "@kemxtri/eslint-config"
 
 export default [
   ...config,

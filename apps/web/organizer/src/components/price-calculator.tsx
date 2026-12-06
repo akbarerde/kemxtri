@@ -2,17 +2,17 @@ import { useMutation } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useState } from "react"
 import type { FormEvent } from "react"
-import { Button } from "@workspace/ui/components/button"
-import { Card, CardContent, CardHeader } from "@workspace/ui/components/card"
-import { Checkbox } from "@workspace/ui/components/checkbox"
+import { Button } from "@kemxtri/ui/components/button"
+import { Card, CardContent, CardHeader } from "@kemxtri/ui/components/card"
+import { Checkbox } from "@kemxtri/ui/components/checkbox"
 import {
   Field,
   FieldGroup,
   FieldLabel,
   FieldLegend,
   FieldSet,
-} from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
+} from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
 import {
   Select,
   SelectContent,
@@ -20,7 +20,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@workspace/ui/components/select"
+} from "@kemxtri/ui/components/select"
 import { useT } from "@/lib/i18n"
 import { en } from "@/lib/i18n/en"
 import type { MessageKey } from "@/lib/i18n/en"

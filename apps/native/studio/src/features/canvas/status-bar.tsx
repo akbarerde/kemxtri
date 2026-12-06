@@ -6,8 +6,8 @@ import {
   IconZoomIn,
   IconZoomOut,
 } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
-import { ButtonGroup } from "@workspace/ui/components/button-group"
+import { Button } from "@kemxtri/ui/components/button"
+import { ButtonGroup } from "@kemxtri/ui/components/button-group"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,8 +16,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
-} from "@workspace/ui/components/dropdown-menu"
-import { Separator } from "@workspace/ui/components/separator"
+} from "@kemxtri/ui/components/dropdown-menu"
+import { Separator } from "@kemxtri/ui/components/separator"
 
 import { elementLabel } from "./element"
 import { ShortcutsDialog } from "./shortcuts-dialog"

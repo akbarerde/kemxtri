@@ -4,29 +4,29 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from "@workspace/ui/components/alert"
-import { Button } from "@workspace/ui/components/button"
+} from "@kemxtri/ui/components/alert"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@workspace/ui/components/card"
+} from "@kemxtri/ui/components/card"
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@workspace/ui/components/collapsible"
+} from "@kemxtri/ui/components/collapsible"
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
-} from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
-import { Spinner } from "@workspace/ui/components/spinner"
+} from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 
 import { SessionError, useSession } from "./session"
 import type { SessionMessageKey } from "./messages"

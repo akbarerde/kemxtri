@@ -4,9 +4,9 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
-} from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
-import { Textarea } from "@workspace/ui/components/textarea"
+} from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
+import { Textarea } from "@kemxtri/ui/components/textarea"
 
 import { projectFormSchema } from "./schemas"
 import type { ProjectFormValues } from "./schemas"

@@ -2,19 +2,19 @@ import { useState } from "react"
 import type { FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { api, useServerMutation } from "@workspace/api-client"
-import type { Role, UserDto } from "@workspace/api-client"
-import { useSession } from "@workspace/session"
-import { Badge } from "@workspace/ui/components/badge"
-import { Button } from "@workspace/ui/components/button"
+import { api, useServerMutation } from "@kemxtri/api-client"
+import type { Role, UserDto } from "@kemxtri/api-client"
+import { useSession } from "@kemxtri/auth-client/session"
+import { Badge } from "@kemxtri/ui/components/badge"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
-} from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
-import { Spinner } from "@workspace/ui/components/spinner"
+} from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 
 import { SalesSelect } from "@/features/sales/select-field"
 import { toastError } from "@/lib/conflict"

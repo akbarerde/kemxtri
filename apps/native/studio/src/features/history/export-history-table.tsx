@@ -7,13 +7,13 @@ import {
   IconSearch,
   IconStack2,
 } from "@tabler/icons-react"
-import { Badge } from "@workspace/ui/components/badge"
-import { DropdownMenuItem } from "@workspace/ui/components/dropdown-menu"
+import { Badge } from "@kemxtri/ui/components/badge"
+import { DropdownMenuItem } from "@kemxtri/ui/components/dropdown-menu"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-} from "@workspace/ui/components/input-group"
+} from "@kemxtri/ui/components/input-group"
 
 import {
   DataTable,

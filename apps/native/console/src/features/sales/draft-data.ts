@@ -7,7 +7,7 @@ import type {
   SalesLineInput as SalesLineInput,
   SalesOrderProgressDto as SalesOrderProgressDto,
   WristbandSnapshot,
-} from "@workspace/api-client"
+} from "@kemxtri/api-client"
 
 import {
   lineSen,

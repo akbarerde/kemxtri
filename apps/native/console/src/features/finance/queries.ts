@@ -1,7 +1,7 @@
 import { queryOptions, useQueryClient } from "@tanstack/react-query"
 
-import { api, useServerMutation } from "@workspace/api-client"
-import type { DateRange, JournalFilter } from "@workspace/api-client"
+import { api, useServerMutation } from "@kemxtri/api-client"
+import type { DateRange, JournalFilter } from "@kemxtri/api-client"
 
 export const emptyRange: DateRange = { from: null, to: null }
 

@@ -1,20 +1,33 @@
 {
-  "name": "@workspace/auth-client",
+  "name": "@kemxtri/auth-client",
   "version": "0.0.1",
   "type": "module",
   "private": true,
   "license": "UNLICENSED",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./session": "./src/session/index.ts",
+    "./session/web": "./src/session/web-account.tsx"
   },
   "scripts": {
     "lint": "eslint",
     "typecheck": "tsc --noEmit"
   },
+  "dependencies": {
+    "@kemxtri/api-client": "workspace:*",
+    "@kemxtri/ui": "workspace:*"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "catalog:",
+    "react": "catalog:"
+  },
   "devDependencies": {
-    "@workspace/eslint-config": "workspace:*",
-    "@workspace/typescript-config": "workspace:*",
+    "@kemxtri/eslint-config": "workspace:*",
+    "@kemxtri/typescript-config": "workspace:*",
+    "@tanstack/react-query": "catalog:",
+    "@types/react": "catalog:",
     "eslint": "catalog:",
+    "react": "catalog:",
     "typescript": "catalog:"
   }
 }

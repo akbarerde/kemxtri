@@ -1,6 +1,6 @@
-import { sessionMessages } from "@workspace/session"
+import { sessionMessages } from "@kemxtri/auth-client/session"
 
-/** Sign-in (shared copy from `@workspace/session`) and the user menu. */
+/** Sign-in (shared copy from `@kemxtri/auth-client/session`) and the user menu. */
 export const session = {
   ...sessionMessages,
   "user.menu": "Account menu",

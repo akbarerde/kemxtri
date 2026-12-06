@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { IconArrowRight } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
-import { Kbd, KbdGroup } from "@workspace/ui/components/kbd"
+import { Button } from "@kemxtri/ui/components/button"
+import { Kbd, KbdGroup } from "@kemxtri/ui/components/kbd"
 
 import { PathValue } from "@/components/path-value"
 import { backupInfoQuery } from "@/features/settings/queries"

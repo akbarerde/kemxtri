@@ -1,16 +1,16 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { api, useServerMutation } from "@workspace/api-client"
-import type { HeldRunDto } from "@workspace/api-client"
-import { Badge } from "@workspace/ui/components/badge"
-import { Button } from "@workspace/ui/components/button"
+import { api, useServerMutation } from "@kemxtri/api-client"
+import type { HeldRunDto } from "@kemxtri/api-client"
+import { Badge } from "@kemxtri/ui/components/badge"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyTitle,
-} from "@workspace/ui/components/empty"
-import { Spinner } from "@workspace/ui/components/spinner"
+} from "@kemxtri/ui/components/empty"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 
 import { toastError } from "@/lib/conflict"
 import { useT } from "@/lib/i18n"

@@ -1,6 +1,6 @@
 import * as React from "react"
 
-import { cn } from "@workspace/ui/lib/utils"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 /**
  * Props shared by the KEMXTRI brand marks. They are inline SVGs filled with

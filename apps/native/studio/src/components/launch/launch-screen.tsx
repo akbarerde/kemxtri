@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { useRouterState } from "@tanstack/react-router"
-import { KemxtriLogo } from "@workspace/ui/brand/kemxtri"
+import { KemxtriLogo } from "@kemxtri/ui/brand/kemxtri"
 import type { CSSProperties, ReactNode } from "react"
 
 import { releaseWindowOnTop, showStartupWindow } from "@/lib/ipc/window"

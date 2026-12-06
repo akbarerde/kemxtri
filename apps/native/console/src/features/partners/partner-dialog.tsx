@@ -2,7 +2,7 @@ import type { ChangeEvent } from "react"
 import { useForm } from "@tanstack/react-form"
 import { useQuery } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Dialog,
   DialogClose,
@@ -11,17 +11,17 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@workspace/ui/components/dialog"
+} from "@kemxtri/ui/components/dialog"
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
-} from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
-import { Spinner } from "@workspace/ui/components/spinner"
-import { Textarea } from "@workspace/ui/components/textarea"
+} from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
+import { Spinner } from "@kemxtri/ui/components/spinner"
+import { Textarea } from "@kemxtri/ui/components/textarea"
 
 import { nextPartnerCodeQuery, useSavePartner } from "./queries"
 import { partnerSchema } from "./schemas"
@@ -32,7 +32,7 @@ import type {
   PartnerDto,
   PartnerInput,
   PartnerKind,
-} from "@workspace/api-client"
+} from "@kemxtri/api-client"
 import {
   commandErrorMessage,
   fieldError,

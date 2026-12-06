@@ -1,5 +1,5 @@
 import { IconLogout, IconUserCircle } from "@tabler/icons-react"
-import { useSession } from "@workspace/session"
+import { useSession } from "@kemxtri/auth-client/session"
 import { toast } from "sonner"
 import {
   DropdownMenu,
@@ -9,13 +9,13 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@workspace/ui/components/dropdown-menu"
+} from "@kemxtri/ui/components/dropdown-menu"
 import {
   SidebarFooter,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-} from "@workspace/ui/components/sidebar"
+} from "@kemxtri/ui/components/sidebar"
 
 import { useT } from "@/lib/i18n"
 

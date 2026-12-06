@@ -5,7 +5,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@workspace/ui/components/select"
+} from "@kemxtri/ui/components/select"
 
 export function SalesSelect<TValue extends string>({
   value,

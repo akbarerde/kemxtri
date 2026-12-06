@@ -4,9 +4,9 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from "@workspace/ui/components/alert"
-import { Button } from "@workspace/ui/components/button"
-import { Checkbox } from "@workspace/ui/components/checkbox"
+} from "@kemxtri/ui/components/alert"
+import { Button } from "@kemxtri/ui/components/button"
+import { Checkbox } from "@kemxtri/ui/components/checkbox"
 import {
   Field,
   FieldDescription,
@@ -15,8 +15,8 @@ import {
   FieldLabel,
   FieldLegend,
   FieldSet,
-} from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
+} from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
 import { useT } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n/en"
 import {

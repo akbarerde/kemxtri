@@ -1,7 +1,7 @@
 import { useId, useState } from "react"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Dialog,
   DialogContent,
@@ -10,9 +10,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@workspace/ui/components/dialog"
-import { Field, FieldGroup, FieldLabel } from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
+} from "@kemxtri/ui/components/dialog"
+import { Field, FieldGroup, FieldLabel } from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
 import {
   Select,
   SelectContent,
@@ -20,8 +20,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@workspace/ui/components/select"
-import { Spinner } from "@workspace/ui/components/spinner"
+} from "@kemxtri/ui/components/select"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 
 import { DocumentJournal } from "@/features/finance/document-journal"
 import {
@@ -30,11 +30,11 @@ import {
 } from "@/features/finance/payment-account"
 import { formatMoney, inputNumber } from "@/features/inventory/format"
 import { useT } from "@/lib/i18n"
-import { api } from "@workspace/api-client"
+import { api } from "@kemxtri/api-client"
 import type {
   PurchaseBillDto as PurchaseBillDto,
   PurchasePaymentMethod,
-} from "@workspace/api-client"
+} from "@kemxtri/api-client"
 import {
   ConfirmAction,
   DateField,

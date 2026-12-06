@@ -12,7 +12,7 @@ target/
 apps/native/console/src/routeTree.gen.ts
 apps/web/*/src/routeTree.gen.ts
 apps/web/organizer/src/lib/protocol.gen.ts
-packages/api-client/src/commands.gen.ts
+packages/sdk/api-client/src/rpc/commands.gen.ts
 contracts/openapi/core.v1.json
 packages/sdk/api-client/src/generated/
 apps/native/console/src/lib/ipc/bindings.ts
@@ -21,4 +21,4 @@ apps/native/studio/src/routeTree.gen.ts
 apps/native/studio/src/lib/ipc/bindings.ts
 apps/native/studio/src-tauri/gen/
 # shadcn/ui primitives are kept identical to the registry
-packages/ui/src/components/
+packages/ui/components/src/components/

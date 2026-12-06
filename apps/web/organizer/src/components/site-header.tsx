@@ -1,6 +1,6 @@
 import { Link, useMatch } from "@tanstack/react-router"
-import { KemxtriLogo } from "@workspace/ui/brand/kemxtri"
-import { buttonVariants } from "@workspace/ui/components/button"
+import { KemxtriLogo } from "@kemxtri/ui/brand/kemxtri"
+import { buttonVariants } from "@kemxtri/ui/components/button"
 import { useT } from "@/lib/i18n"
 import { LanguageSwitch } from "./language-switch"
 

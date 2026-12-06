@@ -1,21 +1,21 @@
 import { useState } from "react"
 import type { ReactNode } from "react"
 import { IconChevronDown } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-} from "@workspace/ui/components/card"
-import { Field, FieldGroup, FieldLabel } from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
+} from "@kemxtri/ui/components/card"
+import { Field, FieldGroup, FieldLabel } from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
 
 import { useT } from "@/lib/i18n"
 import type {
   CustomerSnapshot,
   SalesDocumentDto as SalesDocumentDto,
-} from "@workspace/api-client"
+} from "@kemxtri/api-client"
 
 import { CustomerPicker } from "./customer-picker"
 import { salesDate, snapshotLabel } from "./documents"

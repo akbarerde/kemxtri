@@ -3,15 +3,15 @@ import { Link, useNavigate } from "@tanstack/react-router"
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { IconPlus, IconTrash } from "@tabler/icons-react"
 import { toast } from "sonner"
-import { Button } from "@workspace/ui/components/button"
-import { Field, FieldGroup, FieldLabel } from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
-import { TableCell, TableRow } from "@workspace/ui/components/table"
-import { cn } from "@workspace/ui/lib/utils"
+import { Button } from "@kemxtri/ui/components/button"
+import { Field, FieldGroup, FieldLabel } from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
+import { TableCell, TableRow } from "@kemxtri/ui/components/table"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 import { TableSkeleton } from "@/components/page-skeleton"
 import { useT } from "@/lib/i18n"
-import { api } from "@workspace/api-client"
+import { api } from "@kemxtri/api-client"
 import type {
   AccountDto,
   EntryDto as EntryDto,
@@ -19,7 +19,7 @@ import type {
   EntryStatus,
   JournalFilter,
   JournalInput,
-} from "@workspace/api-client"
+} from "@kemxtri/api-client"
 import {
   accountName,
   accountOptions,

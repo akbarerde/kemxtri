@@ -10,22 +10,22 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@workspace/ui/components/alert-dialog"
-import { Button } from "@workspace/ui/components/button"
-import { Field, FieldLabel } from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
-import { Spinner } from "@workspace/ui/components/spinner"
-import { Switch } from "@workspace/ui/components/switch"
-import { Textarea } from "@workspace/ui/components/textarea"
-import { cn } from "@workspace/ui/lib/utils"
+} from "@kemxtri/ui/components/alert-dialog"
+import { Button } from "@kemxtri/ui/components/button"
+import { Field, FieldLabel } from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
+import { Spinner } from "@kemxtri/ui/components/spinner"
+import { Switch } from "@kemxtri/ui/components/switch"
+import { Textarea } from "@kemxtri/ui/components/textarea"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 import { useT } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n"
-import { api } from "@workspace/api-client"
+import { api } from "@kemxtri/api-client"
 import type {
   SalesDocumentDto as SalesDocumentDto,
   SalesKind,
-} from "@workspace/api-client"
+} from "@kemxtri/api-client"
 
 import { parseQuantity, parseRate } from "./amounts"
 import { documentLink, documentTypes, utcOffsetMinutes } from "./documents"

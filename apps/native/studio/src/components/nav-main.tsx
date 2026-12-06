@@ -6,7 +6,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-} from "@workspace/ui/components/sidebar"
+} from "@kemxtri/ui/components/sidebar"
 
 import { useT } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n"

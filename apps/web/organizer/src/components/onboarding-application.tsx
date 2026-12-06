@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { Alert, AlertDescription } from "@workspace/ui/components/alert"
+import { Alert, AlertDescription } from "@kemxtri/ui/components/alert"
 import { OnboardingForm, OnboardingSummary } from "@/components/onboarding-form"
 import { useT } from "@/lib/i18n"
 import {

@@ -2,14 +2,14 @@ import {
   fetchRpc,
   readRpcResponse,
   withCommandRequest,
-} from "@workspace/api-client"
-import type { CommandError, ItemDto, MessageDto } from "@workspace/api-client"
-import { createInventoryItem } from "@workspace/core-api-client"
+} from "@kemxtri/api-client"
+import type { CommandError, ItemDto, MessageDto } from "@kemxtri/api-client"
+import { createInventoryItem } from "@kemxtri/api-client/core"
 import type {
   ItemInput,
   Problem,
   ProblemParam,
-} from "@workspace/core-api-client"
+} from "@kemxtri/api-client/core"
 
 const command = "add_inventory_item"
 

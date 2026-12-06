@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query"
 import { formatMoney, formatQty } from "@/features/inventory/format"
 import { companyQuery } from "@/features/sales/print/company-query"
 import { useT } from "@/lib/i18n"
-import type { PurchaseOrderDto as PurchaseOrderDto } from "@workspace/api-client"
+import type { PurchaseOrderDto as PurchaseOrderDto } from "@kemxtri/api-client"
 import { formatDate } from "./model"
 import "./purchase-order-print.css"
 

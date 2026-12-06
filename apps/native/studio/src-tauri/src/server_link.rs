@@ -32,7 +32,7 @@ use crate::sync::outbox::{
     WRISTBAND_FACTS,
 };
 
-/// The API version this app speaks (`@workspace/session` has the same).
+/// The API version this app speaks (`@kemxtri/auth-client/session` has the same).
 const API_VERSION: u64 = 1;
 const TIMEOUT: Duration = Duration::from_secs(30);
 const PING_TIMEOUT: Duration = Duration::from_secs(4);

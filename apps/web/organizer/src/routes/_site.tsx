@@ -7,7 +7,7 @@ import { useT } from "@/lib/i18n"
 import { getLanguage } from "@/lib/i18n/language"
 import { getTranslator } from "@/lib/i18n/translators"
 import { getSession } from "@/lib/organizer"
-import type { Language } from "@workspace/ui/lib/translator"
+import type { Language } from "@kemxtri/ui/lib/translator"
 
 function cookieLanguage(): Language {
   return /(?:^|; )lang=en(?:;|$)/.test(document.cookie) ? "en" : "id"

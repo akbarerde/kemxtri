@@ -10,9 +10,9 @@ import {
   configureQueries,
   invalidateTopic,
   subscribe,
-} from "@workspace/api-client"
-import type { Topic } from "@workspace/api-client"
-import { useSession } from "@workspace/session"
+} from "@kemxtri/api-client"
+import type { Topic } from "@kemxtri/api-client"
+import { useSession } from "@kemxtri/auth-client/session"
 
 import { isOnline, setServerConnected, useCanWrite } from "@/lib/offline"
 

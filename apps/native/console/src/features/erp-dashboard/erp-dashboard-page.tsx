@@ -8,8 +8,8 @@ import {
   Alert,
   AlertAction,
   AlertDescription,
-} from "@workspace/ui/components/alert"
-import { Button } from "@workspace/ui/components/button"
+} from "@kemxtri/ui/components/alert"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Card,
   CardAction,
@@ -17,16 +17,16 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@workspace/ui/components/card"
+} from "@kemxtri/ui/components/card"
 import {
   ChartContainer,
   ChartLegend,
   ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
-} from "@workspace/ui/components/chart"
-import type { ChartConfig } from "@workspace/ui/components/chart"
-import { Skeleton } from "@workspace/ui/components/skeleton"
+} from "@kemxtri/ui/components/chart"
+import type { ChartConfig } from "@kemxtri/ui/components/chart"
+import { Skeleton } from "@kemxtri/ui/components/skeleton"
 
 import { StatCards, StatCardsSkeleton } from "@/components/stat-cards"
 import {
@@ -39,8 +39,8 @@ import { FinancePage, QueryFailure } from "@/features/finance/ui"
 import { formatQty, stockStatus } from "@/features/inventory/format"
 import { useT } from "@/lib/i18n"
 import type { T } from "@/lib/i18n"
-import { api } from "@workspace/api-client"
-import type { TradeAgingDocument } from "@workspace/api-client"
+import { api } from "@kemxtri/api-client"
+import type { TradeAgingDocument } from "@kemxtri/api-client"
 
 const MONTHS = 6
 const LIST_SIZE = 5

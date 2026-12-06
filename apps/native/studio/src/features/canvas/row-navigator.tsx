@@ -1,8 +1,8 @@
 import { useState } from "react"
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
-import { ButtonGroup } from "@workspace/ui/components/button-group"
-import { cn } from "@workspace/ui/lib/utils"
+import { Button } from "@kemxtri/ui/components/button"
+import { ButtonGroup } from "@kemxtri/ui/components/button-group"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 import { useT } from "@/lib/i18n"
 

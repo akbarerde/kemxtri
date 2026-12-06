@@ -3,10 +3,10 @@ import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { IconPlus, IconPrinter, IconTrash } from "@tabler/icons-react"
 import { toast } from "sonner"
-import { Button } from "@workspace/ui/components/button"
-import { Field, FieldGroup, FieldLabel } from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
-import { Switch } from "@workspace/ui/components/switch"
+import { Button } from "@kemxtri/ui/components/button"
+import { Field, FieldGroup, FieldLabel } from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
+import { Switch } from "@kemxtri/ui/components/switch"
 import {
   Table,
   TableBody,
@@ -14,7 +14,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@workspace/ui/components/table"
+} from "@kemxtri/ui/components/table"
 
 import {
   allowsDecimals,
@@ -25,14 +25,14 @@ import {
 import { inventoryQuery } from "@/features/inventory/queries"
 import { useT } from "@/lib/i18n"
 import type { T } from "@/lib/i18n"
-import { api } from "@workspace/api-client"
+import { api } from "@kemxtri/api-client"
 import type {
   ItemDto,
   PurchaseItemSnapshot,
   PurchaseOrderDto as PurchaseOrderDto,
   PurchaseOrderInput as PurchaseOrderInput,
   SupplierSnapshot,
-} from "@workspace/api-client"
+} from "@kemxtri/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import {
   ConfirmAction,

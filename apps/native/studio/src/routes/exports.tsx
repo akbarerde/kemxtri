@@ -7,7 +7,7 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@workspace/ui/components/empty"
+} from "@kemxtri/ui/components/empty"
 
 import { ExportHistoryTable } from "@/features/history/export-history-table"
 import { exportHistoryQuery } from "@/features/history/queries"

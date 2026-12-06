@@ -1,8 +1,8 @@
 import { IconArrowRight, IconTicket } from "@tabler/icons-react"
 import { useEffect, useState } from "react"
-import { WebAccount } from "@workspace/session/web"
-import { KemxtriLogo } from "@workspace/ui/brand/kemxtri"
-import { buttonVariants } from "@workspace/ui/components/button"
+import { WebAccount } from "@kemxtri/auth-client/session/web"
+import { KemxtriLogo } from "@kemxtri/ui/brand/kemxtri"
+import { buttonVariants } from "@kemxtri/ui/components/button"
 import {
   type Language,
   type MessageKey,

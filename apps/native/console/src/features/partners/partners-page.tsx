@@ -1,20 +1,20 @@
 import { useState } from "react"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { IconBuildingStore, IconPlus, IconUsers } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Empty,
   EmptyContent,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@workspace/ui/components/empty"
+} from "@kemxtri/ui/components/empty"
 
 import { PartnerDialog } from "./partner-dialog"
 import { PartnersTable } from "./partners-table"
 import { partnersQuery } from "./queries"
 import { useT } from "@/lib/i18n"
-import type { PartnerDto, PartnerKind } from "@workspace/api-client"
+import type { PartnerDto, PartnerKind } from "@kemxtri/api-client"
 
 export function PartnersPage({ kind }: { kind: PartnerKind }) {
   const { data: rows } = useSuspenseQuery(partnersQuery(kind))

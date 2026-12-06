@@ -3,27 +3,27 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { IconPlus } from "@tabler/icons-react"
 import { toast } from "sonner"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Field,
   FieldDescription,
   FieldGroup,
   FieldLabel,
-} from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
-import { Switch } from "@workspace/ui/components/switch"
-import { TableCell, TableRow } from "@workspace/ui/components/table"
-import { Textarea } from "@workspace/ui/components/textarea"
+} from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
+import { Switch } from "@kemxtri/ui/components/switch"
+import { TableCell, TableRow } from "@kemxtri/ui/components/table"
+import { Textarea } from "@kemxtri/ui/components/textarea"
 
 import { partnersQuery } from "@/features/partners/queries"
 import { useT } from "@/lib/i18n"
-import { api } from "@workspace/api-client"
+import { api } from "@kemxtri/api-client"
 import type {
   AccountDto,
   ExpenseDto as ExpenseDto,
   ExpenseInput,
   PartnerDto,
-} from "@workspace/api-client"
+} from "@kemxtri/api-client"
 import { DocumentJournal } from "./document-journal"
 import {
   MAX_SEN,

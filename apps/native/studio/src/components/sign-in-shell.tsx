@@ -1,4 +1,4 @@
-import { SignInPage } from "@workspace/session"
+import { SignInPage } from "@kemxtri/auth-client/session"
 
 import { WindowControls } from "@/components/window-controls"
 

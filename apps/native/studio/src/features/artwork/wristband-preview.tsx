@@ -1,7 +1,7 @@
 import { useRef } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Skeleton } from "@workspace/ui/components/skeleton"
-import { cn } from "@workspace/ui/lib/utils"
+import { Skeleton } from "@kemxtri/ui/components/skeleton"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 import { previewQuery } from "./queries"
 import type { SecurityCutDto } from "@/lib/ipc/bindings"

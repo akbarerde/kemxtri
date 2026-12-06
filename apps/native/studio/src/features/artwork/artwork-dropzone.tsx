@@ -1,5 +1,5 @@
 import { IconPhoto } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Empty,
   EmptyContent,
@@ -7,9 +7,9 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@workspace/ui/components/empty"
-import { Spinner } from "@workspace/ui/components/spinner"
-import { cn } from "@workspace/ui/lib/utils"
+} from "@kemxtri/ui/components/empty"
+import { Spinner } from "@kemxtri/ui/components/spinner"
+import { cn } from "@kemxtri/ui/lib/utils"
 import { useT } from "@/lib/i18n"
 
 interface ArtworkDropzoneProps {

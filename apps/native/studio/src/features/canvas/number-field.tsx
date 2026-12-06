@@ -3,13 +3,13 @@ import {
   Field,
   FieldDescription,
   FieldLabel,
-} from "@workspace/ui/components/field"
+} from "@kemxtri/ui/components/field"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
   InputGroupText,
-} from "@workspace/ui/components/input-group"
+} from "@kemxtri/ui/components/input-group"
 import { useT } from "@/lib/i18n"
 
 /** The typed number, or NaN while the text is empty or incomplete. */

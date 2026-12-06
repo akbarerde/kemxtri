@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link, useLocation } from "@tanstack/react-router"
 import { IconArrowRight } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 
 import { artworkQuery } from "@/features/artwork/queries"
 import { dataQuery } from "@/features/dataset/queries"

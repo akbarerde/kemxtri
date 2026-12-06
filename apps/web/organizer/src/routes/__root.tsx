@@ -4,7 +4,7 @@ import { NotFound } from "@/components/not-found"
 import { useT } from "@/lib/i18n"
 import { getTranslator } from "@/lib/i18n/translators"
 
-import "@workspace/ui/globals.css"
+import "@kemxtri/ui/globals.css"
 
 export const Route = createRootRoute({
   ssr: false,

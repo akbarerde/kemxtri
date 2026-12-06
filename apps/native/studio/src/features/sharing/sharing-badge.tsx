@@ -1,4 +1,4 @@
-import { Badge } from "@workspace/ui/components/badge"
+import { Badge } from "@kemxtri/ui/components/badge"
 
 import { useT } from "@/lib/i18n"
 import type { SharedProjectDto } from "@/lib/ipc/bindings"

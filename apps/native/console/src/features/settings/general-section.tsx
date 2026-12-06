@@ -6,7 +6,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@workspace/ui/components/select"
+} from "@kemxtri/ui/components/select"
 
 import { SettingRow, SettingsSection } from "./settings-section"
 import { LANGUAGES, setLanguage, useLanguage, useT } from "@/lib/i18n"

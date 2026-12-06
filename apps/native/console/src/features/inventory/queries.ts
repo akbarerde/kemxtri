@@ -1,13 +1,13 @@
 import { queryOptions, useQueryClient } from "@tanstack/react-query"
 
-import { api, useWriteMutation } from "@workspace/api-client"
-import type { ItemInput as CreateItemInput } from "@workspace/core-api-client"
+import { api, useWriteMutation } from "@kemxtri/api-client"
+import type { ItemInput as CreateItemInput } from "@kemxtri/api-client/core"
 import type {
   CategoryDto,
   ItemDto,
   ItemInput,
   StockMovementInput,
-} from "@workspace/api-client"
+} from "@kemxtri/api-client"
 import { createItem } from "./create-item"
 
 export const UOM_OPTIONS = [

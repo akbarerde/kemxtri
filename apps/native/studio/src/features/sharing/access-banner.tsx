@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query"
 import { IconEdit, IconLock } from "@tabler/icons-react"
-import { Alert, AlertDescription } from "@workspace/ui/components/alert"
-import { Button } from "@workspace/ui/components/button"
-import { Spinner } from "@workspace/ui/components/spinner"
+import { Alert, AlertDescription } from "@kemxtri/ui/components/alert"
+import { Button } from "@kemxtri/ui/components/button"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 
 import { useT } from "@/lib/i18n"
 

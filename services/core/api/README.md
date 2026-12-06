@@ -306,7 +306,7 @@ receives `403 error.auth.forbidden`.
 
 Add commands to the registry in [`src/rpc/mod.rs`](src/rpc/mod.rs) with their
 access, argument fields, return type and changed topics. Run `pnpm api:client`
-after changing the registry or its types. The generated `@workspace/api-client`
+after changing the registry or its types. The generated `@kemxtri/api-client`
 methods take positional arguments in registry order, followed by optional
 request options.
 

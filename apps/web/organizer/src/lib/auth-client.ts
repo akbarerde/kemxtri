@@ -1,4 +1,4 @@
-import { postWebAuth as post } from "@workspace/auth-client"
+import { postWebAuth as post } from "@kemxtri/auth-client"
 
 export const authClient = {
   signIn: {

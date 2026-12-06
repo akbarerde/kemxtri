@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { api } from "../organizer"
-import type { Language } from "@workspace/ui/lib/translator"
+import type { Language } from "@kemxtri/ui/lib/translator"
 
 export const languageSchema = z.enum(["id", "en"])
 export const languages: ReadonlyArray<{ code: Language; label: string }> = [

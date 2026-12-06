@@ -1,7 +1,7 @@
 import { createPortal } from "react-dom"
 import { useQuery } from "@tanstack/react-query"
 import { IconPrinter } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 
 import { formatMoney } from "@/features/inventory/format"
 import { useT } from "@/lib/i18n"
@@ -9,7 +9,7 @@ import type {
   SalesCompany,
   SalesDocumentDto as SalesDocumentDto,
   SalesKind,
-} from "@workspace/api-client"
+} from "@kemxtri/api-client"
 
 import { documentTypes, salesDate, statusLabel } from "../documents"
 import { SalesTotals } from "../totals"

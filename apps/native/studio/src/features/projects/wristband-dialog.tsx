@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { toast } from "sonner"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Dialog,
   DialogClose,
@@ -10,8 +10,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@workspace/ui/components/dialog"
-import { Spinner } from "@workspace/ui/components/spinner"
+} from "@kemxtri/ui/components/dialog"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 
 import { useAddWristband, useUpdateWristband } from "./queries"
 import { WRISTBAND_DEFAULTS } from "./schemas"

@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router"
 import { useEffect } from "react"
-import { noteUserActivity, watchUserActivity } from "@workspace/auth-client"
+import { noteUserActivity, watchUserActivity } from "@kemxtri/auth-client"
 import { requireSession } from "@/lib/organizer"
 
 export const Route = createFileRoute("/_site/_account")({

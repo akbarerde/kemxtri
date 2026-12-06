@@ -1,6 +1,6 @@
 import { redirect } from "@tanstack/react-router"
-import { quoteWristbands } from "@workspace/core-api-client"
-import { readAuthOptions } from "@workspace/auth-client"
+import { quoteWristbands } from "@kemxtri/api-client/core"
+import { readAuthOptions } from "@kemxtri/auth-client"
 import { safeNext } from "./auth-client"
 import type { StoredProfile } from "./profile"
 import type { PriceItem, PriceTable, Quote } from "./protocol.gen"

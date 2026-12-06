@@ -1,1 +1,1 @@
-export * from "@workspace/ui/lib/translator"
+export * from "@kemxtri/ui/lib/translator"

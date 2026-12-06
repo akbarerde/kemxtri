@@ -3,9 +3,9 @@ import type { ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { useQuery } from "@tanstack/react-query"
 import { IconPrinter } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
-import { Field, FieldLabel } from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
+import { Button } from "@kemxtri/ui/components/button"
+import { Field, FieldLabel } from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
 
 import { TableSkeleton } from "@/components/page-skeleton"
 import {
@@ -22,7 +22,7 @@ import {
 import { companyQuery } from "@/features/sales/print/company-query"
 import { useT } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n"
-import type { DateRange } from "@workspace/api-client"
+import type { DateRange } from "@kemxtri/api-client"
 import "./report-print.css"
 
 function monthRange(): DateRange {

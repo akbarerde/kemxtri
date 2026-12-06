@@ -7,7 +7,7 @@ import {
   ContextMenuSub,
   ContextMenuSubContent,
   ContextMenuSubTrigger,
-} from "@workspace/ui/components/context-menu"
+} from "@kemxtri/ui/components/context-menu"
 
 import type { CanvasEditor } from "./use-canvas-editor"
 import { useT } from "@/lib/i18n"

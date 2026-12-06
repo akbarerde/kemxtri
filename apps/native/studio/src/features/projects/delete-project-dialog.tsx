@@ -9,7 +9,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@workspace/ui/components/alert-dialog"
+} from "@kemxtri/ui/components/alert-dialog"
 
 import { deleteQuestion } from "./delete-question"
 import { useDeleteProject } from "./queries"

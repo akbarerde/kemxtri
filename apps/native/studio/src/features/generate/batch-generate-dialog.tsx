@@ -9,8 +9,8 @@ import {
   IconPrinter,
 } from "@tabler/icons-react"
 import { toast } from "sonner"
-import { Button } from "@workspace/ui/components/button"
-import { Checkbox } from "@workspace/ui/components/checkbox"
+import { Button } from "@kemxtri/ui/components/button"
+import { Checkbox } from "@kemxtri/ui/components/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -18,11 +18,11 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@workspace/ui/components/dialog"
-import { Field, FieldLabel } from "@workspace/ui/components/field"
-import { Progress } from "@workspace/ui/components/progress"
-import { Spinner } from "@workspace/ui/components/spinner"
-import { cn } from "@workspace/ui/lib/utils"
+} from "@kemxtri/ui/components/dialog"
+import { Field, FieldLabel } from "@kemxtri/ui/components/field"
+import { Progress } from "@kemxtri/ui/components/progress"
+import { Spinner } from "@kemxtri/ui/components/spinner"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 import { baseName, readFolder, rememberFolder } from "./folder"
 import { generatePlanQuery } from "./queries"

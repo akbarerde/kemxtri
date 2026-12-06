@@ -4,7 +4,7 @@ import { displayDate, rupiah } from "@/features/finance/format"
 import { formatQty } from "@/features/inventory/format"
 import { useT } from "@/lib/i18n"
 import type { T } from "@/lib/i18n"
-import { api } from "@workspace/api-client"
+import { api } from "@kemxtri/api-client"
 import type {
   TradeAgingReport,
   TradeAgingDocument,
@@ -12,7 +12,7 @@ import type {
   TradeReportDocument,
   TradeReportGroup as TradeReportGroup,
   TradeReportTotals,
-} from "@workspace/api-client"
+} from "@kemxtri/api-client"
 import { ReportPage } from "./report-page"
 import {
   ReportSection,

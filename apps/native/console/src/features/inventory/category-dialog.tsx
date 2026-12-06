@@ -1,4 +1,4 @@
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Dialog,
   DialogClose,
@@ -6,14 +6,14 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@workspace/ui/components/dialog"
+} from "@kemxtri/ui/components/dialog"
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
-} from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
+} from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
 import {
   Select,
   SelectContent,
@@ -21,14 +21,14 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@workspace/ui/components/select"
-import { Spinner } from "@workspace/ui/components/spinner"
-import { Textarea } from "@workspace/ui/components/textarea"
+} from "@kemxtri/ui/components/select"
+import { Spinner } from "@kemxtri/ui/components/spinner"
+import { Textarea } from "@kemxtri/ui/components/textarea"
 
 import { MATERIAL_CATEGORY, useSaveCategory } from "./queries"
 import { useT } from "@/lib/i18n"
 import { commandErrorMessage } from "@/lib/ipc/errors"
-import type { CategoryDto } from "@workspace/api-client"
+import type { CategoryDto } from "@kemxtri/api-client"
 
 export function CategoryDialog({
   category,

@@ -5,7 +5,7 @@ import type {
   SalesKind,
   SalesStatus,
   InvoicePaymentStatus,
-} from "@workspace/api-client"
+} from "@kemxtri/api-client"
 
 export const documentTypes = {
   quotation: {

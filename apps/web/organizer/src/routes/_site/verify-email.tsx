@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { z } from "zod"
-import { buttonVariants } from "@workspace/ui/components/button"
+import { buttonVariants } from "@kemxtri/ui/components/button"
 import { AuthForm, AuthPage } from "@/components/auth-form"
 import { useT } from "@/lib/i18n"
 import { getSession } from "@/lib/organizer"

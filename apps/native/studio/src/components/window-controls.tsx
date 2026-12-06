@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { IconMinus, IconSquare, IconSquares, IconX } from "@tabler/icons-react"
 import { toast } from "sonner"
 import { commandErrorMessage } from "@/lib/ipc/errors"
-import { cn } from "@workspace/ui/lib/utils"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 import { HeaderButton } from "@/components/header-button"
 import { useT } from "@/lib/i18n"

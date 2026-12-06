@@ -1,11 +1,12 @@
 {
-  "name": "@workspace/core-api-client",
+  "name": "@kemxtri/api-client",
   "version": "0.0.1",
   "type": "module",
   "private": true,
   "license": "UNLICENSED",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/rpc/index.ts",
+    "./core": "./src/core/index.ts"
   },
   "scripts": {
     "generate": "openapi-ts",
@@ -14,9 +15,16 @@
   },
   "devDependencies": {
     "@hey-api/openapi-ts": "catalog:",
-    "@workspace/eslint-config": "workspace:*",
-    "@workspace/typescript-config": "workspace:*",
+    "@kemxtri/eslint-config": "workspace:*",
+    "@kemxtri/typescript-config": "workspace:*",
+    "@tanstack/react-query": "catalog:",
+    "@types/react": "catalog:",
     "eslint": "catalog:",
+    "react": "catalog:",
     "typescript": "catalog:"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "catalog:",
+    "react": "catalog:"
   }
 }

@@ -1,4 +1,4 @@
-import { useSession } from "@workspace/session"
+import { useSession } from "@kemxtri/auth-client/session"
 
 /**
  * Whether the signed-in user is an Owner. Some commands (finance settings,

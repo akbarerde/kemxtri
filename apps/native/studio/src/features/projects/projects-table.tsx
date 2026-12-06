@@ -13,17 +13,17 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@workspace/ui/components/alert-dialog"
-import { Button } from "@workspace/ui/components/button"
+} from "@kemxtri/ui/components/alert-dialog"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   DropdownMenuItem,
   DropdownMenuSeparator,
-} from "@workspace/ui/components/dropdown-menu"
+} from "@kemxtri/ui/components/dropdown-menu"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-} from "@workspace/ui/components/input-group"
+} from "@kemxtri/ui/components/input-group"
 import {
   Select,
   SelectContent,
@@ -31,8 +31,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@workspace/ui/components/select"
-import { Spinner } from "@workspace/ui/components/spinner"
+} from "@kemxtri/ui/components/select"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 
 import { deleteQuestion } from "./delete-question"
 import { useDeleteProjects } from "./queries"

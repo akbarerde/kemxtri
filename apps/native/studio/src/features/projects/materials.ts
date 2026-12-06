@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query"
-import { api } from "@workspace/api-client"
+import { api } from "@kemxtri/api-client"
 
 /** The inventory category whose items a wristband can be made of. */
 export const MATERIAL_CATEGORY = "Material"

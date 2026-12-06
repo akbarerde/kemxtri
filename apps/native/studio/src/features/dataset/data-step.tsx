@@ -10,8 +10,8 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from "@workspace/ui/components/alert"
-import { Button } from "@workspace/ui/components/button"
+} from "@kemxtri/ui/components/alert"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Empty,
   EmptyContent,
@@ -19,8 +19,8 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@workspace/ui/components/empty"
-import { cn } from "@workspace/ui/lib/utils"
+} from "@kemxtri/ui/components/empty"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 import { CreateDataDialog } from "./create-data-dialog"
 import { DataTableView } from "./data-table-view"

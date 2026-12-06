@@ -1,13 +1,13 @@
 import { IconAlertTriangle, IconRotate } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Field,
   FieldLabel,
   FieldLegend,
   FieldSet,
-} from "@workspace/ui/components/field"
-import { Switch } from "@workspace/ui/components/switch"
-import { Separator } from "@workspace/ui/components/separator"
+} from "@kemxtri/ui/components/field"
+import { Switch } from "@kemxtri/ui/components/switch"
+import { Separator } from "@kemxtri/ui/components/separator"
 
 import { ColorField } from "./color-field"
 import {

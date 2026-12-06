@@ -15,7 +15,7 @@ test("Console retains the write key until it can read the created item", async (
     server: { middlewareMode: true, watch: null, ws: false },
   })
   t.after(() => server.close())
-  const { configure } = await server.ssrLoadModule("/@id/@workspace/api-client")
+  const { configure } = await server.ssrLoadModule("/@id/@kemxtri/api-client")
   const { createItem } = await server.ssrLoadModule(
     "/src/features/inventory/create-item.ts"
   )

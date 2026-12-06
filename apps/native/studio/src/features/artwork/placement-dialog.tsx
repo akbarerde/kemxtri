@@ -1,5 +1,5 @@
 import { useId, useState } from "react"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Dialog,
   DialogContent,
@@ -7,19 +7,19 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@workspace/ui/components/dialog"
+} from "@kemxtri/ui/components/dialog"
 import {
   Field,
   FieldContent,
   FieldDescription,
   FieldLabel,
   FieldTitle,
-} from "@workspace/ui/components/field"
+} from "@kemxtri/ui/components/field"
 import {
   RadioGroup,
   RadioGroupItem,
-} from "@workspace/ui/components/radio-group"
-import { Spinner } from "@workspace/ui/components/spinner"
+} from "@kemxtri/ui/components/radio-group"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 
 import {
   BAND_HEIGHT_MM,

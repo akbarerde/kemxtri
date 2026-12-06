@@ -3,7 +3,7 @@ import {
   IconAlignLeft,
   IconAlignRight,
 } from "@tabler/icons-react"
-import { Separator } from "@workspace/ui/components/separator"
+import { Separator } from "@kemxtri/ui/components/separator"
 import {
   Select,
   SelectContent,
@@ -11,16 +11,16 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@workspace/ui/components/select"
+} from "@kemxtri/ui/components/select"
 import {
   ToggleGroup,
   ToggleGroupItem,
-} from "@workspace/ui/components/toggle-group"
+} from "@kemxtri/ui/components/toggle-group"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@workspace/ui/components/tooltip"
+} from "@kemxtri/ui/components/tooltip"
 
 import { LIMITS, clampElement } from "./element"
 import type { Align, Font } from "./element"

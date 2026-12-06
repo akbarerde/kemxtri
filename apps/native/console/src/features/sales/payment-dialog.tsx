@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useNavigate } from "@tanstack/react-router"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Dialog,
   DialogContent,
@@ -8,11 +8,11 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@workspace/ui/components/dialog"
-import { Field, FieldGroup, FieldLabel } from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
-import { Spinner } from "@workspace/ui/components/spinner"
-import { Textarea } from "@workspace/ui/components/textarea"
+} from "@kemxtri/ui/components/dialog"
+import { Field, FieldGroup, FieldLabel } from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
+import { Spinner } from "@kemxtri/ui/components/spinner"
+import { Textarea } from "@kemxtri/ui/components/textarea"
 
 import {
   PaymentAccountField,
@@ -20,11 +20,11 @@ import {
 } from "@/features/finance/payment-account"
 import { formatMoney, inputNumber } from "@/features/inventory/format"
 import { useT } from "@/lib/i18n"
-import { api } from "@workspace/api-client"
+import { api } from "@kemxtri/api-client"
 import type {
   PaymentMethod,
   SalesDocumentDto as SalesDocumentDto,
-} from "@workspace/api-client"
+} from "@kemxtri/api-client"
 
 import { parsePrice } from "./amounts"
 import { DateField } from "./document-details"

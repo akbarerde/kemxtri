@@ -11,7 +11,7 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from "@workspace/ui/components/alert"
+} from "@kemxtri/ui/components/alert"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,8 +21,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@workspace/ui/components/alert-dialog"
-import { Button } from "@workspace/ui/components/button"
+} from "@kemxtri/ui/components/alert-dialog"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Dialog,
   DialogContent,
@@ -30,7 +30,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@workspace/ui/components/dialog"
+} from "@kemxtri/ui/components/dialog"
 import {
   Field,
   FieldContent,
@@ -39,14 +39,14 @@ import {
   FieldLabel,
   FieldLegend,
   FieldSet,
-} from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
-import { Progress } from "@workspace/ui/components/progress"
+} from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
+import { Progress } from "@kemxtri/ui/components/progress"
 import {
   RadioGroup,
   RadioGroupItem,
-} from "@workspace/ui/components/radio-group"
-import { Spinner } from "@workspace/ui/components/spinner"
+} from "@kemxtri/ui/components/radio-group"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 
 import { baseName, readFolder, rememberFolder } from "./folder"
 import { generatePlanQuery } from "./queries"

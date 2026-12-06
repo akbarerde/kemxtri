@@ -6,7 +6,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@workspace/ui/components/table"
+} from "@kemxtri/ui/components/table"
 import { PriceCalculator } from "@/components/price-calculator"
 import { useT } from "@/lib/i18n"
 import { getPriceTable } from "@/lib/organizer"

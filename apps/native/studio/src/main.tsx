@@ -6,7 +6,7 @@ import { RouterProvider } from "@tanstack/react-router"
 import { AppSession } from "./components/app-session"
 import { createAppRouter } from "./router"
 
-import "@workspace/ui/globals.css"
+import "@kemxtri/ui/globals.css"
 import "./app.css"
 
 // IPC errors are answers, not network blips: retrying a "not found" or a

@@ -1,9 +1,11 @@
 packages:
-  - "apps/*/*"
-  - "packages/*"
+  - "apps/web/*"
+  - "apps/native/*"
+  - "packages/ui/*"
   - "packages/sdk/*"
   - "packages/editors/*"
   - "packages/scanners/*"
+  - "packages/config/*"
 
 allowBuilds:
   esbuild: true

@@ -1,8 +1,8 @@
 import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { Button } from "@workspace/ui/components/button"
-import { Spinner } from "@workspace/ui/components/spinner"
+import { Button } from "@kemxtri/ui/components/button"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 
 import { PathValue } from "@/components/path-value"
 import { useT } from "@/lib/i18n"

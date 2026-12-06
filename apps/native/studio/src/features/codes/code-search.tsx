@@ -12,23 +12,23 @@ import {
   IconX,
 } from "@tabler/icons-react"
 import { toast } from "sonner"
-import { Badge } from "@workspace/ui/components/badge"
-import { Button } from "@workspace/ui/components/button"
-import { DropdownMenuItem } from "@workspace/ui/components/dropdown-menu"
+import { Badge } from "@kemxtri/ui/components/badge"
+import { Button } from "@kemxtri/ui/components/button"
+import { DropdownMenuItem } from "@kemxtri/ui/components/dropdown-menu"
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@workspace/ui/components/empty"
+} from "@kemxtri/ui/components/empty"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-} from "@workspace/ui/components/input-group"
-import { Spinner } from "@workspace/ui/components/spinner"
+} from "@kemxtri/ui/components/input-group"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 
 import { MIN_SEARCH, codeSearchQuery } from "./queries"
 import {

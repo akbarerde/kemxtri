@@ -13,7 +13,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from "@workspace/ui/components/sidebar"
+} from "@kemxtri/ui/components/sidebar"
 
 import { projectsQuery } from "@/features/projects/queries"
 import { useT } from "@/lib/i18n"

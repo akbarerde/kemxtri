@@ -184,7 +184,7 @@ Run from the repository root. Turborepo runs the JavaScript tasks across all wor
 | `pnpm prod:deploy`   | Deploy the current commit to the configured VPS                    |
 | `pnpm check`        | The full gate: typecheck, lint, build, format:check and rust:lint |
 
-To run a script in a single workspace, use a filter, e.g. `pnpm --filter console dev` or `pnpm --filter @workspace/ui typecheck`.
+To run a script in a single workspace, use a filter, e.g. `pnpm --filter console dev` or `pnpm --filter @kemxtri/ui typecheck`.
 
 ### Typed IPC bindings
 
@@ -203,7 +203,7 @@ kemxtri/
 │   │   └── team/                 # Team entry point (TanStack Start, port 3003)
 │   └── native/
 │       ├── console/              # Package "console": KEMXTRI Console, the ERP client (Tauri):
-│       │                         #   ERP screens on @workspace/api-client, sign-in, live updates,
+│       │                         #   ERP screens on @kemxtri/api-client, sign-in, live updates,
 │       │                         #   offline view, users; Rust: session, keychain, window helpers
 │       └── studio/               # Package "studio": KEMXTRI Studio (Tauri): the Studio screens,
 │                                 #   commands and module crates below, plus server_link
@@ -270,11 +270,11 @@ kemxtri/
 │       └── inventory/            # Crate kemxtri-inventory: warehouse items by category;
 │                                 #   the Material category feeds the wristband form
 ├── packages/
-│   ├── api-client/               # @workspace/api-client: generated Hub commands and live events
-│   ├── eslint-config/            # @workspace/eslint-config: ESLint for every workspace
-│   ├── typescript-config/        # @workspace/typescript-config: base.json (all workspaces)
+│   ├── api-client/               # @kemxtri/api-client: generated Hub commands and live events
+│   ├── eslint-config/            # @kemxtri/eslint-config: ESLint for every workspace
+│   ├── typescript-config/        # @kemxtri/typescript-config: base.json (all workspaces)
 │   │                             #   and vite-app.json (the apps)
-│   └── ui/                       # Shared design system, imported as @workspace/ui
+│   └── ui/                       # Shared design system, imported as @kemxtri/ui
 │       └── src/
 │           ├── brand/            # KemxtriLogo and KemxtriMark (the only source of the brand)
 │           ├── components/       # shadcn/ui components
@@ -308,11 +308,11 @@ Read [docs/DESIGN.md](docs/DESIGN.md) before building UI. It covers color tokens
 
 ### Using components
 
-Import components, hooks, and utilities from the `@workspace/ui` package:
+Import components, hooks, and utilities from the `@kemxtri/ui` package:
 
 ```tsx
-import { Button } from "@workspace/ui/components/button"
-import { cn } from "@workspace/ui/lib/utils"
+import { Button } from "@kemxtri/ui/components/button"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 export function SaveButton({ className }: { className?: string }) {
   return <Button className={cn("w-full", className)}>Save changes</Button>
@@ -330,7 +330,7 @@ pnpm dlx shadcn@latest add <component> -c packages/ui
 Add **blocks** (for example `dashboard-01`) from `apps/native/console` instead; see [docs/DESIGN.md §15.1a](docs/DESIGN.md#151a-adding-blocks). The CLI writes dependency versions into `package.json`: move them to the `catalog:` in `pnpm-workspace.yaml` (ESLint's `pnpm/json-enforce-catalog` rejects anything else, and `--fix` moves it for you).
 
 > [!IMPORTANT]
-> Don't use `-c apps/native/console` for primitives. With that target, registry hooks such as `use-mobile` end up in the app, and the shared components import them through an app-only alias, which breaks `@workspace/ui`. See [docs/DESIGN.md §15](docs/DESIGN.md#15-workflow--code-rules) for details.
+> Don't use `-c apps/native/console` for primitives. With that target, registry hooks such as `use-mobile` end up in the app, and the shared components import them through an app-only alias, which breaks `@kemxtri/ui`. See [docs/DESIGN.md §15](docs/DESIGN.md#15-workflow--code-rules) for details.
 
 ## Code style
 
@@ -350,7 +350,7 @@ Contributions are limited to authorized team members and collaborators.
 3. Run `pnpm check` before every commit and pull request: it runs typecheck, lint, build, format:check and rust:lint, and all of them must pass.
 4. Never edit a migration step once any app could have applied it (including a dev build on real data); add a new step instead.
 5. Don't add test files or test tooling; keep the monorepo clean.
-6. Every dependency version lives once, in the `catalog:` of `pnpm-workspace.yaml`; `package.json` files say `"catalog:"`. TypeScript options live in `@workspace/typescript-config`, and each workspace's `tsconfig.json` extends it. Workspace crates and external crates are declared once in the root `Cargo.toml` (`[workspace.dependencies]`); crates say `.workspace = true`.
+6. Every dependency version lives once, in the `catalog:` of `pnpm-workspace.yaml`; `package.json` files say `"catalog:"`. TypeScript options live in `@kemxtri/typescript-config`, and each workspace's `tsconfig.json` extends it. Workspace crates and external crates are declared once in the root `Cargo.toml` (`[workspace.dependencies]`); crates say `.workspace = true`.
 7. Write commit messages using [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, …).
 
 ## Security

@@ -1,7 +1,7 @@
 import { queryOptions, useQueryClient } from "@tanstack/react-query"
 
-import { api, useServerMutation } from "@workspace/api-client"
-import type { SalesKind } from "@workspace/api-client"
+import { api, useServerMutation } from "@kemxtri/api-client"
+import type { SalesKind } from "@kemxtri/api-client"
 
 import { utcOffsetMinutes } from "./documents"
 import { toastError } from "@/lib/conflict"

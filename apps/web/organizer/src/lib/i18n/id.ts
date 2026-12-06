@@ -1,4 +1,4 @@
-import type { Message, Messages } from "@workspace/ui/lib/translator"
+import type { Message, Messages } from "@kemxtri/ui/lib/translator"
 import type { en } from "./en"
 import { site } from "./id/site"
 import { legal } from "./id/legal"

@@ -4,7 +4,7 @@ import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@workspace/ui/components/collapsible"
+} from "@kemxtri/ui/components/collapsible"
 import { useT } from "@/lib/i18n"
 
 export const Route = createFileRoute("/_site/faq")({ component: Faq })

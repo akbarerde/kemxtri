@@ -11,7 +11,7 @@ import {
 } from "@tanstack/query-persist-client-core"
 import type { QueryClient } from "@tanstack/react-query"
 import { del, get, set } from "idb-keyval"
-import { API_VERSION } from "@workspace/session"
+import { API_VERSION } from "@kemxtri/auth-client/session"
 
 export const CACHE_MAX_AGE = 7 * 24 * 60 * 60 * 1000
 

@@ -8,24 +8,24 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@workspace/ui/components/card"
+} from "@kemxtri/ui/components/card"
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
-} from "@workspace/ui/components/chart"
-import type { ChartConfig } from "@workspace/ui/components/chart"
+} from "@kemxtri/ui/components/chart"
+import type { ChartConfig } from "@kemxtri/ui/components/chart"
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@workspace/ui/components/empty"
+} from "@kemxtri/ui/components/empty"
 import {
   ToggleGroup,
   ToggleGroupItem,
-} from "@workspace/ui/components/toggle-group"
+} from "@kemxtri/ui/components/toggle-group"
 
 import { fillDays, localIsoDate, parseIsoDate } from "./series"
 import type { RangeDays } from "./series"

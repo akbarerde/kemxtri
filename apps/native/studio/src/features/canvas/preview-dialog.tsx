@@ -8,11 +8,11 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@workspace/ui/components/dialog"
+} from "@kemxtri/ui/components/dialog"
 import {
   ToggleGroup,
   ToggleGroupItem,
-} from "@workspace/ui/components/toggle-group"
+} from "@kemxtri/ui/components/toggle-group"
 
 import { PreflightList } from "./preflight-list"
 import { recordPreviewQuery, sheetPreviewQuery } from "./queries"

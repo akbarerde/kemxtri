@@ -31,16 +31,16 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@workspace/ui/components/alert-dialog"
-import { Badge } from "@workspace/ui/components/badge"
-import { Button } from "@workspace/ui/components/button"
+} from "@kemxtri/ui/components/alert-dialog"
+import { Badge } from "@kemxtri/ui/components/badge"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@workspace/ui/components/dropdown-menu"
+} from "@kemxtri/ui/components/dropdown-menu"
 import {
   Empty,
   EmptyContent,
@@ -48,7 +48,7 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@workspace/ui/components/empty"
+} from "@kemxtri/ui/components/empty"
 
 import { codeClashesQuery, dataQuery } from "@/features/dataset/queries"
 import {

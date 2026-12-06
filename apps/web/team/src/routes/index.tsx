@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { WebAccount } from "@workspace/session/web"
-import { KemxtriLogo } from "@workspace/ui/brand/kemxtri"
+import { WebAccount } from "@kemxtri/auth-client/session/web"
+import { KemxtriLogo } from "@kemxtri/ui/brand/kemxtri"
 
 export const Route = createFileRoute("/")({
   component: Home,

@@ -19,31 +19,31 @@ import {
   IconQrcode,
   IconTypography,
 } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
-import { Badge } from "@workspace/ui/components/badge"
+import { Button } from "@kemxtri/ui/components/button"
+import { Badge } from "@kemxtri/ui/components/badge"
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@workspace/ui/components/collapsible"
+} from "@kemxtri/ui/components/collapsible"
 import {
   Field,
   FieldGroup,
   FieldLabel,
   FieldLegend,
   FieldSet,
-} from "@workspace/ui/components/field"
-import { Separator } from "@workspace/ui/components/separator"
+} from "@kemxtri/ui/components/field"
+import { Separator } from "@kemxtri/ui/components/separator"
 import {
   ToggleGroup,
   ToggleGroupItem,
-} from "@workspace/ui/components/toggle-group"
+} from "@kemxtri/ui/components/toggle-group"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@workspace/ui/components/tooltip"
-import { cn } from "@workspace/ui/lib/utils"
+} from "@kemxtri/ui/components/tooltip"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 import { ColorField } from "./color-field"
 import { MAX_ELEMENTS, columnFor, elementLabel, sameColor } from "./element"

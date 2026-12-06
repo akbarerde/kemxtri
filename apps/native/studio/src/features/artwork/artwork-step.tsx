@@ -11,7 +11,7 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from "@workspace/ui/components/alert"
+} from "@kemxtri/ui/components/alert"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,31 +22,31 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@workspace/ui/components/alert-dialog"
-import { Button } from "@workspace/ui/components/button"
+} from "@kemxtri/ui/components/alert-dialog"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@workspace/ui/components/dialog"
+} from "@kemxtri/ui/components/dialog"
 import {
   Field,
   FieldDescription,
   FieldLabel,
-} from "@workspace/ui/components/field"
-import { Spinner } from "@workspace/ui/components/spinner"
+} from "@kemxtri/ui/components/field"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@workspace/ui/components/tooltip"
+} from "@kemxtri/ui/components/tooltip"
 import {
   ToggleGroup,
   ToggleGroupItem,
-} from "@workspace/ui/components/toggle-group"
-import { cn } from "@workspace/ui/lib/utils"
+} from "@kemxtri/ui/components/toggle-group"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 import { ArtworkDropzone } from "./artwork-dropzone"
 import { formatFileSize } from "./file-size"

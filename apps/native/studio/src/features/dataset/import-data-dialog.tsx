@@ -7,9 +7,9 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from "@workspace/ui/components/alert"
-import { Button } from "@workspace/ui/components/button"
-import { Checkbox } from "@workspace/ui/components/checkbox"
+} from "@kemxtri/ui/components/alert"
+import { Button } from "@kemxtri/ui/components/button"
+import { Checkbox } from "@kemxtri/ui/components/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -17,9 +17,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@workspace/ui/components/dialog"
-import { Field, FieldLabel } from "@workspace/ui/components/field"
-import { Spinner } from "@workspace/ui/components/spinner"
+} from "@kemxtri/ui/components/dialog"
+import { Field, FieldLabel } from "@kemxtri/ui/components/field"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 import {
   Table,
   TableBody,
@@ -27,11 +27,11 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@workspace/ui/components/table"
+} from "@kemxtri/ui/components/table"
 import {
   ToggleGroup,
   ToggleGroupItem,
-} from "@workspace/ui/components/toggle-group"
+} from "@kemxtri/ui/components/toggle-group"
 
 import { useAppendData, useImportData } from "./queries"
 import type { Data } from "./queries"

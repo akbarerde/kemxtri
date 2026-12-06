@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { IconMinus, IconSquare, IconSquares, IconX } from "@tabler/icons-react"
-import { cn } from "@workspace/ui/lib/utils"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 import { HeaderButton } from "@/components/header-button"
 import { useT } from "@/lib/i18n"

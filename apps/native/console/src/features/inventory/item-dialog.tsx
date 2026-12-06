@@ -2,7 +2,7 @@ import { useForm } from "@tanstack/react-form"
 import { useQuery } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { z } from "zod"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Dialog,
   DialogClose,
@@ -11,14 +11,14 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@workspace/ui/components/dialog"
+} from "@kemxtri/ui/components/dialog"
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
-} from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
+} from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
 import {
   Select,
   SelectContent,
@@ -26,9 +26,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@workspace/ui/components/select"
-import { Spinner } from "@workspace/ui/components/spinner"
-import { Textarea } from "@workspace/ui/components/textarea"
+} from "@kemxtri/ui/components/select"
+import { Spinner } from "@kemxtri/ui/components/spinner"
+import { Textarea } from "@kemxtri/ui/components/textarea"
 
 import { inputNumber, parseNumber } from "./format"
 import {
@@ -40,8 +40,8 @@ import {
 } from "./queries"
 import { numberText } from "./schemas"
 import { boundedText } from "@/lib/bounded-text"
-import type { ItemDto } from "@workspace/api-client"
-import type { ItemInput } from "@workspace/core-api-client"
+import type { ItemDto } from "@kemxtri/api-client"
+import type { ItemInput } from "@kemxtri/api-client/core"
 import {
   commandErrorMessage,
   fieldError,

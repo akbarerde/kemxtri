@@ -7,7 +7,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@workspace/ui/components/select"
+} from "@kemxtri/ui/components/select"
 import { useT } from "@/lib/i18n"
 import { languages, languageSchema, setLanguage } from "@/lib/i18n/language"
 

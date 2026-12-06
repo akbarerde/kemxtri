@@ -5,17 +5,17 @@ import {
   IconCloudQuestion,
   IconRefresh,
 } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Popover,
   PopoverContent,
   PopoverTitle,
   PopoverTrigger,
-} from "@workspace/ui/components/popover"
+} from "@kemxtri/ui/components/popover"
 import {
   SidebarMenuButton,
   SidebarMenuItem,
-} from "@workspace/ui/components/sidebar"
+} from "@kemxtri/ui/components/sidebar"
 
 import { isMessageKey } from "@/lib/i18n/describe"
 import { useT } from "@/lib/i18n"

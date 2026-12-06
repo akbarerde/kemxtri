@@ -17,8 +17,8 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
   useSidebar,
-} from "@workspace/ui/components/sidebar"
-import { cn } from "@workspace/ui/lib/utils"
+} from "@kemxtri/ui/components/sidebar"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 import { useT } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n"

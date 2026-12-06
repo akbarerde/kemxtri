@@ -1,6 +1,6 @@
 import type { session as en } from "../en/session"
 
-/** Masuk (teks bersama dari `@workspace/session`) dan menu pengguna. */
+/** Masuk (teks bersama dari `@kemxtri/auth-client/session`) dan menu pengguna. */
 export const session = {
   "session.title": "Masuk ke KEMXTRI {app}",
   "session.intro": "Gunakan akun yang diberikan tim KEMXTRI Anda.",

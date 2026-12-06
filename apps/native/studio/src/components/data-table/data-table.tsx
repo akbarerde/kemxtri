@@ -7,9 +7,9 @@ import {
   IconChevronsLeft,
   IconChevronsRight,
 } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
-import { Label } from "@workspace/ui/components/label"
-import { Skeleton } from "@workspace/ui/components/skeleton"
+import { Button } from "@kemxtri/ui/components/button"
+import { Label } from "@kemxtri/ui/components/label"
+import { Skeleton } from "@kemxtri/ui/components/skeleton"
 import {
   Select,
   SelectContent,
@@ -17,7 +17,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@workspace/ui/components/select"
+} from "@kemxtri/ui/components/select"
 import {
   Table,
   TableBody,
@@ -25,8 +25,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@workspace/ui/components/table"
-import { cn } from "@workspace/ui/lib/utils"
+} from "@kemxtri/ui/components/table"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 import { PAGE_SIZES } from "./features"
 import type { DataTableFeatures } from "./features"

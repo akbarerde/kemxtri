@@ -1,5 +1,5 @@
 {
-  "name": "studio",
+  "name": "@kemxtri/native-studio",
   "version": "0.1.0",
   "type": "module",
   "private": true,
@@ -15,6 +15,9 @@
     "bindings": "cargo run --quiet --manifest-path src-tauri/Cargo.toml --example export_bindings"
   },
   "dependencies": {
+    "@kemxtri/api-client": "workspace:*",
+    "@kemxtri/auth-client": "workspace:*",
+    "@kemxtri/ui": "workspace:*",
     "@tabler/icons-react": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@tanstack/react-form": "catalog:",
@@ -24,9 +27,6 @@
     "@tauri-apps/api": "catalog:",
     "@tauri-apps/plugin-dialog": "catalog:",
     "@tauri-apps/plugin-http": "catalog:",
-    "@workspace/api-client": "workspace:*",
-    "@workspace/session": "workspace:*",
-    "@workspace/ui": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:",
     "recharts": "catalog:",
@@ -35,6 +35,8 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@kemxtri/eslint-config": "workspace:*",
+    "@kemxtri/typescript-config": "workspace:*",
     "@tanstack/router-cli": "catalog:",
     "@tanstack/router-plugin": "catalog:",
     "@tauri-apps/cli": "catalog:",
@@ -42,8 +44,6 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
-    "@workspace/eslint-config": "workspace:*",
-    "@workspace/typescript-config": "workspace:*",
     "eslint": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:"

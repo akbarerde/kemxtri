@@ -10,21 +10,21 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@workspace/ui/components/alert-dialog"
-import { Badge } from "@workspace/ui/components/badge"
-import { Button } from "@workspace/ui/components/button"
+} from "@kemxtri/ui/components/alert-dialog"
+import { Badge } from "@kemxtri/ui/components/badge"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
-} from "@workspace/ui/components/dropdown-menu"
-import { FieldError } from "@workspace/ui/components/field"
+} from "@kemxtri/ui/components/dropdown-menu"
+import { FieldError } from "@kemxtri/ui/components/field"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-} from "@workspace/ui/components/input-group"
-import { Spinner } from "@workspace/ui/components/spinner"
+} from "@kemxtri/ui/components/input-group"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 
 import { useDeletePartners, useSetPartnerActive } from "./queries"
 import {
@@ -42,7 +42,7 @@ import { dataTableFeatures } from "@/components/data-table/features"
 import type { DataTableFeatures } from "@/components/data-table/features"
 import { translate, useT } from "@/lib/i18n"
 import type { T } from "@/lib/i18n"
-import type { PartnerDto } from "@workspace/api-client"
+import type { PartnerDto } from "@kemxtri/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { toastError } from "@/lib/conflict"
 

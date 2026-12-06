@@ -6,7 +6,7 @@ import {
   IconZoomIn,
   IconZoomOut,
 } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,9 +15,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
-} from "@workspace/ui/components/dropdown-menu"
-import { Skeleton } from "@workspace/ui/components/skeleton"
-import { cn } from "@workspace/ui/lib/utils"
+} from "@kemxtri/ui/components/dropdown-menu"
+import { Skeleton } from "@kemxtri/ui/components/skeleton"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 import type { Point } from "./geometry"
 import { ToolButton } from "./toolbar"

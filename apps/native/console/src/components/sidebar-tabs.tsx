@@ -7,20 +7,20 @@ import {
   IconMessageCircle,
   IconSettings,
 } from "@tabler/icons-react"
-import { buttonVariants } from "@workspace/ui/components/button"
+import { buttonVariants } from "@kemxtri/ui/components/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@workspace/ui/components/dropdown-menu"
-import { useSidebar } from "@workspace/ui/components/sidebar"
+} from "@kemxtri/ui/components/dropdown-menu"
+import { useSidebar } from "@kemxtri/ui/components/sidebar"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@workspace/ui/components/tooltip"
-import { cn } from "@workspace/ui/lib/utils"
+} from "@kemxtri/ui/components/tooltip"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 import { useT } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n"

@@ -2,8 +2,8 @@ import { queryOptions, useQueryClient } from "@tanstack/react-query"
 
 import { parseNumber } from "@/features/inventory/format"
 import type { T } from "@/lib/i18n"
-import { api, useServerMutation } from "@workspace/api-client"
-import type { PurchaseKind } from "@workspace/api-client"
+import { api, useServerMutation } from "@kemxtri/api-client"
+import type { PurchaseKind } from "@kemxtri/api-client"
 import { toastError } from "@/lib/conflict"
 
 const pages = {

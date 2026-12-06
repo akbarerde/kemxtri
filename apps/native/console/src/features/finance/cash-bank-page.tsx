@@ -2,25 +2,25 @@ import { useId, useState } from "react"
 import { Link } from "@tanstack/react-router"
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { IconPlus } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Field,
   FieldDescription,
   FieldGroup,
   FieldLabel,
-} from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
-import { TableCell, TableRow } from "@workspace/ui/components/table"
+} from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
+import { TableCell, TableRow } from "@kemxtri/ui/components/table"
 
 import { TableSkeleton } from "@/components/page-skeleton"
 import { useT } from "@/lib/i18n"
-import { api } from "@workspace/api-client"
+import { api } from "@kemxtri/api-client"
 import type {
   AccountDto,
   CashBankAccountDto,
   TransferDto,
   TransferInput,
-} from "@workspace/api-client"
+} from "@kemxtri/api-client"
 import { BankAccountDialog } from "./accounts-page"
 import {
   accountName,

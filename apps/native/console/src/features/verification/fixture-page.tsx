@@ -1,5 +1,5 @@
 import { useId, useState } from "react"
-import { Field, FieldGroup, FieldLabel } from "@workspace/ui/components/field"
+import { Field, FieldGroup, FieldLabel } from "@kemxtri/ui/components/field"
 import { useT } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n"
 import {

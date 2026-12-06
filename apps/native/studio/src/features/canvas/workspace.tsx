@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import {
   ContextMenu,
   ContextMenuTrigger,
-} from "@workspace/ui/components/context-menu"
+} from "@kemxtri/ui/components/context-menu"
 
 import { CanvasContextMenu } from "./canvas-context-menu"
 import { Ruler } from "./ruler"

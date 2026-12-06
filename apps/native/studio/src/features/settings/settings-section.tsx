@@ -1,4 +1,4 @@
-import { cn } from "@workspace/ui/lib/utils"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 /** A titled group of setting rows in a bordered card. */
 export function SettingsSection({

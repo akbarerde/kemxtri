@@ -1,14 +1,14 @@
 import type { ReactNode } from "react"
-import { Badge } from "@workspace/ui/components/badge"
+import { Badge } from "@kemxtri/ui/components/badge"
 
 import { rupiah } from "@/features/finance/format"
 import { useT } from "@/lib/i18n"
-import { api } from "@workspace/api-client"
+import { api } from "@kemxtri/api-client"
 import type {
   BalanceSheetReportDto as BalanceSheetReportDto,
   FinancialReportSection as FinancialReportSection,
   ProfitLossReportDto as ProfitLossReportDto,
-} from "@workspace/api-client"
+} from "@kemxtri/api-client"
 import { ReportPage } from "./report-page"
 import {
   ReportSection,

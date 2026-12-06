@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from "react"
 import type { FormEvent, RefObject } from "react"
 import { toast } from "sonner"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Dialog,
   DialogClose,
@@ -10,20 +10,20 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@workspace/ui/components/dialog"
+} from "@kemxtri/ui/components/dialog"
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
-} from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
-import { Spinner } from "@workspace/ui/components/spinner"
+} from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 
 import { allowsDecimals, formatMoney, formatQty, parseNumber } from "./format"
 import { useRecordStockMovement } from "./queries"
 import { translate, useT } from "@/lib/i18n"
-import type { ItemDto, StockDirection } from "@workspace/api-client"
+import type { ItemDto, StockDirection } from "@kemxtri/api-client"
 import { commandErrorMessage, fieldError } from "@/lib/ipc/errors"
 
 const MAX_QUANTITY = 4_294_967_295

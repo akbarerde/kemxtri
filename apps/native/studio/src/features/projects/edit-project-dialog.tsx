@@ -1,5 +1,5 @@
 import { toast } from "sonner"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Dialog,
   DialogClose,
@@ -8,8 +8,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@workspace/ui/components/dialog"
-import { Spinner } from "@workspace/ui/components/spinner"
+} from "@kemxtri/ui/components/dialog"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 
 import { ProjectForm } from "./project-form"
 import { useT } from "@/lib/i18n"

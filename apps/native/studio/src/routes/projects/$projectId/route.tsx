@@ -1,6 +1,6 @@
 import { Link, Outlet, createFileRoute, notFound } from "@tanstack/react-router"
 import { IconFolderOff } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Empty,
   EmptyContent,
@@ -8,7 +8,7 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@workspace/ui/components/empty"
+} from "@kemxtri/ui/components/empty"
 
 import { projectQuery } from "@/features/projects/queries"
 import { AccessBanner } from "@/features/sharing/access-banner"

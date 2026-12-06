@@ -2,8 +2,8 @@ import { useId, useState } from "react"
 import type { ComponentProps, FormEvent, ReactNode } from "react"
 import { IconArrowLeft } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
-import { Button } from "@workspace/ui/components/button"
-import { Badge } from "@workspace/ui/components/badge"
+import { Button } from "@kemxtri/ui/components/button"
+import { Badge } from "@kemxtri/ui/components/badge"
 import {
   Dialog,
   DialogClose,
@@ -12,9 +12,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@workspace/ui/components/dialog"
-import { Field, FieldGroup, FieldLabel } from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
+} from "@kemxtri/ui/components/dialog"
+import { Field, FieldGroup, FieldLabel } from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
 import {
   Select,
   SelectContent,
@@ -22,8 +22,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@workspace/ui/components/select"
-import { Spinner } from "@workspace/ui/components/spinner"
+} from "@kemxtri/ui/components/select"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 import {
   Table,
   TableBody,
@@ -31,15 +31,15 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@workspace/ui/components/table"
-import { cn } from "@workspace/ui/lib/utils"
+} from "@kemxtri/ui/components/table"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 import { useT } from "@/lib/i18n"
 import type {
   DateRange,
   EntryStatus,
   ExpenseStatus,
-} from "@workspace/api-client"
+} from "@kemxtri/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { invalidRange, today } from "./format"
 

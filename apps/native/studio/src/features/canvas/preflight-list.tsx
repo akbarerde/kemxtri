@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { IconAlertTriangle, IconCircleCheck } from "@tabler/icons-react"
-import { Skeleton } from "@workspace/ui/components/skeleton"
+import { Skeleton } from "@kemxtri/ui/components/skeleton"
 
 import { preflightQuery } from "./queries"
 import type { CanvasElement } from "./element"

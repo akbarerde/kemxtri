@@ -1,8 +1,8 @@
 import { Fragment, useId, useState } from "react"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { IconCornerDownRight, IconDots, IconPlus } from "@tabler/icons-react"
-import { Badge } from "@workspace/ui/components/badge"
-import { Button } from "@workspace/ui/components/button"
+import { Badge } from "@kemxtri/ui/components/badge"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,20 +10,20 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@workspace/ui/components/dropdown-menu"
-import { Field, FieldGroup, FieldLabel } from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
-import { Switch } from "@workspace/ui/components/switch"
-import { TableCell, TableHead, TableRow } from "@workspace/ui/components/table"
+} from "@kemxtri/ui/components/dropdown-menu"
+import { Field, FieldGroup, FieldLabel } from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
+import { Switch } from "@kemxtri/ui/components/switch"
+import { TableCell, TableHead, TableRow } from "@kemxtri/ui/components/table"
 
 import { useT } from "@/lib/i18n"
-import { api } from "@workspace/api-client"
+import { api } from "@kemxtri/api-client"
 import type {
   AccountDto,
   AccountInput,
   AccountType,
   NormalBalance,
-} from "@workspace/api-client"
+} from "@kemxtri/api-client"
 import { accountName, rupiah } from "./format"
 import { accountsQuery, useFinanceMutation } from "./queries"
 import {

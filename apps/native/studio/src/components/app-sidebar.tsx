@@ -16,9 +16,9 @@ import {
   SidebarMenuItem,
   SidebarTrigger,
   useSidebar,
-} from "@workspace/ui/components/sidebar"
-import { KemxtriLogo, KemxtriMark } from "@workspace/ui/brand/kemxtri"
-import { cn } from "@workspace/ui/lib/utils"
+} from "@kemxtri/ui/components/sidebar"
+import { KemxtriLogo, KemxtriMark } from "@kemxtri/ui/brand/kemxtri"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 const navMain = [
   { titleKey: "nav.dashboard", to: "/", icon: <IconDashboard /> },

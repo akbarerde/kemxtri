@@ -6,14 +6,14 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from "@workspace/ui/components/alert"
-import { Badge } from "@workspace/ui/components/badge"
-import { Button } from "@workspace/ui/components/button"
+} from "@kemxtri/ui/components/alert"
+import { Badge } from "@kemxtri/ui/components/badge"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-} from "@workspace/ui/components/input-group"
+} from "@kemxtri/ui/components/input-group"
 
 import { formatMoney, formatQty } from "./format"
 import { stockHistoryQuery } from "./queries"
@@ -29,7 +29,7 @@ import { dataTableFeatures } from "@/components/data-table/features"
 import type { DataTableFeatures } from "@/components/data-table/features"
 import { useT } from "@/lib/i18n"
 import type { MessageKey, T } from "@/lib/i18n"
-import type { MovementKindDto, StockMovementDto } from "@workspace/api-client"
+import type { MovementKindDto, StockMovementDto } from "@kemxtri/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 
 const columnHelper = createColumnHelper<DataTableFeatures, StockMovementDto>()

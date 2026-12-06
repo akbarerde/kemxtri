@@ -2,9 +2,9 @@ import { useId, useState } from "react"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { toast } from "sonner"
-import { Button } from "@workspace/ui/components/button"
-import { Field, FieldGroup, FieldLabel } from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
+import { Button } from "@kemxtri/ui/components/button"
+import { Field, FieldGroup, FieldLabel } from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
 import {
   Table,
   TableBody,
@@ -12,7 +12,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@workspace/ui/components/table"
+} from "@kemxtri/ui/components/table"
 
 import { DocumentJournal } from "@/features/finance/document-journal"
 import {
@@ -23,12 +23,12 @@ import {
 } from "@/features/inventory/format"
 import { useT } from "@/lib/i18n"
 import type { T } from "@/lib/i18n"
-import { api } from "@workspace/api-client"
+import { api } from "@kemxtri/api-client"
 import type {
   GoodsReceiptDto as GoodsReceiptDto,
   PurchaseBillDto as PurchaseBillDto,
   PurchaseQuantityDto,
-} from "@workspace/api-client"
+} from "@kemxtri/api-client"
 import {
   ConfirmAction,
   DateField,

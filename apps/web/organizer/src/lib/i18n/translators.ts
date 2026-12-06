@@ -1,5 +1,5 @@
-import { makeTranslator } from "@workspace/ui/lib/translator"
-import type { Language } from "@workspace/ui/lib/translator"
+import { makeTranslator } from "@kemxtri/ui/lib/translator"
+import type { Language } from "@kemxtri/ui/lib/translator"
 import { en } from "./en"
 import { id } from "./id"
 

@@ -1,6 +1,6 @@
 import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router"
 import type { ReactNode } from "react"
-import "@workspace/ui/globals.css"
+import "@kemxtri/ui/globals.css"
 
 export const Route = createRootRoute({
   head: () => ({

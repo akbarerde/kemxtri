@@ -11,16 +11,16 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@workspace/ui/components/alert-dialog"
-import { Badge } from "@workspace/ui/components/badge"
-import { Button } from "@workspace/ui/components/button"
-import { Field, FieldLabel } from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
+} from "@kemxtri/ui/components/alert-dialog"
+import { Badge } from "@kemxtri/ui/components/badge"
+import { Button } from "@kemxtri/ui/components/button"
+import { Field, FieldLabel } from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-} from "@workspace/ui/components/input-group"
+} from "@kemxtri/ui/components/input-group"
 import {
   Select,
   SelectContent,
@@ -28,8 +28,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@workspace/ui/components/select"
-import { Spinner } from "@workspace/ui/components/spinner"
+} from "@kemxtri/ui/components/select"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 import {
   Table,
   TableBody,
@@ -37,8 +37,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@workspace/ui/components/table"
-import { cn } from "@workspace/ui/lib/utils"
+} from "@kemxtri/ui/components/table"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 import { DocumentJournal } from "@/features/finance/document-journal"
 import {
@@ -56,7 +56,7 @@ import {
 import { OpnameStatusBadge } from "@/features/inventory/opname-status-badge"
 import { translate, useT } from "@/lib/i18n"
 import type { T } from "@/lib/i18n"
-import type { OpnameDto, OpnameInput } from "@workspace/api-client"
+import type { OpnameDto, OpnameInput } from "@kemxtri/api-client"
 import { toastError } from "@/lib/conflict"
 import { useBaseVersion } from "@/lib/base-version"
 

@@ -9,15 +9,15 @@ import {
 } from "react"
 import type { ReactNode } from "react"
 import { useQueryClient } from "@tanstack/react-query"
-import { api, configure } from "@workspace/api-client"
-import type { CommandError, Role } from "@workspace/api-client"
+import { api, configure } from "@kemxtri/api-client"
+import type { CommandError, Role } from "@kemxtri/api-client"
 import {
   noteUserActivity,
   readDesktopSignIn,
   signInLegacyDesktop,
   signOutDesktop,
   watchUserActivity,
-} from "@workspace/auth-client"
+} from "../index"
 
 import type { SessionMessageKey, SessionTranslate } from "./messages"
 

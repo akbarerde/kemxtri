@@ -9,7 +9,7 @@ import {
   IconSearch,
   IconShoppingCart,
 } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Empty,
   EmptyContent,
@@ -17,12 +17,12 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@workspace/ui/components/empty"
+} from "@kemxtri/ui/components/empty"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-} from "@workspace/ui/components/input-group"
+} from "@kemxtri/ui/components/input-group"
 import {
   Table,
   TableBody,
@@ -30,25 +30,25 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@workspace/ui/components/table"
+} from "@kemxtri/ui/components/table"
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@workspace/ui/components/tabs"
+} from "@kemxtri/ui/components/tabs"
 
 import { formatMoney } from "@/features/inventory/format"
 import { partnersQuery } from "@/features/partners/queries"
 import { useT } from "@/lib/i18n"
-import { api } from "@workspace/api-client"
+import { api } from "@kemxtri/api-client"
 import type {
   BillPaymentStatus,
   PartnerDto,
   PurchaseKind,
   PurchaseStatus,
   SupplierSnapshot,
-} from "@workspace/api-client"
+} from "@kemxtri/api-client"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { PurchaseStatusBadge } from "./document-ui"
 import {

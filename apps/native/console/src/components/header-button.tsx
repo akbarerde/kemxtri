@@ -1,11 +1,11 @@
 import type { ComponentProps, ReactElement } from "react"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@workspace/ui/components/tooltip"
-import { cn } from "@workspace/ui/lib/utils"
+} from "@kemxtri/ui/components/tooltip"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 interface HeaderButtonProps extends ComponentProps<typeof Button> {
   /** Accessible name, also shown as the tooltip. */

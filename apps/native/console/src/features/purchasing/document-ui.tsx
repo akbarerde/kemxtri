@@ -13,15 +13,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@workspace/ui/components/alert-dialog"
-import { Badge } from "@workspace/ui/components/badge"
-import { Button } from "@workspace/ui/components/button"
-import { Field, FieldLabel } from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
-import { Separator } from "@workspace/ui/components/separator"
-import { Spinner } from "@workspace/ui/components/spinner"
-import { Textarea } from "@workspace/ui/components/textarea"
-import { cn } from "@workspace/ui/lib/utils"
+} from "@kemxtri/ui/components/alert-dialog"
+import { Badge } from "@kemxtri/ui/components/badge"
+import { Button } from "@kemxtri/ui/components/button"
+import { Field, FieldLabel } from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
+import { Separator } from "@kemxtri/ui/components/separator"
+import { Spinner } from "@kemxtri/ui/components/spinner"
+import { Textarea } from "@kemxtri/ui/components/textarea"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 import { formatMoney } from "@/features/inventory/format"
 import { useT } from "@/lib/i18n"
@@ -33,7 +33,7 @@ import type {
   PurchaseStatus,
   PurchaseSummaryDto as PurchaseSummaryDto,
   SupplierSnapshot,
-} from "@workspace/api-client"
+} from "@kemxtri/api-client"
 import { documentLink, purchasePage, purchaseRelatedQuery } from "./model"
 
 export function PurchaseStatusBadge({

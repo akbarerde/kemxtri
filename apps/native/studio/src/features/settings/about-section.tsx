@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query"
-import { Skeleton } from "@workspace/ui/components/skeleton"
+import { Skeleton } from "@kemxtri/ui/components/skeleton"
 
 import { SettingRow, SettingsSection } from "./settings-section"
 import { PathValue } from "@/components/path-value"
-import { useSession } from "@workspace/session"
+import { useSession } from "@kemxtri/auth-client/session"
 
 import { appInfoQuery } from "@/lib/ipc/queries"
 import { useT } from "@/lib/i18n"

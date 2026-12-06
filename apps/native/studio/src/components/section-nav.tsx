@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { cn } from "@workspace/ui/lib/utils"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 export interface SectionNavItem {
   /** The section element's id. */

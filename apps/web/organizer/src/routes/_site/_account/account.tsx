@@ -1,14 +1,14 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router"
 import { useState } from "react"
 import type { FormEvent } from "react"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
-} from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
+} from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
 import {
   Select,
   SelectContent,
@@ -16,8 +16,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@workspace/ui/components/select"
-import { signOutWeb } from "@workspace/auth-client"
+} from "@kemxtri/ui/components/select"
+import { signOutWeb } from "@kemxtri/auth-client"
 import { useT } from "@/lib/i18n"
 import { languages } from "@/lib/i18n/language"
 import { profileLimits, profileSchema } from "@/lib/profile"

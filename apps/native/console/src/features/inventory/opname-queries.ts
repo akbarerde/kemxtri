@@ -1,7 +1,7 @@
 import { queryOptions, useQueryClient } from "@tanstack/react-query"
 
-import { api, useWriteMutation } from "@workspace/api-client"
-import type { OpnameInput } from "@workspace/api-client"
+import { api, useWriteMutation } from "@kemxtri/api-client"
+import type { OpnameInput } from "@kemxtri/api-client"
 
 /** Every Stock Opname, newest first. Under ["inventory"], so stock changes refresh it. */
 export const opnamesQuery = queryOptions({

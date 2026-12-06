@@ -5,10 +5,10 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-} from "@workspace/ui/components/card"
+} from "@kemxtri/ui/components/card"
 
 import { useT } from "@/lib/i18n"
-import type { SalesLinkDto } from "@workspace/api-client"
+import type { SalesLinkDto } from "@kemxtri/api-client"
 
 import { documentLink, documentTypes } from "./documents"
 import { StatusBadge } from "./status-badge"

@@ -7,7 +7,7 @@ import {
   IconMagnet,
   IconTrash,
 } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -22,8 +22,8 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from "@workspace/ui/components/dropdown-menu"
-import { Kbd } from "@workspace/ui/components/kbd"
+} from "@kemxtri/ui/components/dropdown-menu"
+import { Kbd } from "@kemxtri/ui/components/kbd"
 import {
   Select,
   SelectContent,
@@ -31,13 +31,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@workspace/ui/components/select"
-import { Separator } from "@workspace/ui/components/separator"
+} from "@kemxtri/ui/components/select"
+import { Separator } from "@kemxtri/ui/components/separator"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@workspace/ui/components/tooltip"
+} from "@kemxtri/ui/components/tooltip"
 
 import { AddElementMenu } from "./add-element-menu"
 import { columnFor } from "./element"

@@ -1,4 +1,4 @@
-import { Badge } from "@workspace/ui/components/badge"
+import { Badge } from "@kemxtri/ui/components/badge"
 import {
   Table,
   TableBody,
@@ -7,7 +7,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@workspace/ui/components/table"
+} from "@kemxtri/ui/components/table"
 import { useT } from "@/lib/i18n"
 import type { Language, MessageKey } from "@/lib/i18n"
 import { isOverdue } from "./queue"

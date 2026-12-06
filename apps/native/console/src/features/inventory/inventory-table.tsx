@@ -10,20 +10,20 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@workspace/ui/components/alert-dialog"
-import { Badge } from "@workspace/ui/components/badge"
-import { Button } from "@workspace/ui/components/button"
+} from "@kemxtri/ui/components/alert-dialog"
+import { Badge } from "@kemxtri/ui/components/badge"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
-} from "@workspace/ui/components/dropdown-menu"
+} from "@kemxtri/ui/components/dropdown-menu"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-} from "@workspace/ui/components/input-group"
-import { Spinner } from "@workspace/ui/components/spinner"
+} from "@kemxtri/ui/components/input-group"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 
 import { formatMoney, formatQty, stockStatus } from "./format"
 import { ItemDialog } from "./item-dialog"
@@ -42,7 +42,7 @@ import {
 } from "@/components/data-table/data-table-toolbar"
 import { dataTableFeatures } from "@/components/data-table/features"
 import type { DataTableFeatures } from "@/components/data-table/features"
-import type { ItemDto, StockDirection } from "@workspace/api-client"
+import type { ItemDto, StockDirection } from "@kemxtri/api-client"
 import { translate, useT } from "@/lib/i18n"
 import type { T } from "@/lib/i18n"
 import { toastError } from "@/lib/conflict"

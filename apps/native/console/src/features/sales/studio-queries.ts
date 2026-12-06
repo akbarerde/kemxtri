@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query"
 
-import { api } from "@workspace/api-client"
+import { api } from "@kemxtri/api-client"
 
 // Sales links documents to the projects and wristbands that Studio makes;
 // the server's studio directory lists them.

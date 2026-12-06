@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { z } from "zod"
 import { AuthForm, AuthPage } from "@/components/auth-form"
-import { OidcSignIn } from "@workspace/session/web"
+import { OidcSignIn } from "@kemxtri/auth-client/session/web"
 import { useLanguage, useT } from "@/lib/i18n"
 import { getAuthOptions } from "@/lib/organizer"
 

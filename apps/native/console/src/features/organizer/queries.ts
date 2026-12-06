@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query"
 
-import { api } from "@workspace/api-client"
+import { api } from "@kemxtri/api-client"
 
 export const organizerPricesQuery = queryOptions({
   queryKey: ["organizer", "prices"],

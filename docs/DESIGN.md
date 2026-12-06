@@ -8,7 +8,7 @@
 | Component style      | `base-nova` (Base UI primitives + Nova style)                                                                                                                                                                   |
 | Source of truth      | [packages/ui/src/styles/globals.css](../packages/ui/src/styles/globals.css)                                                                                                                                     |
 | shadcn config        | [packages/ui/components.json](../packages/ui/components.json), [apps/native/console/components.json](../apps/native/console/components.json), [apps/web/main/components.json](../apps/web/main/components.json) |
-| Component location   | [packages/ui/src/components/](../packages/ui/src/components/) → `@workspace/ui/components/*`                                                                                                                    |
+| Component location   | [packages/ui/src/components/](../packages/ui/src/components/) → `@kemxtri/ui/components/*`                                                                                                                    |
 | Verified CLI version | `shadcn@4.23.0` (`shadcn preset resolve` → `b3QwSmxns`)                                                                                                                                                         |
 
 If this document and `globals.css` disagree, **`globals.css` wins**. Update this document to match.
@@ -454,7 +454,7 @@ Icon-only buttons **must** have an `aria-label`.
 The logo and mark **must** be rendered with these components. Never add them to the repo or use them as `.svg`, `.png`, or other image files, and never substitute an icon placeholder:
 
 ```tsx
-import { KemxtriLogo, KemxtriMark } from "@workspace/ui/brand/kemxtri"
+import { KemxtriLogo, KemxtriMark } from "@kemxtri/ui/brand/kemxtri"
 
 <KemxtriLogo className="h-5 text-foreground" />
 <KemxtriMark aria-hidden className="h-5" />
@@ -529,7 +529,7 @@ Rules:
 
 **`packages/ui` holds the `base-nova` components the apps use** (34 components and the `use-mobile` hook); add any other with `pnpm dlx shadcn@latest add <component> -c packages/ui` when a screen needs it, and remove a component (and dependencies only it used) when nothing imports it any more. The registry's `form` item is empty for Base UI; use `Field` (§11.5) for forms.
 
-All components live in `@workspace/ui/components/*` and follow this pattern:
+All components live in `@kemxtri/ui/components/*` and follow this pattern:
 
 - Built on **Base UI** primitives.
 - Every part has a `data-slot="component-name"` attribute for contextual styling (`has-data-[slot=card-footer]:pb-0`).
@@ -783,7 +783,7 @@ pnpm dlx shadcn@latest add <component> -c packages/ui
 
 Files are created in `packages/ui/src/` (`components/`, `hooks/`, `lib/`) with the `base-nova` style, Tabler icons, and the menu transforms (default/subtle) defined in `components.json`.
 
-> ⚠️ **Don't use `-c apps/native/console`** (the template README suggests it). With that target, registry hooks such as `use-mobile` land in `apps/native/console/src/hooks/`, and the shared component imports them via the app-only alias `@/hooks/...`. That makes `@workspace/ui` depend on the app and breaks its typecheck. Targeting `packages/ui` keeps every file and import inside `@workspace/ui/*`.
+> ⚠️ **Don't use `-c apps/native/console`** (the template README suggests it). With that target, registry hooks such as `use-mobile` land in `apps/native/console/src/hooks/`, and the shared component imports them via the app-only alias `@/hooks/...`. That makes `@kemxtri/ui` depend on the app and breaks its typecheck. Targeting `packages/ui` keeps every file and import inside `@kemxtri/ui/*`.
 
 ### 15.1a Adding blocks
 
@@ -794,8 +794,8 @@ cd apps/native/console
 npx shadcn@latest add <block>
 ```
 
-- **Answer No to every overwrite prompt** (never pass `--overwrite`). The registry copies of existing primitives differ only in `"use client"` directives and, for `sidebar`, an app-only `@/hooks/use-mobile` import that would break `@workspace/ui`.
-- Repoint any `@/hooks/use-mobile` import in the new app components to `@workspace/ui/hooks/use-mobile`, and delete the duplicate hook the CLI creates in `apps/native/console/src/hooks/`.
+- **Answer No to every overwrite prompt** (never pass `--overwrite`). The registry copies of existing primitives differ only in `"use client"` directives and, for `sidebar`, an app-only `@/hooks/use-mobile` import that would break `@kemxtri/ui`.
+- Repoint any `@/hooks/use-mobile` import in the new app components to `@kemxtri/ui/hooks/use-mobile`, and delete the duplicate hook the CLI creates in `apps/native/console/src/hooks/`.
 - The CLI adds the block's dependencies to the app's `package.json`. Keep only the ones the app imports directly; dependencies of new primitives (for example `sonner`, `next-themes` for `sonner.tsx`) belong in `packages/ui/package.json`.
 - Non-Next.js apps don't receive the block's `page.tsx`. Recreate its layout as TanStack Router routes (see `apps/native/console/src/routes/__root.tsx`).
 - Treat a block's sample components as a starting point, not as code to keep. In KEMXTRI Console, `dashboard-01`'s `section-cards`, `chart-area-interactive`, `data-table`, `nav-documents`, `nav-secondary` and `data.json` were replaced by live-data components in `src/features/dashboard/` and `src/features/projects/`. Only the shell remains (`app-sidebar`, `nav-main`, `site-header`), rewritten for router links and the custom title bar.
@@ -803,8 +803,8 @@ npx shadcn@latest add <block>
 ### 15.2 Using components
 
 ```tsx
-import { Button } from "@workspace/ui/components/button"
-import { cn } from "@workspace/ui/lib/utils"
+import { Button } from "@kemxtri/ui/components/button"
+import { cn } from "@kemxtri/ui/lib/utils"
 ```
 
 ### 15.3 Class-writing rules
@@ -833,7 +833,7 @@ pnpm dlx shadcn@latest apply <preset-code> --only theme -c apps/native/console
 - **Use `--only theme`** when the new preset differs only in colors (compare the two `preset decode` outputs). It rewrites the `:root`/`.dark` tokens in `globals.css` and `baseColor` in the target's `components.json`, and nothing else.
 - A full apply (no `--only`) **re-installs and overwrites the components, adding every registry component** and resets `--font-heading` to the body font. Do it only when the style, radius, icons, or menus change, then review the whole diff and undo what the CLI gets wrong in this monorepo (the same clean-up as for blocks, [§15.1a](#151a-adding-blocks)):
   - restore `--font-heading: 'Bricolage Grotesque Variable', sans-serif`;
-  - in `sidebar.tsx`, point `useIsMobile` back at `@workspace/ui/hooks/use-mobile`;
+  - in `sidebar.tsx`, point `useIsMobile` back at `@kemxtri/ui/hooks/use-mobile`;
   - discard the `"use client"` lines it adds to or drops from components (Vite ignores them);
   - delete the copies it writes to `apps/native/console/src/hooks/` and `src/lib/` (`utils.ts`, `highlighter.tsx`), and the components (with their dependencies) that nothing imports;
   - revert the UI dependencies it adds to `apps/native/console/package.json` and `pnpm-lock.yaml` (they belong to `packages/ui`), and move the versions it writes into `package.json` to the `catalog:` in `pnpm-workspace.yaml`.

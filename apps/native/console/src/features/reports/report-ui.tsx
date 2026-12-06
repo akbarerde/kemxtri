@@ -1,6 +1,6 @@
 import { useId } from "react"
 import type { ReactNode } from "react"
-import { Empty, EmptyHeader, EmptyTitle } from "@workspace/ui/components/empty"
+import { Empty, EmptyHeader, EmptyTitle } from "@kemxtri/ui/components/empty"
 import {
   Table,
   TableBody,
@@ -8,8 +8,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@workspace/ui/components/table"
-import { cn } from "@workspace/ui/lib/utils"
+} from "@kemxtri/ui/components/table"
+import { cn } from "@kemxtri/ui/lib/utils"
 
 import { useT } from "@/lib/i18n"
 

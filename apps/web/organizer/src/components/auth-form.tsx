@@ -1,14 +1,14 @@
 import { useState } from "react"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { IconBrandGoogle } from "@tabler/icons-react"
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Field,
   FieldDescription,
   FieldGroup,
   FieldLabel,
-} from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
+} from "@kemxtri/ui/components/field"
+import { Input } from "@kemxtri/ui/components/input"
 import { authClient, safeNext } from "@/lib/auth-client"
 import { useT } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n/en"

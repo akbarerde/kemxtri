@@ -10,16 +10,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@workspace/ui/components/alert-dialog"
-import { Button } from "@workspace/ui/components/button"
+} from "@kemxtri/ui/components/alert-dialog"
+import { Button } from "@kemxtri/ui/components/button"
 import {
   Card,
   CardContent,
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@workspace/ui/components/card"
-import { Spinner } from "@workspace/ui/components/spinner"
+} from "@kemxtri/ui/components/card"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 
 import { localOffset, rupiah } from "@/features/finance/format"
 import {
@@ -29,8 +29,8 @@ import {
 } from "@/features/inventory/format"
 import { useT } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n"
-import { api, useWriteMutation } from "@workspace/api-client"
-import type { MovementKindDto, StockReportDto } from "@workspace/api-client"
+import { api, useWriteMutation } from "@kemxtri/api-client"
+import type { MovementKindDto, StockReportDto } from "@kemxtri/api-client"
 import { ReportPage } from "./report-page"
 import {
   ReportSection,

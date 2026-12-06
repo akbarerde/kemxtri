@@ -32,7 +32,7 @@ use sha2::{Digest, Sha256};
 
 use crate::state::{AppState, BACKUP_SERVER};
 
-/// The API version this app speaks (see `@workspace/session`).
+/// The API version this app speaks (see `@kemxtri/auth-client/session`).
 const API_VERSION: u64 = 1;
 /// How often the loop pulls.
 pub const EVERY: Duration = Duration::from_secs(6 * 60 * 60);

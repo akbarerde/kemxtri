@@ -1,4 +1,4 @@
-import { SidebarTrigger, useSidebar } from "@workspace/ui/components/sidebar"
+import { SidebarTrigger, useSidebar } from "@kemxtri/ui/components/sidebar"
 
 import { HistoryNav } from "@/components/history-nav"
 import { WindowControls } from "@/components/window-controls"

@@ -9,10 +9,10 @@ import {
   readWebUser,
   signOutWeb,
   watchUserActivity,
-} from "@workspace/auth-client"
-import type { AuthOptions, WebUser } from "@workspace/auth-client"
-import { Button, buttonVariants } from "@workspace/ui/components/button"
-import { Input } from "@workspace/ui/components/input"
+} from "../index"
+import type { AuthOptions, WebUser } from "../index"
+import { Button, buttonVariants } from "@kemxtri/ui/components/button"
+import { Input } from "@kemxtri/ui/components/input"
 
 const copy = {
   en: {
