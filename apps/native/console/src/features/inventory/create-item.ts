@@ -5,11 +5,7 @@ import {
 } from "@kemxtri/api-client"
 import type { CommandError, ItemDto, MessageDto } from "@kemxtri/api-client"
 import { createInventoryItem } from "@kemxtri/api-client/core"
-import type {
-  ItemInput,
-  Problem,
-  ProblemParam,
-} from "@kemxtri/api-client/core"
+import type { ItemInput, Problem, ProblemParam } from "@kemxtri/api-client/core"
 
 const command = "add_inventory_item"
 

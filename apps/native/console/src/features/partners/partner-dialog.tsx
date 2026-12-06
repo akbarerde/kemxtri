@@ -28,11 +28,7 @@ import { partnerSchema } from "./schemas"
 import type { PartnerValues } from "./schemas"
 import { translate, useT } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n"
-import type {
-  PartnerDto,
-  PartnerInput,
-  PartnerKind,
-} from "@kemxtri/api-client"
+import type { PartnerDto, PartnerInput, PartnerKind } from "@kemxtri/api-client"
 import {
   commandErrorMessage,
   fieldError,

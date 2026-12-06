@@ -15,10 +15,7 @@ import {
   FieldLabel,
   FieldTitle,
 } from "@kemxtri/ui/components/field"
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "@kemxtri/ui/components/radio-group"
+import { RadioGroup, RadioGroupItem } from "@kemxtri/ui/components/radio-group"
 import { Spinner } from "@kemxtri/ui/components/spinner"
 
 import {

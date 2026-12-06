@@ -162,6 +162,15 @@ importers:
 
   apps/native/console:
     dependencies:
+      '@kemxtri/api-client':
+        specifier: workspace:*
+        version: link:../../../packages/sdk/api-client
+      '@kemxtri/auth-client':
+        specifier: workspace:*
+        version: link:../../../packages/sdk/auth-client
+      '@kemxtri/ui':
+        specifier: workspace:*
+        version: link:../../../packages/ui/components
       '@tabler/icons-react':
         specifier: 'catalog:'
         version: 3.52.0(react@19.3.1)
@@ -189,24 +198,9 @@ importers:
       '@tauri-apps/api':
         specifier: 'catalog:'
         version: 2.12.5
-      '@tauri-apps/plugin-dialog':
-        specifier: 'catalog:'
-        version: 2.8.4
       '@tauri-apps/plugin-http':
         specifier: 'catalog:'
         version: 2.9.0
-      '@workspace/api-client':
-        specifier: workspace:*
-        version: link:../../../packages/api-client
-      '@workspace/core-api-client':
-        specifier: workspace:*
-        version: link:../../../packages/sdk/api-client
-      '@workspace/session':
-        specifier: workspace:*
-        version: link:../../../packages/session
-      '@workspace/ui':
-        specifier: workspace:*
-        version: link:../../../packages/ui
       idb-keyval:
         specifier: 'catalog:'
         version: 6.3.0
@@ -229,6 +223,12 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
+      '@kemxtri/eslint-config':
+        specifier: workspace:*
+        version: link:../../../packages/config/eslint
+      '@kemxtri/typescript-config':
+        specifier: workspace:*
+        version: link:../../../packages/config/typescript
       '@tanstack/router-cli':
         specifier: 'catalog:'
         version: 1.168.0(supports-color@7.2.0)
@@ -250,12 +250,6 @@ importers:
       '@vitejs/plugin-react':
         specifier: 'catalog:'
         version: 6.3.0(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
-      '@workspace/eslint-config':
-        specifier: workspace:*
-        version: link:../../../packages/eslint-config
-      '@workspace/typescript-config':
-        specifier: workspace:*
-        version: link:../../../packages/typescript-config
       eslint:
         specifier: 'catalog:'
         version: 10.15.0(jiti@2.7.0)(supports-color@7.2.0)
@@ -268,6 +262,15 @@ importers:
 
   apps/native/studio:
     dependencies:
+      '@kemxtri/api-client':
+        specifier: workspace:*
+        version: link:../../../packages/sdk/api-client
+      '@kemxtri/auth-client':
+        specifier: workspace:*
+        version: link:../../../packages/sdk/auth-client
+      '@kemxtri/ui':
+        specifier: workspace:*
+        version: link:../../../packages/ui/components
       '@tabler/icons-react':
         specifier: 'catalog:'
         version: 3.52.0(react@19.3.1)
@@ -295,15 +298,6 @@ importers:
       '@tauri-apps/plugin-http':
         specifier: 'catalog:'
         version: 2.9.0
-      '@workspace/api-client':
-        specifier: workspace:*
-        version: link:../../../packages/api-client
-      '@workspace/session':
-        specifier: workspace:*
-        version: link:../../../packages/session
-      '@workspace/ui':
-        specifier: workspace:*
-        version: link:../../../packages/ui
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -323,6 +317,12 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
+      '@kemxtri/eslint-config':
+        specifier: workspace:*
+        version: link:../../../packages/config/eslint
+      '@kemxtri/typescript-config':
+        specifier: workspace:*
+        version: link:../../../packages/config/typescript
       '@tanstack/router-cli':
         specifier: 'catalog:'
         version: 1.168.0(supports-color@7.2.0)
@@ -344,12 +344,6 @@ importers:
       '@vitejs/plugin-react':
         specifier: 'catalog:'
         version: 6.3.0(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
-      '@workspace/eslint-config':
-        specifier: workspace:*
-        version: link:../../../packages/eslint-config
-      '@workspace/typescript-config':
-        specifier: workspace:*
-        version: link:../../../packages/typescript-config
       eslint:
         specifier: 'catalog:'
         version: 10.15.0(jiti@2.7.0)(supports-color@7.2.0)
@@ -362,6 +356,9 @@ importers:
 
   apps/web/auth:
     dependencies:
+      '@kemxtri/ui':
+        specifier: workspace:*
+        version: link:../../../packages/ui/components
       '@tailwindcss/vite':
         specifier: 'catalog:'
         version: 4.3.5(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -371,9 +368,6 @@ importers:
       '@tanstack/react-start':
         specifier: 'catalog:'
         version: 1.170.0(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.2.18)(supports-color@7.2.0)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
-      '@workspace/ui':
-        specifier: workspace:*
-        version: link:../../../packages/ui
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -384,6 +378,12 @@ importers:
         specifier: 'catalog:'
         version: 4.3.5
     devDependencies:
+      '@kemxtri/eslint-config':
+        specifier: workspace:*
+        version: link:../../../packages/config/eslint
+      '@kemxtri/typescript-config':
+        specifier: workspace:*
+        version: link:../../../packages/config/typescript
       '@types/node':
         specifier: 'catalog:'
         version: 22.20.5
@@ -396,12 +396,6 @@ importers:
       '@vitejs/plugin-react':
         specifier: 'catalog:'
         version: 6.3.0(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
-      '@workspace/eslint-config':
-        specifier: workspace:*
-        version: link:../../../packages/eslint-config
-      '@workspace/typescript-config':
-        specifier: workspace:*
-        version: link:../../../packages/typescript-config
       eslint:
         specifier: 'catalog:'
         version: 10.15.0(jiti@2.7.0)(supports-color@7.2.0)
@@ -414,6 +408,12 @@ importers:
 
   apps/web/main:
     dependencies:
+      '@kemxtri/auth-client':
+        specifier: workspace:*
+        version: link:../../../packages/sdk/auth-client
+      '@kemxtri/ui':
+        specifier: workspace:*
+        version: link:../../../packages/ui/components
       '@tabler/icons-react':
         specifier: 'catalog:'
         version: 3.52.0(react@19.3.1)
@@ -426,12 +426,6 @@ importers:
       '@tanstack/react-start':
         specifier: 'catalog:'
         version: 1.170.0(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.2.18)(supports-color@7.2.0)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
-      '@workspace/session':
-        specifier: workspace:*
-        version: link:../../../packages/session
-      '@workspace/ui':
-        specifier: workspace:*
-        version: link:../../../packages/ui
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -442,6 +436,12 @@ importers:
         specifier: 'catalog:'
         version: 4.3.5
     devDependencies:
+      '@kemxtri/eslint-config':
+        specifier: workspace:*
+        version: link:../../../packages/config/eslint
+      '@kemxtri/typescript-config':
+        specifier: workspace:*
+        version: link:../../../packages/config/typescript
       '@types/node':
         specifier: 'catalog:'
         version: 22.20.5
@@ -454,12 +454,6 @@ importers:
       '@vitejs/plugin-react':
         specifier: 'catalog:'
         version: 6.3.0(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
-      '@workspace/eslint-config':
-        specifier: workspace:*
-        version: link:../../../packages/eslint-config
-      '@workspace/typescript-config':
-        specifier: workspace:*
-        version: link:../../../packages/typescript-config
       eslint:
         specifier: 'catalog:'
         version: 10.15.0(jiti@2.7.0)(supports-color@7.2.0)
@@ -472,6 +466,15 @@ importers:
 
   apps/web/organizer:
     dependencies:
+      '@kemxtri/api-client':
+        specifier: workspace:*
+        version: link:../../../packages/sdk/api-client
+      '@kemxtri/auth-client':
+        specifier: workspace:*
+        version: link:../../../packages/sdk/auth-client
+      '@kemxtri/ui':
+        specifier: workspace:*
+        version: link:../../../packages/ui/components
       '@tabler/icons-react':
         specifier: 'catalog:'
         version: 3.52.0(react@19.3.1)
@@ -487,18 +490,6 @@ importers:
       '@tanstack/react-start':
         specifier: 'catalog:'
         version: 1.170.0(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.2.18)(supports-color@7.2.0)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
-      '@workspace/auth-client':
-        specifier: workspace:*
-        version: link:../../../packages/sdk/auth-client
-      '@workspace/core-api-client':
-        specifier: workspace:*
-        version: link:../../../packages/sdk/api-client
-      '@workspace/session':
-        specifier: workspace:*
-        version: link:../../../packages/session
-      '@workspace/ui':
-        specifier: workspace:*
-        version: link:../../../packages/ui
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -512,6 +503,12 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
+      '@kemxtri/eslint-config':
+        specifier: workspace:*
+        version: link:../../../packages/config/eslint
+      '@kemxtri/typescript-config':
+        specifier: workspace:*
+        version: link:../../../packages/config/typescript
       '@types/node':
         specifier: 'catalog:'
         version: 22.20.5
@@ -524,12 +521,6 @@ importers:
       '@vitejs/plugin-react':
         specifier: 'catalog:'
         version: 6.3.0(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
-      '@workspace/eslint-config':
-        specifier: workspace:*
-        version: link:../../../packages/eslint-config
-      '@workspace/typescript-config':
-        specifier: workspace:*
-        version: link:../../../packages/typescript-config
       eslint:
         specifier: 'catalog:'
         version: 10.15.0(jiti@2.7.0)(supports-color@7.2.0)
@@ -542,6 +533,12 @@ importers:
 
   apps/web/team:
     dependencies:
+      '@kemxtri/auth-client':
+        specifier: workspace:*
+        version: link:../../../packages/sdk/auth-client
+      '@kemxtri/ui':
+        specifier: workspace:*
+        version: link:../../../packages/ui/components
       '@tailwindcss/vite':
         specifier: 'catalog:'
         version: 4.3.5(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -551,12 +548,6 @@ importers:
       '@tanstack/react-start':
         specifier: 'catalog:'
         version: 1.170.0(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.2.18)(supports-color@7.2.0)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
-      '@workspace/session':
-        specifier: workspace:*
-        version: link:../../../packages/session
-      '@workspace/ui':
-        specifier: workspace:*
-        version: link:../../../packages/ui
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -567,6 +558,12 @@ importers:
         specifier: 'catalog:'
         version: 4.3.5
     devDependencies:
+      '@kemxtri/eslint-config':
+        specifier: workspace:*
+        version: link:../../../packages/config/eslint
+      '@kemxtri/typescript-config':
+        specifier: workspace:*
+        version: link:../../../packages/config/typescript
       '@types/node':
         specifier: 'catalog:'
         version: 22.20.5
@@ -579,12 +576,6 @@ importers:
       '@vitejs/plugin-react':
         specifier: 'catalog:'
         version: 6.3.0(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
-      '@workspace/eslint-config':
-        specifier: workspace:*
-        version: link:../../../packages/eslint-config
-      '@workspace/typescript-config':
-        specifier: workspace:*
-        version: link:../../../packages/typescript-config
       eslint:
         specifier: 'catalog:'
         version: 10.15.0(jiti@2.7.0)(supports-color@7.2.0)
@@ -595,31 +586,7 @@ importers:
         specifier: 'catalog:'
         version: 8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
 
-  packages/api-client:
-    devDependencies:
-      '@tanstack/react-query':
-        specifier: 'catalog:'
-        version: 5.108.4(@types/react@19.3.0)(react@19.3.1)
-      '@types/react':
-        specifier: 'catalog:'
-        version: 19.3.0
-      '@workspace/eslint-config':
-        specifier: workspace:*
-        version: link:../eslint-config
-      '@workspace/typescript-config':
-        specifier: workspace:*
-        version: link:../typescript-config
-      eslint:
-        specifier: 'catalog:'
-        version: 10.15.0(jiti@2.7.0)(supports-color@7.2.0)
-      react:
-        specifier: 'catalog:'
-        version: 19.3.1
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
-
-  packages/eslint-config:
+  packages/config/eslint:
     dependencies:
       '@tanstack/eslint-config':
         specifier: 'catalog:'
@@ -631,63 +598,25 @@ importers:
         specifier: 'catalog:'
         version: 1.9.1(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))
 
+  packages/config/typescript: {}
+
   packages/sdk/api-client:
     devDependencies:
       '@hey-api/openapi-ts':
         specifier: 'catalog:'
         version: 0.99.0(typescript@6.0.3)
-      '@workspace/eslint-config':
+      '@kemxtri/eslint-config':
         specifier: workspace:*
-        version: link:../../eslint-config
-      '@workspace/typescript-config':
+        version: link:../../config/eslint
+      '@kemxtri/typescript-config':
         specifier: workspace:*
-        version: link:../../typescript-config
-      eslint:
-        specifier: 'catalog:'
-        version: 10.15.0(jiti@2.7.0)(supports-color@7.2.0)
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
-
-  packages/sdk/auth-client:
-    devDependencies:
-      '@workspace/eslint-config':
-        specifier: workspace:*
-        version: link:../../eslint-config
-      '@workspace/typescript-config':
-        specifier: workspace:*
-        version: link:../../typescript-config
-      eslint:
-        specifier: 'catalog:'
-        version: 10.15.0(jiti@2.7.0)(supports-color@7.2.0)
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
-
-  packages/session:
-    dependencies:
-      '@workspace/api-client':
-        specifier: workspace:*
-        version: link:../api-client
-      '@workspace/auth-client':
-        specifier: workspace:*
-        version: link:../sdk/auth-client
-      '@workspace/ui':
-        specifier: workspace:*
-        version: link:../ui
-    devDependencies:
+        version: link:../../config/typescript
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.108.4(@types/react@19.3.0)(react@19.3.1)
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.0
-      '@workspace/eslint-config':
-        specifier: workspace:*
-        version: link:../eslint-config
-      '@workspace/typescript-config':
-        specifier: workspace:*
-        version: link:../typescript-config
       eslint:
         specifier: 'catalog:'
         version: 10.15.0(jiti@2.7.0)(supports-color@7.2.0)
@@ -698,9 +627,38 @@ importers:
         specifier: 'catalog:'
         version: 6.0.3
 
-  packages/typescript-config: {}
+  packages/sdk/auth-client:
+    dependencies:
+      '@kemxtri/api-client':
+        specifier: workspace:*
+        version: link:../api-client
+      '@kemxtri/ui':
+        specifier: workspace:*
+        version: link:../../ui/components
+    devDependencies:
+      '@kemxtri/eslint-config':
+        specifier: workspace:*
+        version: link:../../config/eslint
+      '@kemxtri/typescript-config':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@tanstack/react-query':
+        specifier: 'catalog:'
+        version: 5.108.4(@types/react@19.3.0)(react@19.3.1)
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.0
+      eslint:
+        specifier: 'catalog:'
+        version: 10.15.0(jiti@2.7.0)(supports-color@7.2.0)
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
 
-  packages/ui:
+  packages/ui/components:
     dependencies:
       '@base-ui/react':
         specifier: 'catalog:'
@@ -739,6 +697,12 @@ importers:
         specifier: 'catalog:'
         version: 1.4.0
     devDependencies:
+      '@kemxtri/eslint-config':
+        specifier: workspace:*
+        version: link:../../config/eslint
+      '@kemxtri/typescript-config':
+        specifier: workspace:*
+        version: link:../../config/typescript
       '@types/node':
         specifier: 'catalog:'
         version: 22.20.5
@@ -748,12 +712,6 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.0)
-      '@workspace/eslint-config':
-        specifier: workspace:*
-        version: link:../eslint-config
-      '@workspace/typescript-config':
-        specifier: workspace:*
-        version: link:../typescript-config
       eslint:
         specifier: 'catalog:'
         version: 10.15.0(jiti@2.7.0)(supports-color@7.2.0)
@@ -3357,11 +3315,6 @@ packages:
     resolution: {integrity: sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA==}
     hasBin: true
 
-  semver@7.8.1:
-    resolution: {integrity: sha512-rkVq3IXh+4FDGch+KwzX3aV9W3kO54GyEgpvBzSyctDA6Xtd7RJQV1xmXbeQp5v7+VzLOfVqiutSE6GICgPFvg==}
-    engines: {node: '>=10'}
-    hasBin: true
-
   semver@7.8.4:
     resolution: {integrity: sha512-rUCObTnP32Q08R2uuIrt7r9PlEonuTmtuXYcW6s5kjdlj3xbnwe+21yXptAUYcMAABLkYYTtnmzb3w3EDZfueA==}
     engines: {node: '>=10'}
@@ -5240,7 +5193,7 @@ snapshots:
       json-schema-typed: 7.0.3
       onetime: 5.1.2
       pkg-up: 3.1.0
-      semver: 7.8.1
+      semver: 7.8.4
 
   confbox@0.2.4: {}
 
@@ -5436,7 +5389,7 @@ snapshots:
       eslint-import-context: 0.1.9(unrs-resolver@1.12.2)
       is-glob: 4.0.3
       minimatch: 11.0.8
-      semver: 7.8.1
+      semver: 7.8.4
       stable-hash-x: 0.2.0
       unrs-resolver: 1.12.2
     optionalDependencies:
@@ -5454,7 +5407,7 @@ snapshots:
       globals: 15.15.0
       globrex: 0.1.2
       ignore: 5.3.2
-      semver: 7.8.1
+      semver: 7.8.4
       ts-declaration-location: 1.0.7(typescript@6.0.3)
     transitivePeerDependencies:
       - typescript
@@ -6187,8 +6140,6 @@ snapshots:
 
   semver@6.3.1: {}
 
-  semver@7.8.1: {}
-
   semver@7.8.4: {}
 
   seroval-plugins@1.8.0(seroval@1.8.2):
@@ -6484,7 +6435,7 @@ snapshots:
       eslint-visitor-keys: 5.0.1
       espree: 11.2.0
       esquery: 1.7.0
-      semver: 7.8.1
+      semver: 7.8.4
     transitivePeerDependencies:
       - supports-color
 
