@@ -394,6 +394,7 @@ fn locked_wristband_project(tx: &Tx<'_>, id: &str) -> Result<Option<String>, Com
     .transpose()
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn guard_replay(
     command: &str,
     tx: &Tx<'_>,
@@ -837,14 +838,14 @@ pub(super) fn delete_facts_with_projects(
         }
         wristband = locked.as_ref().map(|_| id);
         authorized_band = locked
-            .or_else(|| if permit_registry_only { project } else { None })
+            .or(if permit_registry_only { project } else { None })
             .map(|project| (id, project));
     }
     let project = args.project_id.as_deref();
-    if let Some(id) = project {
-        if !projects.iter().any(|project| project == id) {
-            projects.push(id.to_owned());
-        }
+    if let Some(id) = project
+        && !projects.iter().any(|project| project == id)
+    {
+        projects.push(id.to_owned());
     }
     let mut authorized = Vec::new();
     let receipt = receipt.map(|receipt| receipt.to_string());
@@ -1874,7 +1875,7 @@ impl RetirementGenerations {
             .codes
             .iter()
             .zip(&self.digests)
-            .zip(digests.as_bytes().chunks_exact(GENERATION_SIZE))
+            .zip(digests.as_bytes().as_chunks::<GENERATION_SIZE>().0)
             .all(|((code, current), original)| {
                 keep.contains(code) || current.as_bytes() == original
             }))
