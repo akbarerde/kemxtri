@@ -1,0 +1,509 @@
+{
+  "kind": "synthetic",
+  "run": {
+    "build": "fixture-v1",
+    "environment": "synthetic",
+    "tester": "fixture-qa"
+  },
+  "evidenceRefs": {
+    "restore": "fixture-restore",
+    "core": "fixture-core",
+    "clients": "fixture-team",
+    "retention": "fixture-retention",
+    "timeline": "fixture-timeline",
+    "fallback": "fixture-fallback"
+  },
+  "timeline": {
+    "snapshotMs": -120000,
+    "writesFencedMs": 500,
+    "restoreCompletedMs": 65000,
+    "verifiedMs": 88000,
+    "openedMs": 90000,
+    "elapsedErrorMs": 5,
+    "retentionReplayedMs": 85000
+  },
+  "verification": {
+    "postgres": true,
+    "bundles": true,
+    "outbox": true,
+    "inbox": true,
+    "activeSession": true,
+    "revokedSession": true,
+    "deletedProfile": true,
+    "releasedIdentity": true,
+    "overlappingHold": true
+  },
+  "postSnapshotHold": {
+    "createdMs": -90000,
+    "dueMs": 30000,
+    "checkedMs": 87000,
+    "assignedAccess": true,
+    "unassignedAccess": false
+  },
+  "venueGrants": [
+    {
+      "ticket": "t-old",
+      "grant": "g-old"
+    },
+    {
+      "ticket": "t-c",
+      "grant": "g-c"
+    },
+    {
+      "ticket": "t-d",
+      "grant": "g-d"
+    },
+    {
+      "ticket": "t-e",
+      "grant": "g-e"
+    },
+    {
+      "ticket": "t-f",
+      "grant": "g-f"
+    }
+  ],
+  "wristbandHandoffs": [
+    {
+      "id": "exchange-old",
+      "displayedMs": -149900,
+      "handedMs": -149800
+    },
+    {
+      "id": "exchange-gate-probe",
+      "displayedMs": -109900,
+      "handedMs": -109800
+    },
+    {
+      "id": "exchange-gate-retry",
+      "displayedMs": -147900,
+      "handedMs": -147800
+    },
+    {
+      "id": "exchange-gate-after-commit",
+      "displayedMs": -59900,
+      "handedMs": -59800
+    },
+    {
+      "id": "exchange-probe",
+      "displayedMs": 105000,
+      "handedMs": 105200
+    }
+  ],
+  "devices": [
+    {
+      "id": "loket-a",
+      "flow": "exchange"
+    },
+    {
+      "id": "gate-a",
+      "flow": "checkIn"
+    },
+    {
+      "id": "gate-b",
+      "flow": "checkIn"
+    }
+  ],
+  "confirmedAtFence": [
+    {
+      "id": "exchange-old",
+      "flow": "exchange",
+      "ticket": "t-old",
+      "wristband": "w-old",
+      "result": "x-old",
+      "committedMs": -150000,
+      "effects": 1
+    },
+    {
+      "id": "exchange-gate-probe",
+      "flow": "exchange",
+      "ticket": "t-d",
+      "wristband": "w-d",
+      "result": "x-d",
+      "committedMs": -110000,
+      "effects": 1
+    },
+    {
+      "id": "exchange-gate-retry",
+      "flow": "exchange",
+      "ticket": "t-e",
+      "wristband": "w-e",
+      "result": "x-e",
+      "committedMs": -148000,
+      "effects": 1
+    },
+    {
+      "id": "check-in-pre-outage",
+      "flow": "checkIn",
+      "ticket": "t-old",
+      "wristband": "w-old",
+      "grant": "g-old",
+      "result": "c-old",
+      "committedMs": -90000,
+      "effects": 1
+    },
+    {
+      "id": "exchange-lost-response",
+      "flow": "exchange",
+      "ticket": "t-a",
+      "wristband": "w-a",
+      "result": "x-a",
+      "committedMs": -1000,
+      "effects": 1
+    },
+    {
+      "id": "exchange-gate-after-commit",
+      "flow": "exchange",
+      "ticket": "t-f",
+      "wristband": "w-f",
+      "result": "x-f",
+      "committedMs": -60000,
+      "effects": 1
+    },
+    {
+      "id": "check-in-lost-response",
+      "flow": "checkIn",
+      "ticket": "t-f",
+      "wristband": "w-f",
+      "grant": "g-f",
+      "result": "c-a",
+      "committedMs": 1,
+      "effects": 1
+    }
+  ],
+  "restoredBeforeOpening": [
+    {
+      "id": "exchange-old",
+      "flow": "exchange",
+      "ticket": "t-old",
+      "wristband": "w-old",
+      "result": "x-old",
+      "committedMs": -150000,
+      "effects": 1
+    },
+    {
+      "id": "exchange-gate-probe",
+      "flow": "exchange",
+      "ticket": "t-d",
+      "wristband": "w-d",
+      "result": "x-d",
+      "committedMs": -110000,
+      "effects": 1
+    },
+    {
+      "id": "exchange-gate-retry",
+      "flow": "exchange",
+      "ticket": "t-e",
+      "wristband": "w-e",
+      "result": "x-e",
+      "committedMs": -148000,
+      "effects": 1
+    },
+    {
+      "id": "check-in-pre-outage",
+      "flow": "checkIn",
+      "ticket": "t-old",
+      "wristband": "w-old",
+      "grant": "g-old",
+      "result": "c-old",
+      "committedMs": -90000,
+      "effects": 1
+    },
+    {
+      "id": "exchange-lost-response",
+      "flow": "exchange",
+      "ticket": "t-a",
+      "wristband": "w-a",
+      "result": "x-a",
+      "committedMs": -1000,
+      "effects": 1
+    },
+    {
+      "id": "exchange-gate-after-commit",
+      "flow": "exchange",
+      "ticket": "t-f",
+      "wristband": "w-f",
+      "result": "x-f",
+      "committedMs": -60000,
+      "effects": 1
+    },
+    {
+      "id": "check-in-lost-response",
+      "flow": "checkIn",
+      "ticket": "t-f",
+      "wristband": "w-f",
+      "grant": "g-f",
+      "result": "c-a",
+      "committedMs": 1,
+      "effects": 1
+    }
+  ],
+  "retries": [
+    {
+      "id": "exchange-lost-response",
+      "flow": "exchange",
+      "fault": "afterCommit",
+      "originalRequest": "original-exchange-lost-response",
+      "originalSentMs": -1300,
+      "faultRef": "fixture-fault-0",
+      "faultMs": -900,
+      "pendingMs": 250,
+      "held": true,
+      "ticket": "t-a",
+      "wristband": "w-a",
+      "attempts": [
+        {
+          "request": "r1",
+          "id": "exchange-lost-response",
+          "result": "x-a",
+          "sentMs": 92500,
+          "displayedMs": 93000
+        },
+        {
+          "request": "r2",
+          "id": "exchange-lost-response",
+          "result": "x-a",
+          "sentMs": 93400,
+          "displayedMs": 93500
+        }
+      ],
+      "physicalActionsMs": [93250],
+      "observedUntilMs": 93600
+    },
+    {
+      "id": "check-in-lost-response",
+      "flow": "checkIn",
+      "fault": "afterCommit",
+      "originalRequest": "original-check-in-lost-response",
+      "originalSentMs": -10,
+      "faultRef": "fixture-fault-1",
+      "faultMs": 2,
+      "pendingMs": 400,
+      "held": true,
+      "ticket": "t-f",
+      "wristband": "w-f",
+      "grant": "g-f",
+      "attempts": [
+        {
+          "request": "r3",
+          "id": "check-in-lost-response",
+          "result": "c-a",
+          "sentMs": 93750,
+          "displayedMs": 94000
+        },
+        {
+          "request": "r4",
+          "id": "check-in-lost-response",
+          "result": "c-a",
+          "sentMs": 94400,
+          "displayedMs": 94500
+        }
+      ],
+      "physicalActionsMs": [94250],
+      "observedUntilMs": 94600
+    },
+    {
+      "id": "exchange-not-delivered",
+      "flow": "exchange",
+      "fault": "beforeCore",
+      "originalRequest": "original-exchange-not-delivered",
+      "originalSentMs": -25,
+      "faultRef": "fixture-fault-2",
+      "faultMs": 0,
+      "pendingMs": 350,
+      "held": true,
+      "ticket": "t-b",
+      "wristband": "w-b",
+      "attempts": [
+        {
+          "request": "r5",
+          "id": "exchange-not-delivered",
+          "result": "x-b",
+          "sentMs": 94500,
+          "displayedMs": 95000
+        },
+        {
+          "request": "r6",
+          "id": "exchange-not-delivered",
+          "result": "x-b",
+          "sentMs": 95400,
+          "displayedMs": 95500
+        }
+      ],
+      "physicalActionsMs": [95250],
+      "observedUntilMs": 95600
+    },
+    {
+      "id": "check-in-not-delivered",
+      "flow": "checkIn",
+      "fault": "beforeCore",
+      "originalRequest": "original-check-in-not-delivered",
+      "originalSentMs": -20,
+      "faultRef": "fixture-fault-3",
+      "faultMs": 0,
+      "pendingMs": 500,
+      "held": true,
+      "ticket": "t-e",
+      "wristband": "w-e",
+      "grant": "g-e",
+      "attempts": [
+        {
+          "request": "r7",
+          "id": "check-in-not-delivered",
+          "result": "c-b",
+          "sentMs": 95500,
+          "displayedMs": 96000
+        },
+        {
+          "request": "r8",
+          "id": "check-in-not-delivered",
+          "result": "c-b",
+          "sentMs": 96400,
+          "displayedMs": 96500
+        }
+      ],
+      "physicalActionsMs": [96250],
+      "observedUntilMs": 96600
+    }
+  ],
+  "probes": [
+    {
+      "device": "loket-a",
+      "request": "probe-request-0",
+      "id": "exchange-probe",
+      "result": "x-probe",
+      "sentMs": 103000,
+      "displayedMs": 105000
+    },
+    {
+      "device": "gate-a",
+      "request": "probe-request-1",
+      "id": "check-in-probe-a",
+      "result": "c-probe-a",
+      "sentMs": 113000,
+      "displayedMs": 115000
+    },
+    {
+      "device": "gate-b",
+      "request": "probe-request-2",
+      "id": "check-in-probe-b",
+      "result": "c-probe-b",
+      "sentMs": 298000,
+      "displayedMs": 299995
+    }
+  ],
+  "afterRetries": [
+    {
+      "id": "exchange-old",
+      "flow": "exchange",
+      "ticket": "t-old",
+      "wristband": "w-old",
+      "result": "x-old",
+      "committedMs": -150000,
+      "effects": 1
+    },
+    {
+      "id": "exchange-gate-probe",
+      "flow": "exchange",
+      "ticket": "t-d",
+      "wristband": "w-d",
+      "result": "x-d",
+      "committedMs": -110000,
+      "effects": 1
+    },
+    {
+      "id": "exchange-gate-retry",
+      "flow": "exchange",
+      "ticket": "t-e",
+      "wristband": "w-e",
+      "result": "x-e",
+      "committedMs": -148000,
+      "effects": 1
+    },
+    {
+      "id": "check-in-pre-outage",
+      "flow": "checkIn",
+      "ticket": "t-old",
+      "wristband": "w-old",
+      "grant": "g-old",
+      "result": "c-old",
+      "committedMs": -90000,
+      "effects": 1
+    },
+    {
+      "id": "exchange-lost-response",
+      "flow": "exchange",
+      "ticket": "t-a",
+      "wristband": "w-a",
+      "result": "x-a",
+      "committedMs": -1000,
+      "effects": 1
+    },
+    {
+      "id": "exchange-gate-after-commit",
+      "flow": "exchange",
+      "ticket": "t-f",
+      "wristband": "w-f",
+      "result": "x-f",
+      "committedMs": -60000,
+      "effects": 1
+    },
+    {
+      "id": "check-in-lost-response",
+      "flow": "checkIn",
+      "ticket": "t-f",
+      "wristband": "w-f",
+      "grant": "g-f",
+      "result": "c-a",
+      "committedMs": 1,
+      "effects": 1
+    },
+    {
+      "id": "exchange-not-delivered",
+      "flow": "exchange",
+      "ticket": "t-b",
+      "wristband": "w-b",
+      "result": "x-b",
+      "committedMs": 94700,
+      "effects": 1
+    },
+    {
+      "id": "check-in-not-delivered",
+      "flow": "checkIn",
+      "ticket": "t-e",
+      "wristband": "w-e",
+      "grant": "g-e",
+      "result": "c-b",
+      "committedMs": 95700,
+      "effects": 1
+    },
+    {
+      "id": "exchange-probe",
+      "flow": "exchange",
+      "ticket": "t-c",
+      "wristband": "w-c",
+      "result": "x-probe",
+      "committedMs": 104000,
+      "effects": 1
+    },
+    {
+      "id": "check-in-probe-a",
+      "flow": "checkIn",
+      "ticket": "t-c",
+      "wristband": "w-c",
+      "grant": "g-c",
+      "result": "c-probe-a",
+      "committedMs": 114000,
+      "effects": 1
+    },
+    {
+      "id": "check-in-probe-b",
+      "flow": "checkIn",
+      "ticket": "t-d",
+      "wristband": "w-d",
+      "grant": "g-d",
+      "result": "c-probe-b",
+      "committedMs": 298995,
+      "effects": 1
+    }
+  ]
+}
