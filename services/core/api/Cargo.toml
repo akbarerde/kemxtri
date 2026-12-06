@@ -53,6 +53,7 @@ kemxtri-studio-directory.workspace = true
 kemxtri-production.workspace = true
 kemxtri-project-file.workspace = true
 kemxtri-export.workspace = true
+kemxtri-merge.workspace = true
 postgres.workspace = true
 thiserror.workspace = true
 tempfile.workspace = true

@@ -1,30 +1,43 @@
-const endpoint = "/api/fixtures/f03-02/preview"
-const maxArtworkBytes = 5 * 1024 * 1024
+﻿const endpoint = "/api/fixtures/f03-02/preview"
+export const maxArtworkBytes = 5 * 1024 * 1024
+
+export type NumberLayer = {
+  prefix: string
+  start_from: number
+  digits: number
+  rect: { x_mm: number; y_mm: number; width_mm: number; height_mm: number }
+  size_pt: number
+  rgb: Array<number>
+}
+
+export type QrLayer = {
+  prefix: string
+  uid_digits: number
+  x_mm: number
+  y_mm: number
+  size_mm: number
+  rgb: Array<number>
+}
 
 export type FixtureDraft = {
   quantity: number
-  number: {
-    prefix: string
-    start_from: number
-    digits: number
-    rect: { x_mm: number; y_mm: number; width_mm: number; height_mm: number }
-    size_pt: number
-    rgb: Array<number>
-  }
-  qr: {
-    prefix: string
-    uid_digits: number
-    x_mm: number
-    y_mm: number
-    size_mm: number
-    rgb: Array<number>
-  }
+  number: NumberLayer
+  qr: QrLayer
 }
 
 export const fitOptions = ["exact", "fit", "fill"] as const
 export type ArtworkFit = (typeof fitOptions)[number]
 
-const errorCodes = [
+/** What the editor form holds when the person asks for a preview. */
+export type LayerInput = {
+  quantity: number
+  number: NumberLayer | null
+  qr: QrLayer | null
+  fit: ArtworkFit
+  artwork: File | null
+}
+
+export const errorCodes = [
   "capacity",
   "prefix",
   "numberZone",
@@ -32,8 +45,20 @@ const errorCodes = [
   "artwork",
   "invalid",
   "unavailable",
+  "stale",
+  "forbidden",
+  "signedOut",
+  "template",
+  "features",
 ] as const
-type FixtureError = (typeof errorCodes)[number]
+export type DesignErrorCode = (typeof errorCodes)[number]
+
+export type RenderResult<TExtra = object> =
+  ({ image: string } & TExtra) | { error: DesignErrorCode }
+
+export function toErrorCode(code: unknown): DesignErrorCode {
+  return errorCodes.find((known) => known === code) ?? "unavailable"
+}
 
 export async function getDesignFixture(): Promise<FixtureDraft | null> {
   try {
@@ -58,14 +83,15 @@ function rgb(value: string) {
   )
 }
 
-export function fixtureRequest(
+export function readLayers(
   form: FormData,
   enabled: { number: boolean; qr: boolean },
   fit: ArtworkFit
-) {
+): LayerInput {
   const text = (key: string) => String(form.get(key) ?? "")
   const num = (key: string) => Number(text(key))
-  const draft = {
+  const artwork = form.get("artwork")
+  return {
     quantity: num("quantity"),
     number: enabled.number
       ? {
@@ -93,24 +119,34 @@ export function fixtureRequest(
         }
       : null,
     fit,
+    artwork: artwork instanceof File && artwork.name ? artwork : null,
   }
-  const request = new FormData()
-  request.set("design", JSON.stringify(draft))
-  const artwork = form.get("artwork")
-  if (artwork instanceof File && artwork.name) request.set("artwork", artwork)
-  return request
+}
+
+/** A PNG as a data URL, so the preview stays visible after the response ends. */
+export async function pngDataUrl(png: Blob) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(png)
+  })
+}
+
+export function artworkTooLarge(artwork: File | null) {
+  return (
+    artwork !== null && (artwork.size === 0 || artwork.size > maxArtworkBytes)
+  )
 }
 
 export async function renderDesignFixture(
-  body: FormData
-): Promise<{ image: string } | { error: FixtureError }> {
-  const artwork = body.get("artwork")
-  if (
-    artwork instanceof File &&
-    (artwork.size === 0 || artwork.size > maxArtworkBytes)
-  ) {
-    return { error: "artwork" }
-  }
+  layers: LayerInput
+): Promise<RenderResult> {
+  if (artworkTooLarge(layers.artwork)) return { error: "artwork" }
+  const { artwork, ...draft } = layers
+  const body = new FormData()
+  body.set("design", JSON.stringify(draft))
+  if (artwork) body.set("artwork", artwork)
   const response = await fetch(endpoint, {
     method: "POST",
     body,
@@ -118,18 +154,10 @@ export async function renderDesignFixture(
     redirect: "error",
   })
   if (response.ok && response.headers.get("content-type") === "image/png") {
-    const png = await response.blob()
-    const image = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader()
-      reader.onload = () => resolve(reader.result as string)
-      reader.onerror = () => reject(reader.error)
-      reader.readAsDataURL(png)
-    })
-    return { image }
+    return { image: await pngDataUrl(await response.blob()) }
   }
   const problem: { code?: string } | null = await response
     .json()
     .catch(() => null)
-  const error = errorCodes.find((code) => code === problem?.code)
-  return { error: error ?? "unavailable" }
+  return { error: toErrorCode(problem?.code) }
 }

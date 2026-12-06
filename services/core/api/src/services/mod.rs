@@ -59,6 +59,7 @@ pub fn migrations() -> Vec<ModuleMigrations> {
             )],
         },
         kemxtri_organizer::catalog::migrations(),
+        crate::design::MIGRATIONS,
         crate::access::MIGRATIONS,
     ]
 }

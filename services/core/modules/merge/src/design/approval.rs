@@ -82,17 +82,33 @@ pub struct DesignProof {
     binding: ProofBinding,
     png: Vec<u8>,
     pdf: Vec<u8>,
+    /// The exact JSON of the design and template that `binding` hashed. Only a
+    /// freshly rendered proof carries them; a restored one cannot be stored again.
+    documents: Option<(Vec<u8>, Vec<u8>)>,
 }
 
 pub struct ProofArtifacts<'a> {
     pub binding: &'a ProofBinding,
     pub png: &'a [u8],
     pub pdf: &'a [u8],
+    pub design_json: &'a [u8],
+    pub template_json: &'a [u8],
 }
 
 impl DesignProof {
-    pub(super) fn new(binding: ProofBinding, png: Vec<u8>, pdf: Vec<u8>) -> Self {
-        Self { binding, png, pdf }
+    pub(super) fn new(
+        binding: ProofBinding,
+        png: Vec<u8>,
+        pdf: Vec<u8>,
+        design_json: Vec<u8>,
+        template_json: Vec<u8>,
+    ) -> Self {
+        Self {
+            binding,
+            png,
+            pdf,
+            documents: Some((design_json, template_json)),
+        }
     }
 
     /// Opens the original proof bytes from private storage. The binding must
@@ -107,7 +123,12 @@ impl DesignProof {
         if digest(&png) != binding.preview_sha256 || digest(&pdf) != binding.pdf_sha256 {
             return Err(DesignError::Revision);
         }
-        Ok(Self::new(binding, png, pdf))
+        Ok(Self {
+            binding,
+            png,
+            pdf,
+            documents: None,
+        })
     }
 
     pub fn preview(&self, access: &Access) -> Result<(&ProofBinding, &[u8]), DesignError> {
@@ -121,10 +142,13 @@ impl DesignProof {
         access: &Access,
     ) -> Result<ProofArtifacts<'_>, DesignError> {
         access.require(&self.binding.scope, Action::Prepare)?;
+        let (design_json, template_json) = self.documents.as_ref().ok_or(DesignError::Revision)?;
         Ok(ProofArtifacts {
             binding: &self.binding,
             png: &self.png,
             pdf: &self.pdf,
+            design_json,
+            template_json,
         })
     }
 

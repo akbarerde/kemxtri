@@ -31,6 +31,28 @@ export const design = {
     "Periksa posisi QR, ukuran modul, zona tenang, dan kontras tinta.",
   "design.invalid": "Periksa isian desain lalu coba lagi.",
   "design.unavailable": "Mesin pratinjau lokal tidak tersedia.",
+  "design.stale":
+    "Pratinjau ini tidak lagi sama dengan desain tersimpan. Buat pratinjau baru.",
+  "design.forbidden": "Anda tidak dapat membuka atau mengubah desain ini.",
+  "design.signedOut": "Masuk untuk melanjutkan.",
+  "design.template":
+    "Template gelang untuk material ini belum tersedia untuk desain.",
+  "design.features": "Template tidak menyediakan kombinasi nomor dan QR ini.",
+  "design.live":
+    "Setiap pratinjau tersimpan sebagai revisi baru. Setujui pratinjau persis yang Anda lihat. Perubahan yang tampak pada hasil cetak memerlukan pratinjau dan persetujuan baru.",
+  "design.revision": "Revisi {seq}",
+  "design.assumed":
+    "Nilai template masih asumsi sampai Produksi mengukurnya pada printer.",
+  "design.approve": "Setujui pratinjau ini",
+  "design.approved": "Disetujui",
+  "design.pendingApproval": "Menunggu persetujuan Anda",
+  "design.reviewed": "Sudah dicek Studio",
+  "design.pendingReview": "Pengecekan Studio menunggu",
+  "design.history": "Revisi",
+  "design.new.title": "Mulai desain gelang",
+  "design.new.help":
+    "Ini membuat desain untuk satu item pesanan. Setelah itu Anda dapat mengunggah artwork, menempatkan nomor dan kode QR, lalu menyetujui pratinjau.",
+  "design.new.start": "Mulai desain",
   "design.error.artwork": "Periksa format, ukuran, dan penempatan artwork.",
   "design.error.prefix":
     "Gunakan maksimal empat huruf atau angka ASCII untuk tiap prefix.",

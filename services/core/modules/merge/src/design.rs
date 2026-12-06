@@ -218,17 +218,25 @@ impl DesignRevision {
         };
         let pdf = render_wristband_pdf(&scene, false)?;
         let png = HayroRasterizer.render_png(&pdf, 0, PROOF_WIDTH_PX)?.png;
+        let design_json = serde_json::to_vec(&design)?;
+        let template_json = serde_json::to_vec(template)?;
         let binding = ProofBinding {
             scope: design.scope.clone(),
             design_revision_id: design.revision_id.clone(),
             template_revision_id: design.template_revision_id.clone(),
-            design_sha256: digest(&serde_json::to_vec(&design)?),
-            template_sha256: digest(&serde_json::to_vec(template)?),
+            design_sha256: digest(&design_json),
+            template_sha256: digest(&template_json),
             asset_sha256: design.artwork.map(|asset| asset.sha256),
             preview_sha256: digest(&png),
             pdf_sha256: digest(&pdf),
         };
-        Ok(DesignProof::new(binding, png, pdf))
+        Ok(DesignProof::new(
+            binding,
+            png,
+            pdf,
+            design_json,
+            template_json,
+        ))
     }
 
     fn validate_template(&self, template: &TemplateRevision) -> Result<(), DesignError> {
@@ -466,6 +474,41 @@ fn element(
         cmyk,
         panel,
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ArtworkMedia {
+    Png,
+    Jpeg,
+    Pdf,
+}
+
+impl ArtworkMedia {
+    pub fn content_type(self) -> &'static str {
+        match self {
+            Self::Png => "image/png",
+            Self::Jpeg => "image/jpeg",
+            Self::Pdf => "application/pdf",
+        }
+    }
+}
+
+/// Checks an upload the way the renderer will read it: size limit, a PNG, JPEG
+/// or single-page PDF by its first bytes, and a successful parse. Call this
+/// before storing the bytes as private artwork.
+pub fn inspect_artwork(bytes: &[u8]) -> Result<ArtworkMedia, DesignError> {
+    Artworks::check_size(bytes.len() as u64).map_err(|_| DesignError::Artwork)?;
+    let media = if bytes.starts_with(b"%PDF") {
+        ArtworkMedia::Pdf
+    } else if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+        ArtworkMedia::Png
+    } else if bytes.starts_with(&[0xFF, 0xD8]) {
+        ArtworkMedia::Jpeg
+    } else {
+        return Err(DesignError::Artwork);
+    };
+    Artwork::from_bytes(Arc::new(bytes.to_vec())).map_err(|_| DesignError::Artwork)?;
+    Ok(media)
 }
 
 fn load_artwork(

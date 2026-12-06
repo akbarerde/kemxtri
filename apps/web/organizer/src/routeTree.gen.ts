@@ -26,6 +26,8 @@ import { Route as SiteSignUpRouteImport } from './routes/_site/sign-up'
 import { Route as SiteTermsRouteImport } from './routes/_site/terms'
 import { Route as SiteVerifyEmailRouteImport } from './routes/_site/verify-email'
 import { Route as SiteAccountAccountRouteImport } from './routes/_site/_account/account'
+import { Route as SiteAccountDesignsDesignIdRouteImport } from './routes/_site/_account/designs.$designId'
+import { Route as SiteAccountDesignsNewRouteImport } from './routes/_site/_account/designs.new'
 
 const SiteRoute = SiteRouteImport.update({
   id: '/_site',
@@ -110,6 +112,17 @@ const SiteAccountAccountRoute = SiteAccountAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => SiteAccountRoute,
 } as any)
+const SiteAccountDesignsDesignIdRoute =
+  SiteAccountDesignsDesignIdRouteImport.update({
+    id: '/designs/$designId',
+    path: '/designs/$designId',
+    getParentRoute: () => SiteAccountRoute,
+  } as any)
+const SiteAccountDesignsNewRoute = SiteAccountDesignsNewRouteImport.update({
+  id: '/designs/new',
+  path: '/designs/new',
+  getParentRoute: () => SiteAccountRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof SiteIndexRoute
@@ -127,6 +140,8 @@ export interface FileRoutesByFullPath {
   '/terms': typeof SiteTermsRoute
   '/verify-email': typeof SiteVerifyEmailRoute
   '/account': typeof SiteAccountAccountRoute
+  '/designs/$designId': typeof SiteAccountDesignsDesignIdRoute
+  '/designs/new': typeof SiteAccountDesignsNewRoute
 }
 export interface FileRoutesByTo {
   '/$': typeof SiteSplatRoute
@@ -144,6 +159,8 @@ export interface FileRoutesByTo {
   '/terms': typeof SiteTermsRoute
   '/verify-email': typeof SiteVerifyEmailRoute
   '/account': typeof SiteAccountAccountRoute
+  '/designs/$designId': typeof SiteAccountDesignsDesignIdRoute
+  '/designs/new': typeof SiteAccountDesignsNewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -164,6 +181,8 @@ export interface FileRoutesById {
   '/_site/verify-email': typeof SiteVerifyEmailRoute
   '/_site/': typeof SiteIndexRoute
   '/_site/_account/account': typeof SiteAccountAccountRoute
+  '/_site/_account/designs/$designId': typeof SiteAccountDesignsDesignIdRoute
+  '/_site/_account/designs/new': typeof SiteAccountDesignsNewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -183,6 +202,8 @@ export interface FileRouteTypes {
     | '/terms'
     | '/verify-email'
     | '/account'
+    | '/designs/$designId'
+    | '/designs/new'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/$'
@@ -200,6 +221,8 @@ export interface FileRouteTypes {
     | '/terms'
     | '/verify-email'
     | '/account'
+    | '/designs/$designId'
+    | '/designs/new'
   id:
     | '__root__'
     | '/_site'
@@ -219,6 +242,8 @@ export interface FileRouteTypes {
     | '/_site/verify-email'
     | '/_site/'
     | '/_site/_account/account'
+    | '/_site/_account/designs/$designId'
+    | '/_site/_account/designs/new'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -346,15 +371,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteAccountAccountRouteImport
       parentRoute: typeof SiteAccountRoute
     }
+    '/_site/_account/designs/$designId': {
+      id: '/_site/_account/designs/$designId'
+      path: '/designs/$designId'
+      fullPath: '/designs/$designId'
+      preLoaderRoute: typeof SiteAccountDesignsDesignIdRouteImport
+      parentRoute: typeof SiteAccountRoute
+    }
+    '/_site/_account/designs/new': {
+      id: '/_site/_account/designs/new'
+      path: '/designs/new'
+      fullPath: '/designs/new'
+      preLoaderRoute: typeof SiteAccountDesignsNewRouteImport
+      parentRoute: typeof SiteAccountRoute
+    }
   }
 }
 
 interface SiteAccountRouteChildren {
   SiteAccountAccountRoute: typeof SiteAccountAccountRoute
+  SiteAccountDesignsDesignIdRoute: typeof SiteAccountDesignsDesignIdRoute
+  SiteAccountDesignsNewRoute: typeof SiteAccountDesignsNewRoute
 }
 
 const SiteAccountRouteChildren: SiteAccountRouteChildren = {
   SiteAccountAccountRoute: SiteAccountAccountRoute,
+  SiteAccountDesignsDesignIdRoute: SiteAccountDesignsDesignIdRoute,
+  SiteAccountDesignsNewRoute: SiteAccountDesignsNewRoute,
 }
 
 const SiteAccountRouteWithChildren = SiteAccountRoute._addFileChildren(

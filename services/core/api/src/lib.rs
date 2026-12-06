@@ -4,6 +4,7 @@ pub mod authorization;
 pub mod backups;
 mod bundle_store;
 pub mod config;
+pub mod design;
 pub mod durable;
 mod error;
 pub mod events;
