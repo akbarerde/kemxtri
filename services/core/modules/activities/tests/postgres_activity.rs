@@ -10,9 +10,9 @@ use kemxtri_activities::{
 };
 use uuid::Uuid;
 
-const ACCOUNTS_DDL: &str = include_str!("../../../../services/core/api/src/auth/schema.sql");
+const ACCOUNTS_DDL: &str = include_str!("../../../api/src/auth/schema.sql");
 const CORE_DDL: &str =
-    include_str!("../../../../services/core/migrations/202612050001_hub_data.sql");
+    include_str!("../../../migrations/202612050001_hub_data.sql");
 const FIXTURE: &str = include_str!("fixtures/postgres_activity.sql");
 
 #[test]

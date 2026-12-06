@@ -60,7 +60,7 @@ Core API and Core Worker run independently alongside the web and desktop apps.
 
 **Backups.** The server dumps its database every night at 02:00 (Asia/Jakarta) together with a list of its files and keeps 14. An Owner's Console copies the newest pair and the files it lacks to `%APPDATA%\KEMXTRI Console\server-backups\` (Settings → Backups). Restoring is described in [deploy/prod/README.md](deploy/prod/README.md#backups-and-restore).
 
-**Moving from the one-PC app.** `kemxtri-core-api import` copies a backup copy of the old `kemxtri.db` (and its artwork folder) into PostgreSQL and the file store, compares every table, stock figure, document total, trial balance, report and code count with the old data, and stops on any difference. The ordered steps, with placeholders for the VPS, the domain and the keys, are in [deploy/prod/GO-LIVE.md](deploy/prod/GO-LIVE.md). Build the installers with `pnpm console:build` and `pnpm studio:build`.
+**Moving from the one-PC app.** `kemxtri-api import` copies a backup copy of the old `kemxtri.db` (and its artwork folder) into PostgreSQL and the file store, compares every table, stock figure, document total, trial balance, report and code count with the old data, and stops on any difference. The ordered steps, with placeholders for the VPS, the domain and the keys, are in [deploy/prod/GO-LIVE.md](deploy/prod/GO-LIVE.md). Build the installers with `pnpm console:build` and `pnpm studio:build`.
 
 ## KEMXTRI Hub
 

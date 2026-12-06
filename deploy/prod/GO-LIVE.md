@@ -84,7 +84,7 @@ if ($LASTEXITCODE -gt 7) { throw 'Artwork copy failed.' }
    test -f "$layout"
    hub() { docker compose -p kemxtri-prod --env-file /dev/null -f "$layout" "$@"; }
    hub exec web sh -ec 'pg_dump -Fc "$DATABASE_URL" -f /tmp/check.dump; ls -l /tmp/check.dump; rm /tmp/check.dump' &&
-   hub exec web kemxtri-core-api create-owner --email '<OWNER_EMAIL>' --name '<OWNER_NAME>' &&
+   hub exec web kemxtri-api create-owner --email '<OWNER_EMAIL>' --name '<OWNER_NAME>' &&
    hub stop web worker
    ```
 
@@ -94,7 +94,7 @@ if ($LASTEXITCODE -gt 7) { throw 'Artwork copy failed.' }
 
 The import runs on this PC, writes to the VPS PostgreSQL through an SSH tunnel (PostgreSQL has no public port), and writes the project bundles to a local folder that is copied to the VPS afterwards.
 
-1. Build the server tool once: `cargo build --release -p kemxtri-core-api`.
+1. Build the server tool once: `cargo build --release -p kemxtri-api`.
 2. Open the tunnel in its own terminal and leave it open. PostgreSQL's container address on the VPS is looked up first:
 
    ```powershell
@@ -110,7 +110,7 @@ The import runs on this PC, writes to the VPS PostgreSQL through an SSH tunnel (
    $env:DATABASE_URL = "postgresql://kemxtri_server:<POSTGRES_SERVER_PASSWORD>@127.0.0.1:15432/kemxtri"
    $env:DATA_DIR = "C:\kemxtri-import-data"
    $env:KEMXTRI_MANAGED_MIGRATIONS = 'true'
-   .\target\release\kemxtri-core-api.exe import `
+   .\target\release\kemxtri-api.exe import `
      --sqlite "$backup\kemxtri-before-hub-$stamp.db" `
      --assets "$backup\assets-$stamp" `
      --seed-studio "C:\kemxtri-studio-seed"

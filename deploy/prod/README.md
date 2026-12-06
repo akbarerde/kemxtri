@@ -59,7 +59,7 @@ hub() { docker compose -p kemxtri-prod --env-file /dev/null -f "$layout" "$@"; }
 ```
 
 ```sh
-hub exec web kemxtri-core-api create-owner --email owner@example.com --name "Shop Owner"
+hub exec web kemxtri-api create-owner --email owner@example.com --name "Shop Owner"
 ```
 
 The command creates a verified internal Owner and prints the generated password once. Save it securely before closing the terminal. A one-step import can also create the first Owner with `--owner-email` and `--owner-name`.
@@ -262,7 +262,7 @@ The `deploy.recovery` marker blocks ordinary deploy and rollback. Before clearin
 
 ## Local development
 
-Use Node 26, pnpm 11 and Rust 1.100.0 for release verification. Follow the [Core local setup](../../services/core/api/README.md) for PostgreSQL, the server environment and the development terminals (`cargo run -p kemxtri-core-api`, `pnpm --filter organizer dev` and `pnpm --filter main dev`). Point `DATA_DIR` at a scratch directory. With local HTTP origins and empty Resend values, the server writes fixture verification and reset links to its terminal.
+Use Node 26, pnpm 11 and Rust 1.100.0 for release verification. Follow the [Core local setup](../../services/core/api/README.md) for PostgreSQL, the server environment and the development terminals (`cargo run -p kemxtri-api`, `pnpm --filter organizer dev` and `pnpm --filter main dev`). Point `DATA_DIR` at a scratch directory. With local HTTP origins and empty Resend values, the server writes fixture verification and reset links to its terminal.
 
 For a local Compose check, use the isolated settings in the [F01-05 rehearsal](F01-05-REHEARSAL.md#isolasi-dan-probe). Set `stage_env` to the scratch env file and run from the checkout.
 

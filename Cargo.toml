@@ -1,36 +1,27 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/kernel",
-    "crates/engine",
-    "crates/desktop-session",
-    "crates/postgres",
-    "crates/production",
-    "crates/project-file",
-    "crates/organizer-core",
-    "crates/modules/activities",
-    "crates/modules/artwork",
-    "crates/modules/dataset",
-    "crates/modules/finance",
-    "crates/modules/merge",
-    "crates/modules/export",
-    "crates/modules/inventory",
-    "crates/modules/partners",
-    "crates/modules/organizer",
-    "crates/modules/projects",
-    "crates/modules/purchasing",
-    "crates/modules/sales",
-    "crates/modules/studio-directory",
     "services/core/api",
     "services/core/worker",
+    "services/core/modules/*",
+    "services/core/platform",
+    "services/core/shared-kernel",
+    "apps/native/shared/desktop-session",
     "apps/native/console/src-tauri",
     "apps/native/studio/src-tauri",
+]
+# Server builds need neither Tauri nor the native apps; `--workspace` still
+# builds everything.
+default-members = [
+    "services/core/api",
+    "services/core/worker",
 ]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.92"
+license = "UNLICENSED"
 publish = false
 
 [workspace.lints.rust]
@@ -44,25 +35,25 @@ all = { level = "warn", priority = -1 }
 
 [workspace.dependencies]
 # Workspace crates
-kemxtri-kernel = { path = "crates/kernel" }
-kemxtri-engine = { path = "crates/engine" }
-kemxtri-desktop-session = { path = "crates/desktop-session" }
-kemxtri-postgres = { path = "crates/postgres" }
-kemxtri-production = { path = "crates/production" }
-kemxtri-project-file = { path = "crates/project-file" }
-kemxtri-organizer-core = { path = "crates/organizer-core", default-features = false }
-kemxtri-artwork = { path = "crates/modules/artwork" }
-kemxtri-dataset = { path = "crates/modules/dataset" }
-kemxtri-export = { path = "crates/modules/export" }
-kemxtri-finance = { path = "crates/modules/finance" }
-kemxtri-inventory = { path = "crates/modules/inventory" }
-kemxtri-merge = { path = "crates/modules/merge" }
-kemxtri-partners = { path = "crates/modules/partners" }
-kemxtri-organizer = { path = "crates/modules/organizer" }
-kemxtri-projects = { path = "crates/modules/projects" }
-kemxtri-purchasing = { path = "crates/modules/purchasing" }
-kemxtri-sales = { path = "crates/modules/sales" }
-kemxtri-studio-directory = { path = "crates/modules/studio-directory" }
+kemxtri-kernel = { path = "services/core/shared-kernel" }
+kemxtri-engine = { path = "services/core/modules/engine" }
+kemxtri-desktop-session = { path = "apps/native/shared/desktop-session" }
+kemxtri-postgres = { path = "services/core/platform" }
+kemxtri-production = { path = "services/core/modules/production" }
+kemxtri-project-file = { path = "services/core/modules/project-file" }
+kemxtri-organizer-core = { path = "services/core/modules/organizer-core", default-features = false }
+kemxtri-artwork = { path = "services/core/modules/artwork" }
+kemxtri-dataset = { path = "services/core/modules/dataset" }
+kemxtri-export = { path = "services/core/modules/export" }
+kemxtri-finance = { path = "services/core/modules/finance" }
+kemxtri-inventory = { path = "services/core/modules/inventory" }
+kemxtri-merge = { path = "services/core/modules/merge" }
+kemxtri-partners = { path = "services/core/modules/partners" }
+kemxtri-organizer = { path = "services/core/modules/organizer" }
+kemxtri-projects = { path = "services/core/modules/projects" }
+kemxtri-purchasing = { path = "services/core/modules/purchasing" }
+kemxtri-sales = { path = "services/core/modules/sales" }
+kemxtri-studio-directory = { path = "services/core/modules/studio-directory" }
 
 # External crates
 axum = "0.8"

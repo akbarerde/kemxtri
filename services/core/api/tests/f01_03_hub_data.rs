@@ -1,4 +1,4 @@
-use kemxtri_core_api::{auth, services};
+use kemxtri_api::{auth, services};
 use kemxtri_organizer::tenant::{
     AssignmentTarget, TenantScope, assignment_is_revoked, revoke_assignment,
 };

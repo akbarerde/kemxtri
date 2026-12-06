@@ -1,6 +1,6 @@
 use std::error::Error;
 
-use kemxtri_core_api::{
+use kemxtri_api::{
     backups,
     config::{Config, optional},
     durable, maintenance,

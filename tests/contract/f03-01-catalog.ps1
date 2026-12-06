@@ -1,7 +1,7 @@
 # F03-01 contract: catalog migration, legacy price reconciliation and offer guards on a
 # fresh PostgreSQL 17 container with synthetic data. Usage (from the repo root):
-#   cargo build --locked -p kemxtri-core-api --bin kemxtri-core-api
-#   ./tests/contract/f03-01-catalog.ps1 target/debug/kemxtri-core-api.exe
+#   cargo build --locked -p kemxtri-api --bin kemxtri-api
+#   ./tests/contract/f03-01-catalog.ps1 target/debug/kemxtri-api.exe
 param([Parameter(Mandatory = $true)][string] $CoreExe)
 $ErrorActionPreference = 'Stop'
 $CoreExe = (Resolve-Path -LiteralPath $CoreExe).Path

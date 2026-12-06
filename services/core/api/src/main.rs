@@ -10,7 +10,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::get,
 };
-use kemxtri_core_api::{
+use kemxtri_api::{
     auth, backups,
     config::{Config, Sites},
     durable,
@@ -92,13 +92,13 @@ async fn start() -> Result<(), BoxError> {
         [command] if matches!(command.as_str(), "migrate" | "verify-schema" | "verify-files") => None,
         _ if identity.is_some() => None,
         [command,email_flag,email,name_flag,name] if command=="create-owner" && email_flag=="--email" && name_flag=="--name" => Some((email,name)),
-        _=>return Err("Usage: kemxtri-core-api [validate-config | verify-database | migrate | verify-schema | create-owner --email <email> --name <name> | issue-oidc-recovery <user-id> <reviewer-id> <case-ref> | release-oidc-identity <user-id> <reviewer-id> <case-ref> | unlink-oidc-identity <user-id> <reviewer-id> <case-ref> | import --sqlite <copy.db> [options] | verify --sqlite <copy.db> [options] | verify-files]".into()),
+        _=>return Err("Usage: kemxtri-api [validate-config | verify-database | migrate | verify-schema | create-owner --email <email> --name <name> | issue-oidc-recovery <user-id> <reviewer-id> <case-ref> | release-oidc-identity <user-id> <reviewer-id> <case-ref> | unlink-oidc-identity <user-id> <reviewer-id> <case-ref> | import --sqlite <copy.db> [options] | verify --sqlite <copy.db> [options] | verify-files]".into()),
     };
     let database_url = config.database_url.clone();
     let pool =
         tokio::task::spawn_blocking(move || Pool::connect_with_retry(&database_url)).await??;
     let managed =
-        kemxtri_core_api::config::optional("KEMXTRI_MANAGED_MIGRATIONS").as_deref() == Some("true");
+        kemxtri_api::config::optional("KEMXTRI_MANAGED_MIGRATIONS").as_deref() == Some("true");
     let check_database = verify.is_none() && !verify_files;
     let pool = tokio::task::spawn_blocking(move || {
         if !check_database {

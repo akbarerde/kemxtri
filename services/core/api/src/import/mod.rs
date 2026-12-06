@@ -1,4 +1,4 @@
-//! `kemxtri-core-api import`: copies today's data from a SQLite file (a backup
+//! `kemxtri-api import`: copies today's data from a SQLite file (a backup
 //! copy of Console's `kemxtri.db`) into PostgreSQL and proves it arrived.
 //!
 //! - The source is opened read-only, and a path inside `%APPDATA%\KEMXTRI`
@@ -148,7 +148,7 @@ const MODULES: &[Module] = &[
     },
 ];
 
-const USAGE: &str = "Usage: kemxtri-core-api import|verify --sqlite <copy.db> [--modules all|partners,studio,codes,inventory,sales,purchasing,finance,organizer] \
+const USAGE: &str = "Usage: kemxtri-api import|verify --sqlite <copy.db> [--modules all|partners,studio,codes,inventory,sales,purchasing,finance,organizer] \
 [--assets <copy of the assets folder>] [--owner-email <email> --owner-name <name>] [--seed-studio <new folder>] \
 [--wipe [--i-understand-this-is-the-live-server]]";
 
@@ -202,7 +202,7 @@ impl Args {
                 || live_server)
         {
             return Err(
-                "Usage: kemxtri-core-api verify --sqlite <copy.db> [--modules all|<list>]".into(),
+                "Usage: kemxtri-api verify --sqlite <copy.db> [--modules all|<list>]".into(),
             );
         }
         let modules = match modules {
@@ -579,7 +579,7 @@ fn refuse_real_data(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// `kemxtri-core-api verify-files`: every bundle the directory knows has its
+/// `kemxtri-api verify-files`: every bundle the directory knows has its
 /// file in the store, whole (SHA-256 and size). Run it after copying the
 /// import's bundle files to the server.
 pub async fn verify_files(
@@ -633,7 +633,7 @@ pub async fn verify_files(
     }
 }
 
-/// `kemxtri-core-api verify --sqlite <copy.db> [--modules …]`: the same
+/// `kemxtri-api verify --sqlite <copy.db> [--modules …]`: the same
 /// comparison as the import's, run on a database as it is now (for example
 /// one restored from a backup), changing nothing. Exit code 0 only when
 /// every line is equal.

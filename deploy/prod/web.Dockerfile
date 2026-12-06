@@ -17,7 +17,7 @@ FROM rust:1.100.0-bookworm AS backend
 WORKDIR /workspace
 COPY . .
 ARG KEMXTRI_RELEASE=local
-RUN KEMXTRI_BUILD_REVISION="$KEMXTRI_RELEASE" cargo build --locked -p kemxtri-core-api -p kemxtri-core-worker --release
+RUN KEMXTRI_BUILD_REVISION="$KEMXTRI_RELEASE" cargo build --locked -p kemxtri-api -p kemxtri-worker --release
 
 FROM debian:bookworm-slim AS runtime
 # `pg_dump` 17 for the nightly backup comes from the PostgreSQL project's own
@@ -39,13 +39,13 @@ RUN apt-get update \
 USER 1000:1000
 
 FROM runtime AS worker
-COPY --from=backend /workspace/target/release/kemxtri-core-worker /usr/local/bin/kemxtri-core-worker
-ENTRYPOINT ["kemxtri-core-worker"]
+COPY --from=backend /workspace/target/release/kemxtri-worker /usr/local/bin/kemxtri-worker
+ENTRYPOINT ["kemxtri-worker"]
 
 FROM runtime AS api
-COPY --from=backend /workspace/target/release/kemxtri-core-api /usr/local/bin/kemxtri-core-api
+COPY --from=backend /workspace/target/release/kemxtri-api /usr/local/bin/kemxtri-api
 COPY --from=frontend /workspace/apps/web/main/dist/client /opt/kemxtri/marketplace
 COPY --from=frontend /workspace/apps/web/organizer/dist/client /opt/kemxtri/organizer
 ENV HOST=0.0.0.0 PORT=8080 DATA_DIR=/data MARKETPLACE_DIR=/opt/kemxtri/marketplace ORGANIZER_DIR=/opt/kemxtri/organizer
 EXPOSE 8080
-ENTRYPOINT ["kemxtri-core-api"]
+ENTRYPOINT ["kemxtri-api"]

@@ -268,7 +268,7 @@ mod tests {
 
     fn fixture() -> Value {
         serde_json::from_str(include_str!(
-            "../../../../../tests/fixtures/f01-10/onboarding-documents.json"
+            "../../../../../tests/contract/fixtures/f01-10/onboarding-documents.json"
         ))
         .unwrap()
     }

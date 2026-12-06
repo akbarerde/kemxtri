@@ -53,7 +53,7 @@ const workerBinary = idpOnly
   ? null
   : resolve(
       process.env.KEMXTRI_F01_06_WORKER ??
-        join(dirname(binary), `kemxtri-core-worker${extname(binary)}`)
+        join(dirname(binary), `kemxtri-worker${extname(binary)}`)
     )
 if (workerBinary) await access(workerBinary)
 const tempRoot = await realpath(tmpdir())

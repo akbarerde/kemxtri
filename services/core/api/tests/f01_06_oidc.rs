@@ -1,7 +1,7 @@
 use std::time::{Duration, SystemTime};
 
 use axum::http::{HeaderMap, HeaderValue, header};
-use kemxtri_core_api::{
+use kemxtri_api::{
     auth::{
         self,
         policy::{OidcIdentity, SessionApp},

@@ -2839,44 +2839,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "kemxtri-artwork"
-version = "0.1.0"
-dependencies = [
- "kemxtri-engine",
- "kemxtri-kernel",
- "rusqlite",
- "serde",
- "sha2 0.10.9",
- "specta",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "kemxtri-console"
-version = "0.1.0"
-dependencies = [
- "kemxtri-desktop-session",
- "kemxtri-kernel",
- "rfd",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "specta",
- "specta-typescript",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-http",
- "tauri-plugin-single-instance",
- "tauri-specta",
- "tempfile",
- "time",
- "ureq",
- "winapi-util",
-]
-
-[[package]]
-name = "kemxtri-core-api"
+name = "kemxtri-api"
 version = "0.1.0"
 dependencies = [
  "axum",
@@ -2926,12 +2889,40 @@ dependencies = [
 ]
 
 [[package]]
-name = "kemxtri-core-worker"
+name = "kemxtri-artwork"
 version = "0.1.0"
 dependencies = [
- "kemxtri-core-api",
- "kemxtri-postgres",
- "tokio",
+ "kemxtri-engine",
+ "kemxtri-kernel",
+ "rusqlite",
+ "serde",
+ "sha2 0.10.9",
+ "specta",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "kemxtri-console"
+version = "0.1.0"
+dependencies = [
+ "kemxtri-desktop-session",
+ "kemxtri-kernel",
+ "rfd",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "specta",
+ "specta-typescript",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-http",
+ "tauri-plugin-single-instance",
+ "tauri-specta",
+ "tempfile",
+ "time",
+ "ureq",
+ "winapi-util",
 ]
 
 [[package]]
@@ -3204,6 +3195,15 @@ dependencies = [
  "kemxtri-postgres",
  "postgres",
  "serde",
+]
+
+[[package]]
+name = "kemxtri-worker"
+version = "0.1.0"
+dependencies = [
+ "kemxtri-api",
+ "kemxtri-postgres",
+ "tokio",
 ]
 
 [[package]]

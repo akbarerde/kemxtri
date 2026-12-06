@@ -1,5 +1,5 @@
 [package]
-name = "kemxtri-core-worker"
+name = "kemxtri-worker"
 description = "KEMXTRI private background worker."
 version.workspace = true
 edition.workspace = true
@@ -7,7 +7,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
-kemxtri-core-api = { path = "../api" }
+kemxtri-api = { path = "../api" }
 kemxtri-postgres.workspace = true
 tokio.workspace = true
 

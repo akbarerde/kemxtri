@@ -1,6 +1,6 @@
 # KEMXTRI Core API
 
-Core API (`kemxtri-core-api`) runs on Axum and PostgreSQL 17. It can also serve
+Core API (`kemxtri-api`) runs on Axum and PostgreSQL 17. It can also serve
 the static TanStack Start builds of two web apps by request `Host`: the **Ticket
 Marketplace** (`apps/web/main`, for attendees) and the **Organizer** dashboard
 (`apps/web/organizer`). It keeps the existing HTTP RPC, live events, account
@@ -186,7 +186,7 @@ decision before returning sheets.
 ### Command line
 
 ```powershell
-cargo run --locked -p kemxtri-core-api -- create-owner --email owner@example.com --name "Shop Owner"
+cargo run --locked -p kemxtri-api -- create-owner --email owner@example.com --name "Shop Owner"
 ```
 
 `create-owner` creates a verified internal Owner and prints a generated password
@@ -195,12 +195,12 @@ once.
 ### Importing the one-PC app's data
 
 ```powershell
-cargo run --locked -p kemxtri-core-api -- import --sqlite <copy.db> --assets <copy of the assets folder> `
+cargo run --locked -p kemxtri-api -- import --sqlite <copy.db> --assets <copy of the assets folder> `
   [--modules all|partners,studio,codes,inventory,sales,purchasing,finance,organizer] `
   [--owner-email <email> --owner-name <name>] [--seed-studio <new folder>] `
   [--wipe [--i-understand-this-is-the-live-server]]
-cargo run --locked -p kemxtri-core-api -- verify --sqlite <copy.db> [--modules …]
-cargo run --locked -p kemxtri-core-api -- verify-files
+cargo run --locked -p kemxtri-api -- verify --sqlite <copy.db> [--modules …]
+cargo run --locked -p kemxtri-api -- verify-files
 ```
 
 `import` copies a SQLite copy of the old `kemxtri.db` into PostgreSQL and the file store and proves it arrived. The ordered go-live steps are in [deploy/prod/GO-LIVE.md](../../../deploy/prod/GO-LIVE.md).
