@@ -20,6 +20,7 @@ import { Route as InventoryRouteImport } from './routes/inventory'
 import { Route as InvoicesRouteImport } from './routes/invoices'
 import { Route as OrganizerPricesRouteImport } from './routes/organizer-prices'
 import { Route as OrganizerVerificationRouteImport } from './routes/organizer-verification'
+import { Route as OrganizerVerificationPreviewRouteImport } from './routes/organizer-verification-preview'
 import { Route as PaymentsReceivedRouteImport } from './routes/payments-received'
 import { Route as QuotationsRouteImport } from './routes/quotations'
 import { Route as SalesOrdersRouteImport } from './routes/sales-orders'
@@ -113,6 +114,12 @@ const OrganizerVerificationRoute = OrganizerVerificationRouteImport.update({
   path: '/organizer-verification',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OrganizerVerificationPreviewRoute =
+  OrganizerVerificationPreviewRouteImport.update({
+    id: '/organizer-verification-preview',
+    path: '/organizer-verification-preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const PaymentsReceivedRoute = PaymentsReceivedRouteImport.update({
   id: '/payments-received',
   path: '/payments-received',
@@ -313,6 +320,7 @@ export interface FileRoutesByFullPath {
   '/invoices': typeof InvoicesRouteWithChildren
   '/organizer-prices': typeof OrganizerPricesRoute
   '/organizer-verification': typeof OrganizerVerificationRoute
+  '/organizer-verification-preview': typeof OrganizerVerificationPreviewRoute
   '/payments-received': typeof PaymentsReceivedRouteWithChildren
   '/quotations': typeof QuotationsRouteWithChildren
   '/sales-orders': typeof SalesOrdersRouteWithChildren
@@ -361,6 +369,7 @@ export interface FileRoutesByTo {
   '/inventory': typeof InventoryRoute
   '/organizer-prices': typeof OrganizerPricesRoute
   '/organizer-verification': typeof OrganizerVerificationRoute
+  '/organizer-verification-preview': typeof OrganizerVerificationPreviewRoute
   '/settings': typeof SettingsRoute
   '/sign-in': typeof SignInRoute
   '/suppliers': typeof SuppliersRoute
@@ -409,6 +418,7 @@ export interface FileRoutesById {
   '/invoices': typeof InvoicesRouteWithChildren
   '/organizer-prices': typeof OrganizerPricesRoute
   '/organizer-verification': typeof OrganizerVerificationRoute
+  '/organizer-verification-preview': typeof OrganizerVerificationPreviewRoute
   '/payments-received': typeof PaymentsReceivedRouteWithChildren
   '/quotations': typeof QuotationsRouteWithChildren
   '/sales-orders': typeof SalesOrdersRouteWithChildren
@@ -461,6 +471,7 @@ export interface FileRouteTypes {
     | '/invoices'
     | '/organizer-prices'
     | '/organizer-verification'
+    | '/organizer-verification-preview'
     | '/payments-received'
     | '/quotations'
     | '/sales-orders'
@@ -509,6 +520,7 @@ export interface FileRouteTypes {
     | '/inventory'
     | '/organizer-prices'
     | '/organizer-verification'
+    | '/organizer-verification-preview'
     | '/settings'
     | '/sign-in'
     | '/suppliers'
@@ -556,6 +568,7 @@ export interface FileRouteTypes {
     | '/invoices'
     | '/organizer-prices'
     | '/organizer-verification'
+    | '/organizer-verification-preview'
     | '/payments-received'
     | '/quotations'
     | '/sales-orders'
@@ -607,6 +620,7 @@ export interface RootRouteChildren {
   InvoicesRoute: typeof InvoicesRouteWithChildren
   OrganizerPricesRoute: typeof OrganizerPricesRoute
   OrganizerVerificationRoute: typeof OrganizerVerificationRoute
+  OrganizerVerificationPreviewRoute: typeof OrganizerVerificationPreviewRoute
   PaymentsReceivedRoute: typeof PaymentsReceivedRouteWithChildren
   QuotationsRoute: typeof QuotationsRouteWithChildren
   SalesOrdersRoute: typeof SalesOrdersRouteWithChildren
@@ -713,6 +727,13 @@ declare module '@tanstack/react-router' {
       path: '/organizer-verification'
       fullPath: '/organizer-verification'
       preLoaderRoute: typeof OrganizerVerificationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/organizer-verification-preview': {
+      id: '/organizer-verification-preview'
+      path: '/organizer-verification-preview'
+      fullPath: '/organizer-verification-preview'
+      preLoaderRoute: typeof OrganizerVerificationPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/payments-received': {
@@ -1058,6 +1079,7 @@ const rootRouteChildren: RootRouteChildren = {
   InvoicesRoute: InvoicesRouteWithChildren,
   OrganizerPricesRoute: OrganizerPricesRoute,
   OrganizerVerificationRoute: OrganizerVerificationRoute,
+  OrganizerVerificationPreviewRoute: OrganizerVerificationPreviewRoute,
   PaymentsReceivedRoute: PaymentsReceivedRouteWithChildren,
   QuotationsRoute: QuotationsRouteWithChildren,
   SalesOrdersRoute: SalesOrdersRouteWithChildren,

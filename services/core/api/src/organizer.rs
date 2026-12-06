@@ -4,6 +4,7 @@
 pub mod documents;
 mod inspect;
 mod onboarding;
+mod review;
 mod verification;
 mod web;
 pub(crate) use web::{latest_prices, quote_items_valid};
@@ -88,6 +89,23 @@ pub fn router(pool: Pool, config: &Config) -> Router {
         .route(
             "/api/v1/organizers/{organizer}/verification/documents/{document}",
             get(verification::download).layer(DefaultBodyLimit::max(1024)),
+        )
+        .route("/api/v1/organizer-verification/queue", get(review::list))
+        .route(
+            "/api/v1/organizer-verification/reviewers",
+            get(review::reviewers),
+        )
+        .route(
+            "/api/v1/organizer-verification/applications/{application}/rounds/{round}/reviewer",
+            put(review::assign),
+        )
+        .route(
+            "/api/v1/organizer-verification/applications/{application}/rounds/{round}/decision",
+            post(review::decide),
+        )
+        .route(
+            "/api/v1/organizer-verification/applications/{application}/documents/{document}",
+            get(review::proof).layer(DefaultBodyLimit::max(1024)),
         )
         .layer(DefaultBodyLimit::max(1024 * 1024))
         // A proof may be larger than a form. Only this route accepts a larger body,

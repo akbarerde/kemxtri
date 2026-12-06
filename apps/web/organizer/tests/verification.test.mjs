@@ -6,6 +6,7 @@ import {
   VerificationError,
   applicationScope,
   coreTransport,
+  correctionOf,
   parseForm,
   snapshotOf,
 } from "../src/lib/verification.ts"
@@ -165,6 +166,59 @@ test("a submitted application shows its round, and a legacy one only its status"
     "e"
   )
   assert.equal(revision.status, "draft")
+})
+
+test("a round result reaches the applicant, and an older Core simply has none", () => {
+  const decided = {
+    ...round,
+    outcome: "revision_required",
+    reason: "Upload a sharper tax card.",
+    decidedAt: "2026-07-06T10:00:00+07:00",
+  }
+  const revision = parseForm(
+    core({
+      status: "revision_required",
+      version: 4,
+      submission: decided,
+      rounds: [decided],
+    })
+  )
+  assert.deepEqual(correctionOf(revision), {
+    outcome: "revision_required",
+    reason: "Upload a sharper tax card.",
+    decidedAt: "2026-07-06T10:00:00+07:00",
+  })
+  const approved = { ...decided, outcome: "approved", reason: "Complete." }
+  const view = snapshotOf(
+    parseForm(
+      core({
+        status: "approved",
+        editable: false,
+        submission: approved,
+        rounds: [approved],
+      })
+    ),
+    "u",
+    "e"
+  )
+  assert.equal(view.decision.outcome, "approved")
+  assert.equal(view.decision.reason, "Complete.")
+  // A Core without round results has no decision and no rounds, and still parses.
+  const old = parseForm(
+    core({ status: "under_review", editable: false, submission: round })
+  )
+  assert.equal(old.submission.decision, null)
+  assert.deepEqual(old.rounds, [])
+  assert.equal(correctionOf(old), null)
+  assert.throws(
+    () =>
+      parseForm(
+        core({
+          submission: { ...round, outcome: "maybe", reason: "", decidedAt: "" },
+        })
+      ),
+    VerificationError
+  )
 })
 
 test("saving sends the version Core gave, then each proof, and reports only stored proofs", async () => {

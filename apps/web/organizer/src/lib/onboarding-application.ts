@@ -1,5 +1,6 @@
 import { draftFromProfile, requiredAttachments } from "./onboarding.ts"
 import type { ApplicationStatus } from "./organizers.ts"
+import type { RoundDecision } from "./verification.ts"
 import type {
   AttachmentKind,
   OnboardingDraft,
@@ -31,6 +32,8 @@ export type OnboardingSubmission = {
   reviewDueAt: string
   maskedTaxId: string
   maskedAccountNumber: string
+  /** The reviewer's decision on the round, once there is one. */
+  decision?: RoundDecision
 }
 
 type OnboardingDraftSnapshot = {

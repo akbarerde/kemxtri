@@ -153,6 +153,22 @@ function SubmittedApplication({
           {t(`organizers.status.${submission.applicationStatus}`)}
         </p>
       )}
+      {submission.decision && (
+        <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[1fr_auto] sm:gap-y-2">
+          <dt>{t("onboarding.decidedAt")}</dt>
+          <dd>
+            <time dateTime={submission.decision.decidedAt}>
+              {formatter.format(new Date(submission.decision.decidedAt))} WIB
+            </time>
+          </dd>
+          {submission.decision.reason && (
+            <>
+              <dt>{t("onboarding.reason")}</dt>
+              <dd>{submission.decision.reason}</dd>
+            </>
+          )}
+        </dl>
+      )}
       <OnboardingSummary
         maskedTaxId={submission.maskedTaxId}
         maskedAccountNumber={submission.maskedAccountNumber}

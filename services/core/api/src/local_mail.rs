@@ -12,6 +12,7 @@ pub enum MailKind {
     Verification,
     PasswordReset,
     InternalInvitation,
+    ApplicationResult,
 }
 
 impl MailKind {
@@ -20,6 +21,7 @@ impl MailKind {
             Self::Verification => "verification",
             Self::PasswordReset => "password-reset",
             Self::InternalInvitation => "internal-invitation",
+            Self::ApplicationResult => "application-result",
         }
     }
 
@@ -28,6 +30,7 @@ impl MailKind {
             Self::Verification,
             Self::PasswordReset,
             Self::InternalInvitation,
+            Self::ApplicationResult,
         ]
         .into_iter()
         .find(|kind| kind.label() == label)
@@ -38,6 +41,7 @@ impl MailKind {
             Self::Verification => LegacyTemplate::Verification(locale),
             Self::PasswordReset => LegacyTemplate::PasswordReset(locale),
             Self::InternalInvitation => LegacyTemplate::InternalInvitation,
+            Self::ApplicationResult => LegacyTemplate::ApplicationResult(locale),
         }
     }
 

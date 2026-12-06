@@ -239,6 +239,11 @@ pub struct Round {
     pub review_due_at: String,
     pub masked_tax_id: String,
     pub masked_account_number: String,
+    /// The reviewer's decision on this round, once there is one.
+    pub outcome: Option<String>,
+    /// The reason the reviewer gave. The applicant is the only reader outside staff.
+    pub reason: Option<String>,
+    pub decided_at: Option<String>,
 }
 
 /// The owner's Hub profile contact, offered only while no answers are saved.
@@ -271,6 +276,8 @@ pub struct Form {
     pub documents: Vec<DocumentReceipt>,
     pub contact: Option<Contact>,
     pub submission: Option<Round>,
+    /// Every submitted round, oldest first, each with its result.
+    pub rounds: Vec<Round>,
 }
 
 fn invalid(field: &str) -> CommandError {
@@ -387,18 +394,23 @@ fn load(tx: &Tx<'_>, account: &str, app: Application) -> Result<Form, CommandErr
             })
         })
         .collect::<Result<Vec<_>, CommandError>>()?;
-    let submission = tx
-        .query_opt(
+    let rounds = tx
+        .query(
             &format!(
-                "SELECT round,
-                        to_char(submitted_at AT TIME ZONE 'Asia/Jakarta', {WIB}),
-                        to_char(review_due_at AT TIME ZONE 'Asia/Jakarta', {WIB}),
-                        masked_tax_id, masked_account_number
-                 FROM organizers.application_rounds
-                 WHERE application_id = $1::text::uuid ORDER BY round DESC LIMIT 1"
+                "SELECT r.round,
+                        to_char(r.submitted_at AT TIME ZONE 'Asia/Jakarta', {WIB}),
+                        to_char(r.review_due_at AT TIME ZONE 'Asia/Jakarta', {WIB}),
+                        r.masked_tax_id, r.masked_account_number, d.outcome, d.reason,
+                        to_char(d.decided_at AT TIME ZONE 'Asia/Jakarta', {WIB})
+                 FROM organizers.application_rounds r
+                 LEFT JOIN organizers.application_decisions d
+                        ON d.application_id = r.application_id AND d.round = r.round
+                       AND d.source_ref = 'console'
+                 WHERE r.application_id = $1::text::uuid ORDER BY r.round"
             ),
             &[&app.application_id],
         )?
+        .iter()
         .map(|row| {
             Ok::<_, postgres::Error>(Round {
                 round: row.try_get(0)?,
@@ -406,9 +418,13 @@ fn load(tx: &Tx<'_>, account: &str, app: Application) -> Result<Form, CommandErr
                 review_due_at: row.try_get(2)?,
                 masked_tax_id: row.try_get(3)?,
                 masked_account_number: row.try_get(4)?,
+                outcome: row.try_get(5)?,
+                reason: row.try_get(6)?,
+                decided_at: row.try_get(7)?,
             })
         })
-        .transpose()?;
+        .collect::<Result<Vec<_>, _>>()?;
+    let submission = rounds.last().cloned();
     let contact = match (&row, &app.profile_ref) {
         (None, Some(profile)) if permitted(tx, account, &app, "organizers.profiles.read")? => tx
             .query_opt(
@@ -444,6 +460,7 @@ fn load(tx: &Tx<'_>, account: &str, app: Application) -> Result<Form, CommandErr
         documents,
         contact,
         submission,
+        rounds,
     })
 }
 
@@ -680,7 +697,8 @@ pub fn submit(
 ) -> Result<Form, CommandError> {
     let account = audit.user_id.as_str();
     let app = resolve(tx, account, organizer, Some(named), Access::Write)?;
-    if app.status == "submitted" {
+    // A retry after the round was assigned still finds the round it started.
+    if matches!(app.status.as_str(), "submitted" | "under_review") {
         return load(tx, account, app);
     }
     if !editable(&app.status) {

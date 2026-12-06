@@ -45,7 +45,10 @@ use crate::{
 pub const MIGRATIONS: ModuleMigrations = ModuleMigrations {
     module: "notifications",
     schema: "notifications",
-    steps: &[(1, include_str!("notifications.sql"))],
+    steps: &[
+        (1, include_str!("notifications.sql")),
+        (2, include_str!("notifications_result.sql")),
+    ],
 };
 
 const EMAIL: &str = "notifications.email";
@@ -92,12 +95,61 @@ pub fn enqueue(tx: &Tx<'_>, challenge: &Challenge<'_>) -> Result<String, Command
             &(challenge.lifetime_seconds as f64),
         ],
     )?;
-    let data = json!({"kind": challenge.kind.label(), "templateVersion": TEMPLATE_VERSION});
+    request(tx, &id, challenge.kind)?;
+    Ok(id)
+}
+
+fn request(tx: &Tx<'_>, id: &str, kind: MailKind) -> Result<(), CommandError> {
+    let data = json!({"kind": kind.label(), "templateVersion": TEMPLATE_VERSION});
     tx.query_one(
         "SELECT system.enqueue_outbox($1, 'notification.requested.v1', $2, NULL, NULL, NULL, $3)",
         &[&EMAIL, &id, &data],
     )?;
-    Ok(id)
+    Ok(())
+}
+
+/// A result mail for one account. `reference` names the business event, such as one
+/// application round, so a repeat of the same event queues nothing. The mail carries no
+/// outcome or reason: `link` opens the page where the signed-in account reads them.
+pub struct Notice<'a> {
+    pub locale: Locale,
+    pub account: &'a str,
+    pub recipient: &'a str,
+    pub link: &'a str,
+    pub name: &'a str,
+    pub reference: &'a str,
+    pub lifetime_seconds: i64,
+}
+
+/// Queues a result mail in the caller's transaction. Returns the delivery ID, or `None`
+/// when `reference` was already queued.
+pub fn enqueue_result(tx: &Tx<'_>, result: &Notice<'_>) -> Result<Option<String>, CommandError> {
+    let id = Uuid::now_v7().to_string();
+    let hash = format!("application-result:{}", result.reference);
+    let inserted = tx.execute(
+        "INSERT INTO notifications.deliveries
+            (id, kind, template_version, locale, challenge_hash, recipient, link, display_name,
+             account_id, expires_at)
+         VALUES ($1::text::uuid, 'application-result', $2, $3, $4, $5, $6, $7, $8,
+                 clock_timestamp() + make_interval(secs => $9))
+         ON CONFLICT (challenge_hash) DO NOTHING",
+        &[
+            &id,
+            &(TEMPLATE_VERSION as i16),
+            &result.locale.code(),
+            &hash,
+            &result.recipient,
+            &result.link,
+            &result.name,
+            &result.account,
+            &(result.lifetime_seconds as f64),
+        ],
+    )?;
+    if inserted == 0 {
+        return Ok(None);
+    }
+    request(tx, &id, MailKind::ApplicationResult)?;
+    Ok(Some(id))
 }
 
 // --- Worker -----------------------------------------------------------------
@@ -236,9 +288,13 @@ fn load(tx: &Tx<'_>, job: &str) -> Result<Option<Mail>, CommandError> {
                 d.display_name, d.sender, floor(extract(epoch FROM d.first_attempt_at))::bigint,
                 d.may_have_sent, floor(extract(epoch FROM d.expires_at))::bigint,
                 floor(extract(epoch FROM clock_timestamp()))::bigint,
-                EXISTS (SELECT 1 FROM accounts.links l JOIN accounts.users u ON u.id = l.user_id
-                        WHERE l.token_hash = d.challenge_hash AND l.expires_at > clock_timestamp()
-                          AND NOT u.disabled AND u.oidc_issuer IS NULL)
+                CASE WHEN d.kind = 'application-result'
+                     THEN EXISTS (SELECT 1 FROM accounts.users u
+                                  WHERE u.id = d.account_id AND u.verified AND NOT u.disabled)
+                     ELSE EXISTS (SELECT 1 FROM accounts.links l JOIN accounts.users u ON u.id = l.user_id
+                                  WHERE l.token_hash = d.challenge_hash
+                                    AND l.expires_at > clock_timestamp()
+                                    AND NOT u.disabled AND u.oidc_issuer IS NULL) END
          FROM system.jobs j
          JOIN system.outbox_events e ON e.id = j.outbox_id
          JOIN notifications.deliveries d ON d.id = CASE WHEN e.event_type = 'notification.requested.v1'

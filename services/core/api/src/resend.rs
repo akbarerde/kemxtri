@@ -40,6 +40,7 @@ pub enum LegacyTemplate {
     Verification(Locale),
     PasswordReset(Locale),
     InternalInvitation,
+    ApplicationResult(Locale),
 }
 
 pub struct RenderedEmail {
@@ -66,6 +67,22 @@ impl LegacyTemplate {
             Self::PasswordReset(Locale::English) => (
                 "Reset your KEMXTRI password",
                 format!("Reset your KEMXTRI password\n\n{link}"),
+            ),
+            Self::ApplicationResult(Locale::Indonesian) => (
+                "Hasil pengajuan organizer KEMXTRI Anda",
+                format!(
+                    "Pengajuan organizer Anda sudah ditinjau. Masuk untuk melihat hasil dan alasannya:
+
+{link}"
+                ),
+            ),
+            Self::ApplicationResult(Locale::English) => (
+                "Your KEMXTRI organizer application result",
+                format!(
+                    "Your organizer application has been reviewed. Sign in to see the result and the reason:
+
+{link}"
+                ),
             ),
             Self::InternalInvitation => (
                 "You're invited to KEMXTRI / Anda diundang ke KEMXTRI",
@@ -423,5 +440,33 @@ impl Delivery {
         self.status = next;
         self.last_event_ms = Some(occurred_at_ms);
         changed
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_application_result_mail_links_to_the_page_and_states_no_outcome() {
+        for (locale, subject) in [
+            (Locale::Indonesian, "Hasil pengajuan organizer KEMXTRI Anda"),
+            (Locale::English, "Your KEMXTRI organizer application result"),
+        ] {
+            let mail = LegacyTemplate::ApplicationResult(locale)
+                .render("https://organizer.example.test/applications/o-1", "ignored");
+            assert_eq!(
+                (mail.version, mail.subject.as_str()),
+                (TEMPLATE_VERSION, subject)
+            );
+            assert!(
+                mail.text
+                    .ends_with("https://organizer.example.test/applications/o-1")
+            );
+            let lower = mail.text.to_lowercase();
+            for word in ["approved", "rejected", "disetujui", "ditolak", "ignored"] {
+                assert!(!lower.contains(word), "{word} in {lower}");
+            }
+        }
     }
 }

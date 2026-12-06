@@ -6,6 +6,7 @@ import { useT } from "@/lib/i18n"
 import {
   applicationScope,
   coreTransport,
+  correctionOf,
   loadVerification,
   snapshotOf,
 } from "@/lib/verification"
@@ -57,11 +58,20 @@ function Page({ form }: { form: VerificationForm }) {
       </section>
     )
   }
+  const correction = correctionOf(form)
   return (
     <div className="flex flex-col gap-4">
       {form.status === "revision_required" && (
         <Alert>
-          <AlertDescription>{t("onboarding.revision")}</AlertDescription>
+          <AlertDescription>
+            {t("onboarding.revision")}
+            {correction?.reason && (
+              <>
+                {" "}
+                <strong>{t("onboarding.reason")}:</strong> {correction.reason}
+              </>
+            )}
+          </AlertDescription>
         </Alert>
       )}
       <OnboardingApplication

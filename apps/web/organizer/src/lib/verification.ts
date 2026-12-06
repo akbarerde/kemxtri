@@ -52,6 +52,24 @@ export type VerificationRound = {
   reviewDueAt: string
   maskedTaxId: string
   maskedAccountNumber: string
+  /** The reviewer's decision on this round. Null until there is one. */
+  decision: RoundDecision | null
+}
+
+export type RoundDecision = {
+  outcome: "approved" | "revision_required" | "rejected"
+  reason: string
+  decidedAt: string
+}
+
+/** The reason of the newest decision, which is what a correction asks for. */
+export function correctionOf(form: VerificationForm): RoundDecision | null {
+  if (form.status !== "revision_required") return null
+  for (let at = form.rounds.length - 1; at >= 0; at -= 1) {
+    const decision = form.rounds[at]?.decision
+    if (decision) return decision
+  }
+  return null
 }
 
 export type VerificationForm = {
@@ -73,6 +91,8 @@ export type VerificationForm = {
     profileVersion: number
   } | null
   submission: VerificationRound | null
+  /** Every submitted round, oldest first. Empty from a Core without round results. */
+  rounds: ReadonlyArray<VerificationRound>
   maxAttachmentBytes: number
 }
 
@@ -107,6 +127,20 @@ function documentKind(value: unknown) {
   return found
 }
 
+const outcomes = ["approved", "revision_required", "rejected"] as const
+
+/** A decision needs all three parts. A Core that sends none has no decision yet. */
+function parseDecision(round: Record<string, unknown>): RoundDecision | null {
+  if (round.outcome == null) return null
+  const outcome = outcomes.find((known) => known === round.outcome)
+  if (!outcome) throw new VerificationError(502)
+  return {
+    outcome,
+    reason: text(round.reason),
+    decidedAt: text(round.decidedAt),
+  }
+}
+
 function parseRound(value: unknown): VerificationRound | null {
   if (value === null) return null
   const round = record(value)
@@ -116,6 +150,7 @@ function parseRound(value: unknown): VerificationRound | null {
     reviewDueAt: text(round.reviewDueAt),
     maskedTaxId: text(round.maskedTaxId),
     maskedAccountNumber: text(round.maskedAccountNumber),
+    decision: parseDecision(round),
   }
 }
 
@@ -157,6 +192,13 @@ export function parseForm(body: unknown): VerificationForm {
       profileVersion: count(contact.profileVersion, 0),
     },
     submission: parseRound(form.submission),
+    rounds: Array.isArray(form.rounds)
+      ? form.rounds.map((entry: unknown) => {
+          const round = parseRound(entry)
+          if (!round) throw new VerificationError(502)
+          return round
+        })
+      : [],
     maxAttachmentBytes: count(form.maxAttachmentBytes, 1),
   }
 }
@@ -189,6 +231,7 @@ export function submissionOf(
     reviewDueAt: round.reviewDueAt,
     maskedTaxId: round.maskedTaxId,
     maskedAccountNumber: round.maskedAccountNumber,
+    decision: round.decision ?? undefined,
   }
 }
 

@@ -28,7 +28,7 @@ pub fn owns_schedule(process: &str) -> Result<bool, &'static str> {
 
 pub struct Schedule {
     stop: watch::Sender<bool>,
-    tasks: [JoinHandle<()>; 2],
+    tasks: [JoinHandle<()>; 3],
 }
 
 impl Schedule {
@@ -44,7 +44,8 @@ pub fn spawn(config: &Config, pool: Pool, process: &'static str) -> Schedule {
         stop,
         tasks: [
             backups::spawn_job(config, process, stopping.clone()),
-            tokio::spawn(purge_expired(pool, process, stopping)),
+            tokio::spawn(purge_expired(pool.clone(), process, stopping.clone())),
+            tokio::spawn(alert_overdue_rounds(pool, process, stopping)),
         ],
     }
 }
@@ -102,6 +103,32 @@ async fn purge_expired(pool: Pool, process: &str, mut stop: watch::Receiver<bool
             ),
             Ok(false) => (),
             Err(_) => eprintln!("Maintenance failed job=expiry owner={process}"),
+        }
+    }
+}
+
+/// Raises the alert for every organizer verification round whose deadline has passed with
+/// no decision (F02-03). Each round is alerted once, so a repeated pass changes nothing.
+async fn alert_overdue_rounds(pool: Pool, process: &str, mut stop: watch::Receiver<bool>) {
+    let mut interval = tokio::time::interval(Duration::from_secs(300));
+    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    loop {
+        tokio::select! {
+            biased;
+            _ = stop.changed() => return,
+            _ = interval.tick() => {}
+        }
+        let result = run(&pool, |tx| {
+            kemxtri_organizer::verification_queue::raise_overdue(tx, SystemClock.now_unix_ms())
+        })
+        .await;
+        match result {
+            Ok(alerted) if !alerted.is_empty() => println!(
+                "Maintenance complete job=verification-overdue owner={process} rounds={}",
+                alerted.len()
+            ),
+            Ok(_) => (),
+            Err(_) => eprintln!("Maintenance failed job=verification-overdue owner={process}"),
         }
     }
 }

@@ -74,6 +74,12 @@ pub fn migrations() -> Vec<ModuleMigrations> {
                     3,
                     include_str!("../../../migrations/202612070001_organizer_verification.sql"),
                 ),
+                (
+                    4,
+                    include_str!(
+                        "../../../migrations/202612070002_organizer_verification_queue.sql"
+                    ),
+                ),
             ],
         },
         kemxtri_organizer::catalog::migrations(),

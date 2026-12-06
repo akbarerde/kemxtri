@@ -124,6 +124,8 @@ export const account = {
   "onboarding.reviewDueAt": "Tenggat peninjauan",
   "onboarding.summary": "Ringkasan pengajuan",
   "onboarding.status": "Status",
+  "onboarding.decidedAt": "Waktu putusan",
+  "onboarding.reason": "Alasan",
   "onboarding.conflict":
     "Pengajuan ini berubah di jendela lain. Muat ulang halaman, periksa isian Anda, lalu simpan lagi.",
   "onboarding.loadFailed": "Pengajuan ini tidak dapat dimuat. Coba lagi.",

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { Badge } from "@kemxtri/ui/components/badge"
 import {
   Table,
@@ -11,7 +12,11 @@ import {
 import { useT } from "@/lib/i18n"
 import type { Language, MessageKey } from "@/lib/i18n"
 import { isOverdue } from "./queue"
-import type { ReviewStatus, VerificationQueueSnapshot } from "./queue"
+import type {
+  ReviewStatus,
+  VerificationQueueSnapshot,
+  VerificationRound,
+} from "./queue"
 
 const statuses = {
   SUBMITTED: "verification.submitted",
@@ -42,8 +47,11 @@ export function WibTime({ value }: { value: string }) {
 
 export function VerificationQueue({
   snapshot,
+  actions,
 }: {
   snapshot: VerificationQueueSnapshot
+  /** The staff actions for one round. A read-only preview passes none. */
+  actions?: (round: VerificationRound) => ReactNode
 }) {
   const t = useT()
   const { asOf, rounds } = snapshot
@@ -80,13 +88,25 @@ export function VerificationQueue({
                 <TableHead scope="col">{t("verification.received")}</TableHead>
                 <TableHead scope="col">{t("verification.deadline")}</TableHead>
                 <TableHead scope="col">{t("verification.reason")}</TableHead>
+                {actions && (
+                  <>
+                    <TableHead scope="col">
+                      {t("verification.reviewer")}
+                    </TableHead>
+                    <TableHead scope="col">
+                      {t("verification.actions")}
+                    </TableHead>
+                  </>
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
               {rounds.map((round) => (
                 <TableRow key={`${round.applicationId}/${round.round}`}>
                   <TableHead scope="row" className="h-auto py-2">
-                    <span className="block">{round.organizerId}</span>
+                    <span className="block">
+                      {round.applicant ?? round.organizerId}
+                    </span>
                     <span className="block font-normal text-muted-foreground">
                       {round.applicationId}
                     </span>
@@ -108,6 +128,11 @@ export function VerificationQueue({
                   </TableCell>
                   <TableCell className="tabular-nums">
                     <WibTime value={round.submittedAt} />
+                    {round.receivedInService === false && (
+                      <span className="block text-xs text-muted-foreground">
+                        {t("verification.afterHours")}
+                      </span>
+                    )}
                   </TableCell>
                   <TableCell className="tabular-nums">
                     <WibTime value={round.reviewDueAt} />
@@ -121,6 +146,14 @@ export function VerificationQueue({
                       t("verification.noReason")
                     )}
                   </TableCell>
+                  {actions && (
+                    <>
+                      <TableCell>
+                        {round.reviewer ?? t("verification.unassigned")}
+                      </TableCell>
+                      <TableCell>{actions(round)}</TableCell>
+                    </>
+                  )}
                 </TableRow>
               ))}
             </TableBody>

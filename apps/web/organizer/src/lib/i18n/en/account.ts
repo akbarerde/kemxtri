@@ -121,6 +121,8 @@ export const account = {
   "onboarding.reviewDueAt": "Review deadline",
   "onboarding.summary": "Application summary",
   "onboarding.status": "Status",
+  "onboarding.decidedAt": "Decided at",
+  "onboarding.reason": "Reason",
   "onboarding.conflict":
     "This application changed in another window. Reload the page, check your entries, and save again.",
   "onboarding.loadFailed": "Couldn't load this application. Try again.",

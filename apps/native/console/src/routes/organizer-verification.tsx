@@ -1,24 +1,13 @@
 import { lazy, Suspense } from "react"
-import { createFileRoute, notFound } from "@tanstack/react-router"
+import { createFileRoute } from "@tanstack/react-router"
 import { PageSkeleton } from "@/components/page-skeleton"
 
-const FixturePage = import.meta.env.DEV
-  ? lazy(() => import("@/features/verification/fixture-page"))
-  : null
+const VerificationPage = lazy(() => import("@/features/verification/page"))
 
 export const Route = createFileRoute("/organizer-verification")({
-  beforeLoad: () => {
-    if (!import.meta.env.DEV) throw notFound()
-  },
-  component: VerificationRoute,
+  component: () => (
+    <Suspense fallback={<PageSkeleton />}>
+      <VerificationPage />
+    </Suspense>
+  ),
 })
-
-function VerificationRoute() {
-  return (
-    FixturePage && (
-      <Suspense fallback={<PageSkeleton />}>
-        <FixturePage />
-      </Suspense>
-    )
-  )
-}

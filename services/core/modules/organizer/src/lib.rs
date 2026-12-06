@@ -12,6 +12,7 @@ pub mod late_confirmation;
 pub mod onboarding;
 pub mod shipping;
 pub mod tenant;
+pub mod verification_queue;
 
 pub use application::{error::OrganizerError, facade::Organizer};
 pub use domain::retention;

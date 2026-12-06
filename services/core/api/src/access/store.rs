@@ -455,7 +455,15 @@ pub fn grant_platform(
     reviewer: &str,
     case_ref: &str,
 ) -> Result<bool, CommandError> {
-    if reviewer == account_id || !matches!(permission, "console.work" | "studio.work") {
+    if reviewer == account_id
+        || !matches!(
+            permission,
+            "console.work"
+                | "studio.work"
+                | "organizers.verification.review"
+                | "organizers.verification.assign"
+        )
+    {
         return Ok(false);
     }
     let Some(user_ref) = user_ref(tx, account_id)? else {
