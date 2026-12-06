@@ -11,6 +11,7 @@ pub mod ids;
 pub mod message;
 pub mod portable;
 pub mod units;
+pub mod work_calendar;
 
 /// Re-exported for [`define_id!`] expansions in other crates.
 pub use uuid;

@@ -19,6 +19,7 @@ import { Route as HelpRouteImport } from './routes/help'
 import { Route as InventoryRouteImport } from './routes/inventory'
 import { Route as InvoicesRouteImport } from './routes/invoices'
 import { Route as OrganizerPricesRouteImport } from './routes/organizer-prices'
+import { Route as OrganizerVerificationRouteImport } from './routes/organizer-verification'
 import { Route as PaymentsReceivedRouteImport } from './routes/payments-received'
 import { Route as QuotationsRouteImport } from './routes/quotations'
 import { Route as SalesOrdersRouteImport } from './routes/sales-orders'
@@ -105,6 +106,11 @@ const InvoicesRoute = InvoicesRouteImport.update({
 const OrganizerPricesRoute = OrganizerPricesRouteImport.update({
   id: '/organizer-prices',
   path: '/organizer-prices',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrganizerVerificationRoute = OrganizerVerificationRouteImport.update({
+  id: '/organizer-verification',
+  path: '/organizer-verification',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PaymentsReceivedRoute = PaymentsReceivedRouteImport.update({
@@ -306,6 +312,7 @@ export interface FileRoutesByFullPath {
   '/inventory': typeof InventoryRoute
   '/invoices': typeof InvoicesRouteWithChildren
   '/organizer-prices': typeof OrganizerPricesRoute
+  '/organizer-verification': typeof OrganizerVerificationRoute
   '/payments-received': typeof PaymentsReceivedRouteWithChildren
   '/quotations': typeof QuotationsRouteWithChildren
   '/sales-orders': typeof SalesOrdersRouteWithChildren
@@ -353,6 +360,7 @@ export interface FileRoutesByTo {
   '/help': typeof HelpRoute
   '/inventory': typeof InventoryRoute
   '/organizer-prices': typeof OrganizerPricesRoute
+  '/organizer-verification': typeof OrganizerVerificationRoute
   '/settings': typeof SettingsRoute
   '/sign-in': typeof SignInRoute
   '/suppliers': typeof SuppliersRoute
@@ -400,6 +408,7 @@ export interface FileRoutesById {
   '/inventory': typeof InventoryRoute
   '/invoices': typeof InvoicesRouteWithChildren
   '/organizer-prices': typeof OrganizerPricesRoute
+  '/organizer-verification': typeof OrganizerVerificationRoute
   '/payments-received': typeof PaymentsReceivedRouteWithChildren
   '/quotations': typeof QuotationsRouteWithChildren
   '/sales-orders': typeof SalesOrdersRouteWithChildren
@@ -451,6 +460,7 @@ export interface FileRouteTypes {
     | '/inventory'
     | '/invoices'
     | '/organizer-prices'
+    | '/organizer-verification'
     | '/payments-received'
     | '/quotations'
     | '/sales-orders'
@@ -498,6 +508,7 @@ export interface FileRouteTypes {
     | '/help'
     | '/inventory'
     | '/organizer-prices'
+    | '/organizer-verification'
     | '/settings'
     | '/sign-in'
     | '/suppliers'
@@ -544,6 +555,7 @@ export interface FileRouteTypes {
     | '/inventory'
     | '/invoices'
     | '/organizer-prices'
+    | '/organizer-verification'
     | '/payments-received'
     | '/quotations'
     | '/sales-orders'
@@ -594,6 +606,7 @@ export interface RootRouteChildren {
   InventoryRoute: typeof InventoryRoute
   InvoicesRoute: typeof InvoicesRouteWithChildren
   OrganizerPricesRoute: typeof OrganizerPricesRoute
+  OrganizerVerificationRoute: typeof OrganizerVerificationRoute
   PaymentsReceivedRoute: typeof PaymentsReceivedRouteWithChildren
   QuotationsRoute: typeof QuotationsRouteWithChildren
   SalesOrdersRoute: typeof SalesOrdersRouteWithChildren
@@ -693,6 +706,13 @@ declare module '@tanstack/react-router' {
       path: '/organizer-prices'
       fullPath: '/organizer-prices'
       preLoaderRoute: typeof OrganizerPricesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/organizer-verification': {
+      id: '/organizer-verification'
+      path: '/organizer-verification'
+      fullPath: '/organizer-verification'
+      preLoaderRoute: typeof OrganizerVerificationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/payments-received': {
@@ -1037,6 +1057,7 @@ const rootRouteChildren: RootRouteChildren = {
   InventoryRoute: InventoryRoute,
   InvoicesRoute: InvoicesRouteWithChildren,
   OrganizerPricesRoute: OrganizerPricesRoute,
+  OrganizerVerificationRoute: OrganizerVerificationRoute,
   PaymentsReceivedRoute: PaymentsReceivedRouteWithChildren,
   QuotationsRoute: QuotationsRouteWithChildren,
   SalesOrdersRoute: SalesOrdersRouteWithChildren,

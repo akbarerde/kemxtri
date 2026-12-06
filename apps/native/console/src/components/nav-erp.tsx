@@ -56,6 +56,14 @@ const modules: ReadonlyArray<ErpModule> = [
       { titleKey: "nav.invoice", to: "/invoices" },
       { titleKey: "nav.paymentReceived", to: "/payments-received" },
       { titleKey: "nav.organizerPrices", to: "/organizer-prices" },
+      ...(import.meta.env.DEV
+        ? [
+            {
+              titleKey: "nav.organizerVerification" as const,
+              to: "/organizer-verification",
+            },
+          ]
+        : []),
     ],
   },
   {
