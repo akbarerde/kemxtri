@@ -119,8 +119,11 @@ sign in, which proves the masterkey matches.
 
 ## Recovering the running provider
 
-Only the isolated restore check above has been run. Rehearse these steps on the
-server before relying on them.
+These steps have run only on the loopback lab with synthetic accounts, with a
+local Core and `psql` in place of the `kemxtri-prod` containers
+([result](../../docs/reference/f01-06/README.md#latihan-pemulihan-provider)).
+`service`, `docker stop` and `docker start` have not run. Rehearse the steps on
+the server before relying on them.
 
 A restore returns the provider to the time of the dump, the time in the archive
 name. Users registered since then are gone, changed passwords revert, and users

@@ -302,8 +302,22 @@ Dua temuan di luar review: perintah operator identitas yang ditolak keluar lewat
 - `f01-08-runtime.mjs` exit 0 dengan 59 baris PASS, termasuk pembanding F01-03 4/4, F01-04 5/5 dan harness Studio. Oracle policy dan release F01-08 tidak diulang karena berkas yang diujinya tidak berubah. Rehearsal cutover Studio lama dan fixture PGlite tetap tidak dijalankan.
 - `f01-06-desktop.cjs` lulus untuk Console dan Studio release di atas, dengan satu kasus baru: kredensial tersimpan yang ditolak ketika pembacaan opsi pertama gagal tetap berakhir pada login browser tanpa mengirim password. Kasus itu gagal pada Console `4bf3ef9`.
 - Image staging dan upgrade: [STAGING.md](STAGING.md#hasil-kandidat-f0106-r2fix-8a3404d).
+- Delapan alur [flows.mjs](../../../deploy/idp/lab/flows.mjs) pada Zitadel v4.21.0 lokal lulus ulang dengan Core di atas dan adapter baru, pada instans dan database baru.
+
+### Latihan pemulihan provider
+
+Dijalankan pada 6 Desember 2026 WIB pada Zitadel v4.21.0 loopback dengan akun sintetis. Blok shell diambil dari [runbook](../../../deploy/idp/README.md#recovering-the-running-provider). Yang diganti hanya nama proyek, berkas, isian dan helper Core. Sesudah backup, satu pengguna dikunci (pencabutan sampai di Core) dan satu pengguna baru mendaftar.
+
+1. `restore-check.sh` lulus atas arsip yang akan dipulihkan.
+2. Daftar pada langkah 3 hanya menyebut pengguna yang dikunci, dan tidak ada sesi Core yang tersisa.
+3. Volume rusak disalin, volume asli dihapus, lalu dump dipulihkan ke volume baru. Penguncian dan pendaftaran sesudah dump hilang.
+4. Penguncian diulang. Nomor urut event sama (4) sebelum dan sesudah restore, jadi temuan blocking ronde 2 terjadi pada provider nyata. Adapter baru menghasilkan ID event berbeda dan Core mencatat pencabutan baru. Pengguna tanpa event dapat masuk lagi.
+5. Pendaftaran ulang alamat yang sama ditolak. `unlink-oidc-identity` lalu `issue-oidc-recovery` memindahkan akun dengan ID yang sama ke pengguna provider baru.
+6. Perintah kursor untuk adapter yang macet memindahkan kursor adapter dari Compose, dan adapter kembali sehat.
+
+Batas: Core dan `psql` di host menggantikan kontainer `kemxtri-prod`, sehingga `service`, `docker stop` dan `docker start` tidak dijalankan. Penguncian pada langkah 5 runbook dilakukan lewat API, bukan konsol. Pengiriman pencabutan pada langkah 6 memakai adapter di host, dan `age` berjalan dari container pengganti. Dua percobaan sebelumnya berhenti karena kesalahan skrip latihan (pemeriksaan nama volume dan konversi path Git Bash). Perintah runbook tidak berubah, dan hasil di atas berasal dari satu jalan penuh. Kontainer lab memakai sekitar 375 MiB. Semua container, volume, network dan image buatan sendiri dihapus.
 
 ### Yang masih terbuka
 
-- **Acceptance pada instans VPS nyata**, syarat merge: [daftar bukti](SELF-HOSTED-IDP.md#bukti-penerimaan-pada-instans-nyata). Instans lokal tidak membuktikan TLS publik, SMTP nyata, Google, atau passkey. F01-06 tetap terbuka.
+- **Acceptance pada instans VPS nyata**, syarat merge: [daftar bukti](SELF-HOSTED-IDP.md#bukti-penerimaan-pada-instans-nyata). Instans lokal tidak membuktikan TLS publik, SMTP nyata, Google, passkey, atau pemulihan pada server. F01-06 tetap terbuka.
 - Callback web Organizer selalu menuju `/account` dan belum meneruskan tujuan `next`.
