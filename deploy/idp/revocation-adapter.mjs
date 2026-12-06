@@ -16,7 +16,8 @@ export const eventTypes = [
   "user.human.externalidp.cascade.removed",
   "user.human.passwordless.token.removed",
 ]
-const pageSize = 200
+// The Events API returns at most 1000 events and has no offset within a time.
+const pageSize = 1000
 const overlapMs = 60_000
 
 export function readConfig(env) {
@@ -119,7 +120,9 @@ export async function poll(config, now = Date.now()) {
         {
           issuer: config.issuer,
           subject,
-          eventId: `${subject}:${type}:${event.sequence}`,
+          // Sequences count per user and repeat after a provider restore.
+          // The time keeps a repeated number from looking already applied.
+          eventId: `${subject}:${type}:${event.sequence}:${created}`,
         },
         204
       )
@@ -132,7 +135,9 @@ export async function poll(config, now = Date.now()) {
     // page boundary cannot skip its neighbours; Core ignores the repeats.
     const next = Date.parse(events.at(-1).creationDate) - 1
     if (next <= Date.parse(from)) {
-      throw new Error("Event page did not advance")
+      throw new Error(
+        `Event page did not advance at ${events.at(-1).creationDate}`
+      )
     }
     from = new Date(next).toISOString()
   }

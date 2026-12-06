@@ -36,7 +36,7 @@ const server = createServer(async (request, response) => {
     searches.push(body)
     const found = events
       .filter((item) => Date.parse(item.creationDate) > Date.parse(body.from))
-      .slice(0, body.limit)
+      .slice(0, Math.min(body.limit, 1000))
     response.writeHead(200, { "content-type": "application/json" })
     return response.end(JSON.stringify({ events: found }))
   }
@@ -84,7 +84,7 @@ try {
   assert.deepEqual(revocations.at(-1), {
     issuer: env.OIDC_ISSUER,
     subject: "synthetic-1",
-    eventId: "synthetic-1:user.human.password.changed:1",
+    eventId: `synthetic-1:user.human.password.changed:1:${at(1)}`,
   })
   assert.equal((await state()).cursor, at(1))
   console.log("PASS first poll delivers and records the cursor")
@@ -96,38 +96,74 @@ try {
   coreStatus = 204
   assert.equal(await poll(config, start + 5_000), 2)
   assert.equal((await state()).cursor, at(3))
-  assert.equal(revocations.at(-1).eventId, "synthetic-3:user.deactivated:3")
+  const deactivated = `synthetic-3:user.deactivated:3:${at(3)}`
+  assert.equal(revocations.at(-1).eventId, deactivated)
   console.log("PASS a refused delivery keeps the cursor and is retried")
 
-  events = Array.from({ length: 450 }, (_, index) => event(index + 100))
-  // One transaction's events share a time and straddle the first page boundary.
-  for (let index = 197; index < 203; index++) {
-    events[index].creationDate = events[197].creationDate
-  }
-  const before = revocations.length
-  await poll(config, start + 600_000)
-  const delivered = new Set(
-    revocations.slice(before).map((item) => item.subject)
+  // A restored provider counts the same user's sequence again.
+  events = [{ ...event(3, "user.deactivated"), creationDate: at(30) }]
+  assert.equal(await poll(config, start + 31_000), 1)
+  assert.equal(
+    revocations.at(-1).eventId,
+    `synthetic-3:user.deactivated:3:${at(30)}`
   )
-  assert.equal(delivered.size, 450)
-  assert.equal((await state()).cursor, at(549))
+  assert.notEqual(revocations.at(-1).eventId, deactivated)
+  console.log("PASS a repeated sequence after a restore is a new event")
+
+  const deliveredSince = (before) =>
+    new Set(revocations.slice(before).map((item) => item.subject)).size
+  const backlog = (length, first) =>
+    Array.from({ length }, (_, index) => event(index + first))
+  const shareTime = (from, to) => {
+    for (let index = from; index < to; index++) {
+      events[index].creationDate = events[from].creationDate
+    }
+  }
+
+  events = backlog(2_500, 100)
+  // One transaction's events share a time and straddle the first page boundary.
+  shareTime(997, 1_003)
+  let before = revocations.length
+  await poll(config, start + 3_000_000)
+  assert.equal(deliveredSince(before), 2_500)
+  assert.equal((await state()).cursor, at(2_599))
   console.log("PASS long backlog is delivered across pages")
 
-  events = [event(600, "session.terminated")]
-  await assert.rejects(poll(config, start + 700_000), /Unexpected event shape/)
-  assert.equal((await state()).cursor, at(549))
-  events = [{ ...event(601), creationDate: undefined }]
+  events = backlog(900, 3_000)
+  shareTime(0, 600)
+  before = revocations.length
+  await poll(config, start + 4_000_000)
+  assert.equal(deliveredSince(before), 900)
+  assert.equal((await state()).cursor, at(3_899))
+  console.log("PASS many events at one time fit in a page")
+
+  events = backlog(1_001, 5_000)
+  shareTime(0, 1_001)
+  await assert.rejects(poll(config, start + 6_000_000), /did not advance/)
+  assert.equal((await state()).cursor, at(3_899))
+  console.log("PASS more events at one time than a page stop delivery")
+
+  events = [event(7_000, "session.terminated")]
+  await assert.rejects(
+    poll(config, start + 8_000_000),
+    /Unexpected event shape/
+  )
+  assert.equal((await state()).cursor, at(3_899))
+  events = [{ ...event(7_001), creationDate: undefined }]
   server.removeAllListeners("request")
   server.on("request", (request, response) => {
     request.resume()
     response.writeHead(200, { "content-type": "application/json" })
     response.end(JSON.stringify({ events }))
   })
-  await assert.rejects(poll(config, start + 700_000), /without a creation date/)
+  await assert.rejects(
+    poll(config, start + 8_000_000),
+    /without a creation date/
+  )
   console.log("PASS unexpected responses stop delivery")
 
   await writeFile(env.ADAPTER_STATE_FILE, "{")
-  await assert.rejects(poll(config, start + 700_000), SyntaxError)
+  await assert.rejects(poll(config, start + 8_000_000), SyntaxError)
   console.log("PASS damaged state stops the adapter")
 } finally {
   server.closeAllConnections()
