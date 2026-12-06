@@ -808,3 +808,130 @@ async fn owner_recovery_revokes_old_access_and_reopens_only_after_two_new_passke
     .unwrap();
     close(pool).await;
 }
+
+/// S9: the account behind a reviewed Studio replay needs an active `studio.work` grant
+/// while enforcement is on. With it off, the answer is what it was before F01-07.
+#[tokio::test]
+#[ignore = "requires KEMXTRI_F01_07_DATABASE_URL pointing to a fresh disposable PostgreSQL 17 database"]
+async fn studio_replay_origin_needs_a_studio_grant_only_while_enforced() {
+    let pool = connect().await;
+    run(&pool, |tx| {
+        for (id, subject) in [
+            ("replay-granted", Some("sub-replay-granted")),
+            ("replay-plain", Some("sub-replay-plain")),
+            ("replay-console", Some("sub-replay-console")),
+            ("replay-revoked", Some("sub-replay-revoked")),
+            ("replay-legacy", None),
+            ("replay-fresh", Some("sub-replay-fresh")),
+            ("officer-s9", Some("sub-officer-s9")),
+        ] {
+            add_user(tx, id, "internal", Some("staff"), subject);
+        }
+        add_user(
+            tx,
+            "replay-buyer",
+            "attendee",
+            None,
+            Some("sub-replay-buyer"),
+        );
+        // Access state exists once an account has signed in. "replay-fresh" never has.
+        for (id, subject) in [
+            ("replay-granted", "sub-replay-granted"),
+            ("replay-plain", "sub-replay-plain"),
+            ("replay-console", "sub-replay-console"),
+            ("replay-revoked", "sub-replay-revoked"),
+            ("replay-legacy", "none"),
+        ] {
+            sign_in_app(tx, id, subject, 30, None, SessionApp::Studio);
+        }
+        assert!(
+            store::grant_platform(tx, "replay-granted", "studio.work", "officer-s9", "g-1")
+                .unwrap()
+        );
+        assert!(
+            store::grant_platform(tx, "replay-fresh", "studio.work", "officer-s9", "g-5").unwrap()
+        );
+        assert!(
+            store::grant_platform(tx, "replay-console", "console.work", "officer-s9", "g-2")
+                .unwrap()
+        );
+        assert!(
+            store::grant_platform(tx, "replay-revoked", "studio.work", "officer-s9", "g-3")
+                .unwrap()
+        );
+        assert!(
+            store::revoke_platform(tx, "replay-revoked", "studio.work", "officer-s9", "g-4")
+                .unwrap()
+        );
+
+        let origin = |enabled: bool, id: &str| {
+            auth::studio_review_origin_if(enabled, tx, id, Some("device-s9".into())).unwrap()
+        };
+        // Enforcement on: only an active studio.work grant is accepted.
+        let granted = origin(true, "replay-granted").expect("granted account accepted");
+        assert_eq!(granted.user_id, "replay-granted");
+        assert_eq!(granted.device_id.as_deref(), Some("device-s9"));
+        for denied in [
+            "replay-plain",
+            "replay-console",
+            "replay-revoked",
+            "replay-legacy",
+            "replay-fresh",
+            "replay-buyer",
+            "missing",
+        ] {
+            assert!(
+                origin(true, denied).is_none(),
+                "{denied} must be refused while enforced"
+            );
+        }
+        // A disabled account stays refused even with the grant.
+        tx.execute(
+            "UPDATE accounts.users SET disabled = true WHERE id = 'replay-granted'",
+            &[],
+        )?;
+        assert!(origin(true, "replay-granted").is_none());
+        tx.execute(
+            "UPDATE accounts.users SET disabled = false WHERE id = 'replay-granted'",
+            &[],
+        )?;
+
+        // Enforcement off: unchanged. Every active internal account is accepted, grant or not,
+        // and the non-internal and unknown accounts are refused as before.
+        for accepted in [
+            "replay-granted",
+            "replay-plain",
+            "replay-console",
+            "replay-revoked",
+            "replay-legacy",
+            "replay-fresh",
+        ] {
+            let actor =
+                origin(false, accepted).unwrap_or_else(|| panic!("{accepted} accepted while off"));
+            assert_eq!(actor.user_id, accepted);
+            assert_eq!(actor.kind, UserKind::Internal);
+            assert_eq!(actor.role, Some(Role::Staff));
+            assert_eq!(actor.device_id.as_deref(), Some("device-s9"));
+        }
+        for denied in ["replay-buyer", "missing"] {
+            assert!(origin(false, denied).is_none());
+        }
+        // The grant decision itself, without a session, matches the work decision's scope.
+        assert_eq!(
+            store::decide_grant(tx, "replay-granted", Action::StudioWork).unwrap(),
+            Decision::Allow
+        );
+        assert_eq!(
+            store::decide_grant(tx, "replay-granted", Action::ConsoleWork).unwrap(),
+            Decision::DenyScope
+        );
+        assert_eq!(
+            store::decide_grant(tx, "replay-legacy", Action::StudioWork).unwrap(),
+            Decision::DenyIdentity
+        );
+        Ok(())
+    })
+    .await
+    .unwrap();
+    close(pool).await;
+}

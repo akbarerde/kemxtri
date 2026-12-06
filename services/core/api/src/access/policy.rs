@@ -291,6 +291,35 @@ pub struct Request<'a> {
     pub auth: &'a Authentication,
 }
 
+/// An enabled, linked account with access state of its own.
+fn account_active(account: &Account, state: &AccessState) -> bool {
+    valid_id(&account.id)
+        && account.linked
+        && account.enabled
+        && state.user == account.id
+        && state.generation >= 1
+}
+
+fn has_work_grant(account: &Account, action: Action) -> bool {
+    account.internal.iter().any(|grant| grant == action.name())
+}
+
+/// The grant alone, for an operation that no live session carries: a reviewed replay
+/// runs as the account that first sent the work, long after that session ended. It
+/// asks for the same identity and the same grant as `authorize`, but proves no passkey,
+/// because there is no session to prove it with. Only Console and Studio work are grants.
+pub fn authorize_grant(account: &Account, state: &AccessState, action: Action) -> Decision {
+    if !account_active(account, state) {
+        return Decision::DenyIdentity;
+    }
+    if matches!(action, Action::ConsoleWork | Action::StudioWork) && has_work_grant(account, action)
+    {
+        Decision::Allow
+    } else {
+        Decision::DenyScope
+    }
+}
+
 pub fn authorize(request: &Request<'_>) -> Decision {
     let Request {
         account,
@@ -300,13 +329,9 @@ pub fn authorize(request: &Request<'_>) -> Decision {
         state,
         auth,
     } = request;
-    if !valid_id(&account.id)
-        || !account.linked
-        || !account.enabled
+    if !account_active(account, state)
         || !auth.session.valid
-        || state.user != account.id
         || auth.session.user != account.id
-        || state.generation < 1
         || auth.session.generation != state.generation
     {
         return Decision::DenyIdentity;
@@ -323,7 +348,7 @@ pub fn authorize(request: &Request<'_>) -> Decision {
             };
         }
         Action::ConsoleWork | Action::StudioWork => {
-            if !account.internal.iter().any(|grant| grant == action.name()) {
+            if !has_work_grant(account, action) {
                 return Decision::DenyScope;
             }
             true
@@ -695,6 +720,51 @@ mod tests {
             counts[3] += 1;
         }
         assert_eq!(counts, [10, 36, 22, 41]);
+    }
+
+    #[test]
+    fn a_grant_without_a_session_needs_identity_and_that_exact_grant() {
+        let state = AccessState::initial("u1");
+        let account = |linked: bool, enabled: bool, grants: &[&str]| Account {
+            id: "u1".into(),
+            linked,
+            enabled,
+            internal: grants.iter().map(|grant| (*grant).to_owned()).collect(),
+            ..Account::default()
+        };
+        let studio = account(true, true, &["studio.work"]);
+        assert_eq!(
+            authorize_grant(&studio, &state, Action::StudioWork),
+            Decision::Allow
+        );
+        // The other work grant, a missing grant and a non-work action never count.
+        assert_eq!(
+            authorize_grant(&studio, &state, Action::ConsoleWork),
+            Decision::DenyScope
+        );
+        assert_eq!(
+            authorize_grant(&studio, &state, Action::BankChange),
+            Decision::DenyScope
+        );
+        let none = account(true, true, &[]);
+        assert_eq!(
+            authorize_grant(&none, &state, Action::StudioWork),
+            Decision::DenyScope
+        );
+        // An unlinked or disabled account, or another account's state, is an identity failure.
+        for denied in [
+            account(false, true, &["studio.work"]),
+            account(true, false, &["studio.work"]),
+        ] {
+            assert_eq!(
+                authorize_grant(&denied, &state, Action::StudioWork),
+                Decision::DenyIdentity
+            );
+        }
+        assert_eq!(
+            authorize_grant(&studio, &AccessState::initial("u2"), Action::StudioWork),
+            Decision::DenyIdentity
+        );
     }
 
     #[test]

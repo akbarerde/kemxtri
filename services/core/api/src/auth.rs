@@ -153,13 +153,29 @@ pub(crate) fn studio_review_origin(
     user_id: &str,
     device_id: Option<String>,
 ) -> Result<Option<Actor>, CommandError> {
-    tx.query_opt(
+    studio_review_origin_if(crate::access::enforcement_enabled(), tx, user_id, device_id)
+}
+
+/// The account a reviewed Studio replay runs as, with the access mode given. It must be
+/// an active internal account and, while access is enforced, hold `studio.work`.
+pub fn studio_review_origin_if(
+    enabled: bool,
+    tx: &Tx<'_>,
+    user_id: &str,
+    device_id: Option<String>,
+) -> Result<Option<Actor>, CommandError> {
+    let Some(row) = tx.query_opt(
         "SELECT id, kind, role, name, email FROM accounts.users
          WHERE id = $1 AND kind = 'internal' AND verified AND NOT disabled FOR SHARE",
         &[&user_id],
     )?
-    .map(|row| actor_from_account(&row, device_id))
-    .transpose()
+    else {
+        return Ok(None);
+    };
+    if !crate::access::replay_origin_allowed_if(enabled, tx, user_id)? {
+        return Ok(None);
+    }
+    actor_from_account(&row, device_id).map(Some)
 }
 
 fn actor_from_account(

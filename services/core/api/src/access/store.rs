@@ -9,7 +9,7 @@ use kemxtri_postgres::{Audit, Tx, error::CommandError};
 
 use super::policy::{
     AccessState, Account, Action, Authentication, Decision, Factor, Phase, RecoveryEvent, Request,
-    Resource, SessionFacts, authorize, recovery_step, valid_id,
+    Resource, SessionFacts, authorize, authorize_grant, recovery_step, valid_id,
 };
 
 /// A credential the identity provider reports for an account. A missing
@@ -316,15 +316,14 @@ fn has_separate_pair(
         .try_get(0)?)
 }
 
-/// The decision for staff work in Console or Studio, with every fact loaded now.
-pub fn decide_work(
+/// The account, its access state and its active platform grants, locked for the
+/// transaction. `None` is an account without a linked identity row or access state.
+fn load_account(
     tx: &Tx<'_>,
-    token_hash: &str,
     account_id: &str,
-    action: Action,
-) -> Result<Decision, CommandError> {
+) -> Result<Option<(String, AccessState, Account)>, CommandError> {
     let Some(user_ref) = user_ref(tx, account_id)? else {
-        return Ok(Decision::DenyIdentity);
+        return Ok(None);
     };
     let Some(account) = tx.query_opt(
         "SELECT verified AND NOT disabled, oidc_issuer IS NOT NULL AND oidc_subject IS NOT NULL
@@ -332,10 +331,10 @@ pub fn decide_work(
         &[&account_id],
     )?
     else {
-        return Ok(Decision::DenyIdentity);
+        return Ok(None);
     };
     let Some(state) = load_state(tx, &user_ref, account_id, Lock::Share)? else {
-        return Ok(Decision::DenyIdentity);
+        return Ok(None);
     };
     let internal = tx
         .query(
@@ -346,6 +345,39 @@ pub fn decide_work(
         .iter()
         .map(|row| row.try_get::<_, String>(0))
         .collect::<Result<Vec<_>, _>>()?;
+    let account = Account {
+        id: account_id.to_owned(),
+        linked: account.try_get(1)?,
+        enabled: account.try_get(0)?,
+        internal,
+        ..Account::default()
+    };
+    Ok(Some((user_ref, state, account)))
+}
+
+/// The grant decision for an account with no live session, such as the account behind a
+/// reviewed Studio replay. It shares `load_account` and the policy with `decide_work`.
+pub fn decide_grant(
+    tx: &Tx<'_>,
+    account_id: &str,
+    action: Action,
+) -> Result<Decision, CommandError> {
+    Ok(match load_account(tx, account_id)? {
+        Some((_, state, account)) => authorize_grant(&account, &state, action),
+        None => Decision::DenyIdentity,
+    })
+}
+
+/// The decision for staff work in Console or Studio, with every fact loaded now.
+pub fn decide_work(
+    tx: &Tx<'_>,
+    token_hash: &str,
+    account_id: &str,
+    action: Action,
+) -> Result<Decision, CommandError> {
+    let Some((user_ref, state, account)) = load_account(tx, account_id)? else {
+        return Ok(Decision::DenyIdentity);
+    };
     let session = match tx.query_opt(
         "SELECT generation, case_ref, user_verified, factor_ref, user_id = $2::text::uuid
          FROM identity.session_proofs WHERE token_hash = $1",
@@ -390,13 +422,6 @@ pub fn decide_work(
             })
         })
         .collect::<Result<Vec<_>, postgres::Error>>()?;
-    let account = Account {
-        id: account_id.to_owned(),
-        linked: account.try_get(1)?,
-        enabled: account.try_get(0)?,
-        internal,
-        ..Account::default()
-    };
     Ok(authorize(&Request {
         account: &account,
         selected_organizer: None,

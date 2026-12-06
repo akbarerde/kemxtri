@@ -71,6 +71,20 @@ pub fn enforce_if(
     store::require_work(tx, token_hash, &actor.user_id, work_action(app))
 }
 
+/// Whether the account that first sent a reviewed Studio replay may still be its origin.
+/// While enforcement is off, this is always yes, as before F01-07. With it on, the
+/// account needs an active `studio.work` grant, the same grant a Studio session needs.
+pub fn replay_origin_allowed_if(
+    enabled: bool,
+    tx: &Tx<'_>,
+    account_id: &str,
+) -> Result<bool, CommandError> {
+    if !enabled {
+        return Ok(true);
+    }
+    Ok(store::decide_grant(tx, account_id, Action::StudioWork)? == policy::Decision::Allow)
+}
+
 /// The app recorded on the session. Sessions from before apps were recorded have none.
 fn session_app(tx: &Tx<'_>, token_hash: &str) -> Result<Option<SessionApp>, CommandError> {
     let row = tx
