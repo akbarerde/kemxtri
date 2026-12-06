@@ -4,6 +4,7 @@
 //! are not part of this crate.
 
 mod application;
+pub mod catalog;
 mod domain;
 mod infrastructure;
 pub mod tenant;

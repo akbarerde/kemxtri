@@ -58,6 +58,7 @@ pub fn migrations() -> Vec<ModuleMigrations> {
                 ),
             )],
         },
+        kemxtri_organizer::catalog::migrations(),
     ]
 }
 

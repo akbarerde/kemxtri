@@ -29,7 +29,12 @@ async fn pool() -> Pool {
 
 fn modules() -> Vec<ModuleMigrations> {
     let mut modules = vec![SYSTEM_MIGRATIONS, auth::MIGRATIONS];
-    modules.extend(services::migrations());
+    // This fixture exercises the Hub migration boundary before the catalog.
+    modules.extend(
+        services::migrations()
+            .into_iter()
+            .take_while(|m| m.module != "catalog"),
+    );
     modules
 }
 
