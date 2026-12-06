@@ -1,4 +1,6 @@
+pub mod access;
 pub mod auth;
+pub mod authorization;
 pub mod backups;
 mod bundle_store;
 pub mod config;

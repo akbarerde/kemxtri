@@ -30,6 +30,25 @@ type TenantScopeParts<'a> = (
 );
 
 impl TenantScope {
+    /// Requires an explicit grant for the resolved scope within the selected organizer.
+    /// Use the same transaction for the permission check and the protected work.
+    pub fn require_permission(
+        &self,
+        tx: &Tx<'_>,
+        actor_id: &str,
+        selected_organizer: &str,
+        permission: &str,
+    ) -> Result<(), CommandError> {
+        let (organizer, _, _, _) = self.parts();
+        if organizer == selected_organizer
+            && self.permitted(tx, actor_id, permission, "FOR SHARE OF s")?
+        {
+            Ok(())
+        } else {
+            Err(CommandError::forbidden())
+        }
+    }
+
     fn contains(&self, target: &AssignmentTarget) -> bool {
         match self {
             Self::Organizer { organizer_id } => *organizer_id == target.organizer_id,
@@ -74,11 +93,12 @@ impl TenantScope {
         let (scope, point_ref) = duty.unzip();
         // Keep the proof valid until the command commits, including against
         // concurrent revocation, account disablement and permission removal.
+        // Cast the CASE result so planning cannot cast a malformed UUID early.
         let sql = format!(
             "WITH requested AS (
-                 SELECT CASE WHEN pg_input_is_valid($2::text, 'uuid') THEN $2::text::uuid END AS organizer_id,
-                        CASE WHEN pg_input_is_valid($4::text, 'uuid') THEN $4::text::uuid END AS activity_id,
-                        CASE WHEN pg_input_is_valid($5::text, 'uuid') THEN $5::text::uuid END AS assignment_id
+                 SELECT (CASE WHEN pg_input_is_valid($2::text, 'uuid') THEN $2::text END)::uuid AS organizer_id,
+                        (CASE WHEN pg_input_is_valid($4::text, 'uuid') THEN $4::text END)::uuid AS activity_id,
+                        (CASE WHEN pg_input_is_valid($5::text, 'uuid') THEN $5::text END)::uuid AS assignment_id
              ), member AS (
                  SELECT m.id, m.organizer_id
                  FROM requested q

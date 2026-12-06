@@ -29,6 +29,9 @@ struct AccountState {
     mail: Option<(Arc<str>, Arc<str>)>,
     google: Option<(Arc<str>, Arc<str>)>,
     oidc: Option<Arc<Provider>>,
+    /// Confirms passkey logins and credentials. None until an adapter is configured,
+    /// so no login earns MFA evidence.
+    identity: Option<Arc<dyn crate::access::provider::IdentityProvider>>,
     team: Option<Site>,
     hashing: Arc<tokio::sync::Semaphore>,
 }
@@ -45,6 +48,7 @@ pub fn router(pool: Pool, config: &Config) -> Result<Router, String> {
             .zip(optional("GOOGLE_CLIENT_SECRET"))
             .map(|(id, secret)| (id.into(), secret.into())),
         oidc: Provider::from_env()?.map(Arc::new),
+        identity: None,
         team: config.sites.team.clone(),
         hashing: Arc::new(tokio::sync::Semaphore::new(4)),
     };

@@ -474,5 +474,6 @@ pub fn create_session(
          VALUES ($1,$2,$3,$4,$5,$6)",
         &[&digest(&value), &user_id, &expires_at, &app.as_str(), &authenticated_at, &now],
     )?;
+    crate::access::store::bind_session(tx, &digest(&value), user_id, authenticated_at)?;
     Ok(value)
 }

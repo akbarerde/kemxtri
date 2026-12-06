@@ -12,6 +12,7 @@ use openidconnect::{
 };
 use url::Url;
 
+use crate::access::provider::LoginClaims;
 use crate::config::optional;
 
 use super::policy::{OidcIdentity, SessionApp};
@@ -54,9 +55,24 @@ pub(super) struct VerifiedLogin {
     name: Option<String>,
     authenticated_at: SystemTime,
     started_at: SystemTime,
+    amr: Vec<String>,
+    acr: Option<String>,
 }
 
 impl VerifiedLogin {
+    /// The identity and token claims the provider adapter is asked about.
+    pub(super) fn evidence_inputs(&self) -> (String, String, SystemTime, LoginClaims) {
+        (
+            self.issuer.clone(),
+            self.subject.clone(),
+            self.authenticated_at,
+            LoginClaims {
+                amr: self.amr.clone(),
+                acr: self.acr.clone(),
+            },
+        )
+    }
+
     pub(super) fn as_login(&self) -> IdentityLogin<'_> {
         IdentityLogin {
             identity: OidcIdentity {
@@ -308,6 +324,18 @@ impl Provider {
             name,
             authenticated_at: authenticated_at.min(now),
             started_at: flow.started_at,
+            amr: claims
+                .auth_method_refs()
+                .map(|methods| {
+                    methods
+                        .iter()
+                        .map(|method| method.as_str().to_owned())
+                        .collect()
+                })
+                .unwrap_or_default(),
+            acr: claims
+                .auth_context_ref()
+                .map(|class| class.as_str().to_owned()),
         })
     }
 

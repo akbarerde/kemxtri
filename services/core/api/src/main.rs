@@ -11,7 +11,7 @@ use axum::{
     routing::get,
 };
 use kemxtri_api::{
-    auth, backups,
+    access, auth, backups,
     config::{Config, Sites},
     durable,
     events::Events,
@@ -50,6 +50,7 @@ async fn start() -> Result<(), BoxError> {
     if matches!(args.as_slice(), [command] if command == "validate-config") {
         maintenance::owns_schedule("api")?;
         auth::validate_oidc_config()?;
+        kemxtri_api::access::validate_config()?;
         return Ok(());
     }
     if matches!(args.as_slice(), [command] if command == "verify-database") {
@@ -86,13 +87,27 @@ async fn start() -> Result<(), BoxError> {
         }
         _ => None,
     };
+    let access = match args.as_slice() {
+        [command, rest @ ..]
+            if matches!(
+                command.as_str(),
+                "grant-platform-access"
+                    | "revoke-platform-access"
+                    | "open-recovery-case"
+                    | "verify-recovery-owner"
+            ) =>
+        {
+            Some((command.clone(), rest.to_vec()))
+        }
+        _ => None,
+    };
     let owner = match args.as_slice() {
         [] => None,
         [command, ..] if command == "import" || command == "verify" => None,
         [command] if matches!(command.as_str(), "migrate" | "verify-schema" | "verify-files") => None,
-        _ if identity.is_some() => None,
+        _ if identity.is_some() || access.is_some() => None,
         [command,email_flag,email,name_flag,name] if command=="create-owner" && email_flag=="--email" && name_flag=="--name" => Some((email,name)),
-        _=>return Err("Usage: kemxtri-api [validate-config | verify-database | migrate | verify-schema | create-owner --email <email> --name <name> | issue-oidc-recovery <user-id> <reviewer-id> <case-ref> | release-oidc-identity <user-id> <reviewer-id> <case-ref> | unlink-oidc-identity <user-id> <reviewer-id> <case-ref> | import --sqlite <copy.db> [options] | verify --sqlite <copy.db> [options] | verify-files]".into()),
+        _=>return Err("Usage: kemxtri-api [validate-config | verify-database | migrate | verify-schema | create-owner --email <email> --name <name> | issue-oidc-recovery <user-id> <reviewer-id> <case-ref> | release-oidc-identity <user-id> <reviewer-id> <case-ref> | unlink-oidc-identity <user-id> <reviewer-id> <case-ref> | grant-platform-access <user-id> <console.work|studio.work> <reviewer-id> <case-ref> | revoke-platform-access <user-id> <permission> <reviewer-id> <case-ref> | open-recovery-case <user-id> <officer-id> <case-ref> | verify-recovery-owner <user-id> <case-ref> <verifier-id> <passed|failed> | import --sqlite <copy.db> [options] | verify --sqlite <copy.db> [options] | verify-files]".into()),
     };
     let database_url = config.database_url.clone();
     let pool =
@@ -120,6 +135,10 @@ async fn start() -> Result<(), BoxError> {
     }
 
     let result = match (import, verify, identity) {
+        (None, None, None) if access.is_some() => {
+            let (command, rest) = access.expect("checked");
+            access_command(&pool, &command, &rest).await
+        }
         (Some(args), ..) => import::run_import(&pool, &config, args).await,
         (None, Some(args), _) => import::run_verify(&pool, &config, args).await,
         (None, None, _) if verify_files => import::verify_files(&pool, &config).await,
@@ -130,6 +149,62 @@ async fn start() -> Result<(), BoxError> {
     };
     close(pool).await?;
     result
+}
+
+/// The operator's access commands. A refusal returns an error and changes nothing.
+async fn access_command(pool: &Pool, command: &str, rest: &[String]) -> Result<(), BoxError> {
+    let usage = || -> BoxError {
+        "Usage: grant-platform-access|revoke-platform-access <user-id> <console.work|studio.work> <reviewer-id> <case-ref> | open-recovery-case <user-id> <officer-id> <case-ref> | verify-recovery-owner <user-id> <case-ref> <verifier-id> <passed|failed>".into()
+    };
+    let done = match (command, rest) {
+        ("grant-platform-access", [user, permission, reviewer, case_ref]) => {
+            access::grant_platform(
+                pool,
+                user.clone(),
+                permission.clone(),
+                reviewer.clone(),
+                case_ref.clone(),
+            )
+            .await?
+        }
+        ("revoke-platform-access", [user, permission, reviewer, case_ref]) => {
+            access::revoke_platform(
+                pool,
+                user.clone(),
+                permission.clone(),
+                reviewer.clone(),
+                case_ref.clone(),
+            )
+            .await?
+        }
+        ("open-recovery-case", [user, officer, case_ref]) => {
+            access::open_recovery(pool, user.clone(), officer.clone(), case_ref.clone()).await?
+        }
+        ("verify-recovery-owner", [user, case_ref, verifier, outcome])
+            if matches!(outcome.as_str(), "passed" | "failed") =>
+        {
+            use access::store::Verification;
+            let result = access::record_owner_verification(
+                pool,
+                user.clone(),
+                case_ref.clone(),
+                verifier.clone(),
+                outcome == "passed",
+            )
+            .await?;
+            if result == Verification::FailureRecorded {
+                println!("Failure recorded; access stays closed");
+                return Ok(());
+            }
+            result == Verification::Verified
+        }
+        _ => return Err(usage()),
+    };
+    if !done {
+        return Err("Refused; nothing changed".into());
+    }
+    println!("Done");
+    Ok(())
 }
 
 /// The operator's identity commands. A refusal returns to `main`, which closes
@@ -176,6 +251,7 @@ async fn serve(
         return Ok(());
     }
 
+    kemxtri_api::access::validate_config()?;
     let events = Events::default();
     let web = Web::new(&config.sites);
     let api = Router::new()

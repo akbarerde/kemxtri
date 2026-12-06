@@ -143,7 +143,9 @@ pub(crate) fn authenticate_app(
         .and_then(|value| value.to_str().ok())
         .and_then(|value| Uuid::parse_str(value).ok())
         .map(|id| id.to_string());
-    actor_from_account(&row, device_id)
+    let actor = actor_from_account(&row, device_id)?;
+    crate::access::enforce(tx, &hash, &actor)?;
+    Ok(actor)
 }
 
 pub(crate) fn studio_review_origin(

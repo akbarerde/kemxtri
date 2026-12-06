@@ -1,0 +1,228 @@
+{
+  "legacy": [
+    ["L01", "internal", "owner", "platform-admin-candidate"],
+    ["L02", "internal", "staff", "internal-staff-candidate"],
+    ["L03", "internal", null, "review"],
+    ["L04", "organizer", null, "profile-review"],
+    ["L05", "organizer", "owner", "profile-review"],
+    ["L06", "organizerStaff", "staff", "assignment-review"],
+    ["L07", "organizerStaff", null, "assignment-review"],
+    ["L08", "attendee", null, "customer-candidate"],
+    ["L09", "unknown", "owner", "review"],
+    ["L10", "internal", "unknown", "review"]
+  ],
+  "actors": {
+    "owner": { "id": "u1", "enabled": true, "linked": true, "memberships": {
+      "org-a": { "active": true, "approved": true, "actions": ["activity.draft", "activity.publish", "bank.change", "payout.request"] },
+      "org-b": { "active": true, "approved": false, "actions": ["activity.draft", "activity.publish", "bank.change", "payout.request"] }
+    } },
+    "officer": { "id": "u2", "enabled": true, "linked": true, "memberships": {
+      "org-a": { "active": true, "approved": true, "actions": [] }
+    }, "assignments": [
+      { "active": true, "organizer": "org-a", "activity": "activity-a1", "gate": "gate-a1", "actions": ["gate.scan"] },
+      { "active": false, "organizer": "org-a", "activity": "activity-a2", "gate": "gate-a2", "actions": ["gate.scan"] }
+    ] },
+    "unassigned": { "id": "u3", "enabled": true, "linked": true, "kind": "organizerStaff", "role": "staff" },
+    "unlinked": { "id": "u4", "enabled": true, "linked": false, "kind": "internal", "role": "owner", "internal": ["console.work"] },
+    "staff": { "id": "u5", "enabled": true, "linked": true, "internal": ["console.work", "studio.work"] },
+    "legacy-internal": { "id": "u6", "enabled": true, "linked": true, "kind": "internal", "role": "owner" },
+    "delegate": { "id": "u7", "enabled": true, "linked": true, "memberships": {
+      "org-a": { "active": true, "approved": true, "actions": ["activity.draft", "payout.request"] }
+    } },
+    "disabled": { "id": "u8", "enabled": false, "linked": true, "internal": ["studio.work"] },
+    "invalid-membership": { "id": "u10", "enabled": true, "linked": true, "memberships": {
+      "org-a": { "active": "false", "approved": true, "actions": ["activity.draft"] }
+    } },
+    "invalid-approval": { "id": "u11", "enabled": true, "linked": true, "memberships": {
+      "org-a": { "active": true, "approved": "false", "actions": ["activity.publish"] }
+    } },
+    "invalid-assignment": { "id": "u12", "enabled": true, "linked": true, "memberships": {
+      "org-a": { "active": true, "approved": true, "actions": [] }
+    }, "assignments": [
+      { "active": "false", "organizer": "org-a", "activity": "activity-a1", "gate": "gate-a1", "actions": ["gate.scan"] }
+    ] },
+    "internal-string-permissions": { "id": "u13", "enabled": true, "linked": true, "internal": "console.work.limited" },
+    "internal-mixed-permissions": { "id": "u14", "enabled": true, "linked": true, "internal": ["studio.work", null] },
+    "missing-membership-permissions": { "id": "u15", "enabled": true, "linked": true, "memberships": {
+      "org-a": { "active": true, "approved": true }
+    } },
+    "gate-string-permissions": { "id": "u16", "enabled": true, "linked": true, "memberships": {
+      "org-a": { "active": true, "approved": true, "actions": [] }
+    }, "assignments": [
+      { "active": true, "organizer": "org-a", "activity": "activity-a1", "gate": "gate-a1", "actions": "gate.scan.limited" }
+    ] },
+    "gate-invalid-assignments": { "id": "u17", "enabled": true, "linked": true, "memberships": {
+      "org-a": { "active": true, "approved": true, "actions": [] }
+    }, "assignments": { "active": true, "organizer": "org-a", "activity": "activity-a1", "gate": "gate-a1", "actions": ["gate.scan"] } },
+    "removed": { "id": "u9", "enabled": true, "linked": true, "memberships": {
+      "org-a": { "active": false, "approved": true, "actions": ["payout.request"] }
+    }, "assignments": [
+      { "active": true, "organizer": "org-a", "activity": "activity-a1", "gate": "gate-a1", "actions": ["gate.scan"] }
+    ] }
+  },
+  "resources": {
+    "app": {}, "purchase-own": { "user": "u1" }, "purchase-other": { "user": "u2" },
+    "a": { "organizer": "org-a", "activity": "activity-a1", "gate": "gate-a1" },
+    "a-other-activity": { "organizer": "org-a", "activity": "activity-a2", "gate": "gate-a2" },
+    "a-other-activity-same-gate": { "organizer": "org-a", "activity": "activity-a2", "gate": "gate-a1" },
+    "a-other-gate": { "organizer": "org-a", "activity": "activity-a1", "gate": "gate-extra" },
+    "a-no-activity": { "organizer": "org-a" },
+    "a-invalid-activity": { "organizer": "org-a", "activity": true },
+    "b": { "organizer": "org-b", "activity": "activity-b1", "gate": "gate-b1" }
+  },
+  "authentication": {
+    "password": { "generation": 1, "session": { "valid": true, "generation": 1 }, "factors": [] },
+    "missing-generation": { "session": { "valid": true }, "factors": [] },
+    "invalid-generation": { "generation": "1", "session": { "valid": true, "generation": "1" }, "factors": [] },
+    "other-account-session": { "generation": 1, "session": { "user": "u2", "valid": true, "generation": 1 }, "factors": [] },
+    "primary": { "generation": 1, "session": { "valid": true, "generation": 1, "uv": true, "factor": "f1" },
+      "factors": [{ "active": true, "id": "f1", "generation": 1, "device": "device-a" }, { "active": true, "id": "f2", "generation": 1, "device": "device-b" }] },
+    "backup": { "generation": 1, "session": { "valid": true, "generation": 1, "uv": true, "factor": "f2" },
+      "factors": [{ "active": true, "id": "f1", "generation": 1, "device": "device-a" }, { "active": true, "id": "f2", "generation": 1, "device": "device-b" }] },
+    "one-factor": { "generation": 1, "session": { "valid": true, "generation": 1, "uv": true, "factor": "f1" },
+      "factors": [{ "active": true, "id": "f1", "generation": 1, "device": "device-a" }] },
+    "missing-factor-list": { "generation": 1, "session": { "valid": true, "generation": 1, "uv": true, "factor": "f1" } },
+    "numeric-asserted-factor": { "generation": 1, "session": { "valid": true, "generation": 1, "uv": true, "factor": 1 },
+      "factors": [{ "active": true, "id": 1, "generation": 1, "device": "device-a" }, { "active": true, "id": "f2", "generation": 1, "device": "device-b" }] },
+    "blank-backup-factor": { "generation": 1, "session": { "valid": true, "generation": 1, "uv": true, "factor": "f1" },
+      "factors": [{ "active": true, "id": "f1", "generation": 1, "device": "device-a" }, { "active": true, "id": " ", "generation": 1, "device": "device-b" }] },
+    "numeric-backup-device": { "generation": 1, "session": { "valid": true, "generation": 1, "uv": true, "factor": "f1" },
+      "factors": [{ "active": true, "id": "f1", "generation": 1, "device": "device-a" }, { "active": true, "id": "f2", "generation": 1, "device": 2 }] },
+    "blank-backup-device": { "generation": 1, "session": { "valid": true, "generation": 1, "uv": true, "factor": "f1" },
+      "factors": [{ "active": true, "id": "f1", "generation": 1, "device": "device-a" }, { "active": true, "id": "f2", "generation": 1, "device": " " }] },
+    "padded-backup-device": { "generation": 1, "session": { "valid": true, "generation": 1, "uv": true, "factor": "f1" },
+      "factors": [{ "active": true, "id": "f1", "generation": 1, "device": "device-a" }, { "active": true, "id": "f2", "generation": 1, "device": "device-a " }] },
+    "same-device": { "generation": 1, "session": { "valid": true, "generation": 1, "uv": true, "factor": "f1" },
+      "factors": [{ "active": true, "id": "f1", "generation": 1, "device": "device-a" }, { "active": true, "id": "f2", "generation": 1, "device": "device-a" }] },
+    "duplicate-factor": { "generation": 1, "session": { "valid": true, "generation": 1, "uv": true, "factor": "f1" },
+      "factors": [{ "active": true, "id": "f1", "generation": 1, "device": "device-a" }, { "active": true, "id": "f1", "generation": 1, "device": "device-b" }] },
+    "unverified-device": { "generation": 1, "session": { "valid": true, "generation": 1, "uv": true, "factor": "f1" },
+      "factors": [{ "active": true, "id": "f1", "generation": 1, "device": "device-a" }, { "active": true, "id": "f2", "generation": 1 }] },
+    "no-user-verification": { "generation": 1, "session": { "valid": true, "generation": 1, "uv": false, "factor": "f1" },
+      "factors": [{ "active": true, "id": "f1", "generation": 1, "device": "device-a" }, { "active": true, "id": "f2", "generation": 1, "device": "device-b" }] },
+    "unknown-factor-status": { "generation": 1, "session": { "valid": true, "generation": 1, "uv": true, "factor": "f1" },
+      "factors": [{ "active": true, "id": "f1", "generation": 1, "device": "device-a" }, { "id": "f2", "generation": 1, "device": "device-b" }] },
+    "revoked-factor": { "generation": 1, "session": { "valid": true, "generation": 1, "uv": true, "factor": "f5" },
+      "factors": [{ "active": false, "id": "f5", "generation": 1, "device": "device-e" }, { "active": true, "id": "f1", "generation": 1, "device": "device-a" }, { "active": true, "id": "f2", "generation": 1, "device": "device-b" }] },
+    "revoked-session": { "session": { "valid": false, "generation": 2, "caseId": "r1" }, "factors": [] },
+    "first-recovery-factors": { "session": { "valid": true, "generation": 2, "caseId": "r1" },
+      "factors": [{ "active": true, "id": "f3", "generation": 2, "caseId": "r1", "device": "device-c" }, { "active": true, "id": "f4", "generation": 2, "caseId": "r1", "device": "device-d" }] },
+    "first-recovery-login": { "session": { "valid": true, "generation": 2, "caseId": "r1", "uv": true, "factor": "f4" },
+      "factors": [{ "active": true, "id": "f3", "generation": 2, "caseId": "r1", "device": "device-c" }, { "active": true, "id": "f4", "generation": 2, "caseId": "r1", "device": "device-d" }] },
+    "old-factor": { "session": { "valid": true, "generation": 2, "caseId": "r1", "uv": true, "factor": "f1" },
+      "factors": [{ "active": true, "id": "f1", "generation": 1, "device": "device-a" }, { "active": true, "id": "f3", "generation": 2, "caseId": "r1", "device": "device-c" }, { "active": true, "id": "f4", "generation": 2, "caseId": "r1", "device": "device-d" }] },
+    "wrong-case-session": { "session": { "valid": true, "generation": 3, "caseId": "r1", "uv": true, "factor": "f5" },
+      "factors": [{ "active": true, "id": "f5", "generation": 3, "caseId": "r2", "device": "device-e" }, { "active": true, "id": "f6", "generation": 3, "caseId": "r2", "device": "device-f" }] },
+    "wrong-case-factor": { "session": { "valid": true, "generation": 3, "caseId": "r2", "uv": true, "factor": "f5" },
+      "factors": [{ "active": true, "id": "f5", "generation": 3, "caseId": "r2", "device": "device-e" }, { "active": true, "id": "f6", "generation": 3, "caseId": "r1", "device": "device-f" }] },
+    "wrong-account-factor": { "session": { "valid": true, "generation": 3, "caseId": "r2", "uv": true, "factor": "f5" },
+      "factors": [{ "active": true, "id": "f5", "generation": 3, "caseId": "r2", "device": "device-e" }, { "active": true, "id": "f6", "user": "u8", "generation": 3, "caseId": "r2", "device": "device-f" }] },
+    "second-recovery-login": { "session": { "valid": true, "generation": 3, "caseId": "r2", "uv": true, "factor": "f5" },
+      "factors": [{ "active": true, "id": "f5", "generation": 3, "caseId": "r2", "device": "device-e" }, { "active": true, "id": "f6", "generation": 3, "caseId": "r2", "device": "device-f" }] }
+  },
+  "access": [
+    ["A01", "owner", "org-a", "a", "activity.publish", "primary", "allow"],
+    ["A02", "owner", "org-b", "b", "activity.draft", "password", "allow"],
+    ["A03", "owner", "org-b", "b", "activity.publish", "primary", "deny-scope"],
+    ["A04", "owner", "org-a", "b", "activity.publish", "primary", "deny-scope"],
+    ["A05", "owner", "org-b", "a", "activity.draft", "primary", "deny-scope"],
+    ["A06", "owner", null, "a", "activity.draft", "primary", "deny-scope"],
+    ["A07", "officer", "org-a", "a", "gate.scan", "password", "allow"],
+    ["A08", "officer", "org-a", "a-other-activity", "gate.scan", "password", "deny-scope"],
+    ["A09", "officer", "org-a", "a-other-gate", "gate.scan", "password", "deny-scope"],
+    ["A10", "officer", "org-a", "b", "gate.scan", "password", "deny-scope"],
+    ["A11", "unassigned", "org-a", "a", "gate.scan", "primary", "deny-scope"],
+    ["A12", "unlinked", null, "app", "console.work", "primary", "deny-identity"],
+    ["A13", "legacy-internal", null, "app", "console.work", "primary", "deny-scope"],
+    ["A14", "owner", "org-b", "purchase-own", "purchase.read", "password", "allow"],
+    ["A15", "owner", "org-a", "purchase-other", "purchase.read", "primary", "deny-scope"],
+    ["A16", "staff", "org-a", "a", "activity.draft", "primary", "deny-scope"],
+    ["A17", "disabled", null, "app", "studio.work", "primary", "deny-identity"],
+    ["A18", "removed", "org-a", "a", "gate.scan", "primary", "deny-scope"],
+    ["A19", "delegate", "org-a", "a-no-activity", "payout.request", "primary", "deny-scope"],
+    ["A20", "officer", "org-a", "a", "gate.correct", "primary", "deny-scope"],
+    ["A21", "delegate", "org-a", "a", "bank.change", "primary", "deny-scope"],
+    ["A22", "owner", "org-a", "a", "gate.scan", "primary", "deny-scope"],
+    ["A23", "owner", "org-a", "purchase-own", "purchase.read", "other-account-session", "deny-identity"],
+    ["A24", "owner", "org-a", "purchase-own", "purchase.read", "missing-generation", "deny-identity"],
+    ["A25", "owner", "org-a", "purchase-own", "purchase.read", "invalid-generation", "deny-identity"],
+    ["A26", "officer", "org-a", "a-other-activity-same-gate", "gate.scan", "password", "deny-scope"],
+    ["A27", "invalid-membership", "org-a", "a", "activity.draft", "primary", "deny-scope"],
+    ["A28", "invalid-approval", "org-a", "a", "activity.publish", "primary", "deny-scope"],
+    ["A29", "invalid-assignment", "org-a", "a", "gate.scan", "password", "deny-scope"],
+    ["A30", "internal-string-permissions", null, "app", "console.work", "primary", "deny-scope"],
+    ["A31", "internal-mixed-permissions", null, "app", "studio.work", "primary", "deny-scope"],
+    ["A32", "missing-membership-permissions", "org-a", "a", "activity.publish", "primary", "deny-scope"],
+    ["A33", "gate-string-permissions", "org-a", "a", "gate.scan", "password", "deny-scope"],
+    ["A34", "gate-invalid-assignments", "org-a", "a", "gate.scan", "password", "deny-scope"],
+    ["A35", "owner", "org-a", "a-no-activity", "activity.publish", "primary", "deny-scope"],
+    ["A36", "owner", "org-a", "a-invalid-activity", "activity.publish", "primary", "deny-scope"]
+  ],
+  "mfa": [
+    ["M01", "staff", null, "app", "console.work", "password", "deny-mfa"],
+    ["M02", "staff", null, "app", "studio.work", "password", "deny-mfa"],
+    ["M03", "staff", null, "app", "studio.work", "one-factor", "deny-mfa"],
+    ["M04", "staff", null, "app", "console.work", "same-device", "deny-mfa"],
+    ["M05", "staff", null, "app", "console.work", "no-user-verification", "deny-mfa"],
+    ["M06", "staff", null, "app", "studio.work", "primary", "allow"],
+    ["M07", "staff", null, "app", "console.work", "backup", "allow"],
+    ["M08", "owner", "org-a", "a", "bank.change", "password", "deny-mfa"],
+    ["M09", "owner", "org-a", "a-no-activity", "bank.change", "primary", "allow"],
+    ["M10", "delegate", "org-a", "a", "payout.request", "password", "deny-mfa"],
+    ["M11", "delegate", "org-a", "a", "payout.request", "backup", "allow"],
+    ["M12", "delegate", "org-a", "a", "activity.draft", "password", "deny-mfa"],
+    ["M13", "staff", null, "app", "console.work", "unknown-factor-status", "deny-mfa"],
+    ["M14", "staff", null, "app", "studio.work", "revoked-factor", "deny-mfa"],
+    ["M15", "staff", null, "app", "console.work", "unverified-device", "deny-mfa"],
+    ["M16", "staff", null, "app", "console.work", "duplicate-factor", "deny-mfa"],
+    ["M17", "staff", null, "app", "console.work", "missing-factor-list", "deny-mfa"],
+    ["M18", "staff", null, "app", "console.work", "numeric-asserted-factor", "deny-mfa"],
+    ["M19", "staff", null, "app", "console.work", "blank-backup-factor", "deny-mfa"],
+    ["M20", "staff", null, "app", "console.work", "numeric-backup-device", "deny-mfa"],
+    ["M21", "staff", null, "app", "console.work", "blank-backup-device", "deny-mfa"],
+    ["M22", "staff", null, "app", "console.work", "padded-backup-device", "deny-mfa"]
+  ],
+  "recovery": [
+    ["R01", "claimant-request", "u5", "r1", 2, "active:1"],
+    ["R02", "authorize-recovery", "u5", "r1", 2, "verify-owner:1"],
+    ["R03", "owner-verification-failed", "u5", "r1", 2, "verify-owner:1"],
+    ["R04", "sessions-and-factors-revoked", "u5", "r1", 2, "verify-owner:1"],
+    ["R05", "access", null, null, null, { "auth": "backup", "decision": "deny-mfa" }],
+    ["R06", "owner-verified", "u5", "r1", 2, "revoke:2"],
+    ["R07", "only-sessions-revoked", "u5", "r1", 2, "revoke:2"],
+    ["R08", "only-factors-revoked", "u5", "r1", 2, "revoke:2"],
+    ["R09", "separate-passkeys-enrolled", "u5", "r1", 2, "revoke:2"],
+    ["R10", "access", null, null, null, { "auth": "first-recovery-login", "decision": "deny-mfa" }],
+    ["R11", "sessions-and-factors-revoked", "u5", "r1", 2, "enroll:2"],
+    ["R12", "sessions-and-factors-revoked", "u5", "r1", 2, "enroll:2"],
+    ["R13", "one-passkey-enrolled", "u5", "r1", 2, "enroll:2"],
+    ["R14", "access", null, null, null, { "auth": "first-recovery-login", "decision": "deny-mfa" }],
+    ["R15", "separate-passkeys-enrolled", "u5", "r1", 2, "active:2"],
+    ["R16", "access", null, null, null, { "auth": "revoked-session", "decision": "deny-identity" }],
+    ["R17", "access", null, null, null, { "auth": "backup", "decision": "deny-identity" }],
+    ["R18", "access", null, null, null, { "auth": "old-factor", "decision": "deny-mfa" }],
+    ["R19", "access", null, null, null, { "auth": "first-recovery-factors", "decision": "deny-mfa" }],
+    ["R20", "access", null, null, null, { "auth": "first-recovery-login", "decision": "allow" }],
+    ["R21", "authorize-recovery", "u5", "r2", 3, "verify-owner:2"],
+    ["R22", "owner-verified", "u5", "r1", 2, "verify-owner:2"],
+    ["R23", "owner-verified", "u5", "r2", 3, "revoke:3"],
+    ["R24", "sessions-and-factors-revoked", "u5", "r1", 2, "revoke:3"],
+    ["R25", "sessions-and-factors-revoked", "u5", "r1", 3, "revoke:3"],
+    ["R26", "sessions-and-factors-revoked", "u5", "r2", 2, "revoke:3"],
+    ["R27", "sessions-and-factors-revoked", "u8", "r2", 3, "revoke:3"],
+    ["R28", "access", null, null, null, { "auth": "second-recovery-login", "decision": "deny-mfa" }],
+    ["R29", "sessions-and-factors-revoked", "u5", "r2", 3, "enroll:3"],
+    ["R30", "separate-passkeys-enrolled", "u5", "r1", 2, "enroll:3"],
+    ["R31", "separate-passkeys-enrolled", "u5", "r2", 3, "active:3"],
+    ["R32", "access", null, null, null, { "auth": "first-recovery-login", "decision": "deny-identity" }],
+    ["R33", "access", null, null, null, { "auth": "wrong-case-session", "decision": "deny-mfa" }],
+    ["R34", "access", null, null, null, { "auth": "wrong-case-factor", "decision": "deny-mfa" }],
+    ["R35", "access", null, null, null, { "auth": "wrong-account-factor", "decision": "deny-mfa" }],
+    ["R36", "access", null, null, null, { "auth": "second-recovery-login", "decision": "allow" }],
+    ["R37", "authorize-recovery", "u5", 3, 4, "active:3"],
+    ["R38", "authorize-recovery", "u5", " ", 4, "active:3"],
+    ["R39", "authorize-recovery", "u5", "r2 ", 4, "active:3"],
+    ["R40", "authorize-recovery", "u5", "r3", "4", "active:3"],
+    ["R41", "access", null, null, null, { "auth": "second-recovery-login", "decision": "allow" }]
+  ]
+}

@@ -353,6 +353,19 @@ pub(super) async fn callback(
     let Some(verified) = verified else {
         return fail("provider");
     };
+    if let Some(adapter) = state.identity.clone() {
+        // Best effort. Without the adapter's answer the session simply has no MFA proof.
+        let (issuer, subject, authenticated_at, claims) = verified.evidence_inputs();
+        let _ = crate::access::provider::attest_login(
+            &state.pool,
+            adapter,
+            issuer,
+            subject,
+            authenticated_at,
+            claims,
+        )
+        .await;
+    }
     let evidence = read("evidence_kind")?.zip(read("evidence_value")?);
     let challenge = native.as_ref().map(|((_, challenge), _)| challenge.clone());
     let origin = site.origin.clone();
