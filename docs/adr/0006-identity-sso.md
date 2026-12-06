@@ -25,7 +25,7 @@ Jawaban A pada pertanyaan 3 menetapkan MFA berbasis passkey dengan PIN atau biom
 
 ## Pilihan dan batas penerapan
 
-Email/password dan Google tersedia untuk akun. Usul perangkat lunak IdP adalah Zitadel self-hosted. Ketersediaan lokasi Indonesia pada saat setup, lokasi backup penyedia VPS, instalasi dan verifikasi konfigurasinya masih menjadi tindak lanjut O-05.
+Email/password dan Google tersedia untuk akun. Usul perangkat lunak IdP adalah Zitadel self-hosted. Ketersediaan lokasi Indonesia pada saat setup, lokasi backup penyedia VPS, instalasi dan verifikasi konfigurasinya masih menjadi tindak lanjut O-05. Atas keputusan pengguna pada 6 Desember 2026, acceptance di instans nyata dipindah dari F01-06 ke gerbang [G-VPS](../TASKS.md#g-vps), yang wajib lulus sebelum cutover atau pilot dan sebelum deploy produksi apa pun.
 
 ## Konsekuensi
 

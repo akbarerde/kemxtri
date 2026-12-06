@@ -359,9 +359,9 @@ Konsekuensi untuk runbook cutover dan rollback:
 
 ## Yang masih terbuka
 
-- **Acceptance pada instans VPS nyata**, syarat merge: [daftar bukti](SELF-HOSTED-IDP.md#bukti-penerimaan-pada-instans-nyata). Instans lokal tidak membuktikan TLS publik, SMTP nyata, Google, passkey, atau pemulihan pada server. F01-06 tetap terbuka.
-- Catatan review ronde 4 (disetujui, semuanya non-blocking, belum dikerjakan karena setiap perubahan Core mengulang build dan image):
-  - Setelah `unlink-oidc-identity` pada akun nonaktif, pesan CLI menyuruh menerbitkan kode pemulihan, padahal `issue-oidc-recovery` menolak akun nonaktif. Aktifkan akun lebih dulu. Pesan di `services/core/api/src/main.rs` perlu menyebut itu.
-  - Pengguna yang sudah masuk dan membuka ulang URL callback lama melihat peringatan gagal masuk di `web-account.tsx` selagi sesinya valid. Hanya tampilan.
-  - Alur desktop yang kedaluwarsa tidak memberi tahu aplikasi, karena tidak ada baris flow untuk dibaca. Aplikasi menunggu batas waktunya sendiri. Sama seperti sebelumnya. Perhatikan saat acceptance di VPS.
-- Callback web Organizer selalu menuju `/account` dan belum meneruskan tujuan `next`.
+- **Gerbang [G-VPS](../../TASKS.md#g-vps).** Atas keputusan pengguna pada 6 Desember 2026, F01-06 dicentang untuk cakupan kode dan bukti lokal, dan acceptance pada instans VPS nyata dipindah ke gerbang G-VPS. G-VPS wajib lulus sebelum cutover atau pilot dan sebelum deploy produksi apa pun. [Daftar bukti](SELF-HOSTED-IDP.md#bukti-penerimaan-pada-instans-nyata). Instans lokal tidak membuktikan TLS publik, SMTP nyata, Google, passkey, atau pemulihan pada server, termasuk `docker stop` dan `docker start` Core pada container produksi (langkah 2 dan 6 runbook pemulihan provider). Dependensi F01-07 dan tugas lain tidak berubah.
+- Catatan review ronde 4 (disetujui, semuanya non-blocking) dibawa ke tugas lanjutan:
+  - Callback web Organizer selalu menuju `/account` dan belum meneruskan tujuan `next`: dikerjakan di [F02-01](../../TASKS.md#f02-01).
+  - Setelah `unlink-oidc-identity` pada akun nonaktif, pesan CLI menyuruh menerbitkan kode pemulihan, padahal `issue-oidc-recovery` menolak akun nonaktif. Aktifkan akun lebih dulu. Pesan di `services/core/api/src/main.rs` diperbaiki pada build Core berikutnya, bersama perubahan Core lain yang memaksa build ulang.
+  - Pengguna yang sudah masuk dan membuka ulang URL callback lama melihat peringatan gagal masuk di `packages/session/src/web-account.tsx` selagi sesinya valid. Hanya tampilan. Dikerjakan di tugas web yang berikutnya menyentuh alur masuk web ([F02-01](../../TASKS.md#f02-01)).
+  - Alur desktop yang kedaluwarsa tidak memberi tahu aplikasi, karena tidak ada baris flow untuk dibaca. Aplikasi menunggu batas waktunya sendiri. Sama seperti sebelumnya. Perhatikan saat acceptance G-VPS.

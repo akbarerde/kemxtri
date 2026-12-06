@@ -1,5 +1,9 @@
 # KEMXTRI Core deployment
 
+The gate [G-VPS](../../docs/TASKS.md#g-vps) must pass before the pilot cutover and
+before any production deployment: the identity provider needs its acceptance on
+the real server first.
+
 ## First deployment
 
 1. Provision a Hostinger KVM 2 VPS with Ubuntu 24.04 LTS. Point the Main, Organizer, Auth and Team DNS A records at its IPv4 address. Keep the Main and Organizer domains already used by clients.

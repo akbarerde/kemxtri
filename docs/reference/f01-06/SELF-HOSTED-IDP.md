@@ -2,7 +2,7 @@
 
 Keputusan pengguna, 5 Desember 2026: O-05 memakai IdP yang di-host sendiri pada Hostinger VPS KVM 2 dengan data di Indonesia. Zitadel Cloud tidak dipilih. Perbandingan paket terkelola di [README](README.md#pilihan-o-05) menjadi catatan persiapan terdahulu. Dokumen ini adalah rancangan. Belum ada VPS, DNS, instans server, atau deploy yang dibuat.
 
-**F01-06 tetap terbuka.** Pada 6 Desember 2026 pengguna menyatakan VPS belum dibeli dan persetujuan biaya (O-15) ditunda. Pekerjaan lokal memakai Zitadel di Docker pada komputer pengembang dengan data sintetis. [Bukti pada instans VPS nyata](#bukti-penerimaan-pada-instans-nyata) tetap menjadi syarat sebelum merge. Berkas deployment dan runbook berada di [deploy/idp](../../../deploy/idp/README.md).
+**Acceptance di VPS nyata dipindah ke gerbang [G-VPS](../../TASKS.md#g-vps).** Pada 6 Desember 2026 pengguna menyatakan VPS belum dibeli dan persetujuan biaya (O-15) ditunda. Pekerjaan lokal memakai Zitadel di Docker pada komputer pengembang dengan data sintetis, dan atas keputusan pengguna F01-06 dicentang untuk cakupan kode dan bukti lokal. [Bukti pada instans VPS nyata](#bukti-penerimaan-pada-instans-nyata) wajib lulus di G-VPS sebelum cutover atau pilot dan sebelum deploy produksi apa pun. Berkas deployment dan runbook berada di [deploy/idp](../../../deploy/idp/README.md).
 
 ## Verifikasi lokasi Hostinger
 

@@ -3,6 +3,8 @@
 Self-hosted Zitadel v4.21.0 for F01-06. The decision and sizing are in
 [SELF-HOSTED-IDP.md](../../docs/reference/f01-06/SELF-HOSTED-IDP.md). Nothing
 here has been deployed to a server yet: the production VPS is not purchased.
+Acceptance on a real server is the gate [G-VPS](../../docs/TASKS.md#g-vps). It
+must pass before the pilot cutover and before any production deployment.
 
 | File | Purpose |
 | --- | --- |
