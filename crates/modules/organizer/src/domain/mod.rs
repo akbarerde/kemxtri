@@ -2,6 +2,8 @@ use kemxtri_organizer_core::price::{MaterialPrice, PriceTable, Tier};
 
 use crate::OrganizerError;
 
+pub mod verification;
+
 /// An organizer's business profile, as the dashboard shows and saves it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Profile {

@@ -9,6 +9,7 @@ mod infrastructure;
 pub mod tenant;
 
 pub use application::{error::OrganizerError, facade::Organizer};
+pub use domain::verification;
 pub use domain::{Profile, ProfileInput};
 use kemxtri_postgres::ModuleMigrations;
 
