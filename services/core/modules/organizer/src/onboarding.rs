@@ -12,13 +12,19 @@ use kemxtri_postgres::{Audit, Tx, error::CommandError};
 
 use crate::tenant::TenantScope;
 
-/// What the creating owner may do while the application is a draft. Anything that
-/// moves money or publishes needs its own grant after approval.
-pub const OWNER_PERMISSIONS: [&str; 4] = [
+/// What the creating owner may do while the application is a draft: fill in the
+/// application and prepare private Activities and wristband designs (F02-05). Anything
+/// that moves money or publishes needs its own grant after approval; the Activity
+/// migration adds `activities.publish` when the application is approved.
+pub const OWNER_PERMISSIONS: [&str; 8] = [
     "organizers.profiles.read",
     "organizers.profiles.write",
     "organizers.applications.read",
     "organizers.applications.write",
+    "activities.read",
+    "activities.create",
+    "activities.edit",
+    "wristbands.orders.create",
 ];
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -320,12 +326,11 @@ mod tests {
 
     #[test]
     fn owner_grants_exclude_money_and_publication() {
-        assert!(
-            OWNER_PERMISSIONS
-                .iter()
-                .all(|permission| permission.starts_with("organizers.")
-                    && !permission.contains("bank")
-                    && !permission.contains("payout"))
-        );
+        assert!(OWNER_PERMISSIONS.iter().all(|permission| {
+            !permission.contains("bank")
+                && !permission.contains("payout")
+                && !permission.contains("publish")
+                && !permission.ends_with(".pay")
+        }));
     }
 }

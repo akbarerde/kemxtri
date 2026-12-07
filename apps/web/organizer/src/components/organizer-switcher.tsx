@@ -1,6 +1,7 @@
 import { Link, useRouter } from "@tanstack/react-router"
 import { useRef, useState } from "react"
 import { Button, buttonVariants } from "@kemxtri/ui/components/button"
+import { canManageActivities } from "@/lib/activities"
 import { useT } from "@/lib/i18n"
 import { operationKeys, startOrganizer } from "@/lib/organizers"
 import type { OrganizerContext, OrganizerKind } from "@/lib/organizers"
@@ -95,6 +96,15 @@ export function OrganizerSwitcher({
                       {t("organizers.openApplication")}
                     </Link>
                   )}
+                {canManageActivities(context.permissions) && (
+                  <Link
+                    to="/activities/$organizerId"
+                    params={{ organizerId: context.organizerId }}
+                    className={buttonVariants({ variant: "outline" })}
+                  >
+                    {t("activities.manage")}
+                  </Link>
+                )}
                 {chosen ? (
                   <span role="status" className="text-sm font-medium">
                     {t("organizers.selected")}

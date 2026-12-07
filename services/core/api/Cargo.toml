@@ -45,6 +45,7 @@ specta-serde = { workspace = true, optional = true }
 specta-typescript = { workspace = true, optional = true }
 kemxtri-kernel.workspace = true
 kemxtri-postgres.workspace = true
+kemxtri-activities.workspace = true
 kemxtri-partners.workspace = true
 kemxtri-inventory = { workspace = true, features = ["openapi"] }
 kemxtri-sales.workspace = true

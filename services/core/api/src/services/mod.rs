@@ -82,6 +82,11 @@ pub fn migrations() -> Vec<ModuleMigrations> {
                 ),
             ],
         },
+        ModuleMigrations {
+            module: kemxtri_activities::MODULE,
+            schema: kemxtri_activities::SCHEMA,
+            steps: &[(1, kemxtri_activities::MIGRATION)],
+        },
         kemxtri_organizer::catalog::migrations(),
         crate::design::MIGRATIONS,
         crate::access::MIGRATIONS,

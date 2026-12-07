@@ -97,7 +97,8 @@ async fn upgrade_legacy_copy() {
             ("organizer_onboarding", 1),
             ("organizer_onboarding", 2),
             ("organizer_onboarding", 3),
-            ("organizer_onboarding", 4)
+            ("organizer_onboarding", 4),
+            ("activities", 1)
         ]
     );
     assert_eq!(before, legacy_fingerprint(&pool).await);
@@ -146,7 +147,7 @@ async fn legacy_fingerprint(pool: &Pool) -> String {
         Ok(tx.query_one(
             "SELECT jsonb_build_array(
                 (SELECT jsonb_agg(to_jsonb(m) ORDER BY module, version) FROM public.schema_migrations m
-                 WHERE module NOT IN ('hub_data', 'organizer_onboarding') AND (module, version) NOT IN
+                 WHERE module NOT IN ('hub_data', 'organizer_onboarding', 'activities') AND (module, version) NOT IN
                      (('studio', 7), ('studio', 8), ('system', 2), ('system', 3))),
                 (SELECT jsonb_agg(to_jsonb(i) - 'request_fingerprint' - 'scope' - 'result_expired' - 'replay_projects'
                                   ORDER BY user_id, key) FROM system.idempotency i),

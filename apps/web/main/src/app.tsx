@@ -1,5 +1,6 @@
 import { IconArrowRight, IconTicket } from "@tabler/icons-react"
 import { useEffect, useState } from "react"
+import type { ReactNode } from "react"
 import { WebAccount } from "@kemxtri/auth-client/session/web"
 import { KemxtriLogo } from "@kemxtri/ui/brand/kemxtri"
 import { buttonVariants } from "@kemxtri/ui/components/button"
@@ -27,9 +28,13 @@ function useOrganizerUrl() {
   return url
 }
 
-export function App() {
+/** The page chrome: header with the language choice, and the content area. */
+export function Shell({
+  children,
+}: {
+  children: (language: Language) => ReactNode
+}) {
   const [language, setLanguage] = useState<Language>(initialLanguage)
-  const organizerUrl = useOrganizerUrl()
   const t = (key: MessageKey) => translate(language, key)
   useEffect(() => {
     document.documentElement.lang = language
@@ -70,34 +75,57 @@ export function App() {
         id="content"
         className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-12 px-5 py-10 sm:px-8 sm:py-16"
       >
-        <section className="flex max-w-3xl flex-col items-start gap-5">
-          <IconTicket className="size-8" aria-hidden="true" />
-          <h1 className="font-heading text-5xl leading-none font-semibold tracking-tight text-balance sm:text-7xl">
-            {t("home.title")}
-          </h1>
-          <p className="max-w-xl text-lg text-pretty text-muted-foreground">
-            {t("home.description")}
-          </p>
-          <WebAccount language={language} />
-        </section>
-        {organizerUrl && (
-          <section className="flex max-w-xl flex-col items-start gap-3 border-t border-border pt-6">
-            <h2 className="font-heading text-xl font-semibold">
-              {t("home.organizers.title")}
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {t("home.organizers.body")}
-            </p>
-            <a
-              href={organizerUrl}
-              className={buttonVariants({ variant: "outline" })}
-            >
-              {t("home.organizers.link")}{" "}
-              <IconArrowRight data-icon="inline-end" aria-hidden="true" />
-            </a>
-          </section>
-        )}
+        {children(language)}
       </main>
     </div>
+  )
+}
+
+export function App() {
+  const organizerUrl = useOrganizerUrl()
+  return (
+    <Shell>
+      {(language) => {
+        const t = (key: MessageKey) => translate(language, key)
+        return (
+          <>
+            <section className="flex max-w-3xl flex-col items-start gap-5">
+              <IconTicket className="size-8" aria-hidden="true" />
+              <h1 className="font-heading text-5xl leading-none font-semibold tracking-tight text-balance sm:text-7xl">
+                {t("home.title")}
+              </h1>
+              <p className="max-w-xl text-lg text-pretty text-muted-foreground">
+                {t("home.description")}
+              </p>
+              <a
+                href="/activities"
+                className={buttonVariants({ variant: "default" })}
+              >
+                {t("home.browse")}{" "}
+                <IconArrowRight data-icon="inline-end" aria-hidden="true" />
+              </a>
+              <WebAccount language={language} />
+            </section>
+            {organizerUrl && (
+              <section className="flex max-w-xl flex-col items-start gap-3 border-t border-border pt-6">
+                <h2 className="font-heading text-xl font-semibold">
+                  {t("home.organizers.title")}
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {t("home.organizers.body")}
+                </p>
+                <a
+                  href={organizerUrl}
+                  className={buttonVariants({ variant: "outline" })}
+                >
+                  {t("home.organizers.link")}{" "}
+                  <IconArrowRight data-icon="inline-end" aria-hidden="true" />
+                </a>
+              </section>
+            )}
+          </>
+        )
+      }}
+    </Shell>
   )
 }

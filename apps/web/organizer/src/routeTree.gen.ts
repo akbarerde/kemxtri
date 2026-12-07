@@ -29,6 +29,8 @@ import { Route as SiteAccountAccountRouteImport } from './routes/_site/_account/
 import { Route as SiteAccountApplicationsOrganizerIdRouteImport } from './routes/_site/_account/applications.$organizerId'
 import { Route as SiteAccountDesignsDesignIdRouteImport } from './routes/_site/_account/designs.$designId'
 import { Route as SiteAccountDesignsNewRouteImport } from './routes/_site/_account/designs.new'
+import { Route as SiteAccountActivitiesOrganizerIdIndexRouteImport } from './routes/_site/_account/activities.$organizerId.index'
+import { Route as SiteAccountActivitiesOrganizerIdActivityIdRouteImport } from './routes/_site/_account/activities.$organizerId.$activityId'
 
 const SiteRoute = SiteRouteImport.update({
   id: '/_site',
@@ -130,6 +132,18 @@ const SiteAccountDesignsNewRoute = SiteAccountDesignsNewRouteImport.update({
   path: '/designs/new',
   getParentRoute: () => SiteAccountRoute,
 } as any)
+const SiteAccountActivitiesOrganizerIdIndexRoute =
+  SiteAccountActivitiesOrganizerIdIndexRouteImport.update({
+    id: '/activities/$organizerId/',
+    path: '/activities/$organizerId/',
+    getParentRoute: () => SiteAccountRoute,
+  } as any)
+const SiteAccountActivitiesOrganizerIdActivityIdRoute =
+  SiteAccountActivitiesOrganizerIdActivityIdRouteImport.update({
+    id: '/activities/$organizerId/$activityId',
+    path: '/activities/$organizerId/$activityId',
+    getParentRoute: () => SiteAccountRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof SiteIndexRoute
@@ -150,6 +164,8 @@ export interface FileRoutesByFullPath {
   '/applications/$organizerId': typeof SiteAccountApplicationsOrganizerIdRoute
   '/designs/$designId': typeof SiteAccountDesignsDesignIdRoute
   '/designs/new': typeof SiteAccountDesignsNewRoute
+  '/activities/$organizerId/$activityId': typeof SiteAccountActivitiesOrganizerIdActivityIdRoute
+  '/activities/$organizerId/': typeof SiteAccountActivitiesOrganizerIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/$': typeof SiteSplatRoute
@@ -170,6 +186,8 @@ export interface FileRoutesByTo {
   '/applications/$organizerId': typeof SiteAccountApplicationsOrganizerIdRoute
   '/designs/$designId': typeof SiteAccountDesignsDesignIdRoute
   '/designs/new': typeof SiteAccountDesignsNewRoute
+  '/activities/$organizerId/$activityId': typeof SiteAccountActivitiesOrganizerIdActivityIdRoute
+  '/activities/$organizerId': typeof SiteAccountActivitiesOrganizerIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -193,6 +211,8 @@ export interface FileRoutesById {
   '/_site/_account/applications/$organizerId': typeof SiteAccountApplicationsOrganizerIdRoute
   '/_site/_account/designs/$designId': typeof SiteAccountDesignsDesignIdRoute
   '/_site/_account/designs/new': typeof SiteAccountDesignsNewRoute
+  '/_site/_account/activities/$organizerId/$activityId': typeof SiteAccountActivitiesOrganizerIdActivityIdRoute
+  '/_site/_account/activities/$organizerId/': typeof SiteAccountActivitiesOrganizerIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -215,6 +235,8 @@ export interface FileRouteTypes {
     | '/applications/$organizerId'
     | '/designs/$designId'
     | '/designs/new'
+    | '/activities/$organizerId/$activityId'
+    | '/activities/$organizerId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/$'
@@ -235,6 +257,8 @@ export interface FileRouteTypes {
     | '/applications/$organizerId'
     | '/designs/$designId'
     | '/designs/new'
+    | '/activities/$organizerId/$activityId'
+    | '/activities/$organizerId'
   id:
     | '__root__'
     | '/_site'
@@ -257,6 +281,8 @@ export interface FileRouteTypes {
     | '/_site/_account/applications/$organizerId'
     | '/_site/_account/designs/$designId'
     | '/_site/_account/designs/new'
+    | '/_site/_account/activities/$organizerId/$activityId'
+    | '/_site/_account/activities/$organizerId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -405,6 +431,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteAccountDesignsNewRouteImport
       parentRoute: typeof SiteAccountRoute
     }
+    '/_site/_account/activities/$organizerId/': {
+      id: '/_site/_account/activities/$organizerId/'
+      path: '/activities/$organizerId'
+      fullPath: '/activities/$organizerId/'
+      preLoaderRoute: typeof SiteAccountActivitiesOrganizerIdIndexRouteImport
+      parentRoute: typeof SiteAccountRoute
+    }
+    '/_site/_account/activities/$organizerId/$activityId': {
+      id: '/_site/_account/activities/$organizerId/$activityId'
+      path: '/activities/$organizerId/$activityId'
+      fullPath: '/activities/$organizerId/$activityId'
+      preLoaderRoute: typeof SiteAccountActivitiesOrganizerIdActivityIdRouteImport
+      parentRoute: typeof SiteAccountRoute
+    }
   }
 }
 
@@ -413,6 +453,8 @@ interface SiteAccountRouteChildren {
   SiteAccountApplicationsOrganizerIdRoute: typeof SiteAccountApplicationsOrganizerIdRoute
   SiteAccountDesignsDesignIdRoute: typeof SiteAccountDesignsDesignIdRoute
   SiteAccountDesignsNewRoute: typeof SiteAccountDesignsNewRoute
+  SiteAccountActivitiesOrganizerIdActivityIdRoute: typeof SiteAccountActivitiesOrganizerIdActivityIdRoute
+  SiteAccountActivitiesOrganizerIdIndexRoute: typeof SiteAccountActivitiesOrganizerIdIndexRoute
 }
 
 const SiteAccountRouteChildren: SiteAccountRouteChildren = {
@@ -421,6 +463,10 @@ const SiteAccountRouteChildren: SiteAccountRouteChildren = {
     SiteAccountApplicationsOrganizerIdRoute,
   SiteAccountDesignsDesignIdRoute: SiteAccountDesignsDesignIdRoute,
   SiteAccountDesignsNewRoute: SiteAccountDesignsNewRoute,
+  SiteAccountActivitiesOrganizerIdActivityIdRoute:
+    SiteAccountActivitiesOrganizerIdActivityIdRoute,
+  SiteAccountActivitiesOrganizerIdIndexRoute:
+    SiteAccountActivitiesOrganizerIdIndexRoute,
 }
 
 const SiteAccountRouteWithChildren = SiteAccountRoute._addFileChildren(

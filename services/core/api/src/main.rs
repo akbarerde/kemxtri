@@ -279,6 +279,7 @@ async fn serve(
         .merge(auth::router(pool.clone(), &config)?)
         .merge(organizer::router(pool.clone(), &config))
         .merge(kemxtri_api::design::router(pool.clone(), &config))
+        .merge(kemxtri_api::activities::router(pool.clone(), &config))
         .merge(rest::router(pool.clone(), &config, events.clone()))
         .merge(durable::operations(pool.clone(), events.clone()))
         .merge(notifications::operations(pool.clone()))

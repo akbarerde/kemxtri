@@ -1,269 +1,313 @@
+//! Domain rules for Activity publication, visibility, the sale gate and the schedule.
+//! All identifiers and times are synthetic.
+
 use jiff::{Timestamp, civil::date};
 use kemxtri_activities::{
-    Activity, ActivityDetails, ActivityPermission, ActivityRecord, ActivityScope, ActivityStatus,
-    Grant, Membership, OrganizerAccess, SaleAvailability, Schedule, ScheduleError, Verification,
-    Visibility,
+    Activity, ActivityDetails, ActivityScope, ActivityStatus, DraftInput, Refusal,
+    SaleAvailability, Schedule, ScheduleError, TicketType, Verification, Visibility, permission,
+    store::sniff_media,
 };
 use uuid::Uuid;
 
-const APPROVED: Uuid = Uuid::from_u128(1);
-const UNDER_REVIEW: Uuid = Uuid::from_u128(2);
-const APPROVED_ACTIVITY: Uuid = Uuid::from_u128(3);
-const DRAFT_ACTIVITY: Uuid = Uuid::from_u128(4);
-const APPROVED_DECISION: Verification = Verification {
-    organizer_id: APPROVED,
-    approved: true,
-};
-const UNDER_REVIEW_DECISION: Verification = Verification {
-    organizer_id: UNDER_REVIEW,
-    approved: false,
-};
+const ALPHA: Uuid = Uuid::from_u128(1);
+const BETA: Uuid = Uuid::from_u128(2);
+const ALPHA_ACTIVITY: Uuid = Uuid::from_u128(3);
+const BETA_ACTIVITY: Uuid = Uuid::from_u128(4);
 
-const OWNER_GRANTS: [Grant; 5] = [
-    organizer_grant(ActivityPermission::Read),
-    organizer_grant(ActivityPermission::Create),
-    organizer_grant(ActivityPermission::EditDraft),
-    organizer_grant(ActivityPermission::Publish),
-    organizer_grant(ActivityPermission::PayWristbands),
-];
-
-const fn organizer_grant(permission: ActivityPermission) -> Grant {
-    Grant {
-        permission,
-        activity_id: None,
-    }
+fn instant(text: &str) -> Timestamp {
+    text.parse().unwrap()
 }
 
-fn owner_membership(organizer_id: Uuid) -> Membership<'static> {
-    Membership {
+fn approved(organizer_id: Uuid) -> Option<Verification> {
+    Some(Verification {
         organizer_id,
-        grants: &OWNER_GRANTS,
-    }
+        approved: true,
+    })
 }
 
-fn owner_access(organizer_id: Uuid) -> OrganizerAccess<'static> {
-    OrganizerAccess::new(organizer_id, owner_membership(organizer_id)).unwrap()
+fn waiting(organizer_id: Uuid) -> Option<Verification> {
+    Some(Verification {
+        organizer_id,
+        approved: false,
+    })
 }
 
-fn private_draft() -> Activity {
+fn schedule() -> Schedule {
+    Schedule::parse("2027-01-02T19:00", None, "Asia/Jakarta").unwrap()
+}
+
+fn activity(
+    organizer_id: Uuid,
+    activity_id: Uuid,
+    status: ActivityStatus,
+    visibility: Visibility,
+    schedule: Option<Schedule>,
+) -> Activity {
     Activity {
         scope: ActivityScope {
-            organizer_id: UNDER_REVIEW,
-            activity_id: DRAFT_ACTIVITY,
+            organizer_id,
+            activity_id,
         },
-        status: ActivityStatus::Draft,
-        visibility: Visibility::Private,
-        schedule: None,
+        status,
+        visibility,
+        schedule,
     }
 }
 
-fn published() -> Activity {
-    Activity {
-        scope: ActivityScope {
-            organizer_id: APPROVED,
-            activity_id: APPROVED_ACTIVITY,
-        },
-        status: ActivityStatus::Published,
-        visibility: Visibility::Public,
-        schedule: Some(
-            Schedule::from_local(date(2027, 1, 2).at(19, 0, 0, 0), None, "Asia/Jakarta").unwrap(),
-        ),
+fn draft(organizer_id: Uuid, activity_id: Uuid) -> Activity {
+    activity(
+        organizer_id,
+        activity_id,
+        ActivityStatus::Draft,
+        Visibility::Private,
+        Some(schedule()),
+    )
+}
+
+fn details(name: &str) -> ActivityDetails {
+    ActivityDetails {
+        name: name.into(),
+        description: String::new(),
+        location: String::new(),
+        venue: String::new(),
+        has_profile_media: false,
+        has_banner_media: false,
     }
 }
 
-fn sale(scope: ActivityScope) -> SaleAvailability {
+fn published(organizer_id: Uuid, activity_id: Uuid) -> Activity {
+    activity(
+        organizer_id,
+        activity_id,
+        ActivityStatus::Published,
+        Visibility::Public,
+        Some(schedule()),
+    )
+}
+
+fn sale(scope: ActivityScope, open: &str, close: &str, tickets: bool) -> SaleAvailability {
     SaleAvailability {
         scope,
-        window: instant("2026-12-01T00:00:00Z")..instant("2027-01-02T12:00:00Z"),
-        has_available_tickets: true,
-    }
-}
-
-fn instant(value: &str) -> Timestamp {
-    value.parse().unwrap()
-}
-
-#[test]
-fn switching_organizers_rechecks_membership_and_approval() {
-    // One synthetic user owns both organizers.
-    let personal_owner = owner_access(APPROVED);
-    let organization_owner = owner_access(UNDER_REVIEW);
-    let mut personal_draft = published();
-    personal_draft.status = ActivityStatus::Draft;
-    personal_draft.visibility = Visibility::Private;
-    let organization_draft = private_draft();
-
-    assert!(personal_draft.can_publish(&personal_owner, Some(APPROVED_DECISION)));
-    assert!(personal_draft.can_pay_wristbands(&personal_owner, Some(APPROVED_DECISION)));
-    assert!(OrganizerAccess::new(UNDER_REVIEW, owner_membership(APPROVED)).is_none());
-    assert!(!personal_draft.can_read_in_organizer(&organization_owner));
-    assert!(!personal_draft.can_publish(&organization_owner, Some(APPROVED_DECISION)));
-    assert!(!personal_draft.can_pay_wristbands(&organization_owner, Some(APPROVED_DECISION)));
-    assert!(!organization_draft.can_read_in_organizer(&personal_owner));
-    assert!(organization_owner.can_create_draft());
-    assert!(organization_draft.can_read_in_organizer(&organization_owner));
-    assert!(organization_draft.can_edit_draft(&organization_owner));
-
-    for verification in [Some(UNDER_REVIEW_DECISION), Some(APPROVED_DECISION), None] {
-        assert!(!organization_draft.can_publish(&organization_owner, verification));
-        assert!(!organization_draft.can_pay_wristbands(&organization_owner, verification));
+        window: instant(open)..instant(close),
+        has_available_tickets: tickets,
     }
 }
 
 #[test]
-fn a_private_draft_requires_grants_for_that_activity() {
-    let activity = private_draft();
-    let grants = [
-        Grant {
-            permission: ActivityPermission::Read,
-            activity_id: Some(DRAFT_ACTIVITY),
-        },
-        Grant {
-            permission: ActivityPermission::EditDraft,
-            activity_id: Some(APPROVED_ACTIVITY),
-        },
-        Grant {
-            permission: ActivityPermission::Create,
-            activity_id: Some(DRAFT_ACTIVITY),
-        },
-    ];
-    let member = |grants| {
-        OrganizerAccess::new(
-            UNDER_REVIEW,
-            Membership {
-                organizer_id: UNDER_REVIEW,
-                grants,
-            },
-        )
-        .unwrap()
-    };
-
-    assert!(activity.can_read_in_organizer(&member(&grants)));
-    assert!(!activity.can_edit_draft(&member(&grants)));
-    assert!(!member(&grants).can_create_draft());
-    assert!(!activity.can_read_in_organizer(&member(&[])));
-
-    let other_activity = Activity {
-        scope: ActivityScope {
-            activity_id: APPROVED_ACTIVITY,
-            ..activity.scope
-        },
-        ..private_draft()
-    };
-    assert!(!other_activity.can_read_in_organizer(&member(&grants)));
-    assert!(other_activity.can_edit_draft(&member(&grants)));
-}
-
-#[test]
-fn approval_does_not_grant_publication_or_wristband_payment_permissions() {
-    let mut activity = published();
-    activity.status = ActivityStatus::Draft;
-    activity.visibility = Visibility::Private;
-    let grants = [organizer_grant(ActivityPermission::Read)];
-    let access = OrganizerAccess::new(
-        APPROVED,
-        Membership {
-            organizer_id: APPROVED,
-            grants: &grants,
-        },
-    )
-    .unwrap();
-
-    assert!(activity.can_read_in_organizer(&access));
-    assert!(!activity.can_edit_draft(&access));
-    assert!(!activity.can_publish(&access, Some(APPROVED_DECISION)));
-    assert!(!activity.can_pay_wristbands(&access, Some(APPROVED_DECISION)));
-}
-
-#[test]
-fn draft_projection_returns_details_only_to_the_authorized_organizer() {
-    let mut record = ActivityRecord {
-        activity: private_draft(),
-        details: ActivityDetails {
-            name: "Private fixture".into(),
-            description: String::new(),
-            location: String::new(),
-            venue: String::new(),
-            profile_media_id: Some(Uuid::from_u128(5)),
-            banner_media_id: None,
-        },
-        revision: 1,
-    };
-    let owner = owner_access(UNDER_REVIEW);
-
-    assert!(record.draft_projection(&owner_access(APPROVED)).is_none());
-    let draft = record.draft_projection(&owner).unwrap();
-    assert_eq!(draft.details.name, "Private fixture");
-    assert_eq!(draft.details.profile_media_id, Some(Uuid::from_u128(5)));
-    assert_eq!(draft.revision, 1);
-
-    record.activity.visibility = Visibility::Public;
-    assert!(record.draft_projection(&owner).is_none());
-    assert!(!record.activity.can_edit_draft(&owner));
-}
-
-#[test]
-fn main_requires_a_published_public_activity_with_a_schedule() {
-    let mut activity = published();
-    let sale = sale(activity.scope);
-    let now = sale.window.start;
-    let verification = Some(APPROVED_DECISION);
-
-    assert!(activity.is_on_sale(verification, Some(&sale), now));
-    for status in [
+fn a_draft_publishes_only_with_current_approval_a_name_and_a_schedule() {
+    let draft = draft(ALPHA, ALPHA_ACTIVITY);
+    let named = details("Fixture Festival");
+    assert_eq!(draft.check_publish(&named, approved(ALPHA)), Ok(()));
+    // Under review, no decision, a decision for another organizer, or one that was withdrawn.
+    for verification in [waiting(ALPHA), None, approved(BETA), waiting(BETA)] {
+        assert_eq!(
+            draft.check_publish(&named, verification),
+            Err(Refusal::NotApproved)
+        );
+    }
+    assert_eq!(
+        draft.check_publish(&details("  "), approved(ALPHA)),
+        Err(Refusal::NameRequired)
+    );
+    let unscheduled = activity(
+        ALPHA,
+        ALPHA_ACTIVITY,
         ActivityStatus::Draft,
+        Visibility::Private,
+        None,
+    );
+    assert_eq!(
+        unscheduled.check_publish(&named, approved(ALPHA)),
+        Err(Refusal::ScheduleRequired)
+    );
+}
+
+#[test]
+fn only_a_private_draft_publishes_or_accepts_edits() {
+    let named = details("Fixture Festival");
+    for status in [
+        ActivityStatus::Published,
         ActivityStatus::Completed,
         ActivityStatus::Archived,
         ActivityStatus::Cancelled,
     ] {
-        activity.status = status;
-        assert!(!activity.is_on_sale(verification, Some(&sale), now));
+        let finished = activity(
+            ALPHA,
+            ALPHA_ACTIVITY,
+            status,
+            Visibility::Public,
+            Some(schedule()),
+        );
+        assert!(!finished.can_edit(), "{status:?}");
+        assert_eq!(
+            finished.check_publish(&named, approved(ALPHA)),
+            Err(Refusal::NotDraft)
+        );
     }
-    activity.status = ActivityStatus::Published;
-    activity.visibility = Visibility::Private;
-    assert!(!activity.is_on_sale(verification, Some(&sale), now));
-    activity.visibility = Visibility::Public;
-    activity.schedule = None;
-    assert!(!activity.is_on_sale(verification, Some(&sale), now));
+    assert!(draft(ALPHA, ALPHA_ACTIVITY).can_edit());
 }
 
 #[test]
-fn main_requires_current_approval_and_sale_data_for_the_same_activity() {
-    let activity = published();
-    let mut sale = sale(activity.scope);
-    let now = sale.window.start;
-    let verification = Some(APPROVED_DECISION);
-
-    assert!(!activity.is_on_sale(None, Some(&sale), now));
-    assert!(!activity.is_on_sale(Some(UNDER_REVIEW_DECISION), Some(&sale), now));
-    let revoked = Verification {
-        approved: false,
-        ..APPROVED_DECISION
-    };
-    assert!(!activity.is_on_sale(Some(revoked), Some(&sale), now));
-    assert!(!activity.is_on_sale(verification, None, now));
-    sale.scope.activity_id = DRAFT_ACTIVITY;
-    assert!(!activity.is_on_sale(verification, Some(&sale), now));
-    sale.scope = ActivityScope {
-        organizer_id: UNDER_REVIEW,
-        ..activity.scope
-    };
-    assert!(!activity.is_on_sale(verification, Some(&sale), now));
-    sale.scope = activity.scope;
-    sale.has_available_tickets = false;
-    assert!(!activity.is_on_sale(verification, Some(&sale), now));
+fn visibility_changes_need_a_published_activity_and_current_approval() {
+    let live = published(ALPHA, ALPHA_ACTIVITY);
+    assert_eq!(live.check_visibility(approved(ALPHA)), Ok(()));
+    assert_eq!(
+        live.check_visibility(waiting(ALPHA)),
+        Err(Refusal::NotApproved)
+    );
+    assert_eq!(
+        draft(ALPHA, ALPHA_ACTIVITY).check_visibility(approved(ALPHA)),
+        Err(Refusal::NotPublished)
+    );
 }
 
 #[test]
-fn main_includes_the_sale_start_and_excludes_the_sale_end() {
-    let activity = published();
-    let sale = sale(activity.scope);
-    let on_sale = |now| activity.is_on_sale(Some(APPROVED_DECISION), Some(&sale), now);
+fn wristband_payment_follows_the_current_approval_not_the_draft_state() {
+    let draft = draft(ALPHA, ALPHA_ACTIVITY);
+    assert!(draft.can_pay_wristbands(approved(ALPHA)));
+    assert!(!draft.can_pay_wristbands(waiting(ALPHA)));
+    assert!(!draft.can_pay_wristbands(None));
+    assert!(!draft.can_pay_wristbands(approved(BETA)));
+}
 
-    assert!(!on_sale(instant("2026-11-30T23:59:59Z")));
-    assert!(on_sale(sale.window.start));
-    assert!(on_sale(instant("2027-01-02T18:59:59+07:00")));
-    assert!(!on_sale(sale.window.end));
+#[test]
+fn the_sale_gate_needs_every_condition_for_the_same_activity() {
+    let live = published(ALPHA, ALPHA_ACTIVITY);
+    let open = sale(
+        live.scope,
+        "2026-12-01T00:00:00Z",
+        "2027-01-01T00:00:00Z",
+        true,
+    );
+    let now = instant("2026-12-15T00:00:00Z");
+    assert!(live.is_on_sale(approved(ALPHA), Some(&open), now));
+
+    assert!(!live.is_on_sale(None, Some(&open), now));
+    assert!(!live.is_on_sale(waiting(ALPHA), Some(&open), now));
+    assert!(!live.is_on_sale(approved(BETA), Some(&open), now));
+    assert!(!live.is_on_sale(approved(ALPHA), None, now));
+    let no_tickets = sale(
+        live.scope,
+        "2026-12-01T00:00:00Z",
+        "2027-01-01T00:00:00Z",
+        false,
+    );
+    assert!(!live.is_on_sale(approved(ALPHA), Some(&no_tickets), now));
+    // Sale data of another organizer's Activity or the same organizer's other Activity.
+    for scope in [
+        ActivityScope {
+            organizer_id: BETA,
+            activity_id: ALPHA_ACTIVITY,
+        },
+        ActivityScope {
+            organizer_id: ALPHA,
+            activity_id: BETA_ACTIVITY,
+        },
+    ] {
+        let foreign = sale(scope, "2026-12-01T00:00:00Z", "2027-01-01T00:00:00Z", true);
+        assert!(!live.is_on_sale(approved(ALPHA), Some(&foreign), now));
+    }
+}
+
+#[test]
+fn the_sale_window_includes_its_start_and_excludes_its_end() {
+    let live = published(ALPHA, ALPHA_ACTIVITY);
+    let window = sale(
+        live.scope,
+        "2026-12-01T00:00:00Z",
+        "2027-01-01T00:00:00Z",
+        true,
+    );
+    let at = |text: &str| live.is_on_sale(approved(ALPHA), Some(&window), instant(text));
+    assert!(!at("2026-11-30T23:59:59Z"));
+    assert!(at("2026-12-01T00:00:00Z"));
+    assert!(at("2026-12-31T23:59:59Z"));
+    assert!(!at("2027-01-01T00:00:00Z"));
+}
+
+#[test]
+fn drafts_private_listings_and_finished_activities_are_never_on_sale() {
+    let now = instant("2026-12-15T00:00:00Z");
+    let cases = [
+        activity(
+            ALPHA,
+            ALPHA_ACTIVITY,
+            ActivityStatus::Draft,
+            Visibility::Private,
+            Some(schedule()),
+        ),
+        activity(
+            ALPHA,
+            ALPHA_ACTIVITY,
+            ActivityStatus::Published,
+            Visibility::Private,
+            Some(schedule()),
+        ),
+        activity(
+            ALPHA,
+            ALPHA_ACTIVITY,
+            ActivityStatus::Published,
+            Visibility::Public,
+            None,
+        ),
+        activity(
+            ALPHA,
+            ALPHA_ACTIVITY,
+            ActivityStatus::Cancelled,
+            Visibility::Public,
+            Some(schedule()),
+        ),
+        activity(
+            ALPHA,
+            ALPHA_ACTIVITY,
+            ActivityStatus::Completed,
+            Visibility::Public,
+            Some(schedule()),
+        ),
+        activity(
+            ALPHA,
+            ALPHA_ACTIVITY,
+            ActivityStatus::Archived,
+            Visibility::Public,
+            Some(schedule()),
+        ),
+    ];
+    for case in cases {
+        let open = sale(
+            case.scope,
+            "2026-12-01T00:00:00Z",
+            "2027-01-01T00:00:00Z",
+            true,
+        );
+        assert!(
+            !case.is_on_sale(approved(ALPHA), Some(&open), now),
+            "{:?} {:?}",
+            case.status,
+            case.visibility
+        );
+    }
+}
+
+#[test]
+fn switching_organizers_does_not_carry_approval_or_grants_over() {
+    // The same account owns both organizers. Alpha is approved and Beta is under review:
+    // the decision, not the account, is what the gate reads.
+    let alpha = published(ALPHA, ALPHA_ACTIVITY);
+    let beta = published(BETA, BETA_ACTIVITY);
+    let window = |activity: &Activity| {
+        sale(
+            activity.scope,
+            "2026-12-01T00:00:00Z",
+            "2027-01-01T00:00:00Z",
+            true,
+        )
+    };
+    let now = instant("2026-12-15T00:00:00Z");
+    assert!(alpha.is_on_sale(approved(ALPHA), Some(&window(&alpha)), now));
+    assert!(!beta.is_on_sale(waiting(BETA), Some(&window(&beta)), now));
+    assert!(!beta.is_on_sale(approved(ALPHA), Some(&window(&beta)), now));
+    // The owner's draft grants are separate from publication, which follows approval.
+    assert!(!permission::OWNER_DRAFT.contains(&permission::PUBLISH));
 }
 
 #[test]
@@ -279,19 +323,35 @@ fn schedule_round_trips_utc_and_the_activity_zone_across_midnight() {
     let restored = Schedule::from_instants(start_utc, Some(end_utc), "Asia/Jakarta").unwrap();
     assert_eq!(restored.start().datetime(), start);
     assert_eq!(restored.end().unwrap().datetime(), end);
-    assert_eq!(
-        restored.start().time_zone().iana_name(),
-        Some("Asia/Jakarta")
-    );
+    assert_eq!(restored.zone_name(), "Asia/Jakarta");
+}
+
+#[test]
+fn client_text_is_wall_time_in_the_zone_or_an_exact_instant() {
+    let local =
+        Schedule::parse("2027-01-02T00:30", Some("2027-01-02T02:00"), "Asia/Jakarta").unwrap();
+    let exact = Schedule::parse(
+        "2027-01-01T17:30:00Z",
+        Some("2027-01-02T02:00:00+07:00"),
+        "Asia/Jakarta",
+    )
+    .unwrap();
+    assert_eq!(local, exact);
+    assert_eq!(local.start_instant(), instant("2027-01-01T17:30:00Z"));
+    assert_eq!(local.end_instant(), Some(instant("2027-01-01T19:00:00Z")));
 }
 
 #[test]
 fn schedule_rejects_invalid_zones_reversed_dates_and_ambiguous_wall_time() {
     let start = date(2027, 1, 2).at(19, 0, 0, 0);
     let earlier = date(2027, 1, 2).at(18, 0, 0, 0);
-    for invalid_zone in ["Asia/Unknown", "Etc/Unknown"] {
+    for invalid_zone in ["Asia/Unknown", "Etc/Unknown", "", "+07:00"] {
         assert!(matches!(
             Schedule::from_local(start, None, invalid_zone),
+            Err(ScheduleError::InvalidTimeZone)
+        ));
+        assert!(matches!(
+            Schedule::parse("2027-01-02T19:00", None, invalid_zone),
             Err(ScheduleError::InvalidTimeZone)
         ));
     }
@@ -299,14 +359,117 @@ fn schedule_rejects_invalid_zones_reversed_dates_and_ambiguous_wall_time() {
         Schedule::from_local(start, Some(earlier), "Asia/Jakarta"),
         Err(ScheduleError::EndBeforeStart)
     ));
-
-    for ambiguous in [
-        date(2027, 3, 14).at(2, 30, 0, 0),
-        date(2027, 11, 7).at(1, 30, 0, 0),
-    ] {
+    assert!(matches!(
+        Schedule::parse("2027-01-02T19:00", Some("2027-01-02T18:00"), "Asia/Jakarta"),
+        Err(ScheduleError::EndBeforeStart)
+    ));
+    for garbage in ["", "tomorrow", "2027-13-40T00:00", "2027-01-02"] {
         assert!(matches!(
-            Schedule::from_local(ambiguous, None, "America/New_York"),
+            Schedule::parse(garbage, None, "Asia/Jakarta"),
             Err(ScheduleError::InvalidLocalTime)
         ));
     }
+
+    // An hour a DST change skips or repeats needs an exact instant.
+    for ambiguous in ["2027-03-14T02:30", "2027-11-07T01:30"] {
+        assert!(matches!(
+            Schedule::parse(ambiguous, None, "America/New_York"),
+            Err(ScheduleError::InvalidLocalTime)
+        ));
+    }
+    let repeated_first =
+        Schedule::parse("2027-11-07T01:30:00-04:00", None, "America/New_York").unwrap();
+    let repeated_second =
+        Schedule::parse("2027-11-07T01:30:00-05:00", None, "America/New_York").unwrap();
+    assert_eq!(
+        repeated_second.start_instant().as_second() - repeated_first.start_instant().as_second(),
+        3600
+    );
+}
+
+fn input() -> DraftInput {
+    DraftInput {
+        name: "  Fixture Festival  ".into(),
+        description: "Line one\nLine two".into(),
+        location: "Fixture City".into(),
+        venue: "Fixture Hall".into(),
+        schedule: Some(schedule()),
+        tickets: vec![TicketType {
+            name: "Regular".into(),
+            price_idr: 150_000,
+            quantity: 100,
+            sale_start: instant("2026-12-01T00:00:00Z"),
+            sale_end: instant("2027-01-01T00:00:00Z"),
+        }],
+    }
+}
+
+#[test]
+fn draft_input_is_trimmed_and_bounded() {
+    let clean = input().normalized().unwrap();
+    assert_eq!(clean.name, "Fixture Festival");
+    assert_eq!(clean.description, "Line one\nLine two");
+
+    let mut long_name = input();
+    long_name.name = "n".repeat(121);
+    assert_eq!(long_name.normalized().unwrap_err().field, "name");
+
+    let mut control = input();
+    control.venue = "Hall\u{7}".into();
+    assert_eq!(control.normalized().unwrap_err().field, "venue");
+
+    let mut line_break_in_name = input();
+    line_break_in_name.name = "A\nB".into();
+    assert_eq!(line_break_in_name.normalized().unwrap_err().field, "name");
+
+    // A draft may be saved before it has a name.
+    let mut blank = input();
+    blank.name = "   ".into();
+    assert_eq!(blank.normalized().unwrap().name, "");
+}
+
+#[test]
+fn ticket_types_are_bounded_and_have_ordered_sale_windows() {
+    let mut free = input();
+    free.tickets[0].price_idr = 0;
+    assert!(free.normalized().is_ok());
+
+    for break_it in [
+        (|i: &mut DraftInput| i.tickets[0].price_idr = -1) as fn(&mut DraftInput),
+        |i| i.tickets[0].price_idr = 100_000_001,
+        |i| i.tickets[0].quantity = 0,
+        |i| i.tickets[0].quantity = 1_000_001,
+        |i| i.tickets[0].name = "  ".into(),
+        |i| i.tickets[0].sale_end = i.tickets[0].sale_start,
+        |i| i.tickets[0].sale_end = instant("2026-11-01T00:00:00Z"),
+        |i| i.tickets = vec![i.tickets[0].clone(); 21],
+    ] {
+        let mut broken = input();
+        break_it(&mut broken);
+        assert_eq!(broken.normalized().unwrap_err().field, "tickets");
+    }
+    let mut twenty = input();
+    twenty.tickets = vec![twenty.tickets[0].clone(); 20];
+    assert!(twenty.normalized().is_ok());
+}
+
+#[test]
+fn images_are_accepted_by_their_bytes_and_never_by_the_declared_type_alone() {
+    let png = b"\x89PNG\r\n\x1a\nrest";
+    let jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0, 0];
+    let webp = b"RIFF\x10\0\0\0WEBPVP8 ";
+    assert_eq!(sniff_media("image/png", png), Some("image/png"));
+    assert_eq!(sniff_media("IMAGE/PNG ", png), Some("image/png"));
+    assert_eq!(sniff_media("image/jpeg", &jpeg), Some("image/jpeg"));
+    assert_eq!(sniff_media("image/webp", webp), Some("image/webp"));
+    // The declared type must agree with the bytes.
+    assert_eq!(sniff_media("image/jpeg", png), None);
+    // Vector and text content are refused even when declared as an image.
+    assert_eq!(
+        sniff_media("image/png", b"<svg xmlns='http://www.w3.org/2000/svg'/>"),
+        None
+    );
+    assert_eq!(sniff_media("image/svg+xml", b"<svg/>"), None);
+    assert_eq!(sniff_media("image/png", b""), None);
+    assert_eq!(sniff_media("image/webp", b"RIFF\x10\0\0\0WAVEfmt "), None);
 }

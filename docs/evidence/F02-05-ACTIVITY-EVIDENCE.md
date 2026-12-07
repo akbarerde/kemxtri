@@ -1,45 +1,108 @@
-# F02-05 · Bukti pengujian Activity
+# F02-05 · Bukti pengujian Activity privat dan publikasi
 
-## Cakupan persiapan
+Cakupan kode: modul Core `kemxtri-activities` (domain, skema, penyimpanan), rute HTTP Core, halaman kelola di Organizer dan halaman publik di Main. Semua pengenal, akun, gambar, dan nilai pada bukti ini sintetis. Bukti perangkat keras, penyedia nyata, dan VPS tidak diklaim lulus. Sisanya ada di bagian [Sisa untuk G-VPS dan G-UJI](#sisa-untuk-g-vps-dan-g-uji).
 
-Paket `kemxtri-activities` menyediakan keputusan akses Activity untuk Core. Adapter Core perlu mengambil membership aktif pengguna pada organizer yang dipilih, izin efektif dan penugasan yang berlaku, serta keputusan verifikasi terkini. Konteks dibentuk ulang pada setiap permintaan. Penulisan publikasi dan pembuatan instruksi pembayaran perlu memakai keputusan terkini dalam transaksi yang sama dengan perubahan state. Daftar publik dan URL detail memakai syarat penjualan yang sama dari Activity dan ketersediaan tiket yang cocok.
+## Yang dibangun
 
-Visibilitas publik efektif setelah status terbit. Publikasi mengandalkan izin dan persetujuan organizer, sedangkan penjualan juga memerlukan jadwal dengan zona bernama dan tiket tersedia dalam periode jual. Uji memakai periode yang mencakup waktu buka dan berakhir tepat pada waktu tutup. Jadwal menyimpan instan absolut dan zona IANA Activity. Jam lokal yang hilang atau berulang saat peralihan DST memerlukan input dengan instan pasti.
+| Lapisan | Isi | Berkas |
+| --- | --- | --- |
+| Core · domain | Status (`DRAFT`, `PUBLISHED`, …), visibilitas privat/publik, aturan sunting hanya pada draf, `check_publish` (nama, jadwal, persetujuan organizer), gerbang penjualan publik (terbit, publik, jadwal, organizer disetujui, tiket dibuka pada `now`; mulai termasuk, selesai tidak termasuk), jadwal berzona IANA yang menolak jam ambigu atau hilang saat DST | [lib.rs](../../services/core/modules/activities/src/lib.rs) · [schedule.rs](../../services/core/modules/activities/src/schedule.rs) |
+| Core · skema | Migrasi `activities` v1: kolom status, visibilitas, nama, deskripsi, lokasi, venue, jadwal, zona, revisi; CHECK (draf selalu privat, terbit harus lengkap); tabel `activities.media`, `ticketing.ticket_types`, `activities.create_operations` (kunci idempotensi); izin `activities.publish` dipasang dan dicabut oleh trigger mengikuti keputusan persetujuan organizer | [schema.sql](../../services/core/modules/activities/src/schema.sql) |
+| Core · penyimpanan | Buat draf idempoten, simpan draf dengan revisi (konflik 409), terbitkan, ubah visibilitas, media (PNG/JPEG/WebP, dicek isi byte, maks 2 MiB), kueri publik dengan batas 100, kunci advisory per Activity | [store.rs](../../services/core/modules/activities/src/store.rs) |
+| Core · HTTP | `/api/v1/organizers/{o}/activities…` (sesi + origin sama, izin dari membership organizer terpilih lewat `require_tenant_permission`) dan `/api/v1/activities…` publik tanpa sesi. Respons publik tidak memuat `organizerId`, revisi, atau kuantitas. Media dikirim dengan `nosniff` dan CSP `default-src 'none'; sandbox` | [activities.rs](../../services/core/api/src/activities.rs) · [authorization.rs](../../services/core/api/src/authorization.rs) |
+| Core · izin pemilik | Pemilik mendapat `activities.read/create/edit` dan `wristbands.orders.create`. Pemilik tidak mendapat izin publikasi atau pembayaran dari sini, izin `activities.publish` baru ada setelah aplikasi organizer disetujui | [onboarding.rs](../../services/core/modules/organizer/src/onboarding.rs) |
+| Organizer | Daftar dan buat Activity (kunci idempotensi dipakai ulang sampai berhasil), editor rincian, jadwal berzona, tiket, unggah media, tautan desain gelang, tombol terbitkan dan visibilitas dengan alasan penghalang, pesan galat EN/ID | [activities.ts](../../apps/web/organizer/src/lib/activities.ts) · [activity-editor.tsx](../../apps/web/organizer/src/components/activity-editor.tsx) · [activities-page.tsx](../../apps/web/organizer/src/components/activities-page.tsx) |
+| Main | `/activities` (daftar) dan `/activities/{id}` (detail) membaca API publik dan memformat waktu pada zona Activity dan harga dalam rupiah. Activity yang tidak memenuhi syarat penjualan menghasilkan 404 | [activities-api.ts](../../apps/web/main/src/activities-api.ts) · [activities.tsx](../../apps/web/main/src/activities.tsx) |
 
-## Hasil uji paket · 5 Desember 2026 sekitar 06.03 WIB
+Zona waktu IANA dibundel ke dalam biner (`jiff` dengan `tzdb-bundle-always`), sehingga image Core di Linux tidak bergantung pada paket tzdata sistem.
 
-| Catatan | Nilai |
-| --- | --- |
-| Build | `kemxtri-activities 0.1.0`, profil `test`, perubahan lokal `impl/f02-05` pada basis `a4ed0c184d5f4029ad818efce51571356db0e7a8` |
-| Lingkungan dan penguji | Windows lokal `10.0.26300`, Rust `1.100.0`, Codex |
-| Perintah | `cargo test --locked --offline -p kemxtri-activities --jobs 1` |
-| Hasil aktual | Lulus. `8 passed; 0 failed; 0 ignored`, exit `0`. |
-| Bukti | `activity_policy-3cb0c6300cd19ce4.exe`, [fixture dan asersi](../../services/core/modules/activities/tests/activity_policy.rs). Semua pengenal dan nilai berupa fixture sintetis. |
-
-| Kasus | Hasil aktual |
-| --- | --- |
-| UAT-001 pada domain | Pemilik Personal `…0001` bisa memublikasikan draf dan memulai pembayaran gelang. Setelah memilih Organization `…0002` dalam peninjauan, pemilik bisa membuat, membaca dan mengedit draf privatnya. Akses lintas tenant, grant lama, publikasi dan pembayaran ditolak. |
-| Izin dan penugasan | Grant baca, buat, edit, publikasi dan pembayaran diperiksa sesuai tindakan. Grant pada Activity lain dan persetujuan tanpa izin tindakan ditolak. |
-| Gerbang publik | Activity terbit dan publik dengan jadwal, persetujuan tenant yang cocok dan tiket tersedia lulus. Draf, status terminal, visibilitas privat, data hilang dan data tenant atau Activity lain ditolak. Waktu buka disertakan dan waktu tutup dikecualikan. |
-| Jadwal | `2027-01-02 00:30` di `Asia/Jakarta` tersimpan sebagai `2027-01-01T17:30:00Z` dan dipulihkan ke waktu lokal semula. Zona tidak dikenal, waktu selesai sebelum mulai, serta jam ambigu atau hilang saat DST ditolak. |
-
-## Penyimpanan draf dan proyeksi route
-
-Perluasan skema Activity memakai tabel dan FK dari `202612050001_hub_data.sql`. Identitas Activity yang sudah ada tetap tersimpan. Pembuatan dan pembacaan draf memakai status `DRAFT` dan visibilitas `PRIVATE`. SQL perubahan draf memakai pasangan organizer–Activity dan revisi yang dibaca editor. Core perlu mengambil organizer dari konteks membership aktif yang sudah diperiksa serta memeriksa izin tindakan dan kepemilikan aset media dalam transaksi yang sama.
-
-Route detail publik akan memakai lookup kandidat `PUBLISHED` dan `PUBLIC` dengan jadwal. Core memetakan kandidat ke `ActivityRecord` dan memanggil `public_projection` dengan keputusan verifikasi dan fakta penjualan yang diambil dari data otoritatif. Respons publik memuat nama, deskripsi, lokasi, venue dan jadwal. Referensi aset privat dan revisi tetap menjadi data internal. Migrasi tambahan dan query siap dipakai oleh adapter Core saat integrasi.
-
-Fixture memakai PostgreSQL lokal yang baru diinisialisasi dengan role `f0205_fixture`, port loopback tersendiri dan database `postgres`. Uji memuat skema Auth, DDL dasar F01-03, lalu perluasan Activity dalam satu transaksi yang diakhiri `ROLLBACK`. Untuk mengulang, arahkan `KEMXTRI_F02_05_PSQL` ke executable `psql` dan `KEMXTRI_F02_05_PG_PORT` ke port cluster fixture. Jalankan `cargo test --locked --offline -p kemxtri-activities --jobs 1 -- --include-ignored`.
+## Lingkungan dan penguji
 
 | Catatan | Nilai |
 | --- | --- |
-| Build | `kemxtri-activities 0.1.0`, profil `test`, perubahan lokal `impl/f02-05` pada `7346bf89c522d8b80e881e3e5e449cb65e65f875` |
-| Lingkungan dan penguji | Windows lokal, PostgreSQL 17.12 native, Rust 1.100.0, Codex, 5 Desember 2026 pukul 14.21 WIB |
-| Hasil aktual | Lulus. Sembilan uji domain dan satu uji PostgreSQL, exit `0`. |
-| Bukti | `postgres_activity-01bf7966af58c004.exe`, [uji PostgreSQL](../../services/core/modules/activities/tests/postgres_activity.rs) dan [SQL fixture sintetis](../../services/core/modules/activities/tests/fixtures/postgres_activity.sql). |
+| Basis dan cabang | `impl/f02-05` pada master `3528081f`, perubahan lokal sampai commit akhir |
+| Sistem | Windows 11 Pro `10.0.26300`, Rust `1.100.0`, Node `26.13.1`, pnpm `11.25.0` |
+| Database | PostgreSQL `17.12` di Docker (`postgres:17`), kontainer baru dengan volume unik, role aplikasi non-superuser `kemxtri_app`, tanpa data lama atau arsip |
+| Penguji | Claude Sonnet 5.5 (High), 7 Desember 2026 |
+| Kerja cargo | `CARGO_BUILD_JOBS=1`, `CARGO_TARGET_DIR=D:/Projects/kemxtri/target` |
 
-Identitas Activity `…0003` dari sebelum migrasi tetap ada. Draf organizer `…0002` tersimpan privat bersama jadwal dan referensi media. Lookup dan perubahan melalui organizer `…0001` tidak mendapat baris. Revisi berubah dari 1 ke 2 dan perubahan dengan revisi lama tidak berlaku. Lookup publik mengecualikan draf, Activity privat, tanpa jadwal, dan dibatalkan. Kandidat publik `…0004` hanya menghasilkan proyeksi setelah verifikasi yang cocok dan ketersediaan tiket diberikan dari fixture. Pada waktu penutupan penjualan, proyeksi kembali kosong.
+## Hasil pengujian
 
-## Penerimaan aplikasi
+Hasil rinci tiap gerbang pada commit akhir dicatat di bagian [Gerbang akhir](#gerbang-akhir).
 
-UAT-001 di Organizer, Core dan URL publik Main masih menunggu F02-01 (membership) dan F02-03 (keputusan verifikasi). Penerimaan mencakup penyimpanan metadata Activity, media, venue dan jadwal, penyimpanan draf jenis/harga tiket serta desain gelang, pemeriksaan tenant di route privat, keputusan publikasi dan pembayaran, serta visibilitas URL publik. Bukti penerimaan perlu mencatat versi build, waktu, perangkat, hasil UI dan Core dari fixture dua tenant, serta referensi bukti yang disamarkan sesuai [rencana pengujian](../architecture/TEST-AND-UAT-PLAN.md#persiapan-dan-bukti-pelaksanaan).
+### Uji penerimaan HTTP (UAT-001)
+
+Perintah: `cargo test --offline -j 1 -p kemxtri-api --test f02_05_activities -- --ignored --test-threads=1` dengan `KEMXTRI_F02_05_DATABASE_URL`, `DATABASE_URL`, `DATA_DIR`, `ORGANIZER_DOCUMENT_MAX_BYTES=2097152`. Uji menjalankan router sungguhan di dalam proses terhadap PostgreSQL baru dengan akun sintetis: pemilik Alpha (Personal, disetujui) dan Beta (Organization, dalam peninjauan), pemilik Gamma, pembeli, dan staf.
+
+| Kasus | Hasil yang diperiksa |
+| --- | --- |
+| Izin dan konteks | Tanpa sesi, pembeli, staf, dan pemilik organizer lain ditolak. Penulisan tanpa origin sama ditolak. ID organizer atau Activity asing, tidak dikenal, atau cacat semuanya 403 tanpa membocorkan keberadaan |
+| Draf privat | Organizer dalam peninjauan boleh membuat, membaca, dan menyunting draf serta tiket. Draf tidak muncul di daftar publik dan URL publiknya 404 |
+| Jadwal | `2030-01-02T00:30` `Asia/Jakarta` terbaca kembali sebagai `2030-01-01T17:30:00Z`. Zona buruk dan jam ambigu saat DST ditolak. Instan dengan offset menyelesaikan jam yang dilewati |
+| Media | SVG, tipe berlabel salah, dan berkas melebihi batas ditolak. Berkas yang diterima disajikan dengan `nosniff` dan CSP |
+| Publikasi | Tanpa grant `activities.publish` ditolak. Dengan grant yang diberikan manual saat organizer belum disetujui tetap ditolak (`approvalRequired`). Setelah persetujuan, terbit. Dua permintaan terbit bersamaan menghasilkan satu 200 dan satu 409 |
+| Setelah terbit | Sunting ditolak (`notDraft`). URL publik, daftar, dan media tampil tanpa `organizerId`, revisi, atau kuantitas. Visibilitas privat menyembunyikannya seketika |
+| Gerbang penjualan | Batas jendela tiket pada presisi mikrodetik: buka termasuk, tutup tidak termasuk |
+| Pencabutan | Penolakan aplikasi mencabut grant publikasi dan menyembunyikan Activity pada permintaan berikutnya. Persetujuan ulang memulihkan keduanya. Pencabutan membership atau grant menghentikan akses |
+| Idempotensi dan revisi | Buat dengan `Idempotency-Key` sama menghasilkan satu Activity (201 lalu 200). Revisi kedaluwarsa menghasilkan 409 |
+| Audit | Baris audit `activity_publish` tercatat |
+
+### Regresi pada modul yang disentuh
+
+Tiap uji memakai database baru: `f01_07_tenant_authorization`, `f01_07_access`, `f02_01_onboarding`, `f02_02_verification`, `f02_03_queue`, `f03_03_uid_capacity`, `f01_03_hub_data` (`prepare_legacy_copy` lalu `upgrade_legacy_copy` pada database yang sama, `empty_tenants_and_rollback` pada database kosong lain), dan kontrak `tests/contract/f03-02-design.mjs` (menyisipkan Activity lewat SQL dan menjalankan `f03_02_design_store`). Daftar versi migrasi pada `f01_03_hub_data` kini berakhir dengan `("activities", 1)` dan sidik jari data lama mengecualikan modul `activities`.
+
+### Front end
+
+`node --test apps/web/organizer/tests apps/web/main/tests`: 36 lulus, 0 gagal, termasuk parser ketat respons Core, pengiriman ulang instan tiket yang tidak diubah, validasi formulir, pemakaian ulang kunci idempotensi saat buat ulang, pemetaan kunci galat ke pesan EN dan ID, serta pemformatan waktu dan rupiah di Main. Pengujian ini menemukan satu cacat yang sudah diperbaiki: `Intl.DateTimeFormat` menolak `dateStyle` dikombinasikan dengan `timeZoneName`, sehingga `formatMoment` di Main kini memakai opsi bidang eksplisit. `tsc --noEmit`, ESLint, Prettier, dan `vite build` lulus untuk Organizer dan Main.
+
+## Gerbang akhir
+
+Dijalankan pada kode final, 7 Desember 2026, dengan `CARGO_BUILD_JOBS=1`. Setiap uji PostgreSQL memakai database baru pada kontainer `postgres:17` (17.12) dengan role non-superuser.
+
+| Gerbang | Hasil |
+| --- | --- |
+| `cargo fmt --all --check` | Lulus |
+| `cargo clippy --offline -j 1 -p kemxtri-activities -p kemxtri-api -p kemxtri-organizer --all-targets -- -D warnings` | Lulus, nol peringatan |
+| `cargo test` untuk `kemxtri-activities` (14 uji kebijakan), `kemxtri-organizer` (29), `kemxtri-api --lib` (40) | Lulus, 0 gagal |
+| Penerimaan HTTP `f02_05_activities` | Lulus (1 uji, sekitar 2 detik) |
+| Regresi: `f01_07_tenant_authorization`, `f01_07_access` (6), `f02_01_onboarding`, `f02_02_verification`, `f02_03_queue`, `f03_03_uid_capacity` | Lulus |
+| `f01_03_hub_data`: `prepare_legacy_copy` lalu `upgrade_legacy_copy` (database sama), `empty_tenants_and_rollback` (database kosong lain) | Lulus |
+| Kontrak `tests/contract/f03-02-design.mjs` dengan biner Core sungguhan | Lulus, 9 langkah PASS |
+| `kemxtri-api migrate` dua kali lalu `verify-schema` pada database kosong | Exit 0, `activities v1` tercatat setelah `organizer_onboarding v4`, migrasi kedua tanpa perubahan |
+| Organizer dan Main: `tsc --noEmit`, ESLint, `vite build`, Prettier `--check` | Lulus |
+| `node --test apps/web/organizer/tests apps/web/main/tests` | 39 lulus, 0 gagal |
+
+Pemeriksaan mutasi: gerbang penjualan (organizer disetujui dan tiket dibuka) dihapus sementara dari klausa `WHERE` kueri publik. Uji penerimaan gagal pada asersi daftar publik (0 hasil, seharusnya 1) karena 105 Activity lampau memenuhi batas 100. Kode dikembalikan dan uji lulus lagi.
+
+## Review independen
+
+Dua putaran review Sonnet 5.5 High, hanya-baca, masing-masing sebagai thread review tersendiri.
+
+Putaran 1: CHANGES REQUIRED. Satu P1: daftar publik dipotong batas 100 sebelum gerbang penjualan diterapkan, sehingga 100 Activity lampau yang masih berstatus terbit dapat menutup Activity yang sedang dijual. Delapan P2. Perbaikan:
+
+| Temuan | Perbaikan |
+| --- | --- |
+| P1 batas daftar publik | Syarat disetujui dan tiket dibuka kini ada di `WHERE` sebelum `LIMIT`. Pemeriksaan domain di Rust tetap ada. Uji dengan 105 Activity lampau ditambahkan |
+| P2 deadlock peningkatan kunci dan urutan kunci terhadap keputusan persetujuan | `store::serialize` mengambil kunci per Activity (dan baris aplikasi untuk publikasi) sebelum penjaga izin. `publish` dan `set_visibility` membaca persetujuan sebelum mengunci baris Activity |
+| P2 organizer yang dicabut tidak bisa menarik tayangan | Trigger pencabutan persetujuan menjadikan Activity publik miliknya privat. Persetujuan ulang tidak menayangkannya lagi, organizer melakukannya dengan sengaja |
+| P2 jam DST yang sudah diselesaikan hilang saat simpan ulang, dan tiket tanpa jadwal | Jadwal mengirim kembali instan semula selama nilai dan zona tidak diubah. Tiket tanpa jadwal ditolak dengan pesan EN dan ID tersendiri |
+| P2 publikasi tanpa revisi | `/publish` memuat `revision`. Revisi lain menghasilkan 409 `stale` |
+| P2 tiga salinan grant pemilik | Uji penerimaan membandingkan fungsi SQL, konstanta domain, dan `OWNER_PERMISSIONS` |
+| P2 fokus kontrol unggah | Cincin fokus pada label lewat `peer-focus-visible` |
+| P2 media publik tanpa cache, metadata EXIF | Tidak diubah, dicatat sebagai sisa untuk tahap object storage |
+
+Putaran 2: APPROVED, tanpa P0 atau P1, semua perbaikan terverifikasi. Dua P2 baru diperbaiki sebelum gerbang akhir: pembacaan detail tidak lagi mengunci baris aplikasi (`verification_snapshot`), sehingga tidak bisa saling tunggu dengan keputusan persetujuan, dan mengganti zona waktu tanpa mengubah jam yang tampil tidak lagi menggeser jadwal atau jendela tiket.
+
+## Sisa untuk G-VPS dan G-UJI
+
+Tidak ada yang berikut ini diklaim lulus.
+
+| Sisa | Kriteria lulus | Cara membuktikan nanti |
+| --- | --- | --- |
+| UAT-001 dengan akun nyata di browser | Pemilik Personal terbit dan terlihat di Main, Organization dalam peninjauan hanya menyimpan draf, berpindah organizer tidak membawa izin, URL publik menampilkan Activity yang memenuhi syarat jual | G-UJI: jalankan alur di Edge dan Chrome pada lingkungan staging dengan dua akun nyata, catat versi build, waktu, perangkat, tangkapan layar tersamar |
+| Penyimpanan media di object storage, pemindaian malware, header cache dan pembuangan EXIF | Media tidak lagi tersimpan sebagai `bytea` di PostgreSQL, lolos pemindaian sebelum disajikan, disajikan dengan ETag dan cache publik singkat, dan metadata lokasi EXIF dibuang saat unggah | G-VPS: pasang object storage dan pemindai di VPS, unggah berkas uji EICAR sintetis dan gambar valid, catat penolakan dan penyajian |
+| Stok tiket nyata untuk `has_available_tickets` | Daftar dan detail publik hanya memuat tiket yang masih tersedia | F05: kuantitas dan reservasi dari modul ticketing, uji habis stok pada database baru |
+| Sunting Activity yang sudah terbit | Perubahan setelah terbit memakai alur perubahan terkontrol | F02-06 dan lanjutannya |
+| Marketplace dan checkout Main | Halaman Main mengarahkan ke checkout | F05-01 |
+| Audit aksesibilitas otomatis (axe) di Edge | Tanpa pelanggaran serius pada halaman daftar, editor, dan publik Main | G-UJI: jalankan harness axe pada build staging |
+| Pembayaran gelang dibatasi persetujuan | `can_pay_wristbands` dipakai oleh alur pembayaran saat F03-04 membuat instruksi bayar | F03-04: uji tolak bayar saat organizer belum disetujui |

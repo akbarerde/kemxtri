@@ -42,6 +42,7 @@ kemxtri-postgres = { path = "services/core/platform" }
 kemxtri-production = { path = "services/core/modules/production" }
 kemxtri-project-file = { path = "services/core/modules/project-file" }
 kemxtri-organizer-core = { path = "services/core/modules/organizer-core", default-features = false }
+kemxtri-activities = { path = "services/core/modules/activities" }
 kemxtri-artwork = { path = "services/core/modules/artwork" }
 kemxtri-dataset = { path = "services/core/modules/dataset" }
 kemxtri-export = { path = "services/core/modules/export" }

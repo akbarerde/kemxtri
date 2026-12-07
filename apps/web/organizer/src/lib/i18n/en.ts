@@ -4,6 +4,7 @@ import { account } from "./en/account"
 import { prices } from "./en/prices"
 import { design } from "./en/design"
 import { organizers } from "./en/organizers"
+import { activities } from "./en/activities"
 
 export const en = {
   ...site,
@@ -12,5 +13,6 @@ export const en = {
   ...prices,
   ...design,
   ...organizers,
+  ...activities,
 }
 export type MessageKey = keyof typeof en

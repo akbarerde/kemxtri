@@ -3,6 +3,20 @@ use kemxtri_postgres::{Tx, error::CommandError};
 
 /// Core actions with their required resource scope. Resolve resource IDs from storage.
 pub enum TenantAction<'a> {
+    /// List the organizer's Activities.
+    ListActivities {
+        organizer_id: &'a str,
+    },
+    /// Read one Activity of the organizer, including its private draft.
+    ReadActivity {
+        organizer_id: &'a str,
+        activity_id: &'a str,
+    },
+    /// Edit the draft, its ticket types and its media.
+    EditActivity {
+        organizer_id: &'a str,
+        activity_id: &'a str,
+    },
     CreateActivity {
         organizer_id: &'a str,
     },
@@ -30,13 +44,35 @@ pub fn require_tenant_permission(
     action: TenantAction<'_>,
 ) -> Result<(), CommandError> {
     let (scope, permission) = match action {
-        TenantAction::CreateActivity { organizer_id } => {
-            (organizer(organizer_id), "activities.create")
-        }
+        TenantAction::ListActivities { organizer_id } => (
+            organizer(organizer_id),
+            kemxtri_activities::permission::READ,
+        ),
+        TenantAction::ReadActivity {
+            organizer_id,
+            activity_id,
+        } => (
+            activity(organizer_id, activity_id),
+            kemxtri_activities::permission::READ,
+        ),
+        TenantAction::EditActivity {
+            organizer_id,
+            activity_id,
+        } => (
+            activity(organizer_id, activity_id),
+            kemxtri_activities::permission::EDIT,
+        ),
+        TenantAction::CreateActivity { organizer_id } => (
+            organizer(organizer_id),
+            kemxtri_activities::permission::CREATE,
+        ),
         TenantAction::PublishActivity {
             organizer_id,
             activity_id,
-        } => (activity(organizer_id, activity_id), "activities.publish"),
+        } => (
+            activity(organizer_id, activity_id),
+            kemxtri_activities::permission::PUBLISH,
+        ),
         TenantAction::ChangePayoutBank { organizer_id } => {
             (organizer(organizer_id), "organizers.bank.change")
         }

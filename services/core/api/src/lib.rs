@@ -1,4 +1,5 @@
 pub mod access;
+pub mod activities;
 pub mod auth;
 pub mod authorization;
 pub mod backups;

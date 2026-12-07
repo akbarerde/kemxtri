@@ -1,6 +1,6 @@
 [package]
 name = "kemxtri-activities"
-description = "Activity publication, visibility and schedule rules."
+description = "Activity drafts, publication, visibility and schedule rules."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,7 +8,10 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
-jiff = "0.2.46"
+jiff = { version = "0.2.46", features = ["tzdb-bundle-always"] }
+kemxtri-kernel.workspace = true
+kemxtri-postgres.workspace = true
+postgres.workspace = true
 uuid.workspace = true
 
 [lints]
