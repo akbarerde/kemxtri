@@ -4,7 +4,7 @@
   "version": "../../../package.json",
   "identifier": "id.kemxtri.studio",
   "build": {
-    "devUrl": "http://localhost:3005",
+    "devUrl": "http://localhost:3000",
     "frontendDist": "../dist",
     "beforeDevCommand": "pnpm dev",
     "beforeBuildCommand": "pnpm build"

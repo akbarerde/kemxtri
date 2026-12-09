@@ -43,7 +43,7 @@ pnpm install
 pnpm tauri:studio dev
 ```
 
-`pnpm tauri:studio dev` starts Studio on port 3005. No database, server, or account is needed.
+`pnpm tauri:studio dev` starts Studio on port 3000. No database, server, or account is needed.
 
 ### Build the installer
 
@@ -96,7 +96,7 @@ Run from the repository root. Turborepo runs the JavaScript tasks across all wor
 | `pnpm tauri`        | Shortcut for `pnpm tauri:studio` (`dev`, `build`)                 |
 | `pnpm tauri:studio` | The Tauri CLI for Studio (`dev`, `build`)                         |
 | `pnpm studio:build` | Build the release app and its NSIS installer                      |
-| `pnpm dev`          | Start the frontend dev server (Studio on port 3005)               |
+| `pnpm dev`          | Start the frontend dev server (Studio on port 3000)               |
 | `pnpm build`        | Build all workspaces for production                               |
 | `pnpm typecheck`    | Type-check all workspaces with `tsc --noEmit`                     |
 | `pnpm lint`         | Lint all workspaces with ESLint                                   |
@@ -117,7 +117,7 @@ The [justfile](justfile) lists the common commands (`just install`, `just check`
 ```text
 kemxtri/
 ├── apps/
-│   └── studio/                   # @kemxtri/native-studio: wristband app (Tauri, port 3005)
+│   └── studio/                   # @kemxtri/native-studio: wristband app (Tauri, port 3000)
 │       ├── src/                  #   React frontend: routes/, features/, components/, lib/ (ipc, i18n)
 │       └── src-tauri/            #   crate kemxtri-studio: commands/, workflows/, SQLite store
 ├── services/core/
