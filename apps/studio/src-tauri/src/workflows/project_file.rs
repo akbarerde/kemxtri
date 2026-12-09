@@ -159,42 +159,47 @@ pub fn import_with(
     let project_id = opened.manifest.project.id.clone();
     let name = opened.manifest.project.name.clone();
 
-    // Artwork files first: adding files never harms other projects.
-    add_missing_assets(&mut opened.archive, &state.assets_dir, not_a_project)?;
-
-    let conn = state.lock_db()?;
-    let projects = Projects::new(&conn, &SystemClock);
-    let existing: Option<Vec<String>> = match projects.get_project(&project_id) {
-        Ok(_) => Some(
-            projects
-                .list_wristbands(Some(&project_id))?
-                .into_iter()
-                .map(|w| w.id)
-                .collect(),
-        ),
-        Err(ProjectsError::NotFound { .. }) => None,
-        Err(error) => return Err(error.into()),
-    };
-    if existing.is_some() && !replace {
-        return Err(CommandError::conflict(
-            "file",
-            Message::new("error.projectOnPc").with("name", name.as_str()),
-        ));
-    }
-    // A wristband of the file living in another project here means the
-    // file was not made from this project: importing would take it over.
-    for id in &opened.wristbands {
-        match projects.get_wristband(id) {
-            Ok(here) if here.project_id != project_id => {
-                return Err(CommandError::conflict(
-                    "file",
-                    Message::new("error.wristbandsElsewhere"),
-                ));
-            }
-            Ok(_) | Err(ProjectsError::NotFound { .. }) => {}
+    let existing: Option<Vec<String>> = {
+        let conn = state.lock_db()?;
+        let projects = Projects::new(&conn, &SystemClock);
+        let existing: Option<Vec<String>> = match projects.get_project(&project_id) {
+            Ok(_) => Some(
+                projects
+                    .list_wristbands(Some(&project_id))?
+                    .into_iter()
+                    .map(|w| w.id)
+                    .collect(),
+            ),
+            Err(ProjectsError::NotFound { .. }) => None,
             Err(error) => return Err(error.into()),
+        };
+        if existing.is_some() && !replace {
+            return Err(CommandError::conflict(
+                "file",
+                Message::new("error.projectOnPc").with("name", name.as_str()),
+            ));
         }
-    }
+        // A wristband of the file living in another project here means the
+        // file was not made from this project: importing would take it over.
+        for id in &opened.wristbands {
+            match projects.get_wristband(id) {
+                Ok(here) if here.project_id != project_id => {
+                    return Err(CommandError::conflict(
+                        "file",
+                        Message::new("error.wristbandsElsewhere"),
+                    ));
+                }
+                Ok(_) | Err(ProjectsError::NotFound { .. }) => {}
+                Err(error) => return Err(error.into()),
+            }
+        }
+        existing
+    };
+    // Conflict checks passed against the inspected manifest: only now
+    // install the archive's artwork files (digest-verified), so a rejected
+    // import leaves nothing installed.
+    add_missing_assets(&mut opened.archive, &state.assets_dir, not_a_project)?;
+    let conn = state.lock_db()?;
     // Rows under the incoming wristband IDs are this project's: what a
     // delete left behind (retired codes, export runs) or the copy being
     // replaced. They go, then the file's rows come in.

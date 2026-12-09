@@ -17,8 +17,9 @@ use kemxtri_artwork::{ArtworkKindDto, Artworks};
 use kemxtri_kernel::clock::{Clock, SystemClock};
 use kemxtri_kernel::message::Message;
 use kemxtri_projects::Projects;
-use rusqlite::{Connection, MAIN_DB};
+use rusqlite::{Connection, MAIN_DB, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use time::OffsetDateTime;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
@@ -153,6 +154,212 @@ pub fn inspect(state: &AppState, path: &Path) -> Result<BackupSummaryDto, Comman
     })
 }
 
+/// Print history recorded after the backup was taken: issued codes, export
+/// locks (with their events), and export runs. A whole-database restore
+/// would silently roll these back (the same codes could print again), so
+/// restore re-applies them for wristbands the restored data still holds.
+struct Preserved {
+    codes: Vec<(String, String, String, String, String, i64, Option<i64>)>,
+    locks: Vec<(String, i64, i64)>,
+    events: Vec<(String, String, i64)>,
+    runs: Vec<(String, String, String, String, i64, i64, i64, i64, i64)>,
+}
+
+fn capture_preserved(conn: &Connection) -> Result<Preserved, CommandError> {
+    let codes = {
+        let mut stmt = conn
+            .prepare(
+                "SELECT code, wristband_id, project_id, source, status, issued_at_ms, \
+                 retired_at_ms FROM dataset_issued_codes",
+            )
+            .map_err(DbError::from)?;
+        let rows = stmt
+            .query_map([], |r| {
+                Ok((
+                    r.get(0)?,
+                    r.get(1)?,
+                    r.get(2)?,
+                    r.get(3)?,
+                    r.get(4)?,
+                    r.get(5)?,
+                    r.get(6)?,
+                ))
+            })
+            .map_err(DbError::from)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(DbError::from)?;
+        rows
+    };
+    let locks = {
+        let mut stmt = conn
+            .prepare("SELECT wristband_id, locked_at_ms, exported FROM dataset_locks")
+            .map_err(DbError::from)?;
+        let rows = stmt
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .map_err(DbError::from)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(DbError::from)?;
+        rows
+    };
+    let events = {
+        let mut stmt = conn
+            .prepare("SELECT wristband_id, action, at_ms FROM dataset_lock_events ORDER BY id")
+            .map_err(DbError::from)?;
+        let rows = stmt
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .map_err(DbError::from)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(DbError::from)?;
+        rows
+    };
+    let runs = {
+        let mut stmt = conn
+            .prepare(
+                "SELECT id, wristband_id, project_id, scope, first_row, last_row, \
+                 first_sheet, last_sheet, generated_at_ms FROM export_runs",
+            )
+            .map_err(DbError::from)?;
+        let rows = stmt
+            .query_map([], |r| {
+                Ok((
+                    r.get(0)?,
+                    r.get(1)?,
+                    r.get(2)?,
+                    r.get(3)?,
+                    r.get(4)?,
+                    r.get(5)?,
+                    r.get(6)?,
+                    r.get(7)?,
+                    r.get(8)?,
+                ))
+            })
+            .map_err(DbError::from)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(DbError::from)?;
+        rows
+    };
+    Ok(Preserved {
+        codes,
+        locks,
+        events,
+        runs,
+    })
+}
+
+fn apply_preserved(conn: &Connection, kept: &Preserved) -> Result<(), CommandError> {
+    let tx = conn.unchecked_transaction().map_err(DbError::from)?;
+    let wristband_exists = |id: &str| -> Result<bool, CommandError> {
+        Ok(tx
+            .query_row(
+                "SELECT 1 FROM projects_wristbands WHERE id = ?1",
+                [id],
+                |_| Ok(()),
+            )
+            .optional()
+            .map_err(DbError::from)?
+            .is_some())
+    };
+    for (code, wristband_id, project_id, source, status, issued_at_ms, retired_at_ms) in &kept.codes
+    {
+        if wristband_exists(wristband_id)? {
+            tx.execute(
+                "INSERT OR IGNORE INTO dataset_issued_codes \
+                 (code, wristband_id, project_id, source, status, issued_at_ms, retired_at_ms) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![
+                    code,
+                    wristband_id,
+                    project_id,
+                    source,
+                    status,
+                    issued_at_ms,
+                    retired_at_ms
+                ],
+            )
+            .map_err(DbError::from)?;
+        }
+    }
+    for (wristband_id, locked_at_ms, exported) in &kept.locks {
+        if !wristband_exists(wristband_id)? {
+            continue;
+        }
+        let current = tx
+            .query_row(
+                "SELECT locked_at_ms, exported FROM dataset_locks WHERE wristband_id = ?1",
+                [wristband_id],
+                |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)),
+            )
+            .optional()
+            .map_err(DbError::from)?;
+        let applies = match current {
+            None => true,
+            Some((at_ms, was_exported)) => {
+                *locked_at_ms > at_ms
+                    || (*locked_at_ms == at_ms && *exported == 1 && was_exported == 0)
+            }
+        };
+        if applies {
+            tx.execute(
+                "INSERT INTO dataset_locks (wristband_id, locked_at_ms, exported) \
+                 VALUES (?1, ?2, ?3) \
+                 ON CONFLICT(wristband_id) DO UPDATE SET \
+                 locked_at_ms = excluded.locked_at_ms, exported = excluded.exported",
+                params![wristband_id, locked_at_ms, exported],
+            )
+            .map_err(DbError::from)?;
+            tx.execute(
+                "DELETE FROM dataset_lock_events WHERE wristband_id = ?1",
+                [wristband_id],
+            )
+            .map_err(DbError::from)?;
+            for (event_wristband, action, at_ms) in &kept.events {
+                if event_wristband == wristband_id {
+                    tx.execute(
+                        "INSERT INTO dataset_lock_events (wristband_id, action, at_ms) \
+                         VALUES (?1, ?2, ?3)",
+                        params![event_wristband, action, at_ms],
+                    )
+                    .map_err(DbError::from)?;
+                }
+            }
+        }
+    }
+    for (
+        id,
+        wristband_id,
+        project_id,
+        scope,
+        first_row,
+        last_row,
+        first_sheet,
+        last_sheet,
+        generated_at_ms,
+    ) in &kept.runs
+    {
+        if wristband_exists(wristband_id)? {
+            tx.execute(
+                "INSERT OR IGNORE INTO export_runs \
+                 (id, wristband_id, project_id, scope, first_row, last_row, first_sheet, \
+                 last_sheet, generated_at_ms) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                params![
+                    id,
+                    wristband_id,
+                    project_id,
+                    scope,
+                    first_row,
+                    last_row,
+                    first_sheet,
+                    last_sheet,
+                    generated_at_ms
+                ],
+            )
+            .map_err(DbError::from)?;
+        }
+    }
+    tx.commit().map_err(DbError::from)?;
+    Ok(())
+}
+
 /// Replaces all data with the backup at `path`. The current data is backed
 /// up first; nothing changes unless every step before the swap succeeds.
 pub fn restore(state: &AppState, path: &Path) -> Result<(), CommandError> {
@@ -186,11 +393,15 @@ pub fn restore(state: &AppState, path: &Path) -> Result<(), CommandError> {
     );
     let mut conn = state.lock_db()?;
     write_backup_locked(state, &conn, &safety)?;
+    // Print history recorded after this backup (issued codes, locks, runs)
+    // must not be rolled back by the swap: capture it now, re-apply after.
+    let preserved = capture_preserved(&conn)?;
     // SQLite's backup API copies the pages into the open connection in one
     // transaction: every later command sees the restored data, and a
     // failure leaves the current data as it was.
     conn.restore(MAIN_DB, &opened.db, None::<fn(rusqlite::backup::Progress)>)
         .map_err(DbError::from)?;
+    apply_preserved(&conn, &preserved)?;
     drop(conn);
     startup::log(&format!(
         "Restored {} (made by {} at {} ms); the data before it is in {}",
@@ -473,8 +684,18 @@ pub(crate) fn copy_limited(
     Ok(from.read(&mut [0u8; 1])? == 0)
 }
 
+/// SHA-256 hex of the file at `path`, streamed.
+fn file_sha256(path: &Path) -> io::Result<String> {
+    let mut file = File::open(path)?;
+    let mut hasher = Sha256::new();
+    io::copy(&mut file, &mut hasher)?;
+    Ok(format!("{:x}", hasher.finalize()))
+}
+
 /// Copies the `assets/` entries of `archive` that `assets_dir` lacks;
-/// existing files are kept. Each file goes through a partial name. An
+/// existing files are kept. Each file goes through a partial name, is
+/// installed only when its bytes hash to the name's digest, and the entry
+/// count and total installed bytes stay within the aggregate caps. An
 /// entry past [`MAX_ASSET_BYTES`] fails with `too_large()`.
 pub(crate) fn add_missing_assets(
     archive: &mut ZipArchive<File>,
@@ -504,33 +725,49 @@ pub(crate) fn add_missing_assets(
             return Err(too_large());
         }
         let declared_size = entry.size();
-        let written =
-            File::create(assets_dir.join(format!("{name}.restore.tmp"))).and_then(|mut out| {
-                let whole = copy_limited(&mut entry, &mut out, MAX_ASSET_BYTES)?;
-                out.sync_all()?;
-                Ok(whole)
-            });
         let partial = assets_dir.join(format!("{name}.restore.tmp"));
-        let moved = written.and_then(|whole| {
-            if whole {
-                fs::rename(&partial, &target).map(|()| true)
-            } else {
-                Ok(false)
-            }
+        let whole = File::create(&partial).and_then(|mut out| {
+            let whole = copy_limited(&mut entry, &mut out, MAX_ASSET_BYTES)?;
+            out.sync_all()?;
+            Ok(whole)
         });
-        match moved {
-            Ok(true) => {
-                installed_bytes = installed_bytes.saturating_add(declared_size);
-            }
-            Ok(false) => {
+        let whole = match whole {
+            Ok(whole) => whole,
+            Err(error) => {
                 let _ = fs::remove_file(&partial);
-                return Err(too_large());
+                return Err(file_error(error));
+            }
+        };
+        if !whole {
+            let _ = fs::remove_file(&partial);
+            return Err(too_large());
+        }
+        // The name is a content address: bytes that do not hash to it are
+        // not the artwork the database rows refer to. Reject before rename.
+        let expected = name
+            .split('.')
+            .next()
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        match file_sha256(&partial) {
+            Ok(digest) if digest == expected => {}
+            Ok(_) => {
+                let _ = fs::remove_file(&partial);
+                return Err(file_error(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "asset digest mismatch",
+                )));
             }
             Err(error) => {
                 let _ = fs::remove_file(&partial);
                 return Err(file_error(error));
             }
         }
+        fs::rename(&partial, &target).map_err(|error| {
+            let _ = fs::remove_file(&partial);
+            file_error(error)
+        })?;
+        installed_bytes = installed_bytes.saturating_add(declared_size);
     }
     Ok(())
 }

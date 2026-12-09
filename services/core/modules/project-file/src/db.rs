@@ -3,6 +3,7 @@
 //! Each module owns an ordered list of migration steps. Progress is tracked
 //! per module in `schema_migrations`, so modules can add steps independently.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::time::Duration;
 
@@ -37,6 +38,10 @@ pub enum DbError {
     /// A module is past this app's last step, or unknown to it.
     #[error("This data was saved by a newer KEMXTRI Studio. Install the latest version.")]
     NewerData,
+    /// The stored schema objects do not match the compiled migrations: the
+    /// database claims versions whose DDL it does not actually have.
+    #[error("database schema does not match this version of KEMXTRI Studio")]
+    SchemaMismatch,
 }
 
 /// Modules of the one-PC app that now live on the server. Their tables stay
@@ -196,7 +201,51 @@ pub fn migrate(
             });
         }
     }
+    verify_schema_shape(conn, modules)?;
     Ok(applied)
+}
+
+/// Every schema object the compiled migrations produce, built on a scratch
+/// in-memory database. Claimed `schema_migrations` versions alone are not
+/// proof the DDL exists: an extracted database can claim the maximum
+/// version for every module while carrying shaped tables, views, or
+/// triggers, and migration would then skip every step. Comparing against
+/// the compiled shape catches that; extra tables from retired modules are
+/// tolerated, extra triggers/views are not (valid migrations make none).
+fn verify_schema_shape(conn: &Connection, modules: &[ModuleMigrations]) -> Result<(), DbError> {
+    let expected_conn = Connection::open_in_memory()?;
+    expected_conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS schema_migrations (
+            module TEXT NOT NULL,
+            version INTEGER NOT NULL,
+            applied_at_ms INTEGER NOT NULL,
+            PRIMARY KEY (module, version)
+        ) STRICT;",
+    )?;
+    for module in modules {
+        for &(_, sql) in module.steps {
+            expected_conn.execute_batch(sql)?;
+        }
+    }
+    fn shape(conn: &Connection) -> Result<BTreeSet<(String, String, String, String)>, DbError> {
+        let mut stmt = conn.prepare(
+            "SELECT type, name, tbl_name, COALESCE(sql, '') FROM sqlite_master \
+             WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name",
+        )?;
+        let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+    let expected = shape(&expected_conn)?;
+    let actual = shape(conn)?;
+    let missing = expected.difference(&actual).next().is_some();
+    let rogue = actual
+        .iter()
+        .filter(|(kind, _, _, _)| kind == "trigger" || kind == "view")
+        .any(|object| !expected.contains(object));
+    if missing || rogue {
+        return Err(DbError::SchemaMismatch);
+    }
+    Ok(())
 }
 
 /// The highest applied version per module, ordered by module name.
