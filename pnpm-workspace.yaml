@@ -1,10 +1,7 @@
 packages:
-  - "apps/web/*"
-  - "apps/native/*"
+  - "apps/native/studio"
   - "packages/ui/*"
   - "packages/sdk/*"
-  - "packages/editors/*"
-  - "packages/scanners/*"
   - "packages/config/*"
 
 allowBuilds:

@@ -8,33 +8,19 @@ default:
 install:
     pnpm install --frozen-lockfile
 
-# Start the local PostgreSQL service (port 5433). Needs a root `.env`.
-db:
-    pnpm dev:db
-
-# Run the Core API and the Core Worker (each in its own terminal).
-api:
-    pnpm dev:api
-
-worker:
-    pnpm dev:worker
-
 # The full gate: typecheck, lint, build, format check, Clippy and rustfmt.
 check:
     pnpm check
 
-# Tests of the server workspace (needs PostgreSQL; see services/core/api/README.md).
+# Rust tests for the Studio workspace.
 test:
-    cargo test --workspace --exclude kemxtri-console --exclude kemxtri-studio --locked -j 1
+    cargo test --workspace --locked -j 1
 
-# Regenerate the OpenAPI contract, the TypeScript clients and the IPC bindings.
+# Regenerate the TypeScript API client (from contracts/) and the IPC bindings.
 generate:
-    pnpm api:core
     pnpm api:client
-    pnpm organizer:types
     pnpm bindings
 
-# Build the Windows installers.
+# Build the Studio Windows installer.
 installers:
-    pnpm console:build
     pnpm studio:build

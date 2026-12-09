@@ -10,20 +10,12 @@
     "format": "prettier --write --ignore-path .prettierignore \"**/*.{ts,tsx,js,json,css}\"",
     "format:check": "prettier --check --ignore-path .prettierignore \"**/*.{ts,tsx,js,json,css}\"",
     "typecheck": "turbo typecheck",
-    "tauri": "pnpm --filter @kemxtri/native-console tauri",
     "tauri:studio": "pnpm --filter @kemxtri/native-studio tauri",
-    "console:build": "pnpm --filter @kemxtri/native-console tauri build",
     "studio:build": "pnpm --filter @kemxtri/native-studio tauri build",
-    "rust:lint": "cargo clippy --workspace --all-targets --features kemxtri-api/client-types -- -D warnings && cargo fmt --all --check",
+    "rust:lint": "cargo clippy --workspace --all-targets -- -D warnings && cargo fmt --all --check",
     "check": "turbo run typecheck lint build && pnpm format:check && pnpm rust:lint",
-    "bindings": "pnpm --workspace-concurrency=1 --filter @kemxtri/native-console --filter @kemxtri/native-studio bindings",
-    "dev:db": "docker compose up -d",
-    "dev:api": "cargo run --locked -p kemxtri-api",
-    "dev:worker": "cargo run --locked -p kemxtri-worker",
-    "api:client": "cargo run -q -p kemxtri-api --features client-types --example client",
-    "api:core": "cargo run --locked -q -p kemxtri-api --example openapi && pnpm --filter @kemxtri/api-client generate",
-    "organizer:types": "cargo run -q -p kemxtri-organizer-core --example typescript",
-    "prod:deploy": "node infra/deployment/prod/deploy.mjs"
+    "bindings": "pnpm --filter @kemxtri/native-studio bindings",
+    "api:client": "pnpm --filter @kemxtri/api-client generate"
   },
   "devDependencies": {
     "prettier": "catalog:",

@@ -1,20 +1,24 @@
 [workspace]
 resolver = "3"
+# Studio-only repo: KEMXTRI Studio plus the shared crates it is built from.
+# The full multi-app workspace (Console, web apps, Core API/Worker) is
+# archived under tag `archive/full-products-2026-12-09`.
 members = [
-    "services/core/api",
-    "services/core/worker",
-    "services/core/modules/*",
+    "services/core/modules/artwork",
+    "services/core/modules/dataset",
+    "services/core/modules/engine",
+    "services/core/modules/export",
+    "services/core/modules/merge",
+    "services/core/modules/production",
+    "services/core/modules/project-file",
+    "services/core/modules/projects",
     "services/core/platform",
     "services/core/shared-kernel",
     "apps/native/shared/desktop-session",
-    "apps/native/console/src-tauri",
     "apps/native/studio/src-tauri",
 ]
-# Server builds need neither Tauri nor the native apps; `--workspace` still
-# builds everything.
 default-members = [
-    "services/core/api",
-    "services/core/worker",
+    "apps/native/studio/src-tauri",
 ]
 
 [workspace.package]
@@ -41,20 +45,11 @@ kemxtri-desktop-session = { path = "apps/native/shared/desktop-session" }
 kemxtri-postgres = { path = "services/core/platform" }
 kemxtri-production = { path = "services/core/modules/production" }
 kemxtri-project-file = { path = "services/core/modules/project-file" }
-kemxtri-organizer-core = { path = "services/core/modules/organizer-core", default-features = false }
-kemxtri-activities = { path = "services/core/modules/activities" }
 kemxtri-artwork = { path = "services/core/modules/artwork" }
 kemxtri-dataset = { path = "services/core/modules/dataset" }
 kemxtri-export = { path = "services/core/modules/export" }
-kemxtri-finance = { path = "services/core/modules/finance" }
-kemxtri-inventory = { path = "services/core/modules/inventory" }
 kemxtri-merge = { path = "services/core/modules/merge" }
-kemxtri-partners = { path = "services/core/modules/partners" }
-kemxtri-organizer = { path = "services/core/modules/organizer" }
 kemxtri-projects = { path = "services/core/modules/projects" }
-kemxtri-purchasing = { path = "services/core/modules/purchasing" }
-kemxtri-sales = { path = "services/core/modules/sales" }
-kemxtri-studio-directory = { path = "services/core/modules/studio-directory" }
 
 # External crates
 axum = "0.8"

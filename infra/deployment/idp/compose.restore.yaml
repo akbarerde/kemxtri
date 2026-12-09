@@ -1,5 +1,0 @@
-# Restore check only: the restored provider gets no route out, so it cannot
-# send mail or call Google.
-networks:
-  idp_edge:
-    internal: true
