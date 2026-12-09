@@ -12,7 +12,7 @@ import { useT } from "@/lib/i18n"
 
 /** One, two or three columns by the width of the nearest `@container/main`. */
 const GRID =
-  "grid grid-cols-1 gap-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs @xl/main:grid-cols-2 @5xl/main:grid-cols-3 dark:*:data-[slot=card]:bg-card"
+  "grid grid-cols-1 gap-4 @xl/main:grid-cols-2 @5xl/main:grid-cols-3"
 
 export interface StatCard {
   title: string

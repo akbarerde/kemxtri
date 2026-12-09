@@ -80,7 +80,7 @@ const STATUS_ICONS: Record<WristbandStatusDto, React.ReactNode> = {
   in_progress: <IconLoader />,
   ready_to_export: <IconCircleCheck />,
   exported: (
-    <IconCircleCheckFilled className="fill-green-500 dark:fill-green-400" />
+    <IconCircleCheckFilled className="fill-chart-1" />
   ),
 }
 
@@ -495,7 +495,14 @@ function DeleteWristbandsDialog({
           <AlertDialogTitle>
             {single ? t("wristband.deleteOne") : t("wristband.deleteMany")}
           </AlertDialogTitle>
-          <AlertDialogDescription>{question}</AlertDialogDescription>
+          <AlertDialogDescription>
+            {question}
+            {remove.error && (
+              <span className="mt-2 block text-destructive">
+                {commandErrorMessage(remove.error)}
+              </span>
+            )}
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={remove.isPending}>

@@ -4,7 +4,7 @@ import { IconDownload } from "@tabler/icons-react"
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { toast } from "sonner"
 
-import { HeaderButton } from "@/components/header-button"
+import { Button } from "@kemxtri/ui/components/button"
 import { appInfoQuery } from "@/lib/ipc/queries"
 import { useT } from "@/lib/i18n"
 
@@ -72,19 +72,21 @@ export function UpdateAppButton() {
   if (!release) return null
 
   return (
-    <HeaderButton
-      label={t("update.available", {
+    <Button
+      size="sm"
+      className="mr-1"
+      aria-label={t("update.available", {
         version: release.version,
         current: info?.version ?? "",
       })}
-      className="mr-1"
       onClick={() =>
         void openUrl(release.url).catch(() =>
           toast.error(t("update.failed"))
         )
       }
     >
-      <IconDownload />
-    </HeaderButton>
+      <IconDownload data-icon="inline-start" />
+      {t("update.pill", { version: release.version })}
+    </Button>
   )
 }

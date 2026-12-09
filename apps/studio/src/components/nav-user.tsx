@@ -34,7 +34,7 @@ export function NavUser() {
             render={
               <SidebarMenuButton
                 size="lg"
-                tooltip="KEMXTRI Studio"
+                tooltip={t("nav.helpSettings")}
                 aria-label="KEMXTRI Studio"
                 className="cursor-pointer data-[slot=sidebar-menu-button]:p-1.5!"
               />

@@ -41,8 +41,8 @@ server/cloud dengan cara yang sama.
   file artwork, log, dan backup harian (zip).
 - Mobilitas data hanya lewat file proyek `.kemxtri`
   (export/import) dan file backup.
-- Pengecekan update bersifat manual dari tombol header dan
-  hanya berjalan saat diklik.
+- Pengecekan update berjalan otomatis sekali saat aplikasi dibuka;
+  tombolnya hanya tampil di header bila ada rilis yang lebih baru.
 
 ## Capabilities and Constraints
 

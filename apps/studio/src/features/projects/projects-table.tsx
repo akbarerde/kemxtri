@@ -330,6 +330,11 @@ function DeleteProjectsDialog({ projects, onDone }: DeleteProjectsDialogProps) {
           </AlertDialogTitle>
           <AlertDialogDescription>
             {deleteQuestion(list, t)}
+            {remove.error && (
+              <span className="mt-2 block text-destructive">
+                {commandErrorMessage(remove.error)}
+              </span>
+            )}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
