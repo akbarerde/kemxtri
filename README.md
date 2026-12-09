@@ -93,6 +93,7 @@ Run from the repository root. Turborepo runs the JavaScript tasks across all wor
 
 | Command             | Description                                                       |
 | ------------------- | ----------------------------------------------------------------- |
+| `pnpm tauri`        | Shortcut for `pnpm tauri:studio` (`dev`, `build`)                 |
 | `pnpm tauri:studio` | The Tauri CLI for Studio (`dev`, `build`)                         |
 | `pnpm studio:build` | Build the release app and its NSIS installer                      |
 | `pnpm dev`          | Start the frontend dev server (Studio on port 3005)               |

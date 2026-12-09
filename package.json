@@ -10,6 +10,7 @@
     "format": "prettier --write --ignore-path .prettierignore \"**/*.{ts,tsx,js,json,css}\"",
     "format:check": "prettier --check --ignore-path .prettierignore \"**/*.{ts,tsx,js,json,css}\"",
     "typecheck": "turbo typecheck",
+    "tauri": "pnpm --filter @kemxtri/native-studio tauri",
     "tauri:studio": "pnpm --filter @kemxtri/native-studio tauri",
     "studio:build": "pnpm --filter @kemxtri/native-studio tauri build",
     "rust:lint": "cargo clippy --workspace --all-targets -- -D warnings && cargo fmt --all --check",
