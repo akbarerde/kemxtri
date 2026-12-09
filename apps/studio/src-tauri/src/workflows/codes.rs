@@ -71,10 +71,9 @@ fn entered_codes(
             for &position in &positions {
                 if let Some(cell) = row.cells.get(position)
                     && !cell.is_empty()
+                    && !codes.insert(cell.clone())
                 {
-                    if !codes.insert(cell.clone()) {
-                        duplicates.insert(cell.clone());
-                    }
+                    duplicates.insert(cell.clone());
                 }
             }
         }

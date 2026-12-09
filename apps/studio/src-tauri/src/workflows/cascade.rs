@@ -29,6 +29,7 @@ pub fn delete_wristband(state: &AppState, id: &str) -> Result<(), CommandError> 
     super::codes::delete(&conn, id)?;
     Layouts::new(&conn, &SystemClock).remove(id)?;
     Exports::new(&conn, &SystemClock).remove_wristband(id)?;
+    remove_publications(&conn, &[id.to_owned()], None)?;
     tx.commit()?;
     Ok(())
 }
@@ -52,7 +53,61 @@ pub fn delete_project(state: &AppState, id: &str) -> Result<(), CommandError> {
         layouts.remove(&wristband.id)?;
     }
     Exports::new(&conn, &SystemClock).remove_project(id)?;
+    let ids: Vec<String> = wristbands.iter().map(|w| w.id.clone()).collect();
+    remove_publications(&conn, &ids, Some(id))?;
     tx.commit()?;
+    Ok(())
+}
+
+/// Deletes staged-publication rows (and their `.part` files) for the given
+/// wristbands/project: after deletion, startup recovery can never finish
+/// them (validation needs the live run), so without this they would be
+/// retained, re-logged, and carried into backups indefinitely.
+fn remove_publications(
+    conn: &Connection,
+    wristband_ids: &[String],
+    project_id: Option<&str>,
+) -> Result<(), CommandError> {
+    let rows: Vec<(String, String)> = {
+        let mut stmt = conn
+            .prepare(
+                "SELECT key, value FROM system_settings \
+                 WHERE key LIKE 'studio.runPublication:%'",
+            )
+            .map_err(CommandError::from)?;
+        stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+            .map_err(CommandError::from)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(CommandError::from)?
+    };
+    for (key, value) in rows {
+        let Ok(publication) = serde_json::from_str::<serde_json::Value>(&value) else {
+            continue;
+        };
+        let belongs = publication
+            .get("wristband_id")
+            .and_then(|v| v.as_str())
+            .is_some_and(|id| wristband_ids.iter().any(|w| w == id))
+            || (project_id.is_some()
+                && publication
+                    .get("project_id")
+                    .and_then(|v| v.as_str())
+                    .is_some_and(|id| Some(id) == project_id));
+        if !belongs {
+            continue;
+        }
+        conn.execute("DELETE FROM system_settings WHERE key = ?1", [key])
+            .map_err(CommandError::from)?;
+        for field in ["pdf", "data"] {
+            if let Some(part) = publication
+                .get(field)
+                .and_then(|output| output.get("part"))
+                .and_then(|part| part.as_str())
+            {
+                let _ = std::fs::remove_file(part);
+            }
+        }
+    }
     Ok(())
 }
 

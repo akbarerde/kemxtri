@@ -697,6 +697,10 @@ struct PendingOutput {
     part: PathBuf,
     target: PathBuf,
     digest: String,
+    /// Byte length recorded at write time (0 in rows written by older
+    /// builds); publication hashing never reads past it.
+    #[serde(default)]
+    size: u64,
 }
 
 impl PendingOutput {
@@ -719,6 +723,7 @@ impl PendingOutput {
             part,
             target: path.to_path_buf(),
             digest: format!("{:x}", Sha256::digest(bytes)),
+            size: bytes.len() as u64,
         })
     }
 
@@ -727,6 +732,18 @@ impl PendingOutput {
     }
 
     fn publish(&self, overwrite: bool) -> Result<(), CommandError> {
+        // Live publications stage next to their target (same folder). A
+        // row whose part lives elsewhere did not come from that path:
+        // refuse rather than rename an unrelated file over the target.
+        if self.part.parent() != self.target.parent() {
+            return Err(write_failed(
+                &self.target,
+                &std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    "publication part is outside the target folder",
+                ),
+            ));
+        }
         let (mut file, staged) = match std::fs::File::open(&self.part) {
             Ok(file) => (file, true),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => (
@@ -736,16 +753,20 @@ impl PendingOutput {
             ),
             Err(error) => return Err(write_failed(&self.target, &error)),
         };
+        let limit = if self.size > 0 { self.size } else { u64::MAX };
         let mut digest = Sha256::new();
         let mut buffer = [0; 32 * 1024];
-        loop {
-            let count = file
-                .read(&mut buffer)
-                .map_err(|error| write_failed(&self.target, &error))?;
-            if count == 0 {
-                break;
+        {
+            let mut limited = (&mut file).take(limit.saturating_add(1));
+            loop {
+                let count = limited
+                    .read(&mut buffer)
+                    .map_err(|error| write_failed(&self.target, &error))?;
+                if count == 0 {
+                    break;
+                }
+                digest.update(&buffer[..count]);
             }
-            digest.update(&buffer[..count]);
         }
         drop(file);
         if format!("{:x}", digest.finalize()) != self.digest {
@@ -766,6 +787,34 @@ impl PendingOutput {
             part.disable_cleanup(true);
             part.persist_noclobber(&self.target)
                 .map_err(|error| write_failed(&self.target, &error.error))?;
+        }
+        if staged {
+            // The move is by path: prove the bytes now at the target are
+            // still the recorded ones; remove them if they are not.
+            let mut file = std::fs::File::open(&self.target)
+                .map_err(|error| write_failed(&self.target, &error))?;
+            let mut digest = Sha256::new();
+            let mut buffer = [0; 32 * 1024];
+            let mut limited = (&mut file).take(limit.saturating_add(1));
+            loop {
+                let count = limited
+                    .read(&mut buffer)
+                    .map_err(|error| write_failed(&self.target, &error))?;
+                if count == 0 {
+                    break;
+                }
+                digest.update(&buffer[..count]);
+            }
+            if format!("{:x}", digest.finalize()) != self.digest {
+                let _ = std::fs::remove_file(&self.target);
+                return Err(write_failed(
+                    &self.target,
+                    &std::io::Error::new(
+                        std::io::ErrorKind::InvalidData,
+                        "output changed during publication",
+                    ),
+                ));
+            }
         }
         Ok(())
     }

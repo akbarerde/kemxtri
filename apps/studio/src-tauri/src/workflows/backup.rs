@@ -158,11 +158,14 @@ pub fn inspect(state: &AppState, path: &Path) -> Result<BackupSummaryDto, Comman
 /// locks (with their events), and export runs. A whole-database restore
 /// would silently roll these back (the same codes could print again), so
 /// restore re-applies them for wristbands the restored data still holds.
+type PreservedCode = (String, String, String, String, String, i64, Option<i64>);
+type PreservedRun = (String, String, String, String, i64, i64, i64, i64, i64);
+
 struct Preserved {
-    codes: Vec<(String, String, String, String, String, i64, Option<i64>)>,
+    codes: Vec<PreservedCode>,
     locks: Vec<(String, i64, i64)>,
     events: Vec<(String, String, i64)>,
-    runs: Vec<(String, String, String, String, i64, i64, i64, i64, i64)>,
+    runs: Vec<PreservedRun>,
 }
 
 fn capture_preserved(conn: &Connection) -> Result<Preserved, CommandError> {
@@ -173,44 +176,38 @@ fn capture_preserved(conn: &Connection) -> Result<Preserved, CommandError> {
                  retired_at_ms FROM dataset_issued_codes",
             )
             .map_err(DbError::from)?;
-        let rows = stmt
-            .query_map([], |r| {
-                Ok((
-                    r.get(0)?,
-                    r.get(1)?,
-                    r.get(2)?,
-                    r.get(3)?,
-                    r.get(4)?,
-                    r.get(5)?,
-                    r.get(6)?,
-                ))
-            })
-            .map_err(DbError::from)?
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(DbError::from)?;
-        rows
+        stmt.query_map([], |r| {
+            Ok((
+                r.get(0)?,
+                r.get(1)?,
+                r.get(2)?,
+                r.get(3)?,
+                r.get(4)?,
+                r.get(5)?,
+                r.get(6)?,
+            ))
+        })
+        .map_err(DbError::from)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(DbError::from)?
     };
     let locks = {
         let mut stmt = conn
             .prepare("SELECT wristband_id, locked_at_ms, exported FROM dataset_locks")
             .map_err(DbError::from)?;
-        let rows = stmt
-            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
             .map_err(DbError::from)?
             .collect::<Result<Vec<_>, _>>()
-            .map_err(DbError::from)?;
-        rows
+            .map_err(DbError::from)?
     };
     let events = {
         let mut stmt = conn
             .prepare("SELECT wristband_id, action, at_ms FROM dataset_lock_events ORDER BY id")
             .map_err(DbError::from)?;
-        let rows = stmt
-            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
             .map_err(DbError::from)?
             .collect::<Result<Vec<_>, _>>()
-            .map_err(DbError::from)?;
-        rows
+            .map_err(DbError::from)?
     };
     let runs = {
         let mut stmt = conn
@@ -219,24 +216,22 @@ fn capture_preserved(conn: &Connection) -> Result<Preserved, CommandError> {
                  first_sheet, last_sheet, generated_at_ms FROM export_runs",
             )
             .map_err(DbError::from)?;
-        let rows = stmt
-            .query_map([], |r| {
-                Ok((
-                    r.get(0)?,
-                    r.get(1)?,
-                    r.get(2)?,
-                    r.get(3)?,
-                    r.get(4)?,
-                    r.get(5)?,
-                    r.get(6)?,
-                    r.get(7)?,
-                    r.get(8)?,
-                ))
-            })
-            .map_err(DbError::from)?
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(DbError::from)?;
-        rows
+        stmt.query_map([], |r| {
+            Ok((
+                r.get(0)?,
+                r.get(1)?,
+                r.get(2)?,
+                r.get(3)?,
+                r.get(4)?,
+                r.get(5)?,
+                r.get(6)?,
+                r.get(7)?,
+                r.get(8)?,
+            ))
+        })
+        .map_err(DbError::from)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(DbError::from)?
     };
     Ok(Preserved {
         codes,
@@ -420,8 +415,15 @@ pub fn daily(state: &AppState) {
     let dir = backup_dir(state);
     let target = dir.join(automatic_name(startup::local_now()));
     let result = (|| -> Result<bool, CommandError> {
-        if target.exists() {
-            return Ok(false);
+        // A planted link at today's predictable name must not suppress the
+        // backup: remove the link itself and proceed. A real file (or a
+        // directory) at the name means today's slot is taken.
+        match fs::symlink_metadata(&target) {
+            Ok(meta) if meta.file_type().is_symlink() => {
+                let _ = fs::remove_file(&target);
+            }
+            Ok(_) => return Ok(false),
+            Err(_) => {}
         }
         // An empty database is not worth a slot: after an accident that
         // empties the data, the good backups must not be pushed out.
@@ -477,11 +479,11 @@ fn busy() -> MutexGuard<'static, ()> {
 fn write_backup(state: &AppState, target: &Path) -> Result<(), CommandError> {
     let scratch = Scratch::new(&state.data_dir)?;
     let snapshot = scratch.0.join(DB_ENTRY);
-    let schema = {
+    let (schema, referenced) = {
         let conn = state.lock_db()?;
         take_snapshot(state, &conn, &snapshot)?
     };
-    zip_to(state, target, schema, &snapshot)
+    zip_to(state, target, schema, &snapshot, &referenced)
 }
 
 /// Backs up to `target` with the database already locked by the caller.
@@ -492,8 +494,8 @@ fn write_backup_locked(
 ) -> Result<(), CommandError> {
     let scratch = Scratch::new(&state.data_dir)?;
     let snapshot = scratch.0.join(DB_ENTRY);
-    let schema = take_snapshot(state, conn, &snapshot)?;
-    zip_to(state, target, schema, &snapshot)
+    let (schema, referenced) = take_snapshot(state, conn, &snapshot)?;
+    zip_to(state, target, schema, &snapshot, &referenced)
 }
 
 /// Copies the database to `snapshot`; returns its schema. Artwork files the
@@ -502,18 +504,34 @@ fn take_snapshot(
     state: &AppState,
     conn: &Connection,
     snapshot: &Path,
-) -> Result<BTreeMap<String, u32>, CommandError> {
+) -> Result<(BTreeMap<String, u32>, Vec<String>), CommandError> {
     conn.backup(MAIN_DB, snapshot, None::<fn(rusqlite::backup::Progress)>)
         .map_err(DbError::from)?;
-    for name in referenced_assets(conn, &state.assets_dir)? {
-        if !state.assets_dir.join(&name).is_file() {
+    let referenced = referenced_assets(conn, &state.assets_dir)?;
+    for name in &referenced {
+        if !state.assets_dir.join(name).is_file() {
             startup::log(&format!("Backup: artwork file {name} is missing; skipped"));
         }
     }
-    Ok(applied_migrations(conn)?
-        .into_iter()
-        .map(|m| (m.module, m.version))
-        .collect())
+    Ok((
+        applied_migrations(conn)?
+            .into_iter()
+            .map(|m| (m.module, m.version))
+            .collect(),
+        referenced,
+    ))
+}
+
+/// A staging path next to `target` that no other writer can predict:
+/// `<name>.<pid>-<nanos>.partial`, created exclusively by the caller.
+fn unique_partial(target: &Path) -> PathBuf {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let mut name = target.file_name().unwrap_or_default().to_os_string();
+    name.push(format!(".{}-{}.partial", std::process::id(), nanos));
+    target.with_file_name(name)
 }
 
 /// The manifest, the snapshot and the artwork files, zipped to `target`
@@ -523,6 +541,7 @@ fn zip_to(
     target: &Path,
     schema: BTreeMap<String, u32>,
     snapshot: &Path,
+    referenced: &[String],
 ) -> Result<(), CommandError> {
     let manifest = Manifest {
         app: APP_NAME.into(),
@@ -534,16 +553,17 @@ fn zip_to(
     if let Some(parent) = target.parent() {
         fs::create_dir_all(parent).map_err(file_error)?;
     }
-    let mut partial_name = target.file_name().unwrap_or_default().to_os_string();
-    partial_name.push(".partial");
-    let partial = target.with_file_name(partial_name);
-    let written = zip_backup(
-        &partial,
-        &manifest,
-        snapshot,
-        &asset_files(&state.assets_dir),
-    )
-    .and_then(|()| fs::rename(&partial, target).map_err(file_error));
+    let partial = unique_partial(target);
+    // Only artwork the database still references goes into the portable
+    // zip: files orphaned by a same-session delete wait for the startup
+    // sweep and must not be carried into backups.
+    let keep: std::collections::HashSet<&str> = referenced.iter().map(String::as_str).collect();
+    let assets: Vec<(String, PathBuf)> = asset_files(&state.assets_dir)
+        .into_iter()
+        .filter(|(name, _)| keep.contains(name.as_str()))
+        .collect();
+    let written = zip_backup(&partial, &manifest, snapshot, &assets)
+        .and_then(|()| fs::rename(&partial, target).map_err(file_error));
     if written.is_err() {
         let _ = fs::remove_file(&partial);
     }
@@ -559,7 +579,7 @@ fn zip_backup(
     let deflated = SimpleFileOptions::default()
         .compression_method(CompressionMethod::Deflated)
         .large_file(true);
-    let mut zip = ZipWriter::new(File::create(to).map_err(file_error)?);
+    let mut zip = ZipWriter::new(File::create_new(to).map_err(file_error)?);
     zip.start_file(MANIFEST, deflated).map_err(file_error)?;
     let json = serde_json::to_vec_pretty(manifest).map_err(file_error)?;
     zip.write_all(&json).map_err(file_error)?;
@@ -835,20 +855,44 @@ fn automatic_name(at: OffsetDateTime) -> String {
     )
 }
 
-/// An automatic daily backup's name (not a "before restore" one).
+/// An automatic daily backup's name (not a "before restore" one). The date
+/// must be a real calendar date, so planted far-future names (9999-99-99)
+/// cannot sort ahead of genuine backups and evict them in prune.
 fn is_automatic(name: &str) -> bool {
-    name.strip_prefix(AUTOMATIC_PREFIX)
+    let Some(date) = name
+        .strip_prefix(AUTOMATIC_PREFIX)
         .and_then(|rest| rest.strip_suffix(".zip"))
-        .is_some_and(|date| {
-            date.len() == 10
-                && date.char_indices().all(|(i, c)| {
-                    if i == 4 || i == 7 {
-                        c == '-'
-                    } else {
-                        c.is_ascii_digit()
-                    }
-                })
-        })
+    else {
+        return false;
+    };
+    let pattern_ok = date.len() == 10
+        && date.char_indices().all(|(i, c)| {
+            if i == 4 || i == 7 {
+                c == '-'
+            } else {
+                c.is_ascii_digit()
+            }
+        });
+    if !pattern_ok {
+        return false;
+    }
+    let year: i64 = date[..4].parse().unwrap_or(0);
+    let month: i64 = date[5..7].parse().unwrap_or(0);
+    let day: i64 = date[8..10].parse().unwrap_or(0);
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let days_in_month = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 => {
+            if leap {
+                29
+            } else {
+                28
+            }
+        }
+        _ => 0,
+    };
+    (1..=days_in_month).contains(&day)
 }
 
 /// `2026-11-24 0905`.
@@ -880,7 +924,7 @@ fn unused_path(dir: &Path, stem: &str) -> PathBuf {
 fn prune(dir: &Path) {
     let mut automatic: Vec<_> = zip_files(dir)
         .into_iter()
-        .filter(|(name, _)| is_automatic(name))
+        .filter(|(name, path)| is_automatic(name) && read_manifest(path).is_some())
         .collect();
     automatic.sort_by(|a, b| b.0.cmp(&a.0));
     for (name, path) in automatic.into_iter().skip(KEEP_AUTOMATIC) {

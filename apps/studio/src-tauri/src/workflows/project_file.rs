@@ -265,15 +265,13 @@ pub fn import_with(
         );
         let others: Vec<String> = {
             let mut stmt = conn.prepare(&sql).map_err(DbError::from)?;
-            let rows = stmt
-                .query_map(
-                    params_from_iter(opened.wristbands.iter().chain(opened.wristbands.iter())),
-                    |r| r.get(0),
-                )
-                .map_err(DbError::from)?
-                .collect::<Result<Vec<String>, _>>()
-                .map_err(DbError::from)?;
-            rows
+            stmt.query_map(
+                params_from_iter(opened.wristbands.iter().chain(opened.wristbands.iter())),
+                |r| r.get(0),
+            )
+            .map_err(DbError::from)?
+            .collect::<Result<Vec<String>, _>>()
+            .map_err(DbError::from)?
         };
         for id in &others {
             crate::workflows::codes::note_entered(&conn, id)?;

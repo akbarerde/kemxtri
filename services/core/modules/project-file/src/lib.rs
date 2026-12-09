@@ -184,8 +184,15 @@ impl Snapshot {
         if let Some(parent) = target.parent() {
             fs::create_dir_all(parent).map_err(file_error)?;
         }
+        // Unpredictable staging name next to the target, created
+        // exclusively by zip_project: a planted link at a predictable
+        // `.partial` path can no longer redirect the write.
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
         let mut partial_name = target.file_name().unwrap_or_default().to_os_string();
-        partial_name.push(".partial");
+        partial_name.push(format!(".{}-{}.partial", std::process::id(), nanos));
         let partial = target.with_file_name(partial_name);
         let written = zip_project(&partial, &self.manifest, &self.file_db, &files)
             .and_then(|()| fs::rename(&partial, target).map_err(file_error));
@@ -324,7 +331,7 @@ fn zip_project(
     let deflated = SimpleFileOptions::default()
         .compression_method(CompressionMethod::Deflated)
         .large_file(true);
-    let mut zip = ZipWriter::new(File::create(to).map_err(file_error)?);
+    let mut zip = ZipWriter::new(File::create_new(to).map_err(file_error)?);
     zip.start_file(MANIFEST, deflated).map_err(file_error)?;
     let json = serde_json::to_vec_pretty(manifest).map_err(file_error)?;
     zip.write_all(&json).map_err(file_error)?;

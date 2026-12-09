@@ -51,7 +51,7 @@ pnpm tauri:studio dev
 pnpm studio:build
 ```
 
-This writes `target\release\bundle\nsis\KEMXTRI Studio_<version>_x64-setup.exe`; the version is the root `package.json`'s. The installer is unsigned, installs for the current Windows user (no administrator rights), adds a Start menu shortcut, and carries the WebView2 bootstrapper. Uninstalling keeps the data folder.
+This writes `target\release\bundle\nsis\KEMXTRI Studio_<version>_x64-setup.exe`; the version is the root `package.json`'s. The installer is unsigned, installs for the current Windows user (no administrator rights), adds a Start menu shortcut, and carries the WebView2 bootstrapper. Uninstalling keeps the data folder. Because the installer is unsigned and promoted manually, run `.\scripts\release-checksums.ps1 -InstallerPath <exe>` after building and upload the generated `<name>.exe.sha256` digest beside the installer on the release page; verify downloads against it before installing.
 
 ## Data, backups and logs
 

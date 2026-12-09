@@ -20,17 +20,33 @@ use crate::state::AppState;
 
 /// Starts the desktop app.
 pub fn run() {
-    let Some((data_dir, _replaced)) = startup::data_dir() else {
+    let Some((data_dir, replaced)) = startup::data_dir() else {
         startup::fail("Windows didn't report the AppData folder.");
     };
     let context = tauri::generate_context!();
     // Another KEMXTRI Studio uses this data: hand over to it without
-    // touching the data (no log rotation, no migration).
-    if !startup::claim_instance(&data_dir) {
-        hand_over(context);
-        return;
+    // touching the data (no log rotation, no migration). A lock failure
+    // fails closed with a dialog instead of racing the holder.
+    match startup::claim_instance(&data_dir) {
+        startup::Claim::Held => {}
+        startup::Claim::HeldByOther => {
+            hand_over(context);
+            return;
+        }
+        startup::Claim::Failed(reason) => {
+            startup::init_log(&data_dir);
+            startup::fail(&format!(
+                "Couldn't lock the data folder ({reason}). Another app may be using it, or the folder isn't writable."
+            ));
+        }
     }
     startup::init_log(&data_dir);
+    if replaced {
+        startup::log(&format!(
+            "Warning: KEMXTRI_DATA_DIR is set; using {}",
+            data_dir.display()
+        ));
+    }
     startup::install_panic_log();
     // Before Tauri starts: its event loop would close the error dialog.
     let conn = open_and_migrate(&data_dir.join("kemxtri.db"))

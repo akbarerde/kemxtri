@@ -41,10 +41,21 @@ pub fn data_dir() -> Option<(PathBuf, bool)> {
         .or_else(|| set("APPDATA").map(|dir| (PathBuf::from(dir).join("KEMXTRI Studio"), false)))
 }
 
-/// Takes the data folder for this process. `false` when another KEMXTRI
-/// Console already holds it: that launch must not touch the data. Any
-/// other failure to lock lets the launch go ahead.
-pub fn claim_instance(data_dir: &Path) -> bool {
+/// The outcome of taking the data folder for this process.
+pub enum Claim {
+    /// This process holds the lock.
+    Held,
+    /// Another Studio instance holds it: hand over without touching data.
+    HeldByOther,
+    /// The lock could not be taken or created: fail closed instead of
+    /// running data-tree maintenance alongside the holder.
+    Failed(String),
+}
+
+/// Takes the data folder for this process. `HeldByOther` when another
+/// Studio already holds it; `Failed` when the lock file cannot be
+/// created/opened or locking errors — never proceeds on lock failure.
+pub fn claim_instance(data_dir: &Path) -> Claim {
     let file = fs::create_dir_all(data_dir).and_then(|()| {
         OpenOptions::new()
             .create(true)
@@ -52,16 +63,17 @@ pub fn claim_instance(data_dir: &Path) -> bool {
             .write(true)
             .open(data_dir.join(LOCK_FILE))
     });
-    let Ok(file) = file else {
-        return true;
+    let file = match file {
+        Ok(file) => file,
+        Err(error) => return Claim::Failed(error.to_string()),
     };
     match file.try_lock() {
         Ok(()) => {
             let _ = INSTANCE.set(file);
-            true
+            Claim::Held
         }
-        Err(TryLockError::WouldBlock) => false,
-        Err(TryLockError::Error(_)) => true,
+        Err(TryLockError::WouldBlock) => Claim::HeldByOther,
+        Err(TryLockError::Error(error)) => Claim::Failed(error.to_string()),
     }
 }
 

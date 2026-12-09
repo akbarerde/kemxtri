@@ -3,7 +3,9 @@
 //! work never blocks the window.
 
 use kemxtri_kernel::message::Message;
+use std::io::Write;
 use std::path::Path;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use kemxtri_dataset::{
     AppendCheckDto, ColumnInput, DataDto, EditColumnsInput, RowsPageDto, TablePreviewDto,
@@ -127,12 +129,33 @@ pub async fn export_data_csv(
     path: String,
 ) -> Result<(), CommandError> {
     let csv = dataset::csv(&state, &wristband_id)?;
-    std::fs::write(&path, csv).map_err(|e| {
+    // Write through an unpredictably named sibling created exclusively,
+    // then rename over the target: a planted link at the leaf name is
+    // replaced itself, never written through.
+    let target = Path::new(&path);
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let mut partial_name = target.file_name().unwrap_or_default().to_os_string();
+    partial_name.push(format!(".{}-{}.partial", std::process::id(), nanos));
+    let partial = target.with_file_name(partial_name);
+    let save_error = |e: &std::io::Error| {
+        let _ = std::fs::remove_file(&partial);
         CommandError::validation(
             "file",
             Message::new("error.fileNotSaved").with("detail", e.to_string()),
         )
-    })
+    };
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&partial)
+        .map_err(|e| save_error(&e))?;
+    file.write_all(csv.as_bytes()).map_err(|e| save_error(&e))?;
+    file.sync_all().map_err(|e| save_error(&e))?;
+    drop(file);
+    std::fs::rename(&partial, target).map_err(|e| save_error(&e))
 }
 
 /// Locks editing without recording an export.
