@@ -94,7 +94,22 @@ fn append(dir: &Path, line: &str) -> std::io::Result<()> {
         fs::rename(&path, dir.join(OLD_LOG_FILE))?;
     }
     let mut file = OpenOptions::new().create(true).append(true).open(&path)?;
-    writeln!(file, "{} {line}", timestamp(local_now()))
+    writeln!(file, "{} {}", timestamp(local_now()), sanitize(line))
+}
+
+/// One log record per line: CR/LF from interpolated values (project names,
+/// manifest fields, stored keys) are escaped so they cannot forge entries.
+fn sanitize(line: &str) -> String {
+    let mut out = String::with_capacity(line.len());
+    for ch in line.chars() {
+        match ch {
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            c if c.is_control() && c != '\t' => out.push('?'),
+            c => out.push(c),
+        }
+    }
+    out
 }
 
 /// Logs every panic (with a backtrace) before the default handling.

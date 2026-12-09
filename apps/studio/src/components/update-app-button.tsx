@@ -17,6 +17,16 @@ interface LatestRelease {
   url: string
 }
 
+/** Only ever open release pages on github.com over HTTPS. */
+function isGithubUrl(value: string): boolean {
+  try {
+    const url = new URL(value)
+    return url.protocol === "https:" && url.hostname === "github.com"
+  } catch {
+    return false
+  }
+}
+
 /** Whether `latest` (a tag like `v0.2.0`) is newer than `current` (`0.1.0`). */
 function isNewer(latest: string, current: string): boolean {
   const parse = (value: string) =>
@@ -59,7 +69,12 @@ export function UpdateAppButton() {
       .then((body) => {
         const version = body.tag_name?.replace(/^v/, "") ?? ""
         const url = body.html_url ?? ""
-        if (!cancelled && version && url && isNewer(version, info.version)) {
+        if (
+          !cancelled &&
+          version &&
+          isGithubUrl(url) &&
+          isNewer(version, info.version)
+        ) {
           setRelease({ version, url })
         }
       })

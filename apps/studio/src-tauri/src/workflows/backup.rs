@@ -43,6 +43,10 @@ const TEMP_PREFIX: &str = "tmp-backup-";
 pub(crate) const MAX_DB_BYTES: u64 = 4 << 30;
 /// The most one extracted artwork file may take (imports allow 5 MB).
 pub(crate) const MAX_ASSET_BYTES: u64 = 256 << 20;
+/// The most extracted artwork entries one archive may install.
+pub(crate) const MAX_ASSET_ENTRIES: usize = 10_000;
+/// The most extracted artwork bytes one archive may install in total.
+pub(crate) const MAX_TOTAL_ASSET_BYTES: u64 = 4 << 30;
 
 /// One backup or restore at a time.
 static BUSY: Mutex<()> = Mutex::new(());
@@ -474,6 +478,8 @@ pub(crate) fn add_missing_assets(
     too_large: fn() -> CommandError,
 ) -> Result<(), CommandError> {
     fs::create_dir_all(assets_dir).map_err(file_error)?;
+    let mut installed_entries: usize = 0;
+    let mut installed_bytes: u64 = 0;
     for index in 0..archive.len() {
         let mut entry = archive.by_index(index).map_err(file_error)?;
         let full_name = entry.name().map_err(file_error)?.into_owned();
@@ -484,30 +490,41 @@ pub(crate) fn add_missing_assets(
             continue;
         }
         let target = assets_dir.join(name);
-        if !target.exists() {
-            let partial = assets_dir.join(format!("{name}.restore.tmp"));
-            let written = File::create(&partial).and_then(|mut out| {
+        if target.exists() {
+            continue;
+        }
+        installed_entries += 1;
+        if installed_entries > MAX_ASSET_ENTRIES
+            || installed_bytes.saturating_add(entry.size()) > MAX_TOTAL_ASSET_BYTES
+        {
+            return Err(too_large());
+        }
+        let declared_size = entry.size();
+        let written =
+            File::create(assets_dir.join(format!("{name}.restore.tmp"))).and_then(|mut out| {
                 let whole = copy_limited(&mut entry, &mut out, MAX_ASSET_BYTES)?;
                 out.sync_all()?;
                 Ok(whole)
             });
-            let moved = written.and_then(|whole| {
-                if whole {
-                    fs::rename(&partial, &target).map(|()| true)
-                } else {
-                    Ok(false)
-                }
-            });
-            match moved {
-                Ok(true) => {}
-                Ok(false) => {
-                    let _ = fs::remove_file(&partial);
-                    return Err(too_large());
-                }
-                Err(error) => {
-                    let _ = fs::remove_file(&partial);
-                    return Err(file_error(error));
-                }
+        let partial = assets_dir.join(format!("{name}.restore.tmp"));
+        let moved = written.and_then(|whole| {
+            if whole {
+                fs::rename(&partial, &target).map(|()| true)
+            } else {
+                Ok(false)
+            }
+        });
+        match moved {
+            Ok(true) => {
+                installed_bytes = installed_bytes.saturating_add(declared_size);
+            }
+            Ok(false) => {
+                let _ = fs::remove_file(&partial);
+                return Err(too_large());
+            }
+            Err(error) => {
+                let _ = fs::remove_file(&partial);
+                return Err(file_error(error));
             }
         }
     }

@@ -151,16 +151,18 @@ export function checkColumn(draft: ColumnDraft, rows: number): ColumnCheck {
     }
     case "sequential": {
       const digits = Number(draft.digits || "0")
+      // Validate before building any padStart example: a landed digits value
+      // far outside 1..=6 must not size an allocation on every render.
+      if (digits < 1 || digits > 6) return { error: MESSAGES.digits, example: "" }
       const start = draft.start === "" ? -1 : Number(draft.start)
       const pad = (n: number) =>
-        `${lead(draft.prefix)}${String(n).padStart(Math.max(digits, 1), "0")}`
+        `${lead(draft.prefix)}${String(n).padStart(Math.min(Math.max(digits, 1), 6), "0")}`
       const last = Math.max(start, 0) + Math.max(rows, 1) - 1
       const example =
         draft.digits === "" || draft.start === ""
           ? ""
           : `${pad(Math.max(start, 0))} … ${pad(last)}`
       if (!isPrefix(draft.prefix)) return { error: MESSAGES.prefix, example }
-      if (digits < 1 || digits > 6) return { error: MESSAGES.digits, example }
       if (start < 0 || start > 999_999) {
         return { error: MESSAGES.start, example }
       }

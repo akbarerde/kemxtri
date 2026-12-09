@@ -6,6 +6,9 @@
 import { DEFAULT_SNAP, GRID_STEPS_MM, NO_GUIDES } from "./snap"
 import type { Guides, SnapSettings } from "./snap"
 
+/** Guide positions kept per axis; persisted values beyond this are cut. */
+export const MAX_GUIDES = 1000
+
 const SNAP_KEY = "kemxtri.canvas.snap"
 const guidesKey = (wristbandId: string) =>
   `kemxtri.canvas.guides.${wristbandId}`
@@ -53,12 +56,15 @@ export function loadGuides(wristbandId: string): Guides {
   if (!isRecord(saved)) return NO_GUIDES
   const list = (v: unknown) =>
     Array.isArray(v)
-      ? v.filter(
-          (n): n is number => typeof n === "number" && Number.isFinite(n)
-        )
+      ? v
+          .filter((n): n is number => typeof n === "number" && Number.isFinite(n))
+          .slice(0, MAX_GUIDES)
       : []
   return { x: list(saved.x), y: list(saved.y) }
 }
 
 export const saveGuides = (wristbandId: string, guides: Guides) =>
-  write(guidesKey(wristbandId), guides)
+  write(guidesKey(wristbandId), {
+    x: guides.x.slice(0, MAX_GUIDES),
+    y: guides.y.slice(0, MAX_GUIDES),
+  })
