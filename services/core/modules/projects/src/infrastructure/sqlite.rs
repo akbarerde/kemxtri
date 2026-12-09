@@ -240,26 +240,40 @@ impl ProjectRepository for SqliteProjectRepository<'_> {
         name_key: &str,
         except: Option<WristbandId>,
     ) -> Result<bool, RepoError> {
-        Ok(self
-            .0
-            .query_row(
-                "SELECT 1 FROM projects_wristbands
-                 WHERE project_id = ?1 AND name_key = ?2 AND (?3 IS NULL OR id <> ?3)",
-                params![project.to_string(), name_key, except.map(|e| e.to_string())],
-                |_| Ok(()),
-            )
-            .optional()?
-            .is_some())
+        // Derive the key from each stored name on load: a landed row whose
+        // stored name_key disagrees with its name must not bypass (or falsely
+        // trigger) the per-project uniqueness rule.
+        let mut stmt = self.0.prepare(
+            "SELECT name FROM projects_wristbands
+             WHERE project_id = ?1 AND (?2 IS NULL OR id <> ?2)",
+        )?;
+        let names = stmt
+            .query_map(
+                params![project.to_string(), except.map(|e| e.to_string())],
+                |r| r.get::<_, String>(0),
+            )?
+            .collect::<Result<Vec<String>, _>>()?;
+        Ok(names.iter().any(|name| {
+            let derived = WristbandName::parse(name)
+                .map(|parsed| parsed.key())
+                .unwrap_or_else(|_| name.trim().to_lowercase());
+            derived == name_key
+        }))
     }
 
     fn categories_by_recency(&self) -> Result<Vec<String>, RepoError> {
+        // Only domain-valid categories are offered as suggestions; landed
+        // out-of-range values (import/restore copy rows verbatim) are dropped.
         let mut stmt = self.0.prepare(
-            "SELECT category FROM projects_wristbands ORDER BY updated_at_ms DESC, rowid DESC",
+            "SELECT category FROM projects_wristbands ORDER BY updated_at_ms DESC, rowid DESC LIMIT 10000",
         )?;
         let categories = stmt
             .query_map([], |r| r.get(0))?
             .collect::<Result<Vec<String>, _>>()?;
-        Ok(categories)
+        Ok(categories
+            .iter()
+            .filter_map(|raw| Category::parse(raw).ok().map(|c| c.as_str().to_owned()))
+            .collect())
     }
 
     fn overview_counts(&self) -> Result<(u32, u32), RepoError> {
@@ -362,7 +376,7 @@ impl RawWristband {
                 created_at_ms: self.created_at_ms,
                 updated_at_ms: self.updated_at_ms,
             },
-            project_name: self.project_name,
+            project_name: ProjectName::parse(&self.project_name)?.as_str().to_owned(),
         })
     }
 }

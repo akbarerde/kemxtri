@@ -1,6 +1,6 @@
 //! The public use cases of the dataset module.
 
-use kemxtri_kernel::clock::Clock;
+use kemxtri_kernel::clock::{Clock, js_timestamp_ms};
 use kemxtri_kernel::message::Message;
 use rusqlite::Connection;
 
@@ -90,7 +90,7 @@ impl<'a> Datasets<'a> {
             columns: columns.iter().map(column_dto).collect(),
             row_count: source.as_ref().map_or(0, |s| s.row_count),
             locked: locked_at.is_some(),
-            locked_at_ms: locked_at.map(|ms| ms as f64),
+            locked_at_ms: locked_at.map(js_timestamp_ms),
         })
     }
 
@@ -701,8 +701,8 @@ impl<'a> Datasets<'a> {
                     code: r.code,
                     wristband_id: r.wristband_id,
                     project_id: r.project_id,
-                    issued_at_ms: r.issued_at_ms as f64,
-                    retired_at_ms: r.retired_at_ms.map(|ms| ms as f64),
+                    issued_at_ms: js_timestamp_ms(r.issued_at_ms),
+                    retired_at_ms: r.retired_at_ms.map(js_timestamp_ms),
                     row,
                 })
             })

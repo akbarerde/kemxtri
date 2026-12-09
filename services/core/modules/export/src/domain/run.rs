@@ -87,7 +87,7 @@ pub(crate) fn sheet_rows(layout: &[RunRange], sheet: u32, per_sheet: u32) -> Opt
 
 /// `YYYY-MM-DD` of `unix_ms` at `utc_offset_minutes` east of UTC.
 pub(crate) fn local_date(unix_ms: i64, utc_offset_minutes: i32) -> String {
-    let ms = unix_ms + i64::from(utc_offset_minutes) * 60_000;
+    let ms = unix_ms.saturating_add(i64::from(utc_offset_minutes) * 60_000);
     let days = ms.div_euclid(86_400_000);
     // Days since 1970-01-01 to a civil date (H. Hinnant's algorithm).
     let z = days + 719_468;

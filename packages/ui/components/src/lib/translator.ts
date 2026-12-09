@@ -91,9 +91,16 @@ export function makeTranslator<TKey extends string>(
     number,
     fixed,
     dayMonth: (date: Date) => dayMonthFormat.format(date),
-    date: (ms: number | null) => (ms === null ? "—" : dateFormat.format(ms)),
+    // Out-of-range stored timestamps render as missing instead of throwing
+    // RangeError during render (JS Date range is ±8.64e15 ms).
+    date: (ms: number | null) =>
+      ms === null || !Number.isFinite(ms) || Math.abs(ms) > 8_640_000_000_000_000
+        ? "—"
+        : dateFormat.format(ms),
     dateTime: (ms: number | null) =>
-      ms === null ? "—" : dateTimeFormat.format(ms),
+      ms === null || !Number.isFinite(ms) || Math.abs(ms) > 8_640_000_000_000_000
+        ? "—"
+        : dateTimeFormat.format(ms),
     bytes: (bytes: number | null) => {
       if (bytes === null) return "—"
       if (bytes < 1024) return `${bytes} B`

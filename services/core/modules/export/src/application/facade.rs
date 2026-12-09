@@ -1,6 +1,6 @@
 //! The public use cases of the export module.
 
-use kemxtri_kernel::clock::Clock;
+use kemxtri_kernel::clock::{Clock, js_timestamp_ms};
 use kemxtri_kernel::message::Message;
 use kemxtri_kernel::uuid::Uuid;
 use rusqlite::Connection;
@@ -127,8 +127,7 @@ impl<'a> Exports<'a> {
             .since(since_ms)
             .map_err(ExportsError::Storage)?
             .iter()
-            .map(|r| r.range.sheets())
-            .sum())
+            .fold(0u32, |total, r| total.saturating_add(r.range.sheets())))
     }
 
     /// Sheets and rows per local day (`utc_offset_minutes` east of UTC)
@@ -143,8 +142,8 @@ impl<'a> Exports<'a> {
             let date = local_date(run.generated_at_ms, utc_offset_minutes);
             match days.iter_mut().find(|d| d.date == date) {
                 Some(day) => {
-                    day.sheets += run.range.sheets();
-                    day.rows += run.range.rows();
+                    day.sheets = day.sheets.saturating_add(run.range.sheets());
+                    day.rows = day.rows.saturating_add(run.range.rows());
                 }
                 None => days.push(DayTotals {
                     date,
@@ -186,6 +185,6 @@ fn to_dto(r: RunRecord) -> RunDto {
         last_row: r.range.last_row,
         first_sheet: r.range.first_sheet,
         last_sheet: r.range.last_sheet,
-        generated_at_ms: r.generated_at_ms as f64,
+        generated_at_ms: js_timestamp_ms(r.generated_at_ms),
     }
 }

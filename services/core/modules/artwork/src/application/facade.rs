@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use kemxtri_kernel::clock::Clock;
+use kemxtri_kernel::clock::{Clock, js_timestamp_ms};
 use kemxtri_kernel::message::Message;
 use rusqlite::Connection;
 
@@ -244,6 +244,6 @@ fn to_dto(record: ArtworkRecord) -> ArtworkDto {
         height_mm: pdf.then_some(record.trim_height_mm),
         width_px: record.width_px,
         height_px: record.height_px,
-        imported_at_ms: record.imported_at_ms as f64,
+        imported_at_ms: js_timestamp_ms(record.imported_at_ms),
     }
 }

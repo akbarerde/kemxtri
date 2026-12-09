@@ -1,6 +1,6 @@
 //! The public use cases of the merge module.
 
-use kemxtri_kernel::clock::Clock;
+use kemxtri_kernel::clock::{Clock, js_timestamp_ms};
 use kemxtri_kernel::uuid::Uuid;
 use rusqlite::Connection;
 
@@ -47,11 +47,17 @@ impl<'a> Layouts<'a> {
     pub fn get(&self, wristband_id: &str) -> Result<LayoutDto, LayoutsError> {
         let record = self.repo.get(wristband_id).map_err(LayoutsError::Storage)?;
         Ok(match record {
-            Some(r) => LayoutDto {
-                wristband_id: wristband_id.to_owned(),
-                elements: upgrade_qr(r.elements),
-                saved_at_ms: Some(r.saved_at_ms as f64),
-            },
+            Some(r) => {
+                let elements = upgrade_qr(r.elements);
+                // Stored rows arrived via import/restore verbatim: re-run the
+                // same limits save() enforces before any consumer uses them.
+                Self::validate(&elements)?;
+                LayoutDto {
+                    wristband_id: wristband_id.to_owned(),
+                    elements,
+                    saved_at_ms: Some(js_timestamp_ms(r.saved_at_ms)),
+                }
+            }
             None => LayoutDto {
                 wristband_id: wristband_id.to_owned(),
                 elements: Vec::new(),

@@ -105,6 +105,12 @@ impl ColumnKind {
     pub(crate) fn check_rows(&self, rows: u32) -> Result<(), DomainError> {
         match self {
             Self::Uid { length, .. } => {
+                // Defense in depth for kinds built without the constructors:
+                // an out-of-domain length must fail here, not overflow to
+                // infinity in the capacity estimate below.
+                if *length > 10 {
+                    return Err(DomainError::HexLength);
+                }
                 let combinations = 16_f64.powi(*length as i32);
                 if combinations >= 10.0 * f64::from(rows) {
                     Ok(())
@@ -113,6 +119,9 @@ impl ColumnKind {
                 }
             }
             Self::Sequential { digits, start, .. } => {
+                if *digits > 6 {
+                    return Err(DomainError::Digits);
+                }
                 let last = u64::from(*start) + u64::from(rows.max(1)) - 1;
                 let needed = last.to_string().len() as u32;
                 if needed <= *digits {

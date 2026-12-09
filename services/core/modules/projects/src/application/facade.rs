@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 use std::str::FromStr;
 
-use kemxtri_kernel::clock::Clock;
+use kemxtri_kernel::clock::{Clock, js_timestamp_ms};
 use rusqlite::Connection;
 
 use super::dto::{
@@ -325,8 +325,8 @@ fn to_project_dto(row: ProjectRow) -> ProjectDto {
         name: project.name.as_str().to_owned(),
         description: project.description.as_str().to_owned(),
         wristband_count,
-        created_at_ms: project.created_at_ms as f64,
-        updated_at_ms: project.updated_at_ms as f64,
+        created_at_ms: js_timestamp_ms(project.created_at_ms),
+        updated_at_ms: js_timestamp_ms(project.updated_at_ms),
     }
 }
 
@@ -353,7 +353,7 @@ fn to_wristband_dto(row: WristbandRow) -> WristbandDto {
             WristbandStatus::ReadyToExport => WristbandStatusDto::ReadyToExport,
             WristbandStatus::Exported => WristbandStatusDto::Exported,
         },
-        created_at_ms: w.created_at_ms as f64,
-        updated_at_ms: w.updated_at_ms as f64,
+        created_at_ms: js_timestamp_ms(w.created_at_ms),
+        updated_at_ms: js_timestamp_ms(w.updated_at_ms),
     }
 }

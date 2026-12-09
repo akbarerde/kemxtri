@@ -3,7 +3,15 @@
 use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::application::ports::{DatasetRepository, IssuedCodeRow, Source, SourceRow};
-use crate::domain::{Column, ColumnKind};
+use crate::domain::{Column, ColumnKind, column_name};
+
+/// The most cells one stored row may hold past its columns, and the most
+/// characters one stored cell may hold, on load.
+const MAX_STORED_CELL_CHARS: usize = 1_000_000;
+/// The most stored columns one wristband may load with.
+const MAX_STORED_COLUMNS: usize = 50;
+/// The most rows a stored source may claim.
+const MAX_STORED_ROWS: u32 = 100_000;
 
 pub(crate) struct SqliteDatasetRepository<'a>(&'a Connection);
 
@@ -31,22 +39,24 @@ type ColumnRow = (
 fn column_from_row(row: ColumnRow) -> Result<Column, String> {
     let (name, kind, prefix, length, digits, start, value) = row;
     let missing = || format!("column {name} is missing a setting");
+    // Landed rows go through the same domain constructors as caller input:
+    // import/restore copy stored bytes verbatim, so load must revalidate.
     let kind = match kind.as_str() {
-        "uid" => ColumnKind::Uid {
-            prefix: prefix.ok_or_else(missing)?,
-            length: length.ok_or_else(missing)?,
-        },
-        "sequential" => ColumnKind::Sequential {
-            prefix: prefix.ok_or_else(missing)?,
-            digits: digits.ok_or_else(missing)?,
-            start: start.ok_or_else(missing)?,
-        },
-        "static" => ColumnKind::Static {
-            value: value.ok_or_else(missing)?,
-        },
+        "uid" => ColumnKind::uid(&prefix.ok_or_else(missing)?, length.ok_or_else(missing)?)
+            .map_err(|e| e.to_string())?,
+        "sequential" => ColumnKind::sequential(
+            &prefix.ok_or_else(missing)?,
+            digits.ok_or_else(missing)?,
+            start.ok_or_else(missing)?,
+        )
+        .map_err(|e| e.to_string())?,
+        "static" => {
+            ColumnKind::static_text(&value.ok_or_else(missing)?).map_err(|e| e.to_string())?
+        }
         "imported" => ColumnKind::Imported,
         other => return Err(format!("unknown column kind {other}")),
     };
+    let name = column_name(&name).map_err(|e| e.to_string())?;
     Ok(Column { name, kind })
 }
 
@@ -93,6 +103,11 @@ impl DatasetRepository for SqliteDatasetRepository<'_> {
         let Some((project_id, kind, file_name, row_count)) = row else {
             return Ok(None);
         };
+        if row_count > MAX_STORED_ROWS {
+            return Err(format!(
+                "stored row_count {row_count} exceeds the {MAX_STORED_ROWS} row maximum"
+            ));
+        }
         Ok(Some(SourceRow {
             project_id,
             kind: Source::parse(&kind).ok_or_else(|| format!("unknown data source {kind}"))?,
@@ -124,6 +139,11 @@ impl DatasetRepository for SqliteDatasetRepository<'_> {
             .map_err(text)?
             .collect::<Result<Vec<ColumnRow>, _>>()
             .map_err(text)?;
+        if rows.len() > MAX_STORED_COLUMNS {
+            return Err(format!(
+                "stored column set exceeds the {MAX_STORED_COLUMNS} column maximum"
+            ));
+        }
         rows.into_iter().map(column_from_row).collect()
     }
 
@@ -147,11 +167,33 @@ impl DatasetRepository for SqliteDatasetRepository<'_> {
             .map_err(text)?
             .collect::<Result<Vec<_>, _>>()
             .map_err(text)?;
+        let column_count: u32 = self
+            .0
+            .query_row(
+                "SELECT COUNT(*) FROM dataset_columns WHERE wristband_id = ?1",
+                [wristband_id],
+                |r| r.get(0),
+            )
+            .map_err(text)?;
         rows.into_iter()
             .map(|(no, json)| {
-                serde_json::from_str::<Vec<String>>(&json)
-                    .map(|cells| (no, cells))
-                    .map_err(|e| format!("row {no} cells: {e}"))
+                let cells: Vec<String> =
+                    serde_json::from_str(&json).map_err(|e| format!("row {no} cells: {e}"))?;
+                if cells.len() as u32 > column_count {
+                    return Err(format!(
+                        "row {no} has {} cells for {column_count} columns",
+                        cells.len()
+                    ));
+                }
+                if cells
+                    .iter()
+                    .any(|c| c.chars().count() > MAX_STORED_CELL_CHARS)
+                {
+                    return Err(format!(
+                        "row {no} has a cell over {MAX_STORED_CELL_CHARS} characters"
+                    ));
+                }
+                Ok((no, cells))
             })
             .collect()
     }

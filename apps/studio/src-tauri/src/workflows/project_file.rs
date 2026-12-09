@@ -130,7 +130,7 @@ pub fn inspect(state: &AppState, path: &Path) -> Result<ProjectFileSummaryDto, C
         project_id: opened.manifest.project.id,
         name: opened.manifest.project.name,
         wristbands: opened.wristbands.len() as u32,
-        created_at_ms: opened.manifest.created_at_ms as f64,
+        created_at_ms: kemxtri_kernel::clock::js_timestamp_ms(opened.manifest.created_at_ms),
         version: opened.manifest.version,
         exists: existing_name.is_some(),
         existing_name,

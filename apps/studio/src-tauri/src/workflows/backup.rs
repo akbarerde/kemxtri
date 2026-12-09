@@ -148,7 +148,7 @@ pub fn inspect(state: &AppState, path: &Path) -> Result<BackupSummaryDto, Comman
     state.remember_inspected(path, digest, len);
     let opened = open_backup(state, path)?;
     Ok(BackupSummaryDto {
-        created_at_ms: opened.manifest.created_at_ms as f64,
+        created_at_ms: kemxtri_kernel::clock::js_timestamp_ms(opened.manifest.created_at_ms),
         version: opened.manifest.version,
     })
 }
@@ -570,7 +570,7 @@ fn file_dto(path: &Path) -> Result<BackupFileDto, CommandError> {
                 .and_then(|at| at.duration_since(UNIX_EPOCH).ok())
                 .map_or(0.0, |d| d.as_millis() as f64)
         },
-        |m| m.created_at_ms as f64,
+        |m| kemxtri_kernel::clock::js_timestamp_ms(m.created_at_ms),
     );
     Ok(BackupFileDto {
         path: path.display().to_string(),

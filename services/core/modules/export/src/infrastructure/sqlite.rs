@@ -16,19 +16,42 @@ impl<'a> SqliteRunRepository<'a> {
 const COLUMNS: &str = "id, wristband_id, project_id, scope, first_row, last_row, first_sheet,
     last_sheet, generated_at_ms";
 
+fn invalid_run(message: String) -> rusqlite::Error {
+    rusqlite::Error::FromSqlConversionFailure(
+        0,
+        rusqlite::types::Type::Text,
+        Box::new(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            message,
+        )),
+    )
+}
+
 fn record(r: &Row<'_>) -> rusqlite::Result<RunRecord> {
     let scope: String = r.get(3)?;
+    let range = RunRange {
+        first_row: r.get(4)?,
+        last_row: r.get(5)?,
+        first_sheet: r.get(6)?,
+        last_sheet: r.get(7)?,
+    };
+    // Landed rows are revalidated on load: a crafted import/restore must not
+    // smuggle ranges the write path would reject (or overflow consumers).
+    let sheets = u64::from(range.last_sheet.wrapping_sub(range.first_sheet));
+    let rows = u64::from(range.last_row.wrapping_sub(range.first_row));
+    if !range.check() || range.last_row > 100_000 || sheets > rows {
+        return Err(invalid_run(format!(
+            "stored run range {}..{} rows, {}..{} sheets is out of bounds",
+            range.first_row, range.last_row, range.first_sheet, range.last_sheet
+        )));
+    }
     Ok(RunRecord {
         id: r.get(0)?,
         wristband_id: r.get(1)?,
         project_id: r.get(2)?,
-        scope: Scope::parse(&scope).unwrap_or(Scope::All),
-        range: RunRange {
-            first_row: r.get(4)?,
-            last_row: r.get(5)?,
-            first_sheet: r.get(6)?,
-            last_sheet: r.get(7)?,
-        },
+        scope: Scope::parse(&scope)
+            .ok_or_else(|| invalid_run(format!("unknown stored run scope {scope}")))?,
+        range,
         generated_at_ms: r.get(8)?,
     })
 }
