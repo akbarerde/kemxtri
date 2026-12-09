@@ -56,30 +56,11 @@ function DashboardPage() {
     : tab === "all"
       ? wristbands.data.length
       : wristbands.data.filter((wristband) => wristband.status === tab).length
-  // Each source contributes its own segment; a failed source drops out
-  // instead of taking the whole summary with it.
-  const summaryParts: Array<string> = []
-  if (overview.isSuccess) {
-    summaryParts.push(
-      t("dashboard.summaryProjects", {
-        count: t.count(overview.data.activeProjects),
-      }),
-      t("dashboard.summaryInProgress", {
-        count: t.count(overview.data.wristbandsInProgress),
-      })
-    )
-  }
-  if (wristbands.isSuccess) {
-    summaryParts.push(
-      t("dashboard.summaryReady", { count: t.count(readyCount) })
-    )
-  }
-  if (overview.isSuccess) {
-    summaryParts.push(
-      t("dashboard.summaryCodes", {
-        count: t.count(overview.data.codesIssued),
-      })
-    )
+  const focusTab = (next: StatusTab) => {
+    setTab(next)
+    document
+      .getElementById("wristbands")
+      ?.scrollIntoView({ behavior: "smooth" })
   }
 
   return (
@@ -90,13 +71,24 @@ function DashboardPage() {
             <h1 className="font-heading text-2xl font-semibold tracking-tight">
               {t("nav.dashboard")}
             </h1>
-            {summaryParts.length > 0 ? (
+            {wristbands.isSuccess && (
               <p className="mt-1 text-sm text-muted-foreground">
-                {summaryParts.join(" · ")}
+                <button
+                  type="button"
+                  onClick={() => focusTab("ready_to_export")}
+                  className="cursor-pointer font-medium text-foreground underline-offset-4 hover:underline"
+                >
+                  {overview.isSuccess
+                    ? t("dashboard.readyQueueCodes", {
+                        count: t.count(readyCount),
+                        codes: t.count(overview.data.codesIssued),
+                      })
+                    : t("dashboard.readyQueue", {
+                        count: t.count(readyCount),
+                      })}
+                </button>
               </p>
-            ) : overview.isPending || wristbands.isPending ? (
-              <Skeleton className="mt-2 h-4 w-72 max-w-full" />
-            ) : null}
+            )}
           </div>
           {overview.isPending ? (
             <SectionCardsSkeleton />
@@ -109,9 +101,12 @@ function DashboardPage() {
               />
             </div>
           ) : (
-            <SectionCards overview={overview.data} />
+            <SectionCards
+              overview={overview.data}
+              onSelectWristbands={() => focusTab("in_progress")}
+            />
           )}
-          <section className="flex flex-col gap-2 px-4 lg:px-6">
+          <section id="wristbands" className="flex flex-col gap-2 px-4 lg:px-6">
             <h2 className="font-heading text-lg font-medium">
               {t(TAB_LABEL_KEYS[tab])} ({t.count(tabCount)})
             </h2>

@@ -13,13 +13,20 @@ type StatHref = "/projects" | "/exports"
  * The three headline numbers as one flat strip atop the work block.
  * Cells with a destination link to the view behind the number.
  */
-export function SectionCards({ overview }: { overview: DashboardOverview }) {
+export function SectionCards({
+  overview,
+  onSelectWristbands,
+}: {
+  overview: DashboardOverview
+  onSelectWristbands?: () => void
+}) {
   const t = useT()
   const cards: Array<{
     title: string
     value: number
     footer: string
     to?: StatHref
+    onSelect?: () => void
   }> = [
     {
       title: t("dashboard.projects"),
@@ -31,6 +38,7 @@ export function SectionCards({ overview }: { overview: DashboardOverview }) {
       title: t("dashboard.wristbands"),
       value: overview.wristbandsInProgress,
       footer: t("dashboard.wristbandsNote"),
+      onSelect: onSelectWristbands,
     },
     {
       title: t("dashboard.sheets"),
@@ -67,9 +75,14 @@ export function SectionCards({ overview }: { overview: DashboardOverview }) {
                 {body}
               </Link>
             ) : (
-              <div key={card.title} className="flex flex-col gap-1 px-4 py-4">
+              <button
+                key={card.title}
+                type="button"
+                onClick={card.onSelect}
+                className="flex cursor-pointer flex-col gap-1 px-4 py-4 text-left transition-colors hover:bg-muted/50"
+              >
                 {body}
-              </div>
+              </button>
             )
           })}
         </div>
