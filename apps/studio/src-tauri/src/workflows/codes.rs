@@ -10,7 +10,7 @@ use kemxtri_dataset::{ColumnKindDto, DataSourceDto, Datasets};
 use kemxtri_kernel::clock::{Clock, SystemClock};
 use kemxtri_merge::{ElementKindDto, Layouts};
 use kemxtri_projects::Projects;
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::error::CommandError;
 
@@ -36,7 +36,7 @@ fn qr_columns(conn: &Connection, wristband_id: &str) -> Result<BTreeSet<String>,
 fn entered_codes(
     conn: &Connection,
     wristband_id: &str,
-) -> Result<(&'static str, HashSet<String>), CommandError> {
+) -> Result<(&'static str, HashSet<String>, HashSet<String>), CommandError> {
     let datasets = Datasets::new(conn, &SystemClock);
     let data = datasets.data(wristband_id)?;
     let source = if data.source == Some(DataSourceDto::Imported) {
@@ -57,9 +57,10 @@ fn entered_codes(
         .map(|(index, _)| index)
         .collect();
     if positions.is_empty() {
-        return Ok((source, HashSet::new()));
+        return Ok((source, HashSet::new(), HashSet::new()));
     }
     let mut codes = HashSet::new();
+    let mut duplicates = HashSet::new();
     let mut offset = 0;
     while offset < data.row_count {
         let page = datasets.rows(wristband_id, offset, ROWS_PAGE)?;
@@ -71,13 +72,15 @@ fn entered_codes(
                 if let Some(cell) = row.cells.get(position)
                     && !cell.is_empty()
                 {
-                    codes.insert(cell.clone());
+                    if !codes.insert(cell.clone()) {
+                        duplicates.insert(cell.clone());
+                    }
                 }
             }
         }
         offset += ROWS_PAGE;
     }
-    Ok((source, codes))
+    Ok((source, codes, duplicates))
 }
 
 /// Tracks the wristband's entered codes locally: retires codes that are
@@ -88,7 +91,7 @@ pub fn note_entered(conn: &Connection, wristband_id: &str) -> Result<(), Command
         .get_wristband(wristband_id)?
         .project_id;
     let now = SystemClock.now_unix_ms();
-    let (source, fresh) = entered_codes(conn, wristband_id)?;
+    let (source, fresh, duplicates) = entered_codes(conn, wristband_id)?;
     let known: Vec<String> = {
         let mut statement = conn
             .prepare(
@@ -150,6 +153,15 @@ pub fn note_entered(conn: &Connection, wristband_id: &str) -> Result<(), Command
         [wristband_id],
     )
     .map_err(storage)?;
+    // The same entered code on two rows of this wristband is issued twice
+    // by printing alone: clash it with itself so Generate refuses.
+    for code in &duplicates {
+        conn.execute(
+            "INSERT OR IGNORE INTO dataset_code_clashes (wristband_id, code) VALUES (?1, ?2)",
+            params![wristband_id, code],
+        )
+        .map_err(storage)?;
+    }
     Ok(())
 }
 
@@ -168,6 +180,19 @@ pub fn clashes(conn: &Connection, wristband_id: &str) -> Result<Vec<String>, Com
 /// Retires the wristband's codes and drops its clashes, as part of
 /// deleting the wristband.
 pub fn delete(conn: &Connection, wristband_id: &str) -> Result<(), CommandError> {
+    let active_codes: Vec<String> = {
+        let mut statement = conn
+            .prepare(
+                "SELECT code FROM dataset_issued_codes
+                 WHERE wristband_id = ?1 AND status = 'active'",
+            )
+            .map_err(storage)?;
+        statement
+            .query_map([wristband_id], |row| row.get(0))
+            .map_err(storage)?
+            .collect::<Result<_, _>>()
+            .map_err(storage)?
+    };
     conn.execute(
         "DELETE FROM dataset_code_clashes WHERE wristband_id = ?1",
         [wristband_id],
@@ -178,6 +203,24 @@ pub fn delete(conn: &Connection, wristband_id: &str) -> Result<(), CommandError>
         params![wristband_id, SystemClock.now_unix_ms()],
     )
     .map_err(storage)?;
+    // Survivors clashing only with the deleted holder are clear now: drop
+    // those clash rows too, or they travel stale in backups/exports.
+    for code in &active_codes {
+        let still_active = conn
+            .query_row(
+                "SELECT 1 FROM dataset_issued_codes
+                 WHERE code = ?1 AND status = 'active' AND wristband_id <> ?2",
+                params![code, wristband_id],
+                |_| Ok(()),
+            )
+            .optional()
+            .map_err(storage)?
+            .is_some();
+        if !still_active {
+            conn.execute("DELETE FROM dataset_code_clashes WHERE code = ?1", [code])
+                .map_err(storage)?;
+        }
+    }
     Ok(())
 }
 

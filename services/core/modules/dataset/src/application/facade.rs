@@ -587,14 +587,23 @@ impl<'a> Datasets<'a> {
             .terminator(csv::Terminator::CRLF)
             .from_writer(Vec::new());
         let storage = |e: csv::Error| DatasetsError::Storage(e.to_string());
+        // Spreadsheet formula injection: a formula-leading cell is written
+        // as text (leading apostrophe), never evaluated by recipients.
+        let csv_safe = |cell: &str| -> String {
+            match cell.chars().next() {
+                Some('=' | '+' | '-' | '@' | '\t' | '\r') => format!("'{cell}"),
+                _ => cell.to_owned(),
+            }
+        };
         writer
-            .write_record(columns.iter().map(|c| c.name.as_str()))
+            .write_record(columns.iter().map(|c| csv_safe(&c.name)))
             .map_err(storage)?;
         let mut first = first_row.max(1);
         while first <= total {
             let last = (first + PAGE_MAX - 1).min(total);
             for (_, cells) in self.repo.rows(wristband_id, first, last)? {
-                writer.write_record(&cells).map_err(storage)?;
+                let safe: Vec<String> = cells.iter().map(|c| csv_safe(c)).collect();
+                writer.write_record(&safe).map_err(storage)?;
             }
             first = last + 1;
         }

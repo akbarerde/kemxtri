@@ -12,6 +12,12 @@ pub enum EngineError {
     EncryptedPdf,
     #[error("the PDF has no pages")]
     NoPages,
+    #[error("the PDF has more than one page")]
+    TooManyPages,
+    #[error("the PDF page is rotated")]
+    RotatedPdf,
+    #[error("the artwork file is larger than 5 MB")]
+    ArtworkTooLarge,
     #[error("the text is empty")]
     EmptyText,
     #[error("the character “{0}” cannot be printed")]
@@ -43,6 +49,9 @@ impl EngineError {
             Self::UnreadablePdf => Message::new("error.engine.unreadablePdf"),
             Self::EncryptedPdf => Message::new("error.engine.encrypted"),
             Self::NoPages => Message::new("error.engine.noPages"),
+            Self::TooManyPages => Message::new("error.engine.tooManyPages"),
+            Self::RotatedPdf => Message::new("error.engine.rotatedPdf"),
+            Self::ArtworkTooLarge => Message::new("error.engine.artworkTooLarge"),
             Self::EmptyText => Message::new("error.engine.emptyText"),
             Self::UnsupportedCharacter(c) => {
                 Message::new("error.engine.character").with("char", *c)

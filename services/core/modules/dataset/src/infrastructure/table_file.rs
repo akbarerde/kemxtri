@@ -14,6 +14,8 @@ pub(crate) enum ReadError {
     TooLarge,
     NotUtf8,
     Unreadable,
+    TooManyRows,
+    TooManyColumns,
 }
 
 /// A file's rows as `(file row number, cells)`, 1-based and in order.
@@ -103,6 +105,21 @@ fn read_spreadsheet(path: &Path) -> Result<Rows, ReadError> {
     let Some((first_row, first_column)) = range.start() else {
         return Ok(Vec::new());
     };
+    // Refuse absurd dimensions before converting the range cell by cell:
+    // the import caps are 100,000 rows and 50 kept columns, so a sheet
+    // claiming far more rows, or a width no kept-column filter could
+    // justify, is not a real data file.
+    let Some((last_row, last_column)) = range.end() else {
+        return Ok(Vec::new());
+    };
+    let height = u64::from(last_row) + 1 - u64::from(first_row);
+    let width = u64::from(last_column) + 1 - u64::from(first_column);
+    if height > 100_001 {
+        return Err(ReadError::TooManyRows);
+    }
+    if width > 50_000 {
+        return Err(ReadError::TooManyColumns);
+    }
     Ok(range
         .rows()
         .enumerate()

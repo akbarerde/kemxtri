@@ -68,8 +68,16 @@ const VIEWS: ReadonlyArray<{ value: View; labelKey: MessageKey }> = [
 ]
 
 const copy = (text: string, done: MessageKey, failed: MessageKey) => {
+  // One code per line, tab-free and formula-safe for spreadsheet pastes.
+  const safe = text
+    .split("\n")
+    .map((line) => {
+      const flat = line.replace(/[\t\r]/g, " ")
+      return /^[=+\-@]/.test(flat) ? `'${flat}` : flat
+    })
+    .join("\n")
   navigator.clipboard
-    .writeText(text)
+    .writeText(safe)
     .then(() => toast.success(translate(done)))
     .catch(() => toast.error(translate(failed)))
 }

@@ -20,7 +20,7 @@ use kemxtri_project_file::{
     snapshot as project_snapshot, tables,
 };
 use kemxtri_projects::{Projects, ProjectsError};
-use rusqlite::Connection;
+use rusqlite::{Connection, params_from_iter};
 use serde::Serialize;
 use zip::ZipArchive;
 
@@ -248,6 +248,37 @@ pub fn import_with(
         error
     })?;
 
+    // The copy path never went through note_entered: refresh clash state for
+    // the imported wristbands and for pre-existing holders of the same
+    // codes, so Generate is gated on clashes this import created.
+    for id in &opened.wristbands {
+        crate::workflows::codes::note_entered(&conn, id)?;
+    }
+    if !opened.wristbands.is_empty() {
+        let marks = placeholders(opened.wristbands.len());
+        let sql = format!(
+            "SELECT DISTINCT wristband_id FROM dataset_issued_codes \
+             WHERE status = 'active' \
+               AND code IN (SELECT code FROM dataset_issued_codes \
+                            WHERE status = 'active' AND wristband_id IN ({marks})) \
+               AND wristband_id NOT IN ({marks})"
+        );
+        let others: Vec<String> = {
+            let mut stmt = conn.prepare(&sql).map_err(DbError::from)?;
+            let rows = stmt
+                .query_map(
+                    params_from_iter(opened.wristbands.iter().chain(opened.wristbands.iter())),
+                    |r| r.get(0),
+                )
+                .map_err(DbError::from)?
+                .collect::<Result<Vec<String>, _>>()
+                .map_err(DbError::from)?;
+            rows
+        };
+        for id in &others {
+            crate::workflows::codes::note_entered(&conn, id)?;
+        }
+    }
     let shared_codes =
         Datasets::new(&conn, &SystemClock).codes_issued_elsewhere(&opened.wristbands)?;
     startup::log(&format!(

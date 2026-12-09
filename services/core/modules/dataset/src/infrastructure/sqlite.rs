@@ -528,6 +528,7 @@ impl DatasetRepository for SqliteDatasetRepository<'_> {
             "dataset_columns",
             "dataset_sources",
             "dataset_locks",
+            "dataset_lock_events",
         ] {
             self.0
                 .execute(

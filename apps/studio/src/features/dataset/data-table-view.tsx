@@ -100,7 +100,14 @@ function buildColumns(columns: ReadonlyArray<ColumnDto>, t: T) {
           <DropdownMenuItem
             onClick={() => {
               navigator.clipboard
-                .writeText(row.original.cells.join("\t"))
+                .writeText(
+                  row.original.cells
+                    .map((cell) => {
+                      const flat = cell.replace(/[\t\r\n]/g, " ")
+                      return /^[=+\-@]/.test(flat) ? `'${flat}` : flat
+                    })
+                    .join("\t")
+                )
                 .then(() => toast.success(translate("data.rowCopied")))
                 .catch(() => toast.error(translate("data.rowNotCopied")))
             }}

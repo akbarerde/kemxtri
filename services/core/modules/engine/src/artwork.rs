@@ -6,6 +6,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use hayro_syntax::Pdf;
+use hayro_syntax::page::Rotation;
 
 use crate::error::EngineError;
 use crate::inspect::{load, trim_box};
@@ -32,12 +33,23 @@ pub struct ArtworkPdf {
 }
 
 impl ArtworkPdf {
-    /// Parses `bytes`. Size and rotation rules are the caller's to enforce.
+    /// Parses `bytes`, re-applying the artwork rules at this boundary too:
+    /// stored bytes are trusted only as far as they still satisfy them
+    /// (at most 5 MB, exactly one page, unrotated).
     pub fn from_bytes(bytes: Arc<Vec<u8>>) -> Result<ArtworkPdf, EngineError> {
+        if bytes.len() > 5 * 1024 * 1024 {
+            return Err(EngineError::ArtworkTooLarge);
+        }
         let pdf = load(bytes)?;
         let (trim_offset_pt, trim_size_pt) = {
             let pages = pdf.pages();
             let page = pages.first().ok_or(EngineError::NoPages)?;
+            if pages.len() > 1 {
+                return Err(EngineError::TooManyPages);
+            }
+            if !matches!(page.rotation(), Rotation::None) {
+                return Err(EngineError::RotatedPdf);
+            }
             let crop = page.intersected_crop_box();
             let trim = trim_box(page);
             (
@@ -115,6 +127,10 @@ impl Artwork {
             if header.rotated() {
                 return Err(EngineError::RotatedImage);
             }
+            // Same strict decode and decoded-size cap as at import inspect:
+            // stored bytes must still satisfy them, header fields alone
+            // are not trusted.
+            check_jpeg_pixels(&bytes, &header)?;
             return Ok(Artwork::Image(ArtworkImage {
                 uid: next_uid(),
                 width_px: header.width,
@@ -382,6 +398,11 @@ fn jpeg_header(bytes: &[u8]) -> Result<JpegHeader, EngineError> {
                 orientation = exif_orientation(&segment[6..]);
             }
             0xC0..=0xCF if !matches!(marker, 0xC4 | 0xC8 | 0xCC) => {
+                // A second frame header (of any SOF flavour) would let this
+                // parser and the strict decoder disagree on the frame size.
+                if frame.is_some() {
+                    return Err(bad("duplicate JPEG frame header"));
+                }
                 if segment.len() < 6 {
                     return Err(bad("the JPEG frame header is cut short"));
                 }

@@ -148,6 +148,8 @@ pub fn presets(
     let value = index
         .and_then(|i| row.as_ref()?.cells.get(i))
         .map_or("", String::as_str);
+    let value: String = value.chars().take(MAX_VALUE_CHARS).collect();
+    let value = value.as_str();
     let text = if matches!(preset, PresetDto::NumberPanel) {
         layouts.number_panel_preset(cut, with_qr, column, value)
     } else {
@@ -195,6 +197,9 @@ fn soft_problem(
     None
 }
 
+/// The most characters of one value outlined or measured per element.
+const MAX_VALUE_CHARS: usize = 10_000;
+
 /// Each element's outline for its value (`""` when `values` is short).
 pub fn shapes(elements: &[ElementDto], values: &[String]) -> Vec<ElementShapeDto> {
     elements
@@ -202,6 +207,28 @@ pub fn shapes(elements: &[ElementDto], values: &[String]) -> Vec<ElementShapeDto
         .enumerate()
         .map(|(i, dto)| {
             let value = values.get(i).map_or("", String::as_str);
+            if i >= 20 {
+                return ElementShapeDto {
+                    path: String::new(),
+                    content_panel_mm: None,
+                    text_width_mm: None,
+                    qr_module_mm: None,
+                    problem: Some(MessageDto::from(
+                        Message::new("error.canvas.maxElements").with("max", 20),
+                    )),
+                };
+            }
+            if value.chars().count() > MAX_VALUE_CHARS {
+                return ElementShapeDto {
+                    path: String::new(),
+                    content_panel_mm: None,
+                    text_width_mm: None,
+                    qr_module_mm: None,
+                    problem: Some(MessageDto::from(
+                        Message::new("error.canvas.valueTooLong").with("n", i + 1),
+                    )),
+                };
+            }
             let element = engine_element(dto, value);
             match element_shape(&element) {
                 Ok(shape) => ElementShapeDto {
@@ -263,6 +290,13 @@ pub(crate) fn drawable<'a>(
             );
             continue;
         };
+        if value.chars().count() > MAX_VALUE_CHARS {
+            problems.push(element_problem(
+                n,
+                Message::new("error.canvas.valueTooLong").with("n", n),
+            ));
+            continue;
+        }
         let element = engine_element(dto, value);
         match element_shape(&element) {
             Ok(shape) => {
@@ -514,6 +548,9 @@ pub(crate) fn widest(
         .iter()
         .filter_map(|cells| {
             let value = cells.get(index).map_or("", String::as_str);
+            if value.chars().count() > MAX_VALUE_CHARS {
+                return None;
+            }
             let (advance, bounds) = font.text_metrics_mm(value, 1.0).ok()?;
             let [l, b, r, t] = bounds.unwrap_or_default();
             Some([advance, r - l, t - b])

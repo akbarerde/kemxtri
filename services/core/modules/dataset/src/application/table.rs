@@ -65,6 +65,8 @@ fn load(path: &Path) -> Result<Vec<Vec<String>>, DatasetsError> {
                     ReadError::TooLarge => Message::new("error.data.fileTooLarge"),
                     ReadError::NotUtf8 => Message::new("error.data.notUtf8"),
                     ReadError::Unreadable => Message::new("error.data.unreadable"),
+                    ReadError::TooManyRows => Message::new("error.data.fileRows"),
+                    ReadError::TooManyColumns => Message::new("error.data.fileColumns"),
                 },
             )
         })?
