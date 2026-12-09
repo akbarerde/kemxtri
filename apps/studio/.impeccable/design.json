@@ -1,0 +1,260 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T00:00:00Z",
+  "title": "Design System: KEMXTRI Studio",
+  "extensions": {
+    "colorMeta": {
+      "ledger-lime": {
+        "role": "primary",
+        "displayName": "Ledger Lime",
+        "canonical": "oklch(0.841 0.238 128.85)",
+        "tonalRamp": [
+          "oklch(0.405 0.101 131.063)",
+          "oklch(0.453 0.124 130.933)",
+          "oklch(0.532 0.157 131.589)",
+          "oklch(0.648 0.2 131.684)",
+          "oklch(0.768 0.233 130.85)",
+          "oklch(0.841 0.238 128.85)",
+          "oklch(0.897 0.196 126.665)",
+          "oklch(0.95 0.08 128.85)"
+        ]
+      },
+      "ledger-lime-deep": {
+        "role": "primary",
+        "displayName": "Ledger Lime Ink",
+        "canonical": "oklch(0.405 0.101 131.063)",
+        "tonalRamp": [
+          "oklch(0.405 0.101 131.063)",
+          "oklch(0.453 0.124 130.933)",
+          "oklch(0.532 0.157 131.589)",
+          "oklch(0.648 0.2 131.684)",
+          "oklch(0.768 0.233 130.85)",
+          "oklch(0.841 0.238 128.85)",
+          "oklch(0.897 0.196 126.665)",
+          "oklch(0.95 0.08 128.85)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "oklch(1 0 0)",
+        "tonalRamp": [
+          "oklch(0.141 0.005 285.823)",
+          "oklch(0.21 0.006 285.885)",
+          "oklch(0.274 0.006 286.033)",
+          "oklch(0.552 0.016 285.938)",
+          "oklch(0.705 0.015 286.067)",
+          "oklch(0.92 0.004 286.32)",
+          "oklch(0.967 0.001 286.375)",
+          "oklch(1 0 0)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "oklch(0.141 0.005 285.823)",
+        "tonalRamp": [
+          "oklch(0.141 0.005 285.823)",
+          "oklch(0.21 0.006 285.885)",
+          "oklch(0.274 0.006 286.033)",
+          "oklch(0.552 0.016 285.938)",
+          "oklch(0.705 0.015 286.067)",
+          "oklch(0.92 0.004 286.32)",
+          "oklch(0.967 0.001 286.375)",
+          "oklch(1 0 0)"
+        ]
+      },
+      "graphite": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "canonical": "oklch(0.21 0.006 285.885)",
+        "tonalRamp": [
+          "oklch(0.141 0.005 285.823)",
+          "oklch(0.21 0.006 285.885)",
+          "oklch(0.274 0.006 286.033)",
+          "oklch(0.552 0.016 285.938)",
+          "oklch(0.705 0.015 286.067)",
+          "oklch(0.92 0.004 286.32)",
+          "oklch(0.967 0.001 286.375)",
+          "oklch(1 0 0)"
+        ]
+      },
+      "danger": {
+        "role": "neutral",
+        "displayName": "Danger Red",
+        "canonical": "oklch(0.577 0.245 27.325)",
+        "tonalRamp": [
+          "oklch(0.35 0.12 25)",
+          "oklch(0.45 0.18 25)",
+          "oklch(0.577 0.245 27.325)",
+          "oklch(0.64 0.22 25)",
+          "oklch(0.704 0.191 22.216)",
+          "oklch(0.8 0.12 24)",
+          "oklch(0.88 0.07 24)",
+          "oklch(0.95 0.03 24)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page titles in the content header."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings inside a page."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default UI copy, tables, dialogs, and form labels."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Sidebar group labels, badges, and captions."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Paths, codes, and aligned figures that must line up."
+      }
+    },
+    "shadows": [
+      {
+        "name": "floating-popover",
+        "value": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+        "purpose": "Popover and dropdown surface separation (Tailwind shadow-md)."
+      },
+      {
+        "name": "inset-panel",
+        "value": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+        "purpose": "Structural lift of the inset page panel (Tailwind shadow-sm)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-standard",
+        "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Default easing for state transitions (Tailwind default)."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ledger Lime action button; the one filled call to action.",
+      "html": "<button class=\"ds-btn-primary\">Generate</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 10px;border:1px solid transparent;border-radius:10px;background:var(--primary,oklch(0.841 0.238 128.85));color:var(--primary-foreground,oklch(0.405 0.101 131.063));font:500 14px/1 \"Geist Variable\",sans-serif;cursor:pointer;transition:background-color .15s ease,transform .1s ease}.ds-btn-primary:hover{background:color-mix(in oklch,var(--primary,oklch(0.841 0.238 128.85)) 80%,transparent)}.ds-btn-primary:active{transform:translateY(1px)}.ds-btn-primary:focus-visible{outline:none;border-color:var(--ring,oklch(0.705 0.015 286.067));box-shadow:0 0 0 3px color-mix(in oklch,var(--ring,oklch(0.705 0.015 286.067)) 50%,transparent)}.ds-btn-primary:disabled{pointer-events:none;opacity:.5}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Hairline-bordered neutral button for secondary actions.",
+      "html": "<button class=\"ds-btn-outline\">Export</button>",
+      "css": ".ds-btn-outline{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--border,oklch(0.92 0.004 286.32));border-radius:10px;background:var(--background,oklch(1 0 0));color:var(--foreground,oklch(0.141 0.005 285.823));font:500 14px/1 \"Geist Variable\",sans-serif;cursor:pointer;transition:background-color .15s ease,transform .1s ease}.ds-btn-outline:hover{background:var(--muted,oklch(0.967 0.001 286.375))}.ds-btn-outline:active{transform:translateY(1px)}.ds-btn-outline:focus-visible{outline:none;border-color:var(--ring,oklch(0.705 0.015 286.067));box-shadow:0 0 0 3px color-mix(in oklch,var(--ring,oklch(0.705 0.015 286.067)) 50%,transparent)}.ds-btn-outline:disabled{pointer-events:none;opacity:.5}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Transparent until hover; the header and sidebar default.",
+      "html": "<button class=\"ds-btn-ghost\">Cancel</button>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 10px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--foreground,oklch(0.141 0.005 285.823));font:500 14px/1 \"Geist Variable\",sans-serif;cursor:pointer;transition:background-color .15s ease,transform .1s ease}.ds-btn-ghost:hover{background:var(--muted,oklch(0.967 0.001 286.375))}.ds-btn-ghost:active{transform:translateY(1px)}.ds-btn-ghost:focus-visible{outline:none;border-color:var(--ring,oklch(0.705 0.015 286.067));box-shadow:0 0 0 3px color-mix(in oklch,var(--ring,oklch(0.705 0.015 286.067)) 50%,transparent)}.ds-btn-ghost:disabled{pointer-events:none;opacity:.5}"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "Danger-tinted button for destructive actions.",
+      "html": "<button class=\"ds-btn-destructive\">Delete project</button>",
+      "css": ".ds-btn-destructive{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 10px;border:1px solid transparent;border-radius:10px;background:color-mix(in oklch,var(--destructive,oklch(0.577 0.245 27.325)) 10%,transparent);color:var(--destructive,oklch(0.577 0.245 27.325));font:500 14px/1 \"Geist Variable\",sans-serif;cursor:pointer;transition:background-color .15s ease,transform .1s ease}.ds-btn-destructive:hover{background:color-mix(in oklch,var(--destructive,oklch(0.577 0.245 27.325)) 20%,transparent)}.ds-btn-destructive:active{transform:translateY(1px)}.ds-btn-destructive:focus-visible{outline:none;border-color:var(--destructive,oklch(0.577 0.245 27.325));box-shadow:0 0 0 3px color-mix(in oklch,var(--destructive,oklch(0.577 0.245 27.325)) 20%,transparent)}.ds-btn-destructive:disabled{pointer-events:none;opacity:.5}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "32px hairline input with a ring focus treatment.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Search codes…\" />",
+      "css": ".ds-input{height:32px;width:100%;min-width:0;padding:4px 10px;border:1px solid var(--input,oklch(0.92 0.004 286.32));border-radius:10px;background:transparent;color:var(--foreground,oklch(0.141 0.005 285.823));font:400 14px/1.43 \"Geist Variable\",sans-serif;outline:none;transition:border-color .15s ease,box-shadow .15s ease}.ds-input::placeholder{color:var(--muted-foreground,oklch(0.552 0.016 285.938))}.ds-input:focus-visible{border-color:var(--ring,oklch(0.705 0.015 286.067));box-shadow:0 0 0 3px color-mix(in oklch,var(--ring,oklch(0.705 0.015 286.067)) 50%,transparent)}.ds-input:disabled{pointer-events:none;opacity:.5}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Flat tonal slab with a hairline ring instead of a shadow.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">Wristbands</div><div class=\"ds-card-desc\">In progress, not yet exported</div><div class=\"ds-card-value\">128</div></div>",
+      "css": ".ds-card{padding:16px;border-radius:14px;background:var(--card,oklch(1 0 0));color:var(--card-foreground,oklch(0.141 0.005 285.823));box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--foreground,oklch(0.141 0.005 285.823)) 10%,transparent);font:400 14px/1.43 \"Geist Variable\",sans-serif}.ds-card-title{font:500 16px/1.4 \"Bricolage Grotesque Variable\",sans-serif}.ds-card-desc{color:var(--muted-foreground,oklch(0.552 0.016 285.938))}.ds-card-value{font:600 24px/1.2 \"Bricolage Grotesque Variable\",sans-serif;margin-top:4px}"
+    },
+    {
+      "name": "Sidebar Nav Item",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Sidebar menu row at rest: transparent, 16px icon, 14px label.",
+      "html": "<button class=\"ds-nav-item\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2\"/></svg><span>Overview</span></button>",
+      "css": ".ds-nav-item{display:flex;align-items:center;gap:8px;width:100%;padding:8px;border:none;border-radius:8px;background:transparent;color:var(--sidebar-foreground,oklch(0.141 0.005 285.823));font:400 14px/1.43 \"Geist Variable\",sans-serif;text-align:left;cursor:pointer;transition:background-color .15s ease}.ds-nav-item:hover{background:var(--sidebar-accent,oklch(0.967 0.001 286.375))}.ds-nav-item:focus-visible{outline:none;box-shadow:0 0 0 2px var(--sidebar-ring,oklch(0.705 0.015 286.067))}.ds-nav-item svg{flex-shrink:0}"
+    },
+    {
+      "name": "Sidebar Nav Item Active",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Current-page sidebar row: accent fill with medium label.",
+      "html": "<button class=\"ds-nav-item\" data-active=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2\"/></svg><span>Overview</span></button>",
+      "css": ".ds-nav-item{display:flex;align-items:center;gap:8px;width:100%;padding:8px;border:none;border-radius:8px;background:transparent;color:var(--sidebar-foreground,oklch(0.141 0.005 285.823));font:400 14px/1.43 \"Geist Variable\",sans-serif;text-align:left;cursor:pointer;transition:background-color .15s ease}.ds-nav-item:hover{background:var(--sidebar-accent,oklch(0.967 0.001 286.375))}.ds-nav-item:focus-visible{outline:none;box-shadow:0 0 0 2px var(--sidebar-ring,oklch(0.705 0.015 286.067))}.ds-nav-item svg{flex-shrink:0}.ds-nav-item[data-active=\"true\"]{background:var(--sidebar-accent,oklch(0.967 0.001 286.375));color:var(--sidebar-accent-foreground,oklch(0.21 0.006 285.885));font-weight:500}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Print Room Ledger",
+    "overview": "KEMXTRI Studio is the internal print-room workbench where every wristband, code, and sheet is accounted for. The interface behaves like a ledger: calm, tabular, and exact. Nothing is decorative unless it carries information — density serves repeated expert use, and every number on screen can be traced back to a run, a row, or a code in the local registry. The voice is quiet precision. Surfaces stay flat and tonal, controls are small and direct, and the single lime accent is reserved for action and generated output. The system is bilingual (English by default, Indonesian at full parity), including backend messages and number formats, so copy is written once per key and never as inline literals.",
+    "keyCharacteristics": [
+      "Flat by default: tonal layering and hairline rings carry depth; shadows belong only to floating layers.",
+      "One accent (Ledger Lime) marks primary action, selection, and generated data — never decoration.",
+      "Paper & Ink zinc neutrals in both themes; the dark theme inverts the same scale rather than inventing new hues.",
+      "Dense but calm: 32px controls, 14px UI text, tabular figures for counts and codes.",
+      "Bilingual at full parity: every string exists in English and Indonesian with checked key parity."
+    ],
+    "rules": [
+      {
+        "name": "The One Voice Rule",
+        "body": "Ledger Lime is ink, not paint: it appears only where action, selection, or generated output needs marking. If everything is lime, nothing is.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two-Voice Rule",
+        "body": "Bricolage speaks only for headings; Geist speaks for everything the operator reads, enters, or verifies. Data that must align (counts, codes, paths) uses Geist Mono.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "A resting surface carries no shadow. Elevation appears only as a response to floating (menus, popovers, dialogs) or focus.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do build every color from the token set above (light values in frontmatter, dark counterparts in the Colors section) — no one-off hex values in components.",
+      "Do keep surfaces flat: hairline ring plus tonal step at rest; shadow only for floating layers.",
+      "Do reserve Ledger Lime for primary action, selection, and generated data.",
+      "Do write every user-facing string as an en/id key pair; backend messages travel as keys with slot values.",
+      "Do keep controls at 32px height with 10px radius and 16px icons for consistent density.",
+      "Do hide scrollbars and overscroll in the desktop window; content still scrolls by wheel, touchpad, and keyboard."
+    ],
+    "donts": [
+      "Don't introduce a second accent hue or gradient text; emphasis comes from weight, size, or the lime itself.",
+      "Don't put a shadow under a resting card or panel — that is the flat-by-default line.",
+      "Don't round cards beyond 14px or controls beyond 10px; pills are for badges and small controls only.",
+      "Don't use monospace for decoration — Geist Mono is for codes, paths, and aligned figures only.",
+      "Don't add visible scrollbars or elastic overscroll to the desktop window.",
+      "Don't hardcode copy in components; a string without an en/id key pair does not ship."
+    ]
+  }
+}
