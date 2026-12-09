@@ -9,7 +9,9 @@ license.workspace = true
 
 [dependencies]
 calamine.workspace = true
+quick-xml.workspace = true
 rust_xlsxwriter.workspace = true
+zip.workspace = true
 csv.workspace = true
 kemxtri-kernel.workspace = true
 rand.workspace = true
@@ -18,6 +20,9 @@ serde.workspace = true
 serde_json.workspace = true
 specta.workspace = true
 thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
 
 [lints]
 workspace = true
