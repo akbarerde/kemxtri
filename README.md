@@ -32,7 +32,7 @@ The reference PDFs the sheet layout was measured from are in [docs/reference/](d
 ### Prerequisites
 
 - **Windows 10/11** with **WebView2** (preinstalled on Windows 11)
-- **Rust** ≥ 1.92 with the MSVC toolchain (`rustup default stable-msvc`) and the Visual Studio C++ Build Tools
+- **Rust** 1.100.0 with the MSVC toolchain (pinned in `rust-toolchain.toml`; rustup installs it on first use in this repo) and the Visual Studio C++ Build Tools
 - **Node.js** ≥ 22.13 (required by pnpm 11)
 - **pnpm** 11 (the exact version is pinned in `package.json` via `packageManager`; run `corepack enable` to use it automatically)
 
@@ -83,7 +83,7 @@ An import keeps the project's IDs, so a reprint after an import is identical:
 
 The material on a wristband is a free-text label kept with the wristband; there is no inventory or stock tracking in Studio.
 
-If the app can't start, it shows the reason and the log path in a dialog. Data saved by a newer KEMXTRI Studio is refused rather than changed. Set `KEMXTRI_DATA_DIR` to use another data folder, for example to try something without touching the real data; that run also gets its own app identifier, so it never takes over the normal one.
+If the app can't start, it shows the reason and the log path in a dialog. Data saved by a newer KEMXTRI Studio is refused rather than changed. Set `KEMXTRI_DATA_DIR` to use another data folder, for example to try something without touching the real data; the single-instance lock is per data folder, so such a run does not take over the normal one.
 
 **Language.** Settings → General switches the whole app between English (the default) and Bahasa Indonesia, including numbers and dates (10.000, 0,1 mm) and the backend's messages. The copy lives in `lib/i18n/{en,id}/` by area; `en` is the source of the keys and TypeScript checks that `id` has every one. The backend sends each message as a key into `lib/i18n/{en,id}/errors.ts` with the values of its slots, so **a new message in Rust needs its key in both catalogs**; a key the catalog lacks falls back to the backend's log text. Printed sheets, file names, data files and the log never depend on the language.
 
@@ -179,7 +179,7 @@ Contributions are limited to authorized team members and collaborators.
 
 1. Create a feature branch from the default branch.
 2. Run `pnpm check` before every commit and pull request: it runs typecheck, lint, build, format:check and rust:lint, and all of them must pass.
-3. Never edit a migration step once any app could have applied it (including a dev build on real data); add a new step instead.
+3. Never edit a migration step once Studio could have applied it (including a dev build on real data); add a new step instead.
 4. Every dependency version lives once, in the `catalog:` of `pnpm-workspace.yaml`; `package.json` files say `"catalog:"`. TypeScript options live in `@kemxtri/typescript-config`, and each workspace's `tsconfig.json` extends it. Workspace crates and external crates are declared once in the root `Cargo.toml` (`[workspace.dependencies]`); crates say `.workspace = true`.
 5. Write commit messages using [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, …).
 
