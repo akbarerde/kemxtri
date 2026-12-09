@@ -32,11 +32,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   return (
     <Sidebar collapsible="icon" {...props}>
-      {/* A panel like the page (rounded, page color) on the app's frame
-          (the sidebar color). */}
+      {/* A panel in the page's color on the app's frame, so the sidebar
+          blends into the background. */}
       <div
         className={cn(
-          "flex min-h-0 flex-1 flex-col rounded-xl bg-background shadow-sm",
+          "flex min-h-0 flex-1 flex-col bg-background",
           isMobile && "m-2 mb-0"
         )}
       >

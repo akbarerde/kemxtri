@@ -44,6 +44,7 @@ function RootLayout() {
     <TooltipProvider delay={100}>
       <LaunchScreen>
         <SidebarProvider
+          className="[--sidebar:var(--background)]"
           style={
             {
               "--sidebar-width": "calc(var(--spacing) * 72)",

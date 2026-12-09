@@ -56,13 +56,13 @@ export function NavUser() {
             align="end"
             className="w-56 rounded-lg"
           >
-            <DropdownMenuItem render={<Link to="/settings" />}>
-              <IconSettings />
-              {t("nav.settings")}
-            </DropdownMenuItem>
             <DropdownMenuItem render={<Link to="/help" />}>
               <IconHelp />
               {t("nav.help")}
+            </DropdownMenuItem>
+            <DropdownMenuItem render={<Link to="/settings" />}>
+              <IconSettings />
+              {t("nav.settings")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
