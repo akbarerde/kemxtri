@@ -144,6 +144,8 @@ pub fn backup_now(state: &AppState, target: &Path) -> Result<BackupFileDto, Comm
 
 /// Checks that `path` is a backup this version can restore.
 pub fn inspect(state: &AppState, path: &Path) -> Result<BackupSummaryDto, CommandError> {
+    let (digest, len) = AppState::hash_file(path)?;
+    state.remember_inspected(path, digest, len);
     let opened = open_backup(state, path)?;
     Ok(BackupSummaryDto {
         created_at_ms: opened.manifest.created_at_ms as f64,
@@ -154,6 +156,8 @@ pub fn inspect(state: &AppState, path: &Path) -> Result<BackupSummaryDto, Comman
 /// Replaces all data with the backup at `path`. The current data is backed
 /// up first; nothing changes unless every step before the swap succeeds.
 pub fn restore(state: &AppState, path: &Path) -> Result<(), CommandError> {
+    let (digest, len) = AppState::hash_file(path)?;
+    state.verify_inspected(path, &digest, len)?;
     // Holding the generation slot keeps Generate from starting meanwhile: a
     // run would record its export into the data being replaced.
     let _slot = claim_generation(state, Message::new("error.backup.whileGenerating"))?;

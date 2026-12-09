@@ -119,6 +119,8 @@ pub(crate) fn export_checked(
 
 /// Checks `path` and says what it holds and whether the project is here.
 pub fn inspect(state: &AppState, path: &Path) -> Result<ProjectFileSummaryDto, CommandError> {
+    let (digest, len) = AppState::hash_file(path)?;
+    state.remember_inspected(path, digest, len);
     let opened = open_file(state, path)?;
     let existing_name = {
         let conn = state.lock_db()?;
@@ -142,6 +144,8 @@ pub fn import(
     path: &Path,
     replace: bool,
 ) -> Result<ImportedProjectDto, CommandError> {
+    let (digest, len) = AppState::hash_file(path)?;
+    state.verify_inspected(path, &digest, len)?;
     import_with(state, path, replace)
 }
 

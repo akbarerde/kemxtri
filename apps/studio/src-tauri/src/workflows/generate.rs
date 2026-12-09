@@ -787,6 +787,7 @@ mod publication_tests {
             data_dir: root.to_owned(),
             assets_dir: root.to_owned(),
             generation: Default::default(),
+            pending_files: Default::default(),
         }
     }
 

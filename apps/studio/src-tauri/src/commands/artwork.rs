@@ -55,6 +55,11 @@ pub async fn inspect_artwork_file(
     path: String,
 ) -> Result<ArtworkFileDto, CommandError> {
     let (file_name, bytes) = read_file(&path)?;
+    state.remember_inspected(
+        Path::new(&path),
+        AppState::hash_bytes(&bytes),
+        bytes.len() as u64,
+    );
     with_artworks(&state, |a| a.inspect(&file_name, &bytes))
 }
 
@@ -69,6 +74,11 @@ pub async fn import_artwork(
     fit: Option<ArtworkFitDto>,
 ) -> Result<ArtworkDto, CommandError> {
     let (file_name, bytes) = read_file(&path)?;
+    state.verify_inspected(
+        Path::new(&path),
+        &AppState::hash_bytes(&bytes),
+        bytes.len() as u64,
+    )?;
     let conn = state.lock_db()?;
     Projects::new(&conn, &SystemClock).get_wristband(&wristband_id)?;
     ensure_unlocked(&conn, &wristband_id)?;

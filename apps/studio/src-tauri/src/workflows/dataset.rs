@@ -78,6 +78,8 @@ pub fn import_file(
     has_header: bool,
 ) -> Result<DataDto, CommandError> {
     let path = Path::new(path);
+    let (digest, len) = AppState::hash_file(path)?;
+    state.verify_inspected(path, &digest, len)?;
     let (header, rows) = table_data(path, has_header)?;
     let file_name = path
         .file_name()
@@ -127,6 +129,8 @@ pub fn check_append(
     path: &str,
     has_header: bool,
 ) -> Result<AppendCheckDto, CommandError> {
+    let (digest, len) = AppState::hash_file(Path::new(path))?;
+    state.verify_inspected(Path::new(path), &digest, len)?;
     let (header, rows) = file_rows(path, has_header)?;
     let conn = state.lock_db()?;
     wristband(&conn, id)?;
@@ -141,6 +145,8 @@ pub fn append_file(
     path: &str,
     has_header: bool,
 ) -> Result<DataDto, CommandError> {
+    let (digest, len) = AppState::hash_file(Path::new(path))?;
+    state.verify_inspected(Path::new(path), &digest, len)?;
     let (header, rows) = file_rows(path, has_header)?;
     let conn = state.lock_db()?;
     let tx = conn.unchecked_transaction()?;

@@ -84,6 +84,7 @@ pub fn run() {
                 assets_dir,
                 data_dir,
                 generation: Default::default(),
+                pending_files: Default::default(),
             });
             let publications = app.handle().clone();
             std::thread::spawn(move || {

@@ -36,7 +36,12 @@ pub async fn code_clashes(
 /// A CSV or spreadsheet file as the import dialog shows it.
 #[tauri::command]
 #[specta::specta]
-pub async fn preview_data_file(path: String) -> Result<TablePreviewDto, CommandError> {
+pub async fn preview_data_file(
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<TablePreviewDto, CommandError> {
+    let (digest, len) = AppState::hash_file(Path::new(&path))?;
+    state.remember_inspected(Path::new(&path), digest, len);
     Ok(read_table(Path::new(&path))?)
 }
 

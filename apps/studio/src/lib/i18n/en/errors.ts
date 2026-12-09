@@ -160,6 +160,8 @@ export const errors = {
   "error.fileNotFoundDetail": "File not found ({detail})",
   "error.fileNotSaved": "The file can't be saved ({detail}).",
   "error.folderNotFound": "Folder not found",
+  "error.fileChanged": "The file changed since it was checked. Preview it again.",
+  "error.fileNotInspected": "Check the file first, then import it.",
   "error.newerData":
     "This data was saved by a newer KEMXTRI Studio. Install the latest version.",
   "error.auth.signedOut": "Sign in to continue.",

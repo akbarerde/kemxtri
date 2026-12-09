@@ -155,6 +155,8 @@ export const errors: Messages<typeof en> = {
   "error.fileNotFoundDetail": "File tidak ditemukan ({detail})",
   "error.fileNotSaved": "File tidak bisa disimpan ({detail}).",
   "error.folderNotFound": "Folder tidak ditemukan",
+  "error.fileChanged": "Berkas berubah sejak diperiksa. Pratinjau lagi.",
+  "error.fileNotInspected": "Periksa berkasnya dulu, lalu impor.",
   "error.newerData":
     "Data ini disimpan oleh KEMXTRI Studio versi yang lebih baru. Pasang versi terbaru.",
   "error.auth.signedOut": "Masuk untuk melanjutkan.",
