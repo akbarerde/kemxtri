@@ -1,7 +1,11 @@
 import { useMemo, useState } from "react"
 import { Link } from "@tanstack/react-router"
 import { createColumnHelper, useTable } from "@tanstack/react-table"
+import type { Column } from "@tanstack/react-table"
 import {
+  IconArrowDown,
+  IconArrowUp,
+  IconArrowsSort,
   IconCircleCheck,
   IconCircleCheckFilled,
   IconLoader,
@@ -34,6 +38,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@kemxtri/ui/components/empty"
+import { Input } from "@kemxtri/ui/components/input"
 import { Spinner } from "@kemxtri/ui/components/spinner"
 
 import { useDeleteWristbands } from "./queries"
@@ -85,6 +90,35 @@ interface RowHandlers {
   onGenerate?: (rows: Array<WristbandDto>) => void
 }
 
+/** A header button that cycles this column's sort direction. */
+function SortableHeader<TValue>({
+  column,
+  label,
+}: {
+  column: Column<DataTableFeatures, WristbandDto, TValue>
+  label: string
+}) {
+  const sorted = column.getIsSorted()
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="-ml-2 h-7 gap-1 px-2 text-xs font-medium text-muted-foreground hover:text-foreground"
+      onClick={() => column.toggleSorting(sorted === "asc")}
+      aria-label={label}
+    >
+      {label}
+      {sorted === "asc" ? (
+        <IconArrowUp />
+      ) : sorted === "desc" ? (
+        <IconArrowDown />
+      ) : (
+        <IconArrowsSort />
+      )}
+    </Button>
+  )
+}
+
 function buildColumns(
   showProject: boolean,
   { onEdit, onDelete, onGenerate }: RowHandlers,
@@ -95,7 +129,10 @@ function buildColumns(
     ...(showProject
       ? [
           columnHelper.accessor("projectName", {
-            header: t("wristband.project"),
+            header: ({ column }) => (
+              <SortableHeader column={column} label={t("wristband.project")} />
+            ),
+            meta: { label: t("wristband.project") },
             cell: ({ row }) => (
               <Link
                 to="/projects/$projectId"
@@ -109,7 +146,10 @@ function buildColumns(
         ]
       : []),
     columnHelper.accessor("name", {
-      header: t("wristband.wristband"),
+      header: ({ column }) => (
+        <SortableHeader column={column} label={t("wristband.wristband")} />
+      ),
+      meta: { label: t("wristband.wristband") },
       cell: ({ row }) => (
         <Link
           to="/projects/$projectId/wristbands/$wristbandId"
@@ -125,7 +165,10 @@ function buildColumns(
       enableHiding: false,
     }),
     columnHelper.accessor("category", {
-      header: t("wristband.category"),
+      header: ({ column }) => (
+        <SortableHeader column={column} label={t("wristband.category")} />
+      ),
+      meta: { label: t("wristband.category") },
       cell: ({ getValue }) => (
         <Badge variant="outline" className="px-1.5 text-muted-foreground">
           {getValue()}
@@ -133,14 +176,19 @@ function buildColumns(
       ),
     }),
     columnHelper.accessor("material", {
-      header: t("wristband.material"),
+      header: ({ column }) => (
+        <SortableHeader column={column} label={t("wristband.material")} />
+      ),
+      meta: { label: t("wristband.material") },
       cell: ({ getValue }) =>
         getValue() || <span className="text-muted-foreground">—</span>,
     }),
     columnHelper.accessor("quantity", {
-      header: t("wristband.quantity"),
+      header: ({ column }) => (
+        <SortableHeader column={column} label={t("wristband.quantity")} />
+      ),
       cell: ({ getValue }) => t.count(getValue()),
-      meta: { className: "tabular-nums" },
+      meta: { label: t("wristband.quantity"), className: "tabular-nums" },
     }),
     columnHelper.accessor("status", {
       header: t("common.status"),
@@ -152,9 +200,11 @@ function buildColumns(
       ),
     }),
     columnHelper.accessor("updatedAtMs", {
-      header: t("common.updated"),
+      header: ({ column }) => (
+        <SortableHeader column={column} label={t("common.updated")} />
+      ),
       cell: ({ getValue }) => t.date(getValue()),
-      meta: { className: "tabular-nums" },
+      meta: { label: t("common.updated"), className: "tabular-nums" },
     }),
     columnHelper.display({
       id: "actions",
@@ -237,12 +287,24 @@ export function WristbandsTable({
   emptyAction,
 }: WristbandsTableProps) {
   const [tab, setTab] = useState<StatusTab>(defaultStatus)
+  const [query, setQuery] = useState("")
   const [toDelete, setToDelete] = useState<Array<WristbandDto> | null>(null)
   const [editing, setEditing] = useState<WristbandDto | null>(null)
   const [generating, setGenerating] = useState<Array<WristbandDto>>([])
   const t = useT()
   const counts = countByStatus(rows)
   const visible = useMemo(() => filterByStatus(rows, tab), [rows, tab])
+  const needle = query.trim().toLowerCase()
+  const searched = needle
+    ? visible.filter((wristband) =>
+        [
+          wristband.name,
+          wristband.projectName,
+          wristband.category,
+          wristband.material,
+        ].some((value) => value.toLowerCase().includes(needle))
+      )
+    : visible
   const columns = useMemo(
     () =>
       buildColumns(
@@ -258,11 +320,18 @@ export function WristbandsTable({
   )
   const table = useTable({
     features: dataTableFeatures,
-    data: visible,
+    data: searched,
     columns,
     getRowId: (row) => row.id,
     enableRowSelection: true,
-    initialState: { pagination: { pageIndex: 0, pageSize: 10 } },
+    initialState: {
+      pagination: { pageIndex: 0, pageSize: 10 },
+      // The dashboard work block starts in a status view, without the
+      // often-empty Material column; it can be re-shown from Columns.
+      ...(defaultStatus !== "all"
+        ? { columnVisibility: { material: false } }
+        : {}),
+    },
   })
   const selected = table.getSelectedRowModel().rows.map((row) => row.original)
 
@@ -291,12 +360,23 @@ export function WristbandsTable({
           onValueChange={(next) => {
             setTab(next)
             table.resetRowSelection()
+            table.setPageIndex(0)
           }}
           views={STATUS_TABS.map((value) => ({
             value,
             label: t(TAB_LABEL_KEYS[value]),
             count: counts[value],
           }))}
+        />
+        <Input
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value)
+            table.setPageIndex(0)
+          }}
+          placeholder={t("wristband.searchPlaceholder")}
+          aria-label={t("wristband.searchPlaceholder")}
+          className="w-56"
         />
         <div className="flex items-center gap-2">
           {showGenerate && selected.length > 0 && (
@@ -336,7 +416,14 @@ export function WristbandsTable({
             {t("wristband.generatePartialHint")}
           </p>
         )}
-      <DataTable table={table} emptyMessage={t("wristband.noStatusMatch")} />
+      <DataTable
+        table={table}
+        emptyMessage={
+          needle
+            ? t("wristband.noSearchMatch")
+            : t("wristband.noStatusMatch")
+        }
+      />
       <DataTablePagination table={table} />
       {editing && (
         <WristbandDialog

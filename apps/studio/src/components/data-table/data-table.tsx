@@ -72,6 +72,13 @@ export function DataTable<TData extends RowData>({
                 <TableHead
                   key={header.id}
                   colSpan={header.colSpan}
+                  aria-sort={
+                    header.column.getIsSorted() === "asc"
+                      ? "ascending"
+                      : header.column.getIsSorted() === "desc"
+                        ? "descending"
+                        : undefined
+                  }
                   className={cn(CELL, header.column.columnDef.meta?.className)}
                 >
                   {header.isPlaceholder ? null : <FlexRender header={header} />}

@@ -2,9 +2,11 @@ import {
   columnVisibilityFeature,
   createExpandedRowModel,
   createPaginatedRowModel,
+  createSortedRowModel,
   rowPaginationFeature,
   rowExpandingFeature,
   rowSelectionFeature,
+  rowSortingFeature,
   tableFeatures,
 } from "@tanstack/react-table"
 import type { CellData, RowData, TableFeatures } from "@tanstack/react-table"
@@ -18,8 +20,10 @@ export const dataTableFeatures = tableFeatures({
   rowExpandingFeature,
   rowPaginationFeature,
   rowSelectionFeature,
+  rowSortingFeature,
   expandedRowModel: createExpandedRowModel(),
   paginatedRowModel: createPaginatedRowModel(),
+  sortedRowModel: createSortedRowModel(),
 })
 
 export type DataTableFeatures = typeof dataTableFeatures

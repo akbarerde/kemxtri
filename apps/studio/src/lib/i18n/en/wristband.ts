@@ -53,6 +53,9 @@ export const wristband = {
     "Only ready-to-export wristbands can be generated.",
   "wristband.generatePartialHint":
     "Only ready-to-export wristbands in the selection will be generated.",
+  "wristband.searchPlaceholder":
+    "Search name, project, category or material…",
+  "wristband.noSearchMatch": "No wristbands match your search.",
   "wristband.noStatusMatch": "No wristbands with this status.",
   "wristband.deleteOne": "Delete wristband",
   "wristband.deleteMany": "Delete wristbands",
