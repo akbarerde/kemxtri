@@ -4,16 +4,8 @@ dist
 dist-ssr
 *.local
 .env*
-!.env.example
-!infra/deployment/idp/.env.example
-!infra/deployment/prod/.env.example
-.nitro
 .tanstack
-.wrangler
-.output
-.vinxi
 __unconfig*
-todos.json
 
 # turbo
 .turbo
@@ -23,8 +15,7 @@ todos.json
 
 # rust
 /target/
-apps/native/console/src-tauri/gen/schemas
-apps/native/studio/src-tauri/gen/schemas
+apps/studio/src-tauri/gen/schemas
 
 # Python bytecode from test helpers
 __pycache__/

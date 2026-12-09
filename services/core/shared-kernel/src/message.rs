@@ -1,5 +1,5 @@
 //! A message for the person using the app: a key into the UI's message
-//! catalog (`apps/native/console/src/lib/i18n/en/errors.ts`) and the values
+//! catalog (`apps/studio/src/lib/i18n/en/errors.ts`) and the values
 //! of its `{slots}`. Errors describe themselves this way, so the UI shows
 //! them in its language; their English `Display` is for logs only.
 
