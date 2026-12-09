@@ -57,9 +57,13 @@ server/cloud dengan cara yang sama.
   kunci yang diperiksa TypeScript.
 - Registri Kode lokal: UID yang diterbitkan dicatat, kode yang
   bentrok antar-wristband menahan Generate sampai diganti.
-- Keputusan terbuka: code signing installer belum ada
-  (peringatan SmartScreen masih mungkin muncul); mekanisme
+- Installer tidak ditandatangani secara Authenticode; verifikasi
+  rilis memakai file digest SHA-256 (keputusan yang diterima, lihat
+  README). Peringatan SmartScreen masih mungkin muncul. Mekanisme
   update saat ini manual lewat GitHub Release checker.
+- Kepercayaan folder bersifat per-pengguna: folder data dan folder
+  kerja operator lokal. Checklist pemeriksaannya ada di
+  docs/DEPLOYMENT.md.
 
 ## Brand Commitments
 

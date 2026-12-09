@@ -34,7 +34,7 @@ The dev server runs on port 3000. No database, server, or account is needed.
 
 To build the installer, run `pnpm tauri build`. It writes `target\release\bundle\nsis\KEMXTRI Studio_<version>_x64-setup.exe`, where the version comes from the root `package.json`. The installer is unsigned. It installs for the current Windows user, adds a Start menu shortcut, and carries the WebView2 bootstrapper. Uninstalling keeps the data folder.
 
-Because the installer is unsigned and releases are promoted manually, run `.\scripts\release-checksums.ps1 -InstallerPath <exe>` after building. Upload the generated `<name>.exe.sha256` beside the installer on the release page, and verify downloads against it before installing.
+Because the installer is unsigned and releases are promoted manually, run `.\scripts\release-checksums.ps1 -InstallerPath <exe>` after building. Upload the generated `<name>.exe.sha256` beside the installer on the release page, and verify downloads against it before installing. This digest check is the accepted verification for releases; Authenticode signing is not planned unless a certificate is adopted later.
 
 ## Data, backups, and logs
 
@@ -62,7 +62,7 @@ An import keeps the project's IDs, so a reprint after an import is identical to 
 
 The material on a wristband is a free-text label kept with the wristband. Studio has no inventory or stock tracking.
 
-If the app can't start, it shows the reason and the log path in a dialog. Data saved by a newer KEMXTRI Studio is refused rather than changed. Set `KEMXTRI_DATA_DIR` to use another data folder, for example to try something without touching the real data. The single-instance lock is per data folder, so such a run does not take over the normal one.
+If the app can't start, it shows the reason and the log path in a dialog. Data saved by a newer KEMXTRI Studio is refused rather than changed. Set `KEMXTRI_DATA_DIR` to use another data folder, for example to try something without touching the real data. The single-instance lock is per data folder, so such a run does not take over the normal one. Keep that folder local to the operator account: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) lists the folder checks this trust model needs on a production machine.
 
 Artwork JPGs are decoded in full at import, so a damaged file is refused there. A JPG whose EXIF orientation turns or mirrors it is refused too, because it would print other than Windows shows it. Generate writes the PDF and the data file only after it has recorded the run and locked the codes. If the app closes mid-publish, the staged files are finished at the next start.
 
@@ -113,8 +113,7 @@ kemxtri/
 │   ├── project-file/     # .kemxtri containers, row copy, and the migration framework
 │   └── production/       # numbering, QC, and shipping rules (library only, not wired into Studio)
 ├── ui/                   # @kemxtri/ui: shadcn/ui components, brand, design tokens
-├── docs/
-│   └── reference/        # sheet-layout reference PDFs the print engine was measured from
+├── docs/                   # PRODUCT.md, DESIGN.md, DEPLOYMENT.md
 ├── scripts/              # release-checksums.ps1
 ├── .github/workflows/    # CI
 ├── Cargo.toml  rust-toolchain.toml  rustfmt.toml
