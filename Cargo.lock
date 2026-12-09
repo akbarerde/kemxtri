@@ -2428,19 +2428,23 @@ dependencies = [
  "calamine",
  "csv",
  "kemxtri-kernel",
+ "quick-xml",
  "rand",
  "rusqlite",
  "rust_xlsxwriter",
  "serde",
  "serde_json",
  "specta",
+ "tempfile",
  "thiserror 2.0.21",
+ "zip 9.8.2",
 ]
 
 [[package]]
 name = "kemxtri-engine"
 version = "0.1.0"
 dependencies = [
+ "flate2",
  "hayro",
  "hayro-syntax",
  "hayro-write",
