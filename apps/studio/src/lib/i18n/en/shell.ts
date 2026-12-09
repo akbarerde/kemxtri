@@ -1,9 +1,9 @@
 /** The app shell: sidebar, header, window buttons and placeholder pages. */
 export const shell = {
   "nav.dashboard": "Dashboard",
-  "nav.projects": "Projects",
+  "nav.overview": "Overview",
   "nav.history": "History",
-  "nav.codes": "Registry",
+  "nav.codeRegistry": "Code Registry",
   "nav.recentProjects": "Recent Projects",
   "nav.inventory": "Inventory",
   "nav.deliveryOrder": "Delivery Orders",
@@ -34,7 +34,7 @@ export const shell = {
   "nav.help": "Help",
   "nav.settings": "Settings",
   "nav.openSidebar": "Open sidebar",
-  "nav.studioSection": "Studio",
+  "nav.projectsSection": "Projects",
   "update.available": "Version {version} is available — you have v{current}.",
   "update.failed": "Couldn't open the download page. Check your connection and try again.",
   "page.inventory.description":

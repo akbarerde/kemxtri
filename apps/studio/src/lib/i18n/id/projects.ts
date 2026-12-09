@@ -2,7 +2,7 @@ import type { projects as en } from "../en/projects"
 import type { Messages } from "../translator"
 
 export const projects: Messages<typeof en> = {
-  "projects.title": "Proyek",
+  "projects.title": "Ikhtisar",
   "projects.description":
     "Setiap proyek mengelompokkan gelang untuk satu acara atau klien.",
   "projects.new": "Proyek Baru",

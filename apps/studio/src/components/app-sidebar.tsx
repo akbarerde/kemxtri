@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router"
 import { IconDashboard } from "@tabler/icons-react"
 
 import { NavMain } from "@/components/nav-main"
-import { NavStudio } from "@/components/nav-studio"
+import { NavProjects } from "@/components/nav-projects"
 import { NavUser } from "@/components/nav-user"
 import { useT } from "@/lib/i18n"
 import {
@@ -69,7 +69,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </SidebarHeader>
         <SidebarContent>
           <NavMain items={navMain} />
-          <NavStudio />
+          <NavProjects />
         </SidebarContent>
         <SidebarFooter>
           <NavUser />

@@ -1,6 +1,6 @@
 /** Projects: the overview, the project page and project files. */
 export const projects = {
-  "projects.title": "Projects",
+  "projects.title": "Overview",
   "projects.description":
     "Each project groups the wristbands of one event or client.",
   "projects.new": "New Project",

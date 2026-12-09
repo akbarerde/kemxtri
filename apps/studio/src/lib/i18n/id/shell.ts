@@ -3,9 +3,9 @@ import type { Messages } from "../translator"
 
 export const shell: Messages<typeof en> = {
   "nav.dashboard": "Dasbor",
-  "nav.projects": "Proyek",
+  "nav.overview": "Ikhtisar",
   "nav.history": "Riwayat",
-  "nav.codes": "Registri",
+  "nav.codeRegistry": "Registri Kode",
   "nav.recentProjects": "Proyek Terbaru",
   "nav.inventory": "Inventaris",
   "nav.deliveryOrder": "Surat Jalan",
@@ -36,7 +36,7 @@ export const shell: Messages<typeof en> = {
   "nav.help": "Bantuan",
   "nav.settings": "Pengaturan",
   "nav.openSidebar": "Buka sidebar",
-  "nav.studioSection": "Studio",
+  "nav.projectsSection": "Proyek",
   "update.available": "Versi {version} tersedia — Anda memakai v{current}.",
   "update.failed": "Tidak dapat membuka halaman unduhan. Periksa koneksi lalu coba lagi.",
   "page.inventory.description":

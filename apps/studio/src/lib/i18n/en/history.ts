@@ -19,7 +19,7 @@ export const history = {
   "history.filter": "Filter by project or wristband",
   "history.filterPlaceholder": "Filter by project or wristband…",
   "history.noMatch": "No runs match.",
-  "registry.title": "Registry",
+  "registry.title": "Code Registry",
   "registry.description":
     "Every UID issued on this PC. A retired code was removed from its data and is never issued again.",
   "registry.cards.active": "Active codes",

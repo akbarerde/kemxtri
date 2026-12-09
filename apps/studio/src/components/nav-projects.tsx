@@ -22,10 +22,10 @@ import { useT } from "@/lib/i18n"
 const RECENT_COUNT = 5
 
 /**
- * The Studio tab's pages (Projects, Registry, History) and, under them,
- * the projects changed most recently.
+ * The Projects section's pages (Overview, Registry, History) and, under
+ * them, the projects changed most recently.
  */
-export function NavStudio() {
+export function NavProjects() {
   const pathname = useLocation({ select: (location) => location.pathname })
   const { state, isMobile } = useSidebar()
   const t = useT()
@@ -41,17 +41,17 @@ export function NavStudio() {
 
   const pages = [
     {
-      titleKey: "nav.projects",
+      titleKey: "nav.overview",
       to: "/projects",
       icon: <IconFolder />,
       // A project listed under Recent Projects lights its own entry.
       active: isUnder(pathname, "/projects") && !openRecent,
     },
     {
-      titleKey: "nav.codes",
-      to: "/codes",
+      titleKey: "nav.codeRegistry",
+      to: "/code-registry",
       icon: <IconQrcode />,
-      active: isUnder(pathname, "/codes"),
+      active: isUnder(pathname, "/code-registry"),
     },
     {
       titleKey: "nav.history",
@@ -64,7 +64,7 @@ export function NavStudio() {
   return (
     <>
       <SidebarGroup>
-        <SidebarGroupLabel>{t("nav.studioSection")}</SidebarGroupLabel>
+        <SidebarGroupLabel>{t("nav.projectsSection")}</SidebarGroupLabel>
         <SidebarMenu>
           {pages.map((page) => (
             <SidebarMenuItem key={page.to}>

@@ -2,12 +2,12 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 
 import { StatCards, StatCardsSkeleton } from "@/components/stat-cards"
-import { CodeSearch } from "@/features/codes/code-search"
-import { codeTotalsQuery } from "@/features/codes/queries"
+import { CodeSearch } from "@/features/code-registry/code-search"
+import { codeTotalsQuery } from "@/features/code-registry/queries"
 import { useT } from "@/lib/i18n"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 
-export const Route = createFileRoute("/codes")({
+export const Route = createFileRoute("/code-registry")({
   component: CodeRegistryPage,
 })
 

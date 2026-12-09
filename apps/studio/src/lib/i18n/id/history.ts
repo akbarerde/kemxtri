@@ -21,7 +21,7 @@ export const history: Messages<typeof en> = {
   "history.filter": "Filter menurut proyek atau gelang",
   "history.filterPlaceholder": "Filter menurut proyek atau gelang…",
   "history.noMatch": "Tidak ada proses yang cocok.",
-  "registry.title": "Registri",
+  "registry.title": "Registri Kode",
   "registry.description":
     "Setiap UID yang pernah diterbitkan di PC ini. Kode nonaktif sudah dihapus dari datanya dan tidak pernah diterbitkan lagi.",
   "registry.cards.active": "Kode aktif",

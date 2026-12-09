@@ -101,8 +101,8 @@ export function AfterPrintingSection() {
         <Button variant="outline" size="sm" render={<Link to="/exports" />}>
           {t("nav.history")}
         </Button>
-        <Button variant="outline" size="sm" render={<Link to="/codes" />}>
-          {t("nav.codes")}
+        <Button variant="outline" size="sm" render={<Link to="/code-registry" />}>
+          {t("nav.codeRegistry")}
         </Button>
       </SettingRow>
     </SettingsSection>
