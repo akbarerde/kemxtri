@@ -106,6 +106,31 @@ function DashboardPage() {
               onSelectWristbands={() => focusTab("in_progress")}
             />
           )}
+          <div className="px-4 lg:px-6">
+            {overview.isPending ? (
+              <Skeleton className="h-[352px] w-full rounded-xl" />
+            ) : overview.isSuccess ? (
+              <ExportActivityChart data={overview.data.exportsPerDay} />
+            ) : (
+              <Card>
+                <CardHeader>
+                  <CardTitle>{t("dashboard.chart.title")}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Empty className="h-[250px]">
+                    <EmptyHeader>
+                      <EmptyMedia variant="icon">
+                        <IconChartAreaLine />
+                      </EmptyMedia>
+                      <EmptyDescription>
+                        {t("dashboard.chart.unavailable")}
+                      </EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
+                </CardContent>
+              </Card>
+            )}
+          </div>
           <section id="wristbands" className="flex flex-col gap-2 px-4 lg:px-6">
             <h2 className="font-heading text-lg font-medium">
               {t(TAB_LABEL_KEYS[tab])} ({t.count(tabCount)})
@@ -137,31 +162,6 @@ function DashboardPage() {
               />
             )}
           </section>
-          <div className="px-4 lg:px-6">
-            {overview.isPending ? (
-              <Skeleton className="h-[352px] w-full rounded-xl" />
-            ) : overview.isSuccess ? (
-              <ExportActivityChart data={overview.data.exportsPerDay} />
-            ) : (
-              <Card>
-                <CardHeader>
-                  <CardTitle>{t("dashboard.chart.title")}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <Empty className="h-[250px]">
-                    <EmptyHeader>
-                      <EmptyMedia variant="icon">
-                        <IconChartAreaLine />
-                      </EmptyMedia>
-                      <EmptyDescription>
-                        {t("dashboard.chart.unavailable")}
-                      </EmptyDescription>
-                    </EmptyHeader>
-                  </Empty>
-                </CardContent>
-              </Card>
-            )}
-          </div>
         </div>
       </div>
     </div>
