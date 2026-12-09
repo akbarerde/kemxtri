@@ -155,7 +155,7 @@ export function DataTablePagination<TData extends RowData>({
 
   return (
     <div className="flex items-center justify-between">
-      <div className="hidden flex-1 text-sm text-muted-foreground tabular-nums lg:flex">
+      <div className="flex flex-1 text-sm text-muted-foreground tabular-nums">
         {summary ??
           t("table.selected", { selected, total: table.getRowCount() })}
       </div>

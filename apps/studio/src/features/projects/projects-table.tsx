@@ -330,6 +330,16 @@ function DeleteProjectsDialog({ projects, onDone }: DeleteProjectsDialogProps) {
           </AlertDialogTitle>
           <AlertDialogDescription>
             {deleteQuestion(list, t)}
+            {list.length > 1 && (
+              <span className="mt-1 block">
+                {list
+                  .slice(0, 5)
+                  .map((project) => project.name)
+                  .join(", ")}
+                {list.length > 5 &&
+                  ` — ${t("wristband.deleteMore", { count: t.count(list.length - 5) })}`}
+              </span>
+            )}
             {remove.error && (
               <span className="mt-2 block text-destructive">
                 {commandErrorMessage(remove.error)}
@@ -359,9 +369,6 @@ function DeleteProjectsDialog({ projects, onDone }: DeleteProjectsDialogProps) {
                           })
                     )
                     onDone(true)
-                  },
-                  onError: (error) => {
-                    toast.error(commandErrorMessage(error))
                   },
                 }
               )

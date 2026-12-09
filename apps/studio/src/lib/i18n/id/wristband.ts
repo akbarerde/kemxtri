@@ -57,6 +57,8 @@ export const wristband: Messages<typeof en> = {
   "wristband.searchPlaceholder":
     "Cari nama, proyek, kategori atau material…",
   "wristband.noSearchMatch": "Tidak ada gelang yang cocok dengan pencarian.",
+  "wristband.selectAllReady": "Pilih semua {count} yang siap",
+  "wristband.deleteMore": "dan {count} lagi",
   "wristband.clearSearch": "Hapus pencarian",
   "wristband.noStatusMatch": "Tidak ada gelang dengan status ini.",
   "wristband.deleteOne": "Hapus gelang",

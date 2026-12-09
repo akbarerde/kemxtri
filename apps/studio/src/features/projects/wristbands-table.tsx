@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from "react"
 import { Link } from "@tanstack/react-router"
 import { createColumnHelper, useTable } from "@tanstack/react-table"
-import type { Column } from "@tanstack/react-table"
+import type { Column, RowSelectionState } from "@tanstack/react-table"
 import {
   IconArrowDown,
   IconArrowUp,
@@ -98,6 +98,7 @@ function SortableHeader<TValue>({
   column: Column<DataTableFeatures, WristbandDto, TValue>
   label: string
 }) {
+  const t = useT()
   const sorted = column.getIsSorted()
   return (
     <Button
@@ -105,7 +106,7 @@ function SortableHeader<TValue>({
       size="sm"
       className="-ml-2 h-7 gap-1 px-2 text-xs font-medium text-muted-foreground hover:text-foreground"
       onClick={() => column.toggleSorting(sorted === "asc")}
-      aria-label={label}
+      aria-label={`${t("common.sortBy")}: ${label}`}
     >
       {label}
       {sorted === "asc" ? (
@@ -137,7 +138,7 @@ function buildColumns(
               <Link
                 to="/projects/$projectId"
                 params={{ projectId: row.original.projectId }}
-                className="underline-offset-4 hover:underline"
+                className="underline underline-offset-4"
               >
                 {row.original.projectName}
               </Link>
@@ -157,7 +158,7 @@ function buildColumns(
             projectId: row.original.projectId,
             wristbandId: row.original.id,
           }}
-          className="font-medium underline-offset-4 hover:underline"
+          className="font-medium underline underline-offset-4"
         >
           {row.original.name}
         </Link>
@@ -296,6 +297,8 @@ export function WristbandsTable({
 }: WristbandsTableProps) {
   const [tab, setTab] = useState<StatusTab>(defaultStatus)
   const [query, setQuery] = useState("")
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+  const hintId = useId()
   const [toDelete, setToDelete] = useState<Array<WristbandDto> | null>(null)
   const [editing, setEditing] = useState<WristbandDto | null>(null)
   const [generating, setGenerating] = useState<Array<WristbandDto>>([])
@@ -326,12 +329,28 @@ export function WristbandsTable({
       ),
     [showProject, showGenerate, t]
   )
+  const readyVisible = searched.filter(
+    (wristband) => wristband.status === "ready_to_export"
+  )
+  const allReadySelected =
+    readyVisible.length > 0 &&
+    readyVisible.every((wristband) => wristband.id in rowSelection)
+  const toggleSelectAllReady = () => {
+    setRowSelection(
+      allReadySelected
+        ? {}
+        : Object.fromEntries(readyVisible.map((wristband) => [wristband.id, true]))
+    )
+  }
+
   const table = useTable({
     features: dataTableFeatures,
     data: searched,
     columns,
     getRowId: (row) => row.id,
     enableRowSelection: true,
+    state: { rowSelection },
+    onRowSelectionChange: setRowSelection,
     initialState: {
       pagination: { pageIndex: 0, pageSize: 10 },
       // The dashboard work block starts in a status view, without the
@@ -359,7 +378,6 @@ export function WristbandsTable({
   }
 
   const generatable = selected.filter(canGenerate).length
-  const hintId = useId()
   const hintText =
     selected.length === 0
       ? null
@@ -373,6 +391,7 @@ export function WristbandsTable({
     <div className="@container/data-table flex flex-col gap-2">
       <DataTableToolbar>
         <DataTableViews
+          showZeroCounts
           value={tab}
           onValueChange={(next) => {
             setTab(next)
@@ -390,6 +409,7 @@ export function WristbandsTable({
           value={query}
           onChange={(event) => {
             setQuery(event.target.value)
+            table.resetRowSelection()
             table.setPageIndex(0)
           }}
           placeholder={t("wristband.searchPlaceholder")}
@@ -397,6 +417,13 @@ export function WristbandsTable({
           className="w-56"
         />
         <div className="flex items-center gap-2">
+          {tab === "ready_to_export" && readyVisible.length > 0 && (
+            <Button variant="outline" size="sm" onClick={toggleSelectAllReady}>
+              {t("wristband.selectAllReady", {
+                count: t.count(readyVisible.length),
+              })}
+            </Button>
+          )}
           {showGenerate && (
             <Button
               size="sm"
@@ -524,6 +551,16 @@ function DeleteWristbandsDialog({
           </AlertDialogTitle>
           <AlertDialogDescription>
             {question}
+            {list.length > 1 && (
+              <span className="mt-1 block">
+                {list
+                  .slice(0, 5)
+                  .map((wristband) => wristband.name)
+                  .join(", ")}
+                {list.length > 5 &&
+                  ` — ${t("wristband.deleteMore", { count: t.count(list.length - 5) })}`}
+              </span>
+            )}
             {remove.error && (
               <span className="mt-2 block text-destructive">
                 {commandErrorMessage(remove.error)}
@@ -553,9 +590,6 @@ function DeleteWristbandsDialog({
                           })
                     )
                     onDone(true)
-                  },
-                  onError: (error) => {
-                    toast.error(commandErrorMessage(error))
                   },
                 }
               )

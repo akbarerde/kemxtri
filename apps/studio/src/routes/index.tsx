@@ -111,7 +111,7 @@ function DashboardPage() {
               {t(TAB_LABEL_KEYS[tab])} ({t.count(tabCount)})
             </h2>
             {wristbands.isPending ? (
-              <TableSkeleton columns={9} rows={10} />
+              <TableSkeleton columns={8} rows={10} />
             ) : wristbands.isError ? (
               <LoadErrorCard
                 error={wristbands.error}
