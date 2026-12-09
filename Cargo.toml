@@ -13,10 +13,10 @@ members = [
     "services/core/modules/project-file",
     "services/core/modules/projects",
     "services/core/shared-kernel",
-    "apps/native/studio/src-tauri",
+    "apps/studio/src-tauri",
 ]
 default-members = [
-    "apps/native/studio/src-tauri",
+    "apps/studio/src-tauri",
 ]
 
 [workspace.package]

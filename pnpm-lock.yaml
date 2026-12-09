@@ -142,11 +142,11 @@ importers:
         specifier: 'catalog:'
         version: 6.0.3
 
-  apps/native/studio:
+  apps/studio:
     dependencies:
       '@kemxtri/ui':
         specifier: workspace:*
-        version: link:../../../packages/ui/components
+        version: link:../../packages/ui/components
       '@tabler/icons-react':
         specifier: 'catalog:'
         version: 3.52.0(react@19.3.1)
@@ -192,10 +192,10 @@ importers:
     devDependencies:
       '@kemxtri/eslint-config':
         specifier: workspace:*
-        version: link:../../../packages/config/eslint
+        version: link:../../packages/config/eslint
       '@kemxtri/typescript-config':
         specifier: workspace:*
-        version: link:../../../packages/config/typescript
+        version: link:../../packages/config/typescript
       '@tanstack/router-cli':
         specifier: 'catalog:'
         version: 1.168.0(supports-color@7.2.0)

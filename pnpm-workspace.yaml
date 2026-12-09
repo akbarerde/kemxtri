@@ -1,5 +1,5 @@
 packages:
-  - "apps/native/studio"
+  - "apps/studio"
   - "packages/ui/*"
   - "packages/config/*"
 
