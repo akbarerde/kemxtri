@@ -17,8 +17,8 @@ export const wristband: Messages<typeof en> = {
   "wristband.securityCut": "Potongan pengaman",
   "wristband.pcs": "{count} pcs",
   "wristband.status.in_progress": "Dalam proses",
-  "wristband.status.ready_to_export": "Siap diekspor",
-  "wristband.status.exported": "Sudah diekspor",
+  "wristband.status.ready_to_export": "Siap dihasilkan",
+  "wristband.status.exported": "Dihasilkan",
   "wristband.codeClash": "Kode bentrok",
   "wristband.tab.artwork": "Desain",
   "wristband.tab.data": "Data",
@@ -51,9 +51,9 @@ export const wristband: Messages<typeof en> = {
   "wristband.emptyDescription":
     "Tambahkan gelang beserta kategori, jumlah, dan tambahannya.",
   "wristband.generateBlockedHint":
-    "Hanya gelang siap ekspor yang dapat dihasilkan.",
+    "Hanya gelang berstatus siap yang dapat dihasilkan.",
   "wristband.generatePartialHint":
-    "Hanya gelang siap ekspor dalam seleksi yang akan dihasilkan.",
+    "Hanya gelang berstatus siap dalam seleksi yang akan dihasilkan.",
   "wristband.searchPlaceholder":
     "Cari nama, proyek, kategori atau material…",
   "wristband.noSearchMatch": "Tidak ada gelang yang cocok dengan pencarian.",

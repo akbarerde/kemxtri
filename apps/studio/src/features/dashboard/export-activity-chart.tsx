@@ -88,6 +88,9 @@ export function ExportActivityChart({
   }
 
   const series = fillDays(data, days, localIsoDate(new Date()))
+  const total = series.reduce((sum, day) => sum + day.wristbands, 0)
+  const peak = series.reduce((max, day) => Math.max(max, day.wristbands), 0)
+  const peakDay = series.find((day) => day.wristbands === peak)?.date ?? ""
   const rangeKey = RANGES.find((r) => r.days === days)?.labelKey
   const range = rangeKey ? t(rangeKey) : ""
 
@@ -97,6 +100,12 @@ export function ExportActivityChart({
         <CardTitle>{t("dashboard.chart.title")}</CardTitle>
         <CardDescription>
           {t("dashboard.chart.perDay", { range })}
+          {total > 0 &&
+            ` · ${t("dashboard.chart.total", {
+              total: t.count(total),
+              peak: t.count(peak),
+              day: shortDate(peakDay),
+            })}`}
         </CardDescription>
         <CardAction className="flex flex-wrap justify-end gap-2">
           <ToggleGroup
@@ -196,7 +205,7 @@ export function ExportActivityChart({
               .filter((day) => day.wristbands > 0)
               .map((day) => (
                 <tr key={day.date}>
-                  <th scope="row">{day.date}</th>
+                  <th scope="row">{shortDate(day.date)}</th>
                   <td>{day.wristbands}</td>
                 </tr>
               ))}

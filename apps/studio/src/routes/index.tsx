@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import {
@@ -18,6 +19,8 @@ import {
   SectionCardsSkeleton,
 } from "@/features/dashboard/section-cards"
 import { wristbandsQuery } from "@/features/projects/queries"
+import { TAB_LABEL_KEYS } from "@/features/projects/status"
+import type { StatusTab } from "@/features/projects/status"
 import { WristbandsTable } from "@/features/projects/wristbands-table"
 import { commandErrorMessage } from "@/lib/ipc/errors"
 import { useT } from "@/lib/i18n"
@@ -35,6 +38,16 @@ function DashboardPage() {
   const overview = useQuery(dashboardQuery)
   const wristbands = useQuery(wristbandsQuery())
   const t = useT()
+  const [tab, setTab] = useState<StatusTab>("ready_to_export")
+  const readyCount =
+    wristbands.data?.filter(
+      (wristband) => wristband.status === "ready_to_export"
+    ).length ?? 0
+  const tabCount = !wristbands.data
+    ? 0
+    : tab === "all"
+      ? wristbands.data.length
+      : wristbands.data.filter((wristband) => wristband.status === tab).length
 
   return (
     <div className="flex flex-1 flex-col">
@@ -49,11 +62,8 @@ function DashboardPage() {
                 {t("dashboard.stateSummary", {
                   projects: t.count(overview.data.activeProjects),
                   inProgress: t.count(overview.data.wristbandsInProgress),
-                  ready: t.count(
-                    wristbands.data.filter(
-                      (wristband) => wristband.status === "ready_to_export"
-                    ).length
-                  ),
+                  ready: t.count(readyCount),
+                  codes: t.count(overview.data.codesIssued),
                 })}
               </p>
             ) : overview.isPending ? (
@@ -75,7 +85,7 @@ function DashboardPage() {
           )}
           <section className="flex flex-col gap-2 px-4 lg:px-6">
             <h2 className="font-heading text-lg font-medium">
-              {t("dashboard.projects")}
+              {t(TAB_LABEL_KEYS[tab])} ({t.count(tabCount)})
             </h2>
             {wristbands.isPending ? (
               <TableSkeleton columns={9} rows={10} />
@@ -91,6 +101,7 @@ function DashboardPage() {
                 showProject
                 showGenerate
                 defaultStatus="ready_to_export"
+                onTabChange={setTab}
               />
             )}
           </section>

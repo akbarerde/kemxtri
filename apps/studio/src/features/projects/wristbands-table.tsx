@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useId, useMemo, useState } from "react"
 import { Link } from "@tanstack/react-router"
 import { createColumnHelper, useTable } from "@tanstack/react-table"
 import type { Column } from "@tanstack/react-table"
@@ -246,6 +246,11 @@ function buildColumns(
                 onClick={() => onGenerate([row.original])}
               >
                 {t("canvas.generateEllipsis")}
+                {!canGenerate(row.original) && (
+                  <span className="text-muted-foreground">
+                    — {t("wristband.generateBlockedHint")}
+                  </span>
+                )}
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
@@ -271,6 +276,8 @@ interface WristbandsTableProps {
   showGenerate?: boolean
   /** Tab selected first; defaults to "all". */
   defaultStatus?: StatusTab
+  /** Notified when the status tab changes (for headings above the table). */
+  onTabChange?: (tab: StatusTab) => void
   /** A toolbar button, for example "Add wristband". */
   action?: React.ReactNode
   /** Shown in the empty state, for example an "Add wristband" button. */
@@ -283,6 +290,7 @@ export function WristbandsTable({
   showProject,
   showGenerate = false,
   defaultStatus = "all",
+  onTabChange,
   action,
   emptyAction,
 }: WristbandsTableProps) {
@@ -351,6 +359,15 @@ export function WristbandsTable({
   }
 
   const generatable = selected.filter(canGenerate).length
+  const hintId = useId()
+  const hintText =
+    selected.length === 0
+      ? null
+      : generatable === 0
+        ? t("wristband.generateBlockedHint")
+        : generatable < selected.length
+          ? t("wristband.generatePartialHint")
+          : null
 
   return (
     <div className="@container/data-table flex flex-col gap-2">
@@ -359,6 +376,7 @@ export function WristbandsTable({
           value={tab}
           onValueChange={(next) => {
             setTab(next)
+            onTabChange?.(next)
             table.resetRowSelection()
             table.setPageIndex(0)
           }}
@@ -379,14 +397,15 @@ export function WristbandsTable({
           className="w-56"
         />
         <div className="flex items-center gap-2">
-          {showGenerate && selected.length > 0 && (
+          {showGenerate && (
             <Button
               size="sm"
-              disabled={!selected.some(canGenerate)}
+              disabled={generatable === 0}
+              aria-describedby={hintText ? hintId : undefined}
               onClick={() => setGenerating(selected)}
             >
               <IconPrinter data-icon="inline-start" />
-              {t("generate.generateCount", { count: selected.length })}
+              {t("generate.generateCount", { count: generatable })}
             </Button>
           )}
           {selected.length > 0 && (
@@ -404,18 +423,11 @@ export function WristbandsTable({
           {action}
         </div>
       </DataTableToolbar>
-      {showGenerate && generatable === 0 && selected.length > 0 && (
-        <p className="text-sm text-muted-foreground">
-          {t("wristband.generateBlockedHint")}
+      {hintText && (
+        <p id={hintId} className="text-sm text-muted-foreground">
+          {hintText}
         </p>
       )}
-      {showGenerate &&
-        generatable > 0 &&
-        generatable < selected.length && (
-          <p className="text-sm text-muted-foreground">
-            {t("wristband.generatePartialHint")}
-          </p>
-        )}
       <DataTable
         table={table}
         emptyMessage={

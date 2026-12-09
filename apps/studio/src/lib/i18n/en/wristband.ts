@@ -15,8 +15,8 @@ export const wristband = {
   "wristband.securityCut": "Security cut",
   "wristband.pcs": "{count} pcs",
   "wristband.status.in_progress": "In progress",
-  "wristband.status.ready_to_export": "Ready to export",
-  "wristband.status.exported": "Exported",
+  "wristband.status.ready_to_export": "Ready to generate",
+  "wristband.status.exported": "Generated",
   "wristband.codeClash": "Code clash",
   "wristband.tab.artwork": "Artwork",
   "wristband.tab.data": "Data",
@@ -50,9 +50,9 @@ export const wristband = {
   "wristband.emptyDescription":
     "Add a wristband with its category, quantity and add-ons.",
   "wristband.generateBlockedHint":
-    "Only ready-to-export wristbands can be generated.",
+    "Only wristbands that are ready can be generated.",
   "wristband.generatePartialHint":
-    "Only ready-to-export wristbands in the selection will be generated.",
+    "Only ready wristbands in the selection will be generated.",
   "wristband.searchPlaceholder":
     "Search name, project, category or material…",
   "wristband.noSearchMatch": "No wristbands match your search.",
