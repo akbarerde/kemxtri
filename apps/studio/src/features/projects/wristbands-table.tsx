@@ -435,7 +435,6 @@ function DeleteWristbandsDialog({
                   },
                   onError: (error) => {
                     toast.error(commandErrorMessage(error))
-                    onDone(true)
                   },
                 }
               )

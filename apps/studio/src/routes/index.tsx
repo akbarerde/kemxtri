@@ -1,6 +1,14 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from "@kemxtri/ui/components/alert"
+import { Button } from "@kemxtri/ui/components/button"
 import { Skeleton } from "@kemxtri/ui/components/skeleton"
+import { Spinner } from "@kemxtri/ui/components/spinner"
 
 import { TableSkeleton } from "@/components/page-skeleton"
 import { ExportActivityChart } from "@/features/dashboard/export-activity-chart"
@@ -55,7 +63,13 @@ function DashboardPage() {
           {overview.isPending ? (
             <SectionCardsSkeleton />
           ) : overview.isError ? (
-            <LoadError error={overview.error} />
+            <div className="px-4 lg:px-6">
+              <LoadErrorCard
+                error={overview.error}
+                retrying={overview.isFetching}
+                onRetry={() => void overview.refetch()}
+              />
+            </div>
           ) : (
             <SectionCards overview={overview.data} />
           )}
@@ -66,7 +80,11 @@ function DashboardPage() {
             {wristbands.isPending ? (
               <TableSkeleton columns={9} rows={10} />
             ) : wristbands.isError ? (
-              <LoadError error={wristbands.error} />
+              <LoadErrorCard
+                error={wristbands.error}
+                retrying={wristbands.isFetching}
+                onRetry={() => void wristbands.refetch()}
+              />
             ) : (
               <WristbandsTable
                 rows={wristbands.data}
@@ -81,6 +99,12 @@ function DashboardPage() {
               <Skeleton className="h-[352px] w-full rounded-xl" />
             ) : overview.isSuccess ? (
               <ExportActivityChart data={overview.data.exportsPerDay} />
+            ) : overview.isError ? (
+              <LoadErrorCard
+                error={overview.error}
+                retrying={overview.isFetching}
+                onRetry={() => void overview.refetch()}
+              />
             ) : null}
           </div>
         </div>
@@ -89,12 +113,32 @@ function DashboardPage() {
   )
 }
 
-function LoadError({ error }: { error: unknown }) {
-  // Re-renders the message when the language changes.
-  useT()
+/** A failed section as a proper alert: what happened, plus a way back. */
+function LoadErrorCard({
+  error,
+  onRetry,
+  retrying,
+}: {
+  error: unknown
+  onRetry: () => void
+  retrying: boolean
+}) {
+  const t = useT()
   return (
-    <p className="px-4 text-sm text-destructive lg:px-6" role="alert">
-      {commandErrorMessage(error)}
-    </p>
+    <Alert variant="destructive">
+      <AlertTitle>{t("common.somethingWrong")}</AlertTitle>
+      <AlertDescription>{commandErrorMessage(error)}</AlertDescription>
+      <AlertAction>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={onRetry}
+          disabled={retrying}
+        >
+          {retrying && <Spinner data-icon="inline-start" />}
+          {t("common.retry")}
+        </Button>
+      </AlertAction>
+    </Alert>
   )
 }

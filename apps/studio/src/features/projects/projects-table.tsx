@@ -357,7 +357,6 @@ function DeleteProjectsDialog({ projects, onDone }: DeleteProjectsDialogProps) {
                   },
                   onError: (error) => {
                     toast.error(commandErrorMessage(error))
-                    onDone(true)
                   },
                 }
               )

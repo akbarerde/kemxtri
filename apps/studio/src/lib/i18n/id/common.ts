@@ -3,6 +3,7 @@ import type { Messages } from "../translator"
 
 export const common: Messages<typeof en> = {
   "common.somethingWrong": "Terjadi kesalahan",
+  "common.retry": "Coba lagi",
   "common.copyPath": "Salin jalur {label}",
   "common.pathCopied": "Jalur disalin",
   "common.pathNotCopied": "Jalur tidak bisa disalin.",
