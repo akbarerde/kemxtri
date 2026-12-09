@@ -99,13 +99,13 @@ function DashboardPage() {
               <Skeleton className="h-[352px] w-full rounded-xl" />
             ) : overview.isSuccess ? (
               <ExportActivityChart data={overview.data.exportsPerDay} />
-            ) : overview.isError ? (
+            ) : (
               <LoadErrorCard
                 error={overview.error}
                 retrying={overview.isFetching}
                 onRetry={() => void overview.refetch()}
               />
-            ) : null}
+            )}
           </div>
         </div>
       </div>
