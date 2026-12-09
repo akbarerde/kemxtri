@@ -39,7 +39,7 @@ const RANGES: Array<{ days: RangeDays; labelKey: MessageKey }> = [
   { days: 7, labelKey: "dashboard.chart.last7" },
 ]
 
-/** Sheets exported per day. */
+/** Wristbands exported per day. */
 export function ExportActivityChart({
   data,
 }: {
@@ -50,7 +50,7 @@ export function ExportActivityChart({
   const chartConfig = useMemo(
     () =>
       ({
-        sheets: { label: t("dashboard.sheets"), color: "var(--chart-3)" },
+        wristbands: { label: t("dashboard.wristbands"), color: "var(--chart-3)" },
       }) satisfies ChartConfig,
     [t]
   )
@@ -121,12 +121,12 @@ export function ExportActivityChart({
               <linearGradient id="fillExports" x1="0" y1="0" x2="0" y2="1">
                 <stop
                   offset="5%"
-                  stopColor="var(--color-sheets)"
+                  stopColor="var(--color-wristbands)"
                   stopOpacity={0.6}
                 />
                 <stop
                   offset="95%"
-                  stopColor="var(--color-sheets)"
+                  stopColor="var(--color-wristbands)"
                   stopOpacity={0.05}
                 />
               </linearGradient>
@@ -157,10 +157,10 @@ export function ExportActivityChart({
               }
             />
             <Area
-              dataKey="sheets"
+              dataKey="wristbands"
               type="monotone"
               fill="url(#fillExports)"
-              stroke="var(--color-sheets)"
+              stroke="var(--color-wristbands)"
               strokeWidth={2}
             />
           </AreaChart>
@@ -171,11 +171,11 @@ export function ExportActivityChart({
           </caption>
           <tbody>
             {series
-              .filter((day) => day.sheets > 0)
+              .filter((day) => day.wristbands > 0)
               .map((day) => (
                 <tr key={day.date}>
                   <th scope="row">{day.date}</th>
-                  <td>{day.sheets}</td>
+                  <td>{day.wristbands}</td>
                 </tr>
               ))}
           </tbody>
