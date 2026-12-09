@@ -6,6 +6,8 @@ export const dashboard = {
   "dashboard.wristbandsNote": "In progress, not yet exported",
   "dashboard.sheets": "Sheets",
   "dashboard.sheetsNote": "Exported in the last 30 days",
+  "dashboard.stateSummary":
+    "{projects} active projects · {inProgress} in progress · {ready} ready to export",
   "dashboard.chart.title": "Wristbands",
   "dashboard.chart.description": "Generated per day",
   "dashboard.chart.perDay": "{range}, per day",
@@ -14,6 +16,6 @@ export const dashboard = {
   "dashboard.chart.last90": "Last 3 months",
   "dashboard.chart.last30": "Last 30 days",
   "dashboard.chart.last7": "Last 7 days",
-  "dashboard.chart.emptyTitle": "No wristbands exported yet",
-  "dashboard.chart.emptyDescription": "Exported wristbands will appear here.",
+  "dashboard.chart.emptyTitle": "No wristbands generated yet",
+  "dashboard.chart.emptyDescription": "Generated wristbands will appear here.",
 } as const

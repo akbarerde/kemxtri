@@ -8,6 +8,8 @@ export const dashboard: Messages<typeof en> = {
   "dashboard.wristbandsNote": "Dalam proses, belum diekspor",
   "dashboard.sheets": "Lembar",
   "dashboard.sheetsNote": "Diekspor dalam 30 hari terakhir",
+  "dashboard.stateSummary":
+    "{projects} proyek aktif · {inProgress} dalam proses · {ready} siap ekspor",
   "dashboard.chart.title": "Gelang",
   "dashboard.chart.description": "Dihasilkan per hari",
   "dashboard.chart.perDay": "{range}, per hari",
@@ -16,7 +18,7 @@ export const dashboard: Messages<typeof en> = {
   "dashboard.chart.last90": "3 bulan terakhir",
   "dashboard.chart.last30": "30 hari terakhir",
   "dashboard.chart.last7": "7 hari terakhir",
-  "dashboard.chart.emptyTitle": "Belum ada gelang yang diekspor",
+  "dashboard.chart.emptyTitle": "Belum ada gelang yang dihasilkan",
   "dashboard.chart.emptyDescription":
-    "Gelang yang diekspor akan tampil di sini.",
+    "Gelang yang dihasilkan akan tampil di sini.",
 }

@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router"
 import { Card } from "@kemxtri/ui/components/card"
 import { Skeleton } from "@kemxtri/ui/components/skeleton"
 
@@ -6,14 +7,25 @@ import { useT } from "@/lib/i18n"
 
 const GUTTER = "px-4 lg:px-6"
 
-/** The three headline numbers as one flat strip atop the work block. */
+type StatHref = "/projects" | "/exports"
+
+/**
+ * The three headline numbers as one flat strip atop the work block.
+ * Cells with a destination link to the view behind the number.
+ */
 export function SectionCards({ overview }: { overview: DashboardOverview }) {
   const t = useT()
-  const cards = [
+  const cards: Array<{
+    title: string
+    value: number
+    footer: string
+    to?: StatHref
+  }> = [
     {
       title: t("dashboard.projects"),
       value: overview.activeProjects,
       footer: t("dashboard.projectsNote"),
+      to: "/projects",
     },
     {
       title: t("dashboard.wristbands"),
@@ -24,6 +36,7 @@ export function SectionCards({ overview }: { overview: DashboardOverview }) {
       title: t("dashboard.sheets"),
       value: overview.sheetsExportedLast30Days,
       footer: t("dashboard.sheetsNote"),
+      to: "/exports",
     },
   ]
 
@@ -31,19 +44,34 @@ export function SectionCards({ overview }: { overview: DashboardOverview }) {
     <div className={GUTTER}>
       <Card className="@container/card overflow-hidden py-0">
         <div className="grid grid-cols-1 divide-y divide-border @3xl/main:grid-cols-3 @3xl/main:divide-x @3xl/main:divide-y-0">
-          {cards.map((card) => (
-            <div key={card.title} className="flex flex-col gap-1 px-4 py-4">
-              <span className="text-sm text-muted-foreground">
-                {card.title}
-              </span>
-              <span className="font-heading text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-                {t.count(card.value)}
-              </span>
-              <span className="text-sm text-muted-foreground">
-                {card.footer}
-              </span>
-            </div>
-          ))}
+          {cards.map((card) => {
+            const body = (
+              <>
+                <span className="text-sm text-muted-foreground">
+                  {card.title}
+                </span>
+                <span className="font-heading text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+                  {t.count(card.value)}
+                </span>
+                <span className="text-sm text-muted-foreground">
+                  {card.footer}
+                </span>
+              </>
+            )
+            return card.to ? (
+              <Link
+                key={card.title}
+                to={card.to}
+                className="flex flex-col gap-1 px-4 py-4 transition-colors hover:bg-muted/50"
+              >
+                {body}
+              </Link>
+            ) : (
+              <div key={card.title} className="flex flex-col gap-1 px-4 py-4">
+                {body}
+              </div>
+            )
+          })}
         </div>
       </Card>
     </div>
