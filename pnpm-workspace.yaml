@@ -7,7 +7,6 @@ allowBuilds:
   esbuild: true
   lightningcss: true
   unrs-resolver: true
-  msw: false
 
 # Security floors for transitive dependencies (keep `pnpm audit` clean).
 overrides:
@@ -16,7 +15,16 @@ overrides:
   tsx: ^4.23.15
   # typescript-eslint 8.72 asks for minimatch 10 (GHSA-g3hv-75wg-m249);
   # 8.74 has the fix but flags the registry's shadcn/ui files.
-  "@typescript-eslint/typescript-estree>minimatch": ^11.0.1
+  # minimatch 11.0.6-11.0.9 is vulnerable (GHSA-3924-r96c-gp9w, patched in
+  # 11.0.10); floor every parent that resolves minimatch 11.
+  "@typescript-eslint/typescript-estree>minimatch": ^11.0.10
+  "@eslint/config-array>minimatch": ^11.0.10
+  "eslint>minimatch": ^11.0.10
+  "eslint-plugin-import-x>minimatch": ^11.0.10
+  "@ts-morph/common>minimatch": ^11.0.10
+  # cross-spawn <7.1.1: ReDoS advisories GHSA-ghv9-86vm-4v8m,
+  # GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f (via eslint).
+  cross-spawn: ^7.1.1
 
 # One version per dependency for every workspace (package.json uses `catalog:`).
 catalog:
@@ -24,23 +32,18 @@ catalog:
   "@fontsource-variable/bricolage-grotesque": "^5.3.0"
   "@fontsource-variable/geist": "^5.3.0"
   "@fontsource-variable/geist-mono": "^5.3.0"
-  "@hey-api/openapi-ts": "0.99.0"
   "@tabler/icons-react": "^3.52.0"
   "@tailwindcss/vite": "^4"
   "@tanstack/eslint-config": "^0.5.0"
-  "@tanstack/query-async-storage-persister": "^5"
-  "@tanstack/query-persist-client-core": "^5"
   "@tanstack/react-form": "^1.33.5"
   "@tanstack/react-query": "^5.108.4"
   "@tanstack/react-router": "^1.170.46"
-  "@tanstack/react-start": "1.170.0"
   "@tanstack/react-table": "^9.3.1"
   "@tanstack/router-cli": "^1.168.0"
   "@tanstack/router-plugin": "^1.169.0"
   "@tauri-apps/api": "^2.12.5"
   "@tauri-apps/cli": "^2.12.6"
   "@tauri-apps/plugin-dialog": "~2.8.4"
-  "@tauri-apps/plugin-http": "~2.9.0"
   "@types/node": "^22"
   "@types/react": "^19"
   "@types/react-dom": "^19"
@@ -49,7 +52,6 @@ catalog:
   cn: "^0.5.2"
   eslint: "^10"
   eslint-plugin-pnpm: "^1.9.1"
-  idb-keyval: "^6"
   next-themes: "^0.4.6"
   prettier: "^3.10.1"
   prettier-plugin-tailwindcss: "^0.8.1"

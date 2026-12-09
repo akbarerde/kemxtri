@@ -30,7 +30,7 @@ publish = false
 unsafe_code = "forbid"
 
 [workspace.lints.cargo]
-unused_workspace_dependencies = "allow"
+unused_workspace_dependencies = "warn"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
@@ -48,42 +48,18 @@ kemxtri-merge = { path = "services/core/modules/merge" }
 kemxtri-projects = { path = "services/core/modules/projects" }
 
 # External crates
-axum = "0.8"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "sync", "time"] }
-tower = { version = "0.5", features = ["timeout"] }
-tower-http = { version = "0.6", features = ["cors", "fs"] }
-tokio-util = { version = "0.7", features = ["io"] }
-scrypt = { version = "0.11", default-features = false }
-subtle = "2"
-unicode-normalization = "0.1"
-hex = "0.4"
-futures-util = { version = "0.3", default-features = false, features = ["std"] }
-http-body = "1"
-postgres = { version = "0.19", features = ["with-serde_json-1"] }
-r2d2 = "0.8"
-r2d2_postgres = "0.18"
-url = "2"
-ureq = { version = "3", default-features = false, features = ["rustls", "json"] }
 thiserror = "2"
 tempfile = "3"
 uuid = { version = "1", features = ["v7"] }
 rusqlite = { version = "0.43", features = ["bundled", "backup"] }
-bytes = "1"
 tauri = "2"
 tauri-build = "2"
 tauri-plugin-single-instance = "2"
-# `unsafe-headers` lets the desktop apps send an empty `Origin`, which removes
-# it. No `cookies`: the session is a bearer token, and a cookie jar would send
-# the server's cookie back and make it refuse the call.
-tauri-plugin-http = { version = "2", default-features = false, features = ["rustls-tls", "http2", "charset", "system-proxy", "unsafe-headers"] }
-keyring = { version = "3", default-features = false, features = ["windows-native"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-utoipa = "6"
 specta = { version = "=2.0.0-rc.28", features = ["derive"] }
 tauri-specta = { version = "=2.0.0-rc.29", features = ["typescript"] }
 specta-typescript = "=0.0.15"
-specta-serde = "=0.0.15"
 pdf-writer = "0.15"
 hayro-write = "0.7"
 hayro = "=0.7.1"
