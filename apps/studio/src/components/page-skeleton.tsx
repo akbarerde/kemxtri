@@ -2,14 +2,19 @@ import { Skeleton } from "@kemxtri/ui/components/skeleton"
 
 import { useT } from "@/lib/i18n"
 
-const ROWS = [0, 1, 2, 3, 4]
-
-export function TableSkeleton({ columns = 4 }: { columns?: number }) {
+export function TableSkeleton({
+  columns = 4,
+  rows = 5,
+}: {
+  columns?: number
+  rows?: number
+}) {
   const t = useT()
+  const rowList = Array.from({ length: rows }, (_, i) => i)
   return (
     <div role="status" className="overflow-hidden rounded-lg border">
       <span className="sr-only">{t("app.loading")}</span>
-      {ROWS.map((row) => (
+      {rowList.map((row) => (
         <div
           key={row}
           className="flex h-10 items-center gap-3 border-b px-4 last:border-b-0 sm:gap-5"

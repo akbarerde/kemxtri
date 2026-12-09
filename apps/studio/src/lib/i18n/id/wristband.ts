@@ -50,6 +50,10 @@ export const wristband: Messages<typeof en> = {
   "wristband.emptyTitle": "Belum ada gelang",
   "wristband.emptyDescription":
     "Tambahkan gelang beserta kategori, jumlah, dan tambahannya.",
+  "wristband.generateBlockedHint":
+    "Hanya gelang siap ekspor yang dapat dihasilkan.",
+  "wristband.generatePartialHint":
+    "Hanya gelang siap ekspor dalam seleksi yang akan dihasilkan.",
   "wristband.noStatusMatch": "Tidak ada gelang dengan status ini.",
   "wristband.deleteOne": "Hapus gelang",
   "wristband.deleteMany": "Hapus gelang",

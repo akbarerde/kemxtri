@@ -49,6 +49,10 @@ export const wristband = {
   "wristband.emptyTitle": "No wristbands yet",
   "wristband.emptyDescription":
     "Add a wristband with its category, quantity and add-ons.",
+  "wristband.generateBlockedHint":
+    "Only ready-to-export wristbands can be generated.",
+  "wristband.generatePartialHint":
+    "Only ready-to-export wristbands in the selection will be generated.",
   "wristband.noStatusMatch": "No wristbands with this status.",
   "wristband.deleteOne": "Delete wristband",
   "wristband.deleteMany": "Delete wristbands",

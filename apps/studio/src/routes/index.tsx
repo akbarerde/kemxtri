@@ -18,7 +18,11 @@ export const Route = createFileRoute("/")({
   component: DashboardPage,
 })
 
-/** Overview: headline numbers, export activity and every wristband. */
+/**
+ * Overview: headline numbers as a compact strip, then the wristband
+ * work block (defaults to ready-to-export, with Generate), and the
+ * export trend as supporting evidence below the work.
+ */
 function DashboardPage() {
   const overview = useQuery(dashboardQuery)
   const wristbands = useQuery(wristbandsQuery())
@@ -35,6 +39,23 @@ function DashboardPage() {
           ) : (
             <SectionCards overview={overview.data} />
           )}
+          <section className="flex flex-col gap-2 px-4 lg:px-6">
+            <h2 className="font-heading text-lg font-medium">
+              {t("dashboard.projects")}
+            </h2>
+            {wristbands.isPending ? (
+              <TableSkeleton columns={9} rows={10} />
+            ) : wristbands.isError ? (
+              <LoadError error={wristbands.error} />
+            ) : (
+              <WristbandsTable
+                rows={wristbands.data}
+                showProject
+                showGenerate
+                defaultStatus="ready_to_export"
+              />
+            )}
+          </section>
           <div className="px-4 lg:px-6">
             {overview.isPending ? (
               <Skeleton className="h-[352px] w-full rounded-xl" />
@@ -42,18 +63,6 @@ function DashboardPage() {
               <ExportActivityChart data={overview.data.exportsPerDay} />
             ) : null}
           </div>
-          <section className="flex flex-col gap-4 px-4 lg:px-6">
-            <h2 className="font-heading text-lg font-medium">
-              {t("dashboard.projects")}
-            </h2>
-            {wristbands.isPending ? (
-              <TableSkeleton columns={7} />
-            ) : wristbands.isError ? (
-              <LoadError error={wristbands.error} />
-            ) : (
-              <WristbandsTable rows={wristbands.data} showProject />
-            )}
-          </section>
         </div>
       </div>
     </div>

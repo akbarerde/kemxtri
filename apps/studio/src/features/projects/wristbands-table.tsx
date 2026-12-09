@@ -219,6 +219,8 @@ interface WristbandsTableProps {
   /** Adds a Project column, for lists that span projects. */
   showProject: boolean
   showGenerate?: boolean
+  /** Tab selected first; defaults to "all". */
+  defaultStatus?: StatusTab
   /** A toolbar button, for example "Add wristband". */
   action?: React.ReactNode
   /** Shown in the empty state, for example an "Add wristband" button. */
@@ -230,10 +232,11 @@ export function WristbandsTable({
   rows,
   showProject,
   showGenerate = false,
+  defaultStatus = "all",
   action,
   emptyAction,
 }: WristbandsTableProps) {
-  const [tab, setTab] = useState<StatusTab>("all")
+  const [tab, setTab] = useState<StatusTab>(defaultStatus)
   const [toDelete, setToDelete] = useState<Array<WristbandDto> | null>(null)
   const [editing, setEditing] = useState<WristbandDto | null>(null)
   const [generating, setGenerating] = useState<Array<WristbandDto>>([])
@@ -278,8 +281,10 @@ export function WristbandsTable({
     )
   }
 
+  const generatable = selected.filter(canGenerate).length
+
   return (
-    <div className="@container/data-table flex flex-col gap-4">
+    <div className="@container/data-table flex flex-col gap-2">
       <DataTableToolbar>
         <DataTableViews
           value={tab}
@@ -296,7 +301,6 @@ export function WristbandsTable({
         <div className="flex items-center gap-2">
           {showGenerate && selected.length > 0 && (
             <Button
-              variant="outline"
               size="sm"
               disabled={!selected.some(canGenerate)}
               onClick={() => setGenerating(selected)}
@@ -320,6 +324,18 @@ export function WristbandsTable({
           {action}
         </div>
       </DataTableToolbar>
+      {showGenerate && generatable === 0 && selected.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {t("wristband.generateBlockedHint")}
+        </p>
+      )}
+      {showGenerate &&
+        generatable > 0 &&
+        generatable < selected.length && (
+          <p className="text-sm text-muted-foreground">
+            {t("wristband.generatePartialHint")}
+          </p>
+        )}
       <DataTable table={table} emptyMessage={t("wristband.noStatusMatch")} />
       <DataTablePagination table={table} />
       {editing && (
