@@ -44,7 +44,7 @@ function DashboardPage() {
           </div>
           <section className="flex flex-col gap-4 px-4 lg:px-6">
             <h2 className="font-heading text-lg font-medium">
-              {t("dashboard.wristbands")}
+              {t("dashboard.projects")}
             </h2>
             {wristbands.isPending ? (
               <TableSkeleton columns={7} />
