@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
+import { Area, AreaChart, CartesianGrid, XAxis } from "recharts"
 import { IconChartAreaLine } from "@tabler/icons-react"
 import {
   Card,
@@ -22,6 +22,13 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@kemxtri/ui/components/empty"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@kemxtri/ui/components/select"
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -50,7 +57,7 @@ export function ExportActivityChart({
   const chartConfig = useMemo(
     () =>
       ({
-        wristbands: { label: t("dashboard.wristbands"), color: "var(--chart-3)" },
+        wristbands: { label: t("dashboard.wristbands"), color: "var(--chart-1)" },
       }) satisfies ChartConfig,
     [t]
   )
@@ -95,13 +102,13 @@ export function ExportActivityChart({
           <ToggleGroup
             aria-label={t("dashboard.chart.timeRange")}
             variant="outline"
-            size="sm"
             spacing={0}
             value={[String(days)]}
             onValueChange={(next: Array<unknown>) => {
               const value = Number(next[0])
               if (value === 7 || value === 30 || value === 90) setDays(value)
             }}
+            className="hidden *:data-[slot=toggle-group-item]:px-4! @[767px]/card:flex"
           >
             {RANGES.map((r) => (
               <ToggleGroupItem key={r.days} value={String(r.days)}>
@@ -109,6 +116,28 @@ export function ExportActivityChart({
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
+          <Select
+            value={String(days)}
+            onValueChange={(next: string | null) => {
+              const value = Number(next)
+              if (value === 7 || value === 30 || value === 90) setDays(value)
+            }}
+          >
+            <SelectTrigger
+              className="flex w-40 **:data-[slot=select-value]:block **:data-[slot=select-value]:truncate @[767px]/card:hidden"
+              size="sm"
+              aria-label={t("dashboard.chart.timeRange")}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="end">
+              {RANGES.map((r) => (
+                <SelectItem key={r.days} value={String(r.days)}>
+                  {t(r.labelKey)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </CardAction>
       </CardHeader>
       <CardContent className="px-2 pt-4 sm:px-6 sm:pt-6">
@@ -118,7 +147,7 @@ export function ExportActivityChart({
         >
           <AreaChart data={series}>
             <defs>
-              <linearGradient id="fillExports" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id="fillWristbands" x1="0" y1="0" x2="0" y2="1">
                 <stop
                   offset="5%"
                   stopColor="var(--color-wristbands)"
@@ -140,26 +169,19 @@ export function ExportActivityChart({
               minTickGap={32}
               tickFormatter={shortDate}
             />
-            <YAxis
-              allowDecimals={false}
-              tickLine={false}
-              axisLine={false}
-              width={40}
-              tickFormatter={(value: number) => t.count(value)}
-            />
             <ChartTooltip
-              cursor={{ strokeDasharray: "3 3" }}
+              cursor={false}
               content={
                 <ChartTooltipContent
                   labelFormatter={(value) => shortDate(String(value))}
-                  indicator="line"
+                  indicator="dot"
                 />
               }
             />
             <Area
               dataKey="wristbands"
-              type="monotone"
-              fill="url(#fillExports)"
+              type="natural"
+              fill="url(#fillWristbands)"
               stroke="var(--color-wristbands)"
               strokeWidth={2}
             />
