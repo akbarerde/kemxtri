@@ -9,7 +9,7 @@ export const dashboard = {
   "dashboard.readyQueueCodes": "{count} ready to generate · {codes} codes issued",
   "dashboard.chart.unavailable": "Chart unavailable right now.",
   "dashboard.emptyCta": "Create your first project",
-  "dashboard.chart.title": "Generated wristbands",
+  "dashboard.chart.title": "Wristbands",
   "dashboard.chart.description": "Generated per day",
   "dashboard.chart.perDay": "{range}, per day",
   "dashboard.chart.caption": "Generated per day, {range}; days with no generated wristbands omitted",

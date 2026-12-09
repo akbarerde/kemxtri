@@ -11,7 +11,7 @@ export const dashboard: Messages<typeof en> = {
   "dashboard.readyQueueCodes": "{count} siap dihasilkan · {codes} kode diterbitkan",
   "dashboard.chart.unavailable": "Chart tidak tersedia saat ini.",
   "dashboard.emptyCta": "Buat proyek pertama Anda",
-  "dashboard.chart.title": "Gelang yang dihasilkan",
+  "dashboard.chart.title": "Gelang",
   "dashboard.chart.description": "Dihasilkan per hari",
   "dashboard.chart.perDay": "{range}, per hari",
   "dashboard.chart.caption": "Dihasilkan per hari, {range}; hari tanpa gelang yang dihasilkan dihilangkan",
