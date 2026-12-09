@@ -64,6 +64,7 @@ export function NavStudio() {
   return (
     <>
       <SidebarGroup>
+        <SidebarGroupLabel>{t("nav.studioSection")}</SidebarGroupLabel>
         <SidebarMenu>
           {pages.map((page) => (
             <SidebarMenuItem key={page.to}>

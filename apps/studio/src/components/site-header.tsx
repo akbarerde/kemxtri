@@ -1,6 +1,7 @@
 import { SidebarTrigger, useSidebar } from "@kemxtri/ui/components/sidebar"
 
 import { HistoryNav } from "@/components/history-nav"
+import { UpdateAppButton } from "@/components/update-app-button"
 import { WindowControls } from "@/components/window-controls"
 
 export function SiteHeader() {
@@ -21,6 +22,7 @@ export function SiteHeader() {
         {isMobile && <SidebarTrigger className="-ml-1 size-8 cursor-pointer" />}
         <HistoryNav className={isMobile ? undefined : "-ml-1"} />
         <div className="-mr-2 ml-auto flex items-center lg:-mr-4">
+          <UpdateAppButton />
           <WindowControls />
         </div>
       </div>

@@ -4,12 +4,13 @@ import { IconDashboard, IconHelp, IconSettings } from "@tabler/icons-react"
 
 import { NavMain } from "@/components/nav-main"
 import { NavStudio } from "@/components/nav-studio"
-import { UpdateAppButton } from "@/components/update-app-button"
+import { NavUser } from "@/components/nav-user"
 import { useT } from "@/lib/i18n"
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
+  SidebarGroup,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -17,7 +18,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@kemxtri/ui/components/sidebar"
-import { KemxtriLogo, KemxtriMark } from "@kemxtri/ui/brand/kemxtri"
+import { KemxtriMark } from "@kemxtri/ui/brand/kemxtri"
 import { cn } from "@kemxtri/ui/lib/utils"
 
 const navMain = [
@@ -41,8 +42,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           isMobile && "m-2 mb-0"
         )}
       >
-        {/* Drags the window too (the logo, mark and toggle stay clickable).
-          Expanded: the logo links to the dashboard and the toggle collapses
+        {/* Drags the window too (the brand button and toggle stay clickable).
+          Expanded: the brand links to the dashboard and the toggle collapses
           the sidebar to icons. Collapsed: the mark opens it again. */}
         <SidebarHeader
           data-tauri-drag-region="deep"
@@ -60,8 +61,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   <KemxtriMark aria-hidden className="h-4! w-auto!" />
                 </SidebarMenuButton>
               ) : (
-                <SidebarMenuButton className="w-fit" render={<Link to="/" />}>
-                  <KemxtriLogo className="h-4! w-auto!" />
+                <SidebarMenuButton
+                  className="cursor-pointer data-[slot=sidebar-menu-button]:p-1.5!"
+                  render={<Link to="/" />}
+                >
+                  <KemxtriMark className="size-5!" />
+                  <span className="text-base font-semibold">
+                    KEMXTRI Studio
+                  </span>
                 </SidebarMenuButton>
               )}
             </SidebarMenuItem>
@@ -71,33 +78,33 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <SidebarContent>
           <NavMain items={navMain} />
           <NavStudio />
+          <SidebarGroup className="mt-auto">
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  tooltip={t("nav.help")}
+                  isActive={pathname.startsWith("/help")}
+                  render={<Link to="/help" />}
+                >
+                  <IconHelp />
+                  <span>{t("nav.help")}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  tooltip={t("nav.settings")}
+                  isActive={pathname.startsWith("/settings")}
+                  render={<Link to="/settings" />}
+                >
+                  <IconSettings />
+                  <span>{t("nav.settings")}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroup>
         </SidebarContent>
         <SidebarFooter>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                tooltip={t("nav.help")}
-                isActive={pathname.startsWith("/help")}
-                render={<Link to="/help" />}
-              >
-                <IconHelp />
-                <span>{t("nav.help")}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                tooltip={t("nav.settings")}
-                isActive={pathname.startsWith("/settings")}
-                render={<Link to="/settings" />}
-              >
-                <IconSettings />
-                <span>{t("nav.settings")}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <UpdateAppButton />
-            </SidebarMenuItem>
-          </SidebarMenu>
+          <NavUser />
         </SidebarFooter>
       </div>
     </Sidebar>

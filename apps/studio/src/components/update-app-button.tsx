@@ -1,21 +1,10 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { IconDownload } from "@tabler/icons-react"
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { toast } from "sonner"
-import { Button } from "@kemxtri/ui/components/button"
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@kemxtri/ui/components/dialog"
-import { SidebarMenuButton } from "@kemxtri/ui/components/sidebar"
-import { Spinner } from "@kemxtri/ui/components/spinner"
 
+import { HeaderButton } from "@/components/header-button"
 import { appInfoQuery } from "@/lib/ipc/queries"
 import { useT } from "@/lib/i18n"
 
@@ -44,86 +33,58 @@ function isNewer(latest: string, current: string): boolean {
 }
 
 /**
- * Checks GitHub's latest release against this app's version and, when a
- * newer release exists, offers to open its download page. The check runs
- * only on click; the app itself stays fully offline.
+ * Header update button, just left of the window controls. It checks
+ * GitHub's latest release once on mount and renders nothing until a newer
+ * release exists; clicking opens that release's download page. A failed
+ * check (offline, private repo) simply stays hidden.
  */
 export function UpdateAppButton() {
   const t = useT()
   const { data: info } = useQuery(appInfoQuery)
-  const [checking, setChecking] = useState(false)
   const [release, setRelease] = useState<LatestRelease | null>(null)
 
-  const check = async () => {
-    setChecking(true)
-    try {
-      const response = await fetch(LATEST_RELEASE_URL, {
-        headers: { Accept: "application/vnd.github+json" },
+  useEffect(() => {
+    if (!info) return
+    let cancelled = false
+    fetch(LATEST_RELEASE_URL, {
+      headers: { Accept: "application/vnd.github+json" },
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error(String(response.status))
+        return response.json() as Promise<{
+          tag_name?: string
+          html_url?: string
+        }>
       })
-      if (!response.ok) throw new Error(String(response.status))
-      const body = (await response.json()) as {
-        tag_name?: string
-        html_url?: string
-      }
-      const version = body.tag_name?.replace(/^v/, "") ?? ""
-      const url = body.html_url ?? ""
-      if (!version || !url) throw new Error("unexpected response")
-      if (isNewer(version, info?.version ?? "")) {
-        setRelease({ version, url })
-      } else {
-        toast.success(t("update.upToDate", { version: info?.version ?? "" }))
-      }
-    } catch {
-      toast.error(t("update.failed"))
-    } finally {
-      setChecking(false)
+      .then((body) => {
+        const version = body.tag_name?.replace(/^v/, "") ?? ""
+        const url = body.html_url ?? ""
+        if (!cancelled && version && url && isNewer(version, info.version)) {
+          setRelease({ version, url })
+        }
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
     }
-  }
+  }, [info])
+
+  if (!release) return null
 
   return (
-    <>
-      <SidebarMenuButton
-        tooltip={t("update.check")}
-        aria-label={t("update.check")}
-        disabled={checking}
-        onClick={() => void check()}
-      >
-        {checking ? <Spinner /> : <IconDownload />}
-        <span>{t("update.check")}</span>
-      </SidebarMenuButton>
-      <Dialog
-        open={release !== null}
-        onOpenChange={(open) => {
-          if (!open) setRelease(null)
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("update.availableTitle")}</DialogTitle>
-            <DialogDescription>
-              {t("update.available", {
-                version: release?.version ?? "",
-                current: info?.version ?? "",
-              })}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>
-              {t("common.cancel")}
-            </DialogClose>
-            <Button
-              onClick={() => {
-                if (!release) return
-                void openUrl(release.url).catch(() =>
-                  toast.error(t("update.failed"))
-                )
-              }}
-            >
-              {t("update.download")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
+    <HeaderButton
+      label={t("update.available", {
+        version: release.version,
+        current: info?.version ?? "",
+      })}
+      className="mr-1"
+      onClick={() =>
+        void openUrl(release.url).catch(() =>
+          toast.error(t("update.failed"))
+        )
+      }
+    >
+      <IconDownload />
+    </HeaderButton>
   )
 }
