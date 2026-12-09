@@ -26,13 +26,11 @@ use zip::ZipArchive;
 
 use crate::db::{DbError, all_migrations, applied_migrations, ensure_not_newer, migrate};
 use crate::error::CommandError;
-use crate::server_link::{self, Link};
 use crate::startup;
 use crate::state::AppState;
 use crate::workflows::backup::{
     MAX_DB_BYTES, Scratch, add_missing_assets, claim_generation, copy_limited, file_error,
 };
-use crate::workflows::stock::sync_reservation;
 
 /// Detaches the database `alias`, logging when that fails.
 fn detach(conn: &Connection, alias: &str) {
@@ -144,21 +142,13 @@ pub fn import(
     path: &Path,
     replace: bool,
 ) -> Result<ImportedProjectDto, CommandError> {
-    let imported = import_with(state, path, replace, true)?;
-    // A project file makes (or remakes) a project of this PC's own.
-    let conn = state.lock_db()?;
-    crate::sync::projects::mark_own(&conn, &imported.project_id)?;
-    Ok(imported)
+    import_with(state, path, replace)
 }
 
-/// [`import`]. `facts` is whether the server hears about the project's
-/// wristbands: a read-only view of someone else's project must not tell it
-/// anything.
 pub fn import_with(
     state: &AppState,
     path: &Path,
     replace: bool,
-    facts: bool,
 ) -> Result<ImportedProjectDto, CommandError> {
     let _slot = claim_generation(state, Message::new("error.importWhileGenerating"))?;
     let mut opened = open_file(state, path)?;
@@ -187,7 +177,6 @@ pub fn import_with(
             Message::new("error.projectOnPc").with("name", name.as_str()),
         ));
     }
-    server_link::guard_publications(&conn, None, &project_id)?;
     // A wristband of the file living in another project here means the
     // file was not made from this project: importing would take it over.
     for id in &opened.wristbands {
@@ -214,39 +203,6 @@ pub fn import_with(
     attach(&conn, &opened.db, "src")?;
     let imported = (|| -> Result<(), CommandError> {
         let tx = conn.unchecked_transaction().map_err(DbError::from)?;
-        server_link::replace_delete_intents(
-            &tx,
-            [project_id.as_str()].into(),
-            opened.wristbands.iter().map(String::as_str).collect(),
-        )?;
-        let mut reactivations = conn.prepare(
-            "SELECT incoming.code FROM src.dataset_issued_codes AS incoming
-             WHERE incoming.wristband_id = ?1 AND incoming.status = 'active'
-             AND NOT EXISTS (
-               SELECT 1 FROM main.dataset_issued_codes AS current
-               WHERE current.wristband_id = incoming.wristband_id
-                 AND current.code = incoming.code AND current.status = 'active'
-             )",
-        )?;
-        for id in &opened.wristbands {
-            let codes = reactivations
-                .query_map([id], |row| row.get::<_, String>(0))?
-                .collect::<rusqlite::Result<Vec<_>>>()?;
-            let codes: Vec<_> = codes.iter().map(String::as_str).collect();
-            super::codes::guard_reactivation(&conn, id, &codes)?;
-        }
-        // Remove only wristbands that the incoming file actually drops.
-        // Facts recompute the reservation for wristbands still in the file.
-        if facts {
-            let link = Link::open(state).ok();
-            for id in existing
-                .iter()
-                .flatten()
-                .filter(|id| !opened.wristbands.contains(id))
-            {
-                server_link::queue_paired_delete(&conn, id, &project_id, link.as_ref())?;
-            }
-        }
         // Codes issued here stay registered: retired first, then the
         // file's entries (merged) bring back the ones it holds.
         let datasets = Datasets::new(&conn, &SystemClock);
@@ -270,12 +226,6 @@ pub fn import_with(
                 Owner::Wristband => opened.wristbands.as_slice(),
             };
             copy_rows(&conn, "src", "main", table, keys)?;
-        }
-        // The file's wristbands reserve what they still need to print here.
-        if facts {
-            for id in &opened.wristbands {
-                sync_reservation(&conn, id)?;
-            }
         }
         tx.commit().map_err(DbError::from)?;
         Ok(())

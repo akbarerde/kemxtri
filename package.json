@@ -14,8 +14,7 @@
     "studio:build": "pnpm --filter @kemxtri/native-studio tauri build",
     "rust:lint": "cargo clippy --workspace --all-targets -- -D warnings && cargo fmt --all --check",
     "check": "turbo run typecheck lint build && pnpm format:check && pnpm rust:lint",
-    "bindings": "pnpm --filter @kemxtri/native-studio bindings",
-    "api:client": "pnpm --filter @kemxtri/api-client generate"
+    "bindings": "pnpm --filter @kemxtri/native-studio bindings"
   },
   "devDependencies": {
     "prettier": "catalog:",

@@ -1,6 +1,4 @@
-import { useDeferredValue } from "react"
-import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { IconAlertTriangle } from "@tabler/icons-react"
+import { useQuery } from "@tanstack/react-query"
 import { useForm } from "@tanstack/react-form"
 import {
   Field,
@@ -10,16 +8,7 @@ import {
   FieldLabel,
 } from "@kemxtri/ui/components/field"
 import { Input } from "@kemxtri/ui/components/input"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@kemxtri/ui/components/select"
 import { Textarea } from "@kemxtri/ui/components/textarea"
-import { cn } from "@kemxtri/ui/lib/utils"
 
 import { parseQuantity } from "./quantity"
 import { categoriesQuery } from "./queries"
@@ -30,12 +19,6 @@ import {
 } from "./schemas"
 import type { WristbandFormValues } from "./schemas"
 import { SuggestionField } from "./suggestion-field"
-import {
-  MATERIAL_CATEGORY,
-  inventoryCategoriesQuery,
-  inventoryQuery,
-} from "./materials"
-import { api } from "@kemxtri/api-client"
 import type { SecurityCutDto, WristbandInput } from "@/lib/ipc/bindings"
 import {
   commandErrorMessage,
@@ -64,8 +47,6 @@ interface WristbandFormProps {
   serverError?: unknown
   /** Imported data sets the quantity, so it is read-only here. */
   quantityFollowsData?: boolean
-  /** The wristband being edited (its own reservation counts as free). */
-  wristbandId?: string
 }
 
 /**
@@ -86,22 +67,9 @@ export function WristbandForm({
   onSubmit,
   serverError,
   quantityFollowsData = false,
-  wristbandId,
 }: WristbandFormProps) {
   const t = useT()
   const { data: categories = [] } = useQuery(categoriesQuery)
-  const { data: items = [] } = useQuery(inventoryQuery)
-  // The Material category of the inventory, in its order.
-  const { data: inventoryCategories = [] } = useQuery(inventoryCategoriesQuery)
-  const materialKeys = new Set([
-    MATERIAL_CATEGORY.toLowerCase(),
-    ...inventoryCategories
-      .filter((category) => category.parent === MATERIAL_CATEGORY)
-      .map((category) => category.name.toLowerCase()),
-  ])
-  const materials = items
-    .filter((item) => materialKeys.has(item.category.toLowerCase()))
-    .map((item) => item.name)
   const form = useForm({
     defaultValues,
     validators: {
@@ -235,15 +203,15 @@ export function WristbandForm({
                   <FieldLabel htmlFor={`${id}-material`}>
                     {t("wristband.material")}
                   </FieldLabel>
-                  <MaterialSelect
+                  <Input
                     id={`${id}-material`}
+                    name={field.name}
                     value={field.state.value}
-                    invalid={invalid}
-                    materials={materials}
-                    onChange={(value) => {
-                      field.handleChange(value)
-                      field.handleBlur()
-                    }}
+                    onBlur={field.handleBlur}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    aria-invalid={invalid}
+                    autoComplete="off"
+                    placeholder={t("wristband.materialPlaceholder")}
                   />
                   {field.state.meta.isTouched && (
                     <FieldError errors={field.state.meta.errors} />
@@ -295,135 +263,8 @@ export function WristbandForm({
           }}
         </form.Field>
 
-        <form.Subscribe
-          selector={(state) => [state.values.material, state.values.quantity]}
-        >
-          {([material, quantity]) => (
-            <MaterialSheets
-              wristbandId={wristbandId}
-              material={material}
-              quantity={quantity}
-            />
-          )}
-        </form.Subscribe>
-
         {formError && <FieldError>{formError}</FieldError>}
       </FieldGroup>
     </form>
-  )
-}
-
-/**
- * The sheets the chosen material and quantity will use (30 wristbands to a
- * sheet) and how many are free, warning when there are too few. Nothing
- * for no material or an invalid quantity.
- */
-function MaterialSheets({
-  wristbandId,
-  material,
-  quantity,
-}: {
-  wristbandId?: string
-  material: string
-  quantity: string
-}) {
-  const t = useT()
-  const parsed = parseQuantity(quantity)
-  const count = useDeferredValue(parsed.ok ? parsed.value : 0)
-  const name = material.trim()
-  const stock = useQuery({
-    queryKey: ["inventory", "material-stock", wristbandId ?? null, name, count],
-    queryFn: () => api.wristbandMaterialStock(wristbandId ?? null, name, count),
-    enabled: name !== "" && count > 0,
-    placeholderData: keepPreviousData,
-  })
-  if (name === "" || count === 0 || stock.data === undefined) return null
-  if (stock.data === null) {
-    return (
-      <FieldDescription>
-        {t("wristband.notInSheets", { name })}
-      </FieldDescription>
-    )
-  }
-  const needed = stock.data.needed ?? 0
-  const available = stock.data.available ?? 0
-  const short = needed > available
-  return (
-    <p
-      role="status"
-      className={cn(
-        "-mt-3 flex items-center gap-1.5 text-sm",
-        short ? "text-destructive" : "text-muted-foreground"
-      )}
-    >
-      {short && <IconAlertTriangle aria-hidden className="size-4 shrink-0" />}
-      {t(short ? "wristband.sheetsShort" : "wristband.sheetsHint", {
-        needed: t.count(needed),
-        available: t.number(available, { maximumFractionDigits: 3 }),
-        name: stock.data.itemName,
-      })}
-    </p>
-  )
-}
-
-/**
- * The material, chosen from the inventory's Material category. A saved
- * material that is no longer there stays selectable, marked as such.
- */
-function MaterialSelect({
-  id,
-  value,
-  invalid,
-  materials,
-  onChange,
-}: {
-  id: string
-  value: string
-  invalid: boolean
-  materials: ReadonlyArray<string>
-  onChange: (value: string) => void
-}) {
-  const t = useT()
-  const listed = materials.some(
-    (material) => material.toLowerCase() === value.toLowerCase()
-  )
-  const options = [
-    ...materials.map((material) => ({ value: material, label: material })),
-    ...(value !== "" && !listed
-      ? [{ value, label: t("wristband.materialMissing", { name: value }) }]
-      : []),
-  ]
-
-  if (options.length === 0) {
-    return (
-      <div className="flex flex-col items-start gap-2">
-        <p className="text-sm text-muted-foreground">
-          {t("wristband.noMaterials")}
-        </p>
-      </div>
-    )
-  }
-
-  return (
-    <Select
-      value={value === "" ? null : value}
-      onValueChange={(next) => {
-        if (typeof next === "string") onChange(next)
-      }}
-      items={options}
-    >
-      <SelectTrigger id={id} className="w-full" aria-invalid={invalid}>
-        <SelectValue placeholder={t("wristband.materialPlaceholder")} />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectGroup>
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectGroup>
-      </SelectContent>
-    </Select>
   )
 }

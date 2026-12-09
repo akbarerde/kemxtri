@@ -7,7 +7,6 @@ use kemxtri_kernel::clock::SystemClock;
 use kemxtri_projects::{Projects, WristbandDto, WristbandInput};
 
 use crate::error::CommandError;
-use crate::server_link::ServerRegistry;
 use crate::state::AppState;
 use crate::workflows::stock;
 
@@ -18,7 +17,6 @@ pub fn create(
 ) -> Result<WristbandDto, CommandError> {
     let conn = state.lock_db()?;
     let tx = conn.unchecked_transaction()?;
-    crate::sync::projects::edit(&conn, project_id)?;
     let wristband = Projects::new(&conn, &SystemClock).add_wristband(project_id, input)?;
     stock::sync_reservation(&tx, &wristband.id)?;
     tx.commit()?;
@@ -37,12 +35,9 @@ pub fn update(
     input: WristbandInput,
 ) -> Result<WristbandDto, CommandError> {
     let conn = state.lock_db()?;
-    // Before the transaction: dropped after it (see `ServerRegistry`).
-    let registry = ServerRegistry::new(state, &conn);
     let tx = conn.unchecked_transaction()?;
-    crate::sync::projects::edit_wristband(&conn, id)?;
     let projects = Projects::new(&conn, &SystemClock);
-    let datasets = Datasets::with_registry(&conn, &SystemClock, &registry);
+    let datasets = Datasets::new(&conn, &SystemClock);
     let current = projects.get_wristband(id)?;
     if datasets.is_locked(id)? && input.security_cut != current.security_cut {
         return Err(DatasetsError::Locked {
@@ -63,9 +58,9 @@ pub fn update(
     }
     if updated.quantity != current.quantity {
         datasets.resize(id, &current.project_id, updated.quantity)?;
-        super::codes::note_entered(state, &conn, id)?;
+        super::codes::note_entered(&conn, id)?;
     }
     stock::sync_reservation(&tx, id)?;
-    registry.commit(tx)?;
+    tx.commit()?;
     Ok(updated)
 }

@@ -9,7 +9,7 @@
 import { translate } from "@/lib/i18n"
 import { describe, isMessageKey } from "@/lib/i18n/describe"
 
-import type { CommandError } from "@kemxtri/api-client"
+import type { CommandError } from "@/lib/ipc/bindings"
 
 const KINDS: ReadonlySet<string> = new Set([
   "Database",

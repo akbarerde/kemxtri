@@ -13,7 +13,6 @@ use kemxtri_projects::{Projects, WristbandDto, WristbandInput};
 use rusqlite::Connection;
 
 use crate::error::CommandError;
-use crate::server_link::ServerRegistry;
 use crate::state::AppState;
 use crate::workflows::{codes, status, stock};
 
@@ -47,12 +46,9 @@ pub fn create(
     edit: Option<&EditColumnsInput>,
 ) -> Result<DataDto, CommandError> {
     let conn = state.lock_db()?;
-    // Before the transaction: dropped after it (see `ServerRegistry`).
-    let registry = ServerRegistry::new(state, &conn);
     let tx = conn.unchecked_transaction()?;
     let wristband = wristband(&conn, id)?;
-    crate::sync::projects::edit_wristband(&conn, id)?;
-    let datasets = Datasets::with_registry(&conn, &SystemClock, &registry);
+    let datasets = Datasets::new(&conn, &SystemClock);
     if let Some(edit) = edit {
         datasets.edit_created(id, columns, edit)?;
     } else {
@@ -65,10 +61,10 @@ pub fn create(
         }
         datasets.create(id, &wristband.project_id, columns, wristband.quantity)?;
     }
-    codes::note_entered(state, &conn, id)?;
+    codes::note_entered(&conn, id)?;
     status::sync(&conn, &state.assets_dir, id)?;
     let data = datasets.data(id)?;
-    registry.commit(tx)?;
+    tx.commit()?;
     Ok(data)
 }
 
@@ -88,13 +84,10 @@ pub fn import_file(
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
     let conn = state.lock_db()?;
-    // Before the transaction: dropped after it (see `ServerRegistry`).
-    let registry = ServerRegistry::new(state, &conn);
     let tx = conn.unchecked_transaction()?;
     let projects = Projects::new(&conn, &SystemClock);
-    let datasets = Datasets::with_registry(&conn, &SystemClock, &registry);
+    let datasets = Datasets::new(&conn, &SystemClock);
     let current = projects.get_wristband(id)?;
-    crate::sync::projects::edit_wristband(&conn, id)?;
     let count = rows.len() as u32;
     datasets.import(id, &current.project_id, &file_name, &header, rows)?;
     if count != current.quantity {
@@ -111,10 +104,10 @@ pub fn import_file(
         )?;
         stock::sync_reservation(&tx, &updated.id)?;
     }
-    codes::note_entered(state, &conn, id)?;
+    codes::note_entered(&conn, id)?;
     status::sync(&conn, &state.assets_dir, id)?;
     let data = datasets.data(id)?;
-    registry.commit(tx)?;
+    tx.commit()?;
     Ok(data)
 }
 
@@ -154,9 +147,8 @@ pub fn append_file(
     let projects = Projects::new(&conn, &SystemClock);
     let datasets = Datasets::new(&conn, &SystemClock);
     let current = projects.get_wristband(id)?;
-    crate::sync::projects::edit_wristband(&conn, id)?;
     datasets.append(id, header.as_deref(), rows)?;
-    codes::note_entered(state, &conn, id)?;
+    codes::note_entered(&conn, id)?;
     let data = datasets.data(id)?;
     let updated = projects.update_wristband(
         id,
@@ -195,12 +187,7 @@ pub fn csv(state: &AppState, id: &str) -> Result<String, CommandError> {
 pub fn set_locked(state: &AppState, id: &str, locked: bool) -> Result<DataDto, CommandError> {
     let conn = state.lock_db()?;
     let tx = conn.unchecked_transaction()?;
-    let wristband = wristband(&conn, id)?;
-    if !locked {
-        crate::server_link::guard_publications(&conn, Some(id), &wristband.project_id)?;
-        crate::server_link::guard_reservation_unlock(&conn, id)?;
-    }
-    crate::sync::projects::edit_wristband(&conn, id)?;
+    let _wristband = wristband(&conn, id)?;
     let datasets = Datasets::new(&conn, &SystemClock);
     if locked {
         datasets.lock_manually(id)?;

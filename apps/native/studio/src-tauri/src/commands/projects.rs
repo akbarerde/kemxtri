@@ -45,8 +45,6 @@ pub async fn create_project(
     let conn = state.lock_db()?;
     let tx = conn.unchecked_transaction()?;
     let project = Projects::new(&conn, &SystemClock).create_project(input)?;
-    crate::sync::projects::edit(&conn, &project.id)?;
-    crate::server_link::sync_project(&conn, &project.id)?;
     tx.commit()?;
     Ok(project)
 }
@@ -60,9 +58,7 @@ pub async fn update_project(
 ) -> Result<ProjectDto, CommandError> {
     let conn = state.lock_db()?;
     let tx = conn.unchecked_transaction()?;
-    crate::sync::projects::edit(&conn, &id)?;
     let project = Projects::new(&conn, &SystemClock).update_project(&id, input)?;
-    crate::server_link::sync_project(&conn, &project.id)?;
     tx.commit()?;
     Ok(project)
 }

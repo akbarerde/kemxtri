@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react"
-import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { createColumnHelper, useTable } from "@tanstack/react-table"
 import { IconArrowsSort, IconSearch, IconTrash } from "@tabler/icons-react"
@@ -36,12 +35,6 @@ import { Spinner } from "@kemxtri/ui/components/spinner"
 
 import { deleteQuestion } from "./delete-question"
 import { useDeleteProjects } from "./queries"
-import { SharingBadge } from "@/features/sharing/sharing-badge"
-import {
-  sharedProjectsQuery,
-  useDoneEditing,
-  useEditProject,
-} from "@/features/sharing/queries"
 import { WristbandDialog } from "./wristband-dialog"
 import {
   DataTable,
@@ -55,7 +48,7 @@ import {
 } from "@/components/data-table/data-table-toolbar"
 import { dataTableFeatures } from "@/components/data-table/features"
 import type { DataTableFeatures } from "@/components/data-table/features"
-import type { ProjectDto, SharedProjectDto } from "@/lib/ipc/bindings"
+import type { ProjectDto } from "@/lib/ipc/bindings"
 import { translate, useT } from "@/lib/i18n"
 import type { MessageKey, T } from "@/lib/i18n"
 import { commandErrorMessage } from "@/lib/ipc/errors"
@@ -65,16 +58,9 @@ const columnHelper = createColumnHelper<DataTableFeatures, ProjectDto>()
 interface RowHandlers {
   onAddWristband: (row: ProjectDto) => void
   onDelete: (rows: Array<ProjectDto>) => void
-  /** How each project is shared, by ID (empty until the server has answered). */
-  shared: ReadonlyMap<string, SharedProjectDto>
-  onEdit: (row: ProjectDto) => void
-  onDone: (row: ProjectDto) => void
 }
 
-function buildColumns(
-  { onAddWristband, onDelete, shared, onEdit, onDone }: RowHandlers,
-  t: T
-) {
+function buildColumns({ onAddWristband, onDelete }: RowHandlers, t: T) {
   return columnHelper.columns([
     selectColumn<ProjectDto>(),
     columnHelper.accessor("name", {
@@ -89,14 +75,6 @@ function buildColumns(
         </Link>
       ),
       enableHiding: false,
-    }),
-    columnHelper.display({
-      id: "sharing",
-      header: t("sharing.column"),
-      cell: ({ row }) => {
-        const info = shared.get(row.original.id)
-        return info ? <SharingBadge project={info} /> : null
-      },
     }),
     columnHelper.accessor("description", {
       header: t("common.description"),
@@ -137,15 +115,6 @@ function buildColumns(
             <DropdownMenuItem onClick={() => onAddWristband(row.original)}>
               {t("projects.addWristbandEllipsis")}
             </DropdownMenuItem>
-            {shared.get(row.original.id)?.held ? (
-              <DropdownMenuItem onClick={() => onDone(row.original)}>
-                {t("sharing.doneEditing")}
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem onClick={() => onEdit(row.original)}>
-                {t("sharing.edit")}
-              </DropdownMenuItem>
-            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem
               variant="destructive"
@@ -226,29 +195,16 @@ export function ProjectsTable({ rows, action }: ProjectsTableProps) {
     return [...kept].sort((a, b) => compare(a, b) || byName(a, b))
   }, [rows, query, sort])
   const [addingTo, setAddingTo] = useState<ProjectDto | null>(null)
-  const { data: sharedList } = useQuery(sharedProjectsQuery)
-  const shared = useMemo(
-    () =>
-      new Map(
-        (sharedList?.projects ?? []).map((project) => [project.id, project])
-      ),
-    [sharedList]
-  )
-  const edit = useEditProject()
-  const done = useDoneEditing()
   const columns = useMemo(
     () =>
       buildColumns(
         {
           onAddWristband: setAddingTo,
           onDelete: setToDelete,
-          shared,
-          onEdit: (row) => edit.mutate(row.id),
-          onDone: (row) => done.mutate(row.id),
         },
         t
       ),
-    [t, shared, edit, done]
+    [t]
   )
   const table = useTable({
     features: dataTableFeatures,

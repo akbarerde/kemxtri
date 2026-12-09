@@ -15,7 +15,6 @@ import {
 import { ImportProjectButton } from "@/features/projects/import-project-button"
 import { NewProjectDialog } from "@/features/projects/new-project-dialog"
 import { ProjectsTable } from "@/features/projects/projects-table"
-import { ServerProjects } from "@/features/sharing/server-projects"
 import { projectsQuery } from "@/features/projects/queries"
 import { useT } from "@/lib/i18n"
 
@@ -74,7 +73,6 @@ function ProjectsPage() {
           </EmptyContent>
         </Empty>
       )}
-      <ServerProjects />
       <NewProjectDialog open={creating} onOpenChange={setCreating} />
     </div>
   )

@@ -3,7 +3,6 @@ import { Link } from "@tanstack/react-router"
 import { IconDashboard } from "@tabler/icons-react"
 
 import { NavMain } from "@/components/nav-main"
-import { NavUser } from "@/components/nav-user"
 import { NavStudio } from "@/components/nav-studio"
 import { SidebarTabs, useSidebarTab } from "@/components/sidebar-tabs"
 import { useT } from "@/lib/i18n"
@@ -78,7 +77,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             </>
           )}
         </SidebarContent>
-        <NavUser />
       </div>
       <SidebarTabs active={tab} />
     </Sidebar>

@@ -11,7 +11,6 @@ import {
 } from "@kemxtri/ui/components/empty"
 
 import { projectQuery } from "@/features/projects/queries"
-import { AccessBanner } from "@/features/sharing/access-banner"
 import { isNotFound } from "@/lib/ipc/errors"
 import { useT } from "@/lib/i18n"
 
@@ -29,13 +28,7 @@ export const Route = createFileRoute("/projects/$projectId")({
 })
 
 function ProjectLayout() {
-  const { projectId } = Route.useParams()
-  return (
-    <>
-      <AccessBanner projectId={projectId} />
-      <Outlet />
-    </>
-  )
+  return <Outlet />
 }
 
 function ProjectNotFound() {

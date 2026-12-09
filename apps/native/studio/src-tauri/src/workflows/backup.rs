@@ -25,7 +25,6 @@ use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 use crate::db::{DbError, all_migrations, applied_migrations, ensure_not_newer, migrate};
 use crate::error::CommandError;
-use crate::server_link;
 use crate::startup;
 use crate::state::AppState;
 use crate::workflows::cascade;
@@ -178,24 +177,7 @@ pub fn restore(state: &AppState, path: &Path) -> Result<(), CommandError> {
         ),
     );
     let mut conn = state.lock_db()?;
-    crate::sync::registrations::transfer(&state.data_dir, &conn)?;
-    let staged = Connection::open(&opened.db).map_err(DbError::from)?;
-    server_link::guard_publications_restore(&conn, &staged)?;
-    super::codes::guard_restored_codes(&conn, &staged)?;
     write_backup_locked(state, &conn, &safety)?;
-    let before = server_link::local_ids(&conn)?;
-    // The outbox is this PC's own state, not part of a backup: what waits to
-    // be sent stays, whatever the backup held.
-    let own = crate::sync::keep(&conn)?;
-    crate::sync::put_back(&staged, own)?;
-    crate::sync::projects::after_restore(&staged)?;
-    crate::sync::projects::adopt_local(&staged)?;
-    let after = server_link::local_ids(&staged)?;
-    let tx = staged.unchecked_transaction()?;
-    let link = server_link::Link::open(state).ok();
-    server_link::replaced(&tx, &before, &after, link.as_ref())?;
-    tx.commit()?;
-    drop(staged);
     // SQLite's backup API copies the pages into the open connection in one
     // transaction: every later command sees the restored data, and a
     // failure leaves the current data as it was.

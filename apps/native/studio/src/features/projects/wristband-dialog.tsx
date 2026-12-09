@@ -88,7 +88,6 @@ export function WristbandDialog({
           }
           securityCut={wristband?.securityCut ?? "left"}
           quantityFollowsData={data?.source === "imported"}
-          wristbandId={wristband?.id}
           serverError={mutation.error}
           onSubmit={(input) => {
             if (wristband) {

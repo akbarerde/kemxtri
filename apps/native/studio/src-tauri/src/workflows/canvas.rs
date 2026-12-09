@@ -110,7 +110,6 @@ pub fn save(
 ) -> Result<LayoutDto, CommandError> {
     let conn = state.lock_db()?;
     Projects::new(&conn, &SystemClock).get_wristband(id)?;
-    crate::sync::projects::edit_wristband(&conn, id)?;
     if Datasets::new(&conn, &SystemClock).is_locked(id)? {
         return Err(DatasetsError::Locked {
             what: Locked::Canvas,
@@ -119,7 +118,7 @@ pub fn save(
     }
     let tx = conn.unchecked_transaction()?;
     let layout = Layouts::new(&conn, &SystemClock).save(id, elements)?;
-    super::codes::note_entered(state, &conn, id)?;
+    super::codes::note_entered(&conn, id)?;
     status::sync(&conn, &state.assets_dir, id)?;
     tx.commit()?;
     Ok(layout)

@@ -17,7 +17,6 @@ import { generate } from "./en/generate"
 import { history } from "./en/history"
 import { help } from "./en/help"
 import { settings } from "./en/settings"
-import { session } from "./en/session"
 import { sync } from "./en/sync"
 import { sharing } from "./en/sharing"
 
@@ -36,7 +35,6 @@ export const en = {
   ...history,
   ...help,
   ...settings,
-  ...session,
   ...sync,
   ...sharing,
 } as const

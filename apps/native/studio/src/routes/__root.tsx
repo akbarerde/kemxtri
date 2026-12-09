@@ -1,25 +1,18 @@
 import {
   Outlet,
   createRootRouteWithContext,
-  useLocation,
-  useNavigate,
-  useRouter,
   useRouterState,
-  useSearch,
 } from "@tanstack/react-router"
 import type { QueryClient } from "@tanstack/react-query"
 import { useEffect, useRef } from "react"
 import type { CSSProperties } from "react"
-import { useSession } from "@kemxtri/auth-client/session"
 import { SidebarInset, SidebarProvider } from "@kemxtri/ui/components/sidebar"
 import { Toaster } from "@kemxtri/ui/components/sonner"
 import { TooltipProvider } from "@kemxtri/ui/components/tooltip"
 
 import { AppSidebar } from "@/components/app-sidebar"
 import { LaunchScreen } from "@/components/launch/launch-screen"
-import { SignInShell } from "@/components/sign-in-shell"
 import { SiteHeader } from "@/components/site-header"
-import { safeNext } from "@/lib/next-path"
 import { useTheme } from "@/lib/theme"
 import { useT } from "@/lib/i18n"
 
@@ -45,60 +38,27 @@ function NotFound() {
 /** The dashboard-01 shell: inset sidebar, header, and the routed page. */
 function RootLayout() {
   const theme = useTheme()
-  const session = useSession()
-  const router = useRouter()
-  const navigate = useNavigate()
-  const location = useLocation()
-  const onSignIn = location.pathname === "/sign-in"
-  const next = safeNext(useSearch({ strict: false }).next)
-  const signedIn = session.status === "signedIn"
-
-  // Signed out (first start, Sign out, a session the server ended): go to
-  // sign-in and remember the page. After signing in, open it again.
-  useEffect(() => {
-    if (session.status === "signedOut" && !onSignIn) {
-      void navigate({
-        to: "/sign-in",
-        search: { next: safeNext(location.href) },
-        replace: true,
-      })
-    } else if (signedIn && onSignIn) {
-      router.history.replace(next ?? "/")
-    }
-  }, [
-    session.status,
-    signedIn,
-    onSignIn,
-    location.href,
-    next,
-    navigate,
-    router,
-  ])
 
   return (
     // Tooltips open quickly (Base UI waits 600 ms by default).
     <TooltipProvider delay={100}>
       <LaunchScreen>
-        {!signedIn ? (
-          <SignInShell />
-        ) : onSignIn ? null : (
-          <SidebarProvider
-            style={
-              {
-                "--sidebar-width": "calc(var(--spacing) * 72)",
-                "--header-height": "calc(var(--spacing) * 12)",
-              } as CSSProperties
-            }
-          >
-            <AppSidebar variant="inset" />
-            {/* A panel of fixed height: the header and the panel's edges stay
+        <SidebarProvider
+          style={
+            {
+              "--sidebar-width": "calc(var(--spacing) * 72)",
+              "--header-height": "calc(var(--spacing) * 12)",
+            } as CSSProperties
+          }
+        >
+          <AppSidebar variant="inset" />
+          {/* A panel of fixed height: the header and the panel's edges stay
               put and only the page scrolls, inside RouteContent. */}
-            <SidebarInset className="h-svh overflow-hidden md:h-[calc(100svh-1rem)]">
-              <SiteHeader />
-              <RouteContent />
-            </SidebarInset>
-          </SidebarProvider>
-        )}
+          <SidebarInset className="h-svh overflow-hidden md:h-[calc(100svh-1rem)]">
+            <SiteHeader />
+            <RouteContent />
+          </SidebarInset>
+        </SidebarProvider>
         <Toaster theme={theme} />
       </LaunchScreen>
     </TooltipProvider>

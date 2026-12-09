@@ -25,7 +25,6 @@ use sha2::{Digest, Sha256};
 use tauri::ipc::Channel;
 
 use crate::error::{CommandError, MessageDto};
-use crate::server_link;
 use crate::state::AppState;
 use crate::workflows::canvas::{RecordPreviewDto, column_index, drawable, preflight, row_values};
 use crate::workflows::preview::{ArtworkFile, load_artwork, png_image};
@@ -273,7 +272,6 @@ pub async fn generate(
         let plan = plan_on(&conn, id)?;
         let projects = Projects::new(&conn, &SystemClock);
         let wristband = projects.get_wristband(id)?;
-        crate::sync::projects::edit_wristband(&conn, id)?;
         let datasets = Datasets::new(&conn, &SystemClock);
         let data = datasets.data(id)?;
         let artwork = Artworks::new(&conn, &SystemClock, &state.assets_dir).bytes(id)?;
@@ -370,75 +368,9 @@ pub async fn generate(
         }
     }
 
-    // Every sheet printed takes one of the material's. Online, they are
-    // taken on the server before anything is built (with too few on hand,
-    // nothing is printed) and go back if the files never appear. Offline,
-    // Studio prints within the sheets the server reserved for the wristband
-    // as of the last sync, and reports the run afterwards (see below).
+    // The run key only names this run's staged part files and its local
+    // publication record (see `recover_publications`).
     let run_key = uuid::Uuid::now_v7().to_string();
-    let run_project = job.wristband.project_id.clone();
-    let sheets_needed = job.pages.len() as u32;
-    let offline = !server_link::reachable_now(state);
-    let mut event: Option<serde_json::Value> = None;
-    {
-        let first_sheet = job.pages.first().map_or(1, |p| p.no);
-        let last_sheet = job.pages.last().map_or(1, |p| p.no);
-        // Reprints use sheets too. The sheets are named as they are
-        // printed on them ("PAGE. n"), the same in every UI language.
-        let project_name = {
-            let conn = state.lock_db()?;
-            Projects::new(&conn, &SystemClock)
-                .get_project(&job.wristband.project_id)?
-                .name
-        };
-        let pages = if first_sheet == last_sheet {
-            format!("PAGE. {first_sheet}")
-        } else {
-            format!("PAGE. {first_sheet}–{last_sheet}")
-        };
-        let reference = stock_reference(&project_name, &job.wristband.name, &pages);
-        if offline {
-            // Within what is reserved, less the runs not yet reported.
-            server_link::ensure_offline_allowed(state, id, sheets_needed)?;
-        }
-        server_link::begin_run(state, id, &run_key, &run_project, offline)?;
-        if offline {
-            event = Some(serde_json::json!({
-                "runKey": run_key,
-                "queueProjectId": run_project,
-                "wristbandId": id,
-                "material": job.wristband.material,
-                "sheets": sheets_needed,
-                "reference": reference,
-                "printedAtMs": kemxtri_kernel::clock::Clock::now_unix_ms(&SystemClock),
-            }));
-        } else {
-            // Open until the files are published: should the app close before
-            // that, the sheets go back at the next start.
-            if let Err(error) = server_link::take_sheets(
-                state,
-                id,
-                &job.wristband.material,
-                sheets_needed,
-                &reference,
-                &run_key,
-            ) {
-                // The server may have taken them before the reply was lost.
-                server_link::return_run(state, &run_key, &run_project);
-                return Err(error);
-            }
-        }
-    }
-    // Never called while holding the database lock: it may wait on the server.
-    // Offline, the run is reported only once it is recorded, so a failure
-    // before that has nothing to undo.
-    let give_back = || {
-        if offline {
-            server_link::undo_offline_run(state, &run_key);
-        } else {
-            server_link::return_run(state, &run_key, &run_project);
-        }
-    };
 
     let cancel = flags.cancel.clone();
     let built = tauri::async_runtime::spawn_blocking(move || {
@@ -451,7 +383,6 @@ pub async fn generate(
     let (job, pdf) = match built {
         Ok(built) => built,
         Err(error) => {
-            give_back();
             return Err(error);
         }
     };
@@ -461,7 +392,6 @@ pub async fn generate(
     let pdf_part = match PendingOutput::write(&job.pdf_path, &pdf, &run_key) {
         Ok(part) => part,
         Err(error) => {
-            give_back();
             return Err(error);
         }
     };
@@ -471,7 +401,6 @@ pub async fn generate(
             Ok(part) => Some(part),
             Err(error) => {
                 pdf_part.remove_part();
-                give_back();
                 return Err(error);
             }
         },
@@ -491,13 +420,11 @@ pub async fn generate(
         Ok(conn) => conn,
         Err(error) => {
             remove_parts();
-            give_back();
             return Err(error);
         }
     };
     let recorded = (|| -> Result<Publication, CommandError> {
         let tx = conn.unchecked_transaction()?;
-        server_link::guard_run_project(&tx, id, &run_project)?;
         if let Some(lock) = job.planned_lock {
             lock.validate(&tx, id)?;
         }
@@ -510,9 +437,6 @@ pub async fn generate(
             first_sheet,
             last_sheet,
         })?;
-        // Offline: the run is reported to the server in the same transaction,
-        // ahead of the facts that follow from it.
-        server_link::bind_reservation_export(&tx, &run_key, &run, event.as_ref())?;
         // A reprint prints nothing new: the lock and the status stay.
         if scope != ScopeDto::Reprint {
             Datasets::new(&tx, &SystemClock).lock(id)?;
@@ -529,7 +453,7 @@ pub async fn generate(
             pdf: pdf_part.clone(),
             data: data_part.clone(),
         };
-        server_link::record_publication(&tx, &run_key, &publication)?;
+        record_publication(&tx, &run_key, &publication)?;
         tx.commit()?;
         Ok(publication)
     })();
@@ -538,12 +462,11 @@ pub async fn generate(
         Err(error) => {
             drop(conn);
             remove_parts();
-            give_back();
             return Err(error);
         }
     };
     publication.publish(&conn)?;
-    server_link::finish_publication(&conn, &run_key)?;
+    finish_publication(&conn, &run_key)?;
     Ok(GenerateResultDto {
         pdf_path: job.pdf_path.to_string_lossy().into_owned(),
         data_path: job
@@ -609,14 +532,13 @@ pub fn cancel(state: &AppState) {
 
 fn write_failed(path: &Path, error: &std::io::Error) -> CommandError {
     let path = path.display().to_string();
-    kemxtri_postgres::error::CommandError::Database {
+    CommandError::Database {
         message: format!("Couldn't write {path}: {error}"),
         text: Message::new("error.generate.cantWrite")
             .with("path", path)
             .with("detail", error.to_string())
             .into(),
     }
-    .into()
 }
 
 /// The staged outputs and the contents needed to recognize a completed move.
@@ -642,7 +564,7 @@ impl Publication {
             |row| row.get::<_, bool>(0),
         )?;
         if !valid {
-            return Err(crate::server_link::publication_pending());
+            return Err(publication_pending());
         }
         self.dataset_lock.validate(conn, &self.wristband_id)
     }
@@ -666,6 +588,78 @@ impl Publication {
     }
 }
 
+/// Records a publication locally, in the same transaction as its run, so
+/// an interrupted publish can be finished at the next start.
+fn record_publication(
+    conn: &rusqlite::Connection,
+    run_key: &str,
+    publication: &Publication,
+) -> Result<(), CommandError> {
+    let body = serde_json::to_string(publication)
+        .map_err(|error| CommandError::database(error.to_string()))?;
+    conn.execute(
+        "INSERT INTO system_settings (key, value) VALUES ('studio.runPublication:' || ?1, ?2)",
+        rusqlite::params![run_key, body],
+    )?;
+    Ok(())
+}
+
+/// Forgets a publication that has been published.
+fn finish_publication(conn: &rusqlite::Connection, run_key: &str) -> Result<(), CommandError> {
+    conn.execute(
+        "DELETE FROM system_settings WHERE key = 'studio.runPublication:' || ?1",
+        [run_key],
+    )?;
+    Ok(())
+}
+
+fn publication_pending() -> CommandError {
+    CommandError::conflict("output", Message::new("error.studio.publicationPending"))
+}
+
+/// At startup: finishes publications an interrupted run left staged, then
+/// forgets them. Failures are logged; the staged files stay for a retry.
+pub fn recover_publications(state: &AppState) {
+    let Ok(conn) = state.lock_db() else {
+        return;
+    };
+    let rows = {
+        let mut statement = match conn.prepare(
+            "SELECT key, value FROM system_settings
+             WHERE key LIKE 'studio.runPublication:%' ORDER BY key",
+        ) {
+            Ok(statement) => statement,
+            Err(error) => {
+                crate::startup::log(&format!("Couldn't read staged publications: {error}"));
+                return;
+            }
+        };
+        match statement.query_map([], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        }) {
+            Ok(mapped) => mapped.collect::<Result<Vec<_>, _>>().unwrap_or_default(),
+            Err(error) => {
+                crate::startup::log(&format!("Couldn't read staged publications: {error}"));
+                return;
+            }
+        }
+    };
+    for (key, body) in rows {
+        let run_key = key
+            .strip_prefix("studio.runPublication:")
+            .unwrap_or_default();
+        let done = (|| -> Result<(), CommandError> {
+            let publication: Publication = serde_json::from_str(&body)
+                .map_err(|error| CommandError::database(error.to_string()))?;
+            publication.publish(&conn)?;
+            finish_publication(&conn, run_key)
+        })();
+        if let Err(error) = done {
+            crate::startup::log(&format!("Couldn't finish publication {run_key}: {error}"));
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 struct DatasetLock {
     at_ms: i64,
@@ -675,7 +669,7 @@ struct DatasetLock {
 impl DatasetLock {
     fn validate(self, conn: &rusqlite::Connection, wristband: &str) -> Result<(), CommandError> {
         if self != dataset_lock(conn, wristband)? {
-            return Err(crate::server_link::publication_pending());
+            return Err(publication_pending());
         }
         Ok(())
     }
@@ -695,7 +689,7 @@ fn dataset_lock(conn: &rusqlite::Connection, wristband: &str) -> Result<DatasetL
         },
     )
     .optional()?
-    .ok_or_else(crate::server_link::publication_pending)
+    .ok_or_else(publication_pending)
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -793,8 +787,6 @@ mod publication_tests {
             data_dir: root.to_owned(),
             assets_dir: root.to_owned(),
             generation: Default::default(),
-            keychain_id: "fixture".into(),
-            default_server_url: "http://127.0.0.1:1",
         }
     }
 
@@ -854,7 +846,6 @@ mod publication_tests {
                 .unwrap();
             (project, band)
         };
-        server_link::begin_run(&state, &band.id, &run_key, &project.id, false).unwrap();
         let conn = state.lock_db().unwrap();
         let tx = conn.unchecked_transaction().unwrap();
         let run = Exports::new(&tx, &SystemClock)
@@ -881,7 +872,7 @@ mod publication_tests {
                 PendingOutput::write(&root.join("fixture.csv"), b"fixture,one", &run_key).unwrap(),
             ),
         };
-        server_link::record_publication(&tx, &run_key, &output).unwrap();
+        record_publication(&tx, &run_key, &output).unwrap();
         tx.commit().unwrap();
         if std::env::var_os("KEMXTRI_TEST_OUTPUT_PUBLISHED").is_some() {
             output.publish(&conn).unwrap();
@@ -892,7 +883,7 @@ mod publication_tests {
     }
 
     #[test]
-    fn startup_finishes_or_recognizes_publication_without_returning_its_sheets() {
+    fn startup_finishes_publication() {
         for published in [false, true] {
             let root =
                 std::env::temp_dir().join(format!("kemxtri-generate-{}", uuid::Uuid::new_v4()));
@@ -913,51 +904,16 @@ mod publication_tests {
             assert_eq!(root.join("fixture.pdf").exists(), published);
 
             let state = fixture(&root);
-            // Even before output recovery, a committed publication is not an
-            // abandoned take. Startup can finish it or acknowledge the PDF.
-            server_link::return_unfinished_runs(&state);
-            {
-                let conn = state.lock_db().unwrap();
-                assert_eq!(
-                    conn.query_row("SELECT count(*) FROM sync_pending_takes", [], |row| row
-                        .get::<_, i64>(0))
-                        .unwrap(),
-                    1
-                );
-                assert!(crate::sync::outbox::pending(&conn).unwrap().is_empty());
-                let mut staged = Connection::open_in_memory().unwrap();
-                rusqlite::backup::Backup::new(&conn, &mut staged)
-                    .unwrap()
-                    .step(-1)
-                    .unwrap();
-                server_link::guard_publications_restore(&conn, &staged).unwrap();
-                staged.execute("DELETE FROM dataset_locks", []).unwrap();
-                assert!(server_link::guard_publications_restore(&conn, &staged).is_err());
-                let mut staged = Connection::open_in_memory().unwrap();
-                rusqlite::backup::Backup::new(&conn, &mut staged)
-                    .unwrap()
-                    .step(-1)
-                    .unwrap();
-                staged.execute("DELETE FROM export_runs", []).unwrap();
-                assert!(server_link::guard_publications_restore(&conn, &staged).is_err());
-            }
             if !published {
                 std::fs::write(root.join("fixture.pdf"), b"unrelated file").unwrap();
-                server_link::recover_publications(&state);
+                recover_publications(&state);
                 assert_eq!(
                     std::fs::read(root.join("fixture.pdf")).unwrap(),
                     b"unrelated file"
                 );
-                let conn = state.lock_db().unwrap();
-                assert_eq!(
-                    conn.query_row("SELECT count(*) FROM sync_pending_takes", [], |row| row
-                        .get::<_, i64>(0))
-                        .unwrap(),
-                    1
-                );
                 std::fs::remove_file(root.join("fixture.pdf")).unwrap();
             }
-            server_link::recover_publications(&state);
+            recover_publications(&state);
             assert_eq!(
                 std::fs::read(root.join("fixture.pdf")).unwrap(),
                 b"%PDF-1.7 fixture"
@@ -967,16 +923,6 @@ mod publication_tests {
                     std::fs::read(root.join("fixture.csv")).unwrap(),
                     b"fixture,one"
                 );
-            }
-            {
-                let conn = state.lock_db().unwrap();
-                assert_eq!(
-                    conn.query_row("SELECT count(*) FROM sync_pending_takes", [], |row| row
-                        .get::<_, i64>(0))
-                        .unwrap(),
-                    0
-                );
-                assert!(crate::sync::outbox::pending(&conn).unwrap().is_empty());
             }
             drop(state);
             std::fs::remove_dir_all(root).unwrap();
@@ -1139,18 +1085,4 @@ pub async fn sheet_preview(
     })
     .await
     .map_err(|e| CommandError::failed("error.canvas.previewFailed", e))?
-}
-
-/// `<project> · <wristband> · <pages>` in at most 60 characters (a stock
-/// reference's limit): the names are shortened, the pages kept.
-fn stock_reference(project: &str, wristband: &str, pages: &str) -> String {
-    let names = format!("{project} · {wristband}");
-    let room = 60usize.saturating_sub(pages.chars().count() + 3);
-    let names: String = if names.chars().count() > room {
-        let kept: String = names.chars().take(room.saturating_sub(1)).collect();
-        format!("{kept}…")
-    } else {
-        names
-    };
-    format!("{names} · {pages}")
 }

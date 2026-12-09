@@ -1,7 +1,0 @@
-{
-  "extends": "@kemxtri/typescript-config/base.json",
-  "compilerOptions": {
-    "verbatimModuleSyntax": true
-  },
-  "include": ["src/**/*.ts"]
-}

@@ -8,44 +8,6 @@ export const commands = {
 	/**  IPC: returns [`AppInfo`]. */
 	appInfo: (options?: InvokeOptions) => __TAURI_INVOKE<AppInfo>("app_info", undefined, options),
 	dashboardOverview: (utcOffsetMinutes: number, options?: InvokeOptions) => __TAURI_INVOKE<DashboardOverview>("dashboard_overview", { utcOffsetMinutes }, options),
-	/**  IPC: the saved session token, if any. */
-	sessionGet: (serverUrl: string | null, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("session_get", { serverUrl }, options),
-	/**  IPC: saves the session token. */
-	sessionSet: (token: string, serverUrl: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("session_set", { token, serverUrl }, options),
-	/**  IPC: removes the saved session token. */
-	sessionClear: (options?: InvokeOptions) => __TAURI_INVOKE<null>("session_clear", undefined, options),
-	/**  IPC: signs in with the system browser for the currently configured server. */
-	sessionBrowser: (serverUrl: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("session_browser", { serverUrl }, options),
-	/**  IPC: revokes the current Core session and finishes OIDC logout in the system browser. */
-	sessionBrowserLogout: (serverUrl: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("session_browser_logout", { serverUrl }, options),
-	/**  IPC: retries provider logout after Core has revoked the session. */
-	sessionBrowserRetryLogout: (serverUrl: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("session_browser_retry_logout", { serverUrl }, options),
-	/**  IPC: this PC's device id (made on first use). */
-	deviceId: (options?: InvokeOptions) => __TAURI_INVOKE<string>("device_id", undefined, options),
-	/**  IPC: the server URL setting. */
-	serverUrlGet: (options?: InvokeOptions) => __TAURI_INVOKE<string>("server_url_get", undefined, options),
-	/**  IPC: saves the server URL setting (empty goes back to the default). */
-	serverUrlSet: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("server_url_set", { url }, options),
-	/**  IPC: every project, the server's and this PC's, with its lock. */
-	sharedProjects: (options?: InvokeOptions) => __TAURI_INVOKE<SharedProjectsDto_Serialize>("shared_projects", undefined, options),
-	/**  IPC: brings the server's latest version of a project to this PC to read. */
-	openSharedProject: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_shared_project", { projectId }, options),
-	/**  IPC: checks a project out so it can be edited here. */
-	editProject: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("edit_project", { projectId }, options),
-	/**  IPC: Done editing: checks the project in and lets go of it. */
-	doneEditing: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<CheckInDto_Serialize>("done_editing", { projectId }, options),
-	/**  IPC: checks the project in now, keeping it checked out. */
-	checkInProject: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<CheckInDto_Serialize>("check_in_project", { projectId }, options),
-	/**  IPC: whether the project can be edited on this PC. */
-	projectAccess: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectAccessDto_Serialize>("project_access", { projectId }, options),
-	/**  IPC: online or offline, the items waiting, and the failed ones. */
-	syncStatus: (options?: InvokeOptions) => __TAURI_INVOKE<SyncStatusDto_Serialize>("sync_status", undefined, options),
-	/**  IPC: looks for the server and sends what waits, now. */
-	syncNow: (options?: InvokeOptions) => __TAURI_INVOKE<null>("sync_now", undefined, options),
-	/**  IPC: sends a failed item again. */
-	syncRetry: (id: number | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("sync_retry", { id }, options),
-	/**  IPC: drops a failed item. */
-	syncDiscard: (id: number | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("sync_discard", { id }, options),
 	/**  The data and backup folders and the newest backup. */
 	backupInfo: (options?: InvokeOptions) => __TAURI_INVOKE<BackupInfoDto_Serialize>("backup_info", undefined, options),
 	/**  Writes a backup of all data to `path` (a `.zip`). */
@@ -315,38 +277,6 @@ export type BackupSummaryDto = {
 	version: string,
 };
 
-export type CheckInDto = CheckInDto_Serialize | CheckInDto_Deserialize;
-
-export type CheckInDto_Deserialize = {
-	/**
-	 *  The server version after the check-in (the latest one when nothing
-	 *  had changed).
-	 */
-	version: number,
-	/**
-	 *  The project's lock was broken meanwhile: what this PC changed was kept
-	 *  as this new project, and the project itself is the server's now.
-	 */
-	conflictCopy?: string | null,
-	/**  That project's name. */
-	conflictCopyName?: string | null,
-};
-
-export type CheckInDto_Serialize = {
-	/**
-	 *  The server version after the check-in (the latest one when nothing
-	 *  had changed).
-	 */
-	version: number,
-	/**
-	 *  The project's lock was broken meanwhile: what this PC changed was kept
-	 *  as this new project, and the project itself is the server's now.
-	 */
-	conflictCopy: string | null,
-	/**  That project's name. */
-	conflictCopyName: string | null,
-};
-
 /**  An issued code with its names. */
 export type CodeMatchDto = CodeMatchDto_Serialize | CodeMatchDto_Deserialize;
 
@@ -450,9 +380,7 @@ export type ColumnKindDto =
 
 /**
  *  A command failure, serialized as `{ kind, message, text }` plus `field`
- *  for input errors. The UI shows `text` (a key into its message catalog,
- *  `lib/i18n/en/errors.ts`, with its values) in its language; `message` is
- *  English (or the key) for logs and the fallback.
+ *  for input errors.
  */
 export type CommandError = 
 /**  Storage failed. */
@@ -463,9 +391,15 @@ export type CommandError =
 { kind: "NotFound"; message: string; text: MessageDto } | 
 /**  The input collides with an existing record. */
 { kind: "Conflict"; field: string; message: string; text: MessageDto } | 
-/**  The caller has no valid session. */
+/**
+ *  The caller has no valid session. (Kept for wire-shape compatibility;
+ *  offline Studio has no sessions and never produces it.)
+ */
 { kind: "Unauthorized"; message: string; text: MessageDto } | 
-/**  The caller lacks permission. */
+/**
+ *  The caller lacks permission. (Kept for wire-shape compatibility;
+ *  offline Studio has no accounts and never produces it.)
+ */
 { kind: "Forbidden"; message: string; text: MessageDto } | 
 /**  The print engine could not compose or render (for example a preview). */
 { kind: "Render"; message: string; text: MessageDto };
@@ -633,18 +567,6 @@ export type ElementShapeDto_Serialize = {
 	problem: MessageDto | null,
 };
 
-/**  An item the server refused, shown with Retry and Discard. */
-export type FailedItemDto = {
-	id: number | null,
-	/**  What it was about: `projectFacts`, `wristbandFacts`, … */
-	kind: string,
-	/**  The wristband or project it is about, by name when known. */
-	label: string,
-	/**  The server's reason, in English. */
-	error: string,
-	createdAtMs: number | null,
-};
-
 export type FontDto = "geistMonoBold" | "geistBold";
 
 /**  What Generate would do for a wristband. */
@@ -768,14 +690,6 @@ export type LayoutDto_Serialize = {
 	savedAtMs: number | null,
 };
 
-export type LockDto = {
-	/**  The holder's name. */
-	name: string,
-	deviceName: string,
-	deviceId: string,
-	sinceMs: number | null,
-};
-
 /**  A [`Message`] for the UI: a catalog key and the values of its slots. */
 export type MessageDto = {
 	key: string,
@@ -857,22 +771,6 @@ export type PreviewImage = {
 	pngBase64: string,
 	widthPx: number,
 	heightPx: number,
-};
-
-export type ProjectAccessDto = ProjectAccessDto_Serialize | ProjectAccessDto_Deserialize;
-
-export type ProjectAccessDto_Deserialize = {
-	/**  Editing is allowed here. */
-	editable: boolean,
-	dirty: boolean,
-	conflictOf?: string | null,
-};
-
-export type ProjectAccessDto_Serialize = {
-	/**  Editing is allowed here. */
-	editable: boolean,
-	dirty: boolean,
-	conflictOf: string | null,
 };
 
 /**  A project with its wristband count. */
@@ -989,90 +887,10 @@ export type ScopeDto = "all" | "newRows" | "reprint";
 /**  Which end of the artwork carries the security-cut closure tab. */
 export type SecurityCutDto = "left" | "right";
 
-export type SharedProjectDto = SharedProjectDto_Serialize | SharedProjectDto_Deserialize;
-
-export type SharedProjectDto_Deserialize = {
-	id: string,
-	name: string,
-	/**  The project is on this PC (a read-only view or held). */
-	local: boolean,
-	/**  This PC checked it out and may edit it. */
-	held: boolean,
-	/**  Changed here since the last check-in. */
-	dirty: boolean,
-	/**  Another PC holds it. */
-	lock?: LockDto | null,
-	/**  The newest bundle version on the server. */
-	latestVersion?: number | null,
-	/**  The server version this PC's copy is, when it is on the server. */
-	localVersion?: number | null,
-	/**  The project this one was split from (a conflict copy). */
-	conflictOf?: string | null,
-};
-
-export type SharedProjectDto_Serialize = {
-	id: string,
-	name: string,
-	/**  The project is on this PC (a read-only view or held). */
-	local: boolean,
-	/**  This PC checked it out and may edit it. */
-	held: boolean,
-	/**  Changed here since the last check-in. */
-	dirty: boolean,
-	/**  Another PC holds it. */
-	lock: LockDto | null,
-	/**  The newest bundle version on the server. */
-	latestVersion: number | null,
-	/**  The server version this PC's copy is, when it is on the server. */
-	localVersion: number | null,
-	/**  The project this one was split from (a conflict copy). */
-	conflictOf: string | null,
-};
-
-export type SharedProjectsDto = SharedProjectsDto_Serialize | SharedProjectsDto_Deserialize;
-
-export type SharedProjectsDto_Deserialize = {
-	/**  The server answered; otherwise only what is on this PC is listed. */
-	online: boolean,
-	projects: SharedProjectDto_Deserialize[],
-};
-
-export type SharedProjectsDto_Serialize = {
-	/**  The server answered; otherwise only what is on this PC is listed. */
-	online: boolean,
-	projects: SharedProjectDto_Serialize[],
-};
-
 /**  Sheets "PAGE. first" to "PAGE. last" (both included). */
 export type SheetRangeDto = {
 	first: number,
 	last: number,
-};
-
-export type SyncStatusDto = SyncStatusDto_Serialize | SyncStatusDto_Deserialize;
-
-export type SyncStatusDto_Deserialize = {
-	/**  The server was reachable at the last look. */
-	online: boolean,
-	/**  The loop has looked at the server at least once. */
-	checked: boolean,
-	signedIn: boolean,
-	/**  Items waiting to be sent. */
-	pending: number,
-	failed: FailedItemDto[],
-	lastSyncMs?: number | null,
-};
-
-export type SyncStatusDto_Serialize = {
-	/**  The server was reachable at the last look. */
-	online: boolean,
-	/**  The loop has looked at the server at least once. */
-	checked: boolean,
-	signedIn: boolean,
-	/**  Items waiting to be sent. */
-	pending: number,
-	failed: FailedItemDto[],
-	lastSyncMs: number | null,
 };
 
 /**  A data file as the import dialog shows it. */

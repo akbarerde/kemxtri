@@ -15,7 +15,6 @@ import { Route as ExportsRouteImport } from './routes/exports'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as ProjectsRouteRouteImport } from './routes/projects/route'
 import { Route as SettingsRouteImport } from './routes/settings'
-import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
 import { Route as ProjectsProjectIdRouteRouteImport } from './routes/projects/$projectId/route'
 import { Route as ProjectsProjectIdIndexRouteImport } from './routes/projects/$projectId/index'
@@ -53,11 +52,6 @@ const ProjectsRouteRoute = ProjectsRouteRouteImport.update({
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SignInRoute = SignInRouteImport.update({
-  id: '/sign-in',
-  path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProjectsIndexRoute = ProjectsIndexRouteImport.update({
@@ -113,7 +107,6 @@ export interface FileRoutesByFullPath {
   '/exports': typeof ExportsRoute
   '/help': typeof HelpRoute
   '/settings': typeof SettingsRoute
-  '/sign-in': typeof SignInRoute
   '/projects/$projectId': typeof ProjectsProjectIdRouteRouteWithChildren
   '/projects/': typeof ProjectsIndexRoute
   '/projects/$projectId/': typeof ProjectsProjectIdIndexRoute
@@ -129,7 +122,6 @@ export interface FileRoutesByTo {
   '/exports': typeof ExportsRoute
   '/help': typeof HelpRoute
   '/settings': typeof SettingsRoute
-  '/sign-in': typeof SignInRoute
   '/projects': typeof ProjectsIndexRoute
   '/projects/$projectId': typeof ProjectsProjectIdIndexRoute
   '/projects/$projectId/wristbands/$wristbandId/artwork': typeof ProjectsProjectIdWristbandsWristbandIdArtworkRoute
@@ -145,7 +137,6 @@ export interface FileRoutesById {
   '/exports': typeof ExportsRoute
   '/help': typeof HelpRoute
   '/settings': typeof SettingsRoute
-  '/sign-in': typeof SignInRoute
   '/projects/$projectId': typeof ProjectsProjectIdRouteRouteWithChildren
   '/projects/': typeof ProjectsIndexRoute
   '/projects/$projectId/': typeof ProjectsProjectIdIndexRoute
@@ -164,7 +155,6 @@ export interface FileRouteTypes {
     | '/exports'
     | '/help'
     | '/settings'
-    | '/sign-in'
     | '/projects/$projectId'
     | '/projects/'
     | '/projects/$projectId/'
@@ -180,7 +170,6 @@ export interface FileRouteTypes {
     | '/exports'
     | '/help'
     | '/settings'
-    | '/sign-in'
     | '/projects'
     | '/projects/$projectId'
     | '/projects/$projectId/wristbands/$wristbandId/artwork'
@@ -195,7 +184,6 @@ export interface FileRouteTypes {
     | '/exports'
     | '/help'
     | '/settings'
-    | '/sign-in'
     | '/projects/$projectId'
     | '/projects/'
     | '/projects/$projectId/'
@@ -213,7 +201,6 @@ export interface RootRouteChildren {
   ExportsRoute: typeof ExportsRoute
   HelpRoute: typeof HelpRoute
   SettingsRoute: typeof SettingsRoute
-  SignInRoute: typeof SignInRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -258,13 +245,6 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sign-in': {
-      id: '/sign-in'
-      path: '/sign-in'
-      fullPath: '/sign-in'
-      preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/projects/': {
@@ -388,7 +368,6 @@ const rootRouteChildren: RootRouteChildren = {
   ExportsRoute: ExportsRoute,
   HelpRoute: HelpRoute,
   SettingsRoute: SettingsRoute,
-  SignInRoute: SignInRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

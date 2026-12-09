@@ -18,10 +18,6 @@ pub struct AppState {
     pub assets_dir: PathBuf,
     /// The running generation, if any (one at a time).
     pub generation: Generation,
-    /// Names this app's entry in the OS keychain.
-    pub keychain_id: String,
-    /// The server URL used until the user saves another.
-    pub default_server_url: &'static str,
 }
 
 /// Flags of the one generation that may run at a time.

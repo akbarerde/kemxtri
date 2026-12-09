@@ -7,7 +7,7 @@
 import { en } from "./en"
 import { getTranslator } from "./index"
 import type { MessageKey, T } from "./index"
-import type { MessageDto, ParamDto } from "@kemxtri/api-client"
+import type { MessageDto, ParamDto } from "@/lib/ipc/bindings"
 
 /** Whether the UI has text for `key` (Rust and the catalog agree). */
 export function isMessageKey(key: string): key is MessageKey {

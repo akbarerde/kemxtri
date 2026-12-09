@@ -17,12 +17,10 @@ tauri-build.workspace = true
 base64.workspace = true
 kemxtri-artwork.workspace = true
 kemxtri-dataset.workspace = true
-kemxtri-desktop-session.workspace = true
 kemxtri-engine.workspace = true
 kemxtri-export.workspace = true
 kemxtri-kernel.workspace = true
 kemxtri-merge.workspace = true
-kemxtri-postgres = { workspace = true, features = ["specta"] }
 kemxtri-project-file.workspace = true
 kemxtri-projects.workspace = true
 rfd.workspace = true
@@ -34,14 +32,12 @@ specta.workspace = true
 specta-typescript.workspace = true
 tauri.workspace = true
 tauri-plugin-dialog.workspace = true
-tauri-plugin-http.workspace = true
 tauri-plugin-single-instance.workspace = true
 tauri-specta.workspace = true
 tempfile.workspace = true
 thiserror.workspace = true
 time.workspace = true
 uuid = { workspace = true, features = ["v4"] }
-ureq.workspace = true
 zip.workspace = true
 
 [lints]

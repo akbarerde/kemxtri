@@ -1,7 +1,6 @@
 packages:
   - "apps/native/studio"
   - "packages/ui/*"
-  - "packages/sdk/*"
   - "packages/config/*"
 
 allowBuilds:

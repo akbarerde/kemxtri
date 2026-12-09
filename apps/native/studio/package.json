@@ -15,8 +15,6 @@
     "bindings": "cargo run --quiet --manifest-path src-tauri/Cargo.toml --example export_bindings"
   },
   "dependencies": {
-    "@kemxtri/api-client": "workspace:*",
-    "@kemxtri/auth-client": "workspace:*",
     "@kemxtri/ui": "workspace:*",
     "@tabler/icons-react": "catalog:",
     "@tailwindcss/vite": "catalog:",
@@ -26,7 +24,6 @@
     "@tanstack/react-table": "catalog:",
     "@tauri-apps/api": "catalog:",
     "@tauri-apps/plugin-dialog": "catalog:",
-    "@tauri-apps/plugin-http": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "recharts": "catalog:",

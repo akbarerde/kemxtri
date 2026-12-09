@@ -17,7 +17,6 @@ import { generate } from "./id/generate"
 import { history } from "./id/history"
 import { help } from "./id/help"
 import { settings } from "./id/settings"
-import { session } from "./id/session"
 import { sync } from "./id/sync"
 import { sharing } from "./id/sharing"
 import type { Messages } from "./translator"
@@ -37,7 +36,6 @@ export const id: Messages<typeof en> = {
   ...history,
   ...help,
   ...settings,
-  ...session,
   ...sync,
   ...sharing,
 }

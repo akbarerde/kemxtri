@@ -16,9 +16,8 @@ check:
 test:
     cargo test --workspace --locked -j 1
 
-# Regenerate the TypeScript API client (from contracts/) and the IPC bindings.
+# Regenerate the IPC bindings.
 generate:
-    pnpm api:client
     pnpm bindings
 
 # Build the Studio Windows installer.

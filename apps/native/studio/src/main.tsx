@@ -3,7 +3,6 @@ import { createRoot } from "react-dom/client"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { RouterProvider } from "@tanstack/react-router"
 
-import { AppSession } from "./components/app-session"
 import { createAppRouter } from "./router"
 
 import "@kemxtri/ui/globals.css"
@@ -24,9 +23,7 @@ if (!rootElement) {
 createRoot(rootElement).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <AppSession>
-        <RouterProvider router={router} />
-      </AppSession>
+      <RouterProvider router={router} />
     </QueryClientProvider>
   </StrictMode>
 )
