@@ -53,8 +53,7 @@ export const wristband = {
     "Only wristbands that are ready can be generated.",
   "wristband.generatePartialHint":
     "Only ready wristbands in the selection will be generated.",
-  "wristband.searchPlaceholder":
-    "Search name, project, category or material…",
+  "wristband.searchPlaceholder": "Search name, project, category or material…",
   "wristband.noSearchMatch": "No wristbands match your search.",
   "wristband.selectAllReady": "Select all {count} ready",
   "wristband.deleteMore": "and {count} more",

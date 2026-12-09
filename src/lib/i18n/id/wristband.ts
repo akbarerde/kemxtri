@@ -54,8 +54,7 @@ export const wristband: Messages<typeof en> = {
     "Hanya gelang berstatus siap yang dapat dihasilkan.",
   "wristband.generatePartialHint":
     "Hanya gelang berstatus siap dalam seleksi yang akan dihasilkan.",
-  "wristband.searchPlaceholder":
-    "Cari nama, proyek, kategori atau material…",
+  "wristband.searchPlaceholder": "Cari nama, proyek, kategori atau material…",
   "wristband.noSearchMatch": "Tidak ada gelang yang cocok dengan pencarian.",
   "wristband.selectAllReady": "Pilih semua {count} yang siap",
   "wristband.deleteMore": "dan {count} lagi",

@@ -45,11 +45,15 @@ export function SectionCards({ overview }: { overview: DashboardOverview }) {
               to={card.to}
               className="flex flex-col gap-1 px-4 py-4 transition-colors hover:bg-muted/50"
             >
-              <span className="text-sm text-muted-foreground">{card.title}</span>
+              <span className="text-sm text-muted-foreground">
+                {card.title}
+              </span>
               <span className="font-heading text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
                 {t.count(card.value)}
               </span>
-              <span className="text-sm text-muted-foreground">{card.footer}</span>
+              <span className="text-sm text-muted-foreground">
+                {card.footer}
+              </span>
             </Link>
           ))}
         </div>

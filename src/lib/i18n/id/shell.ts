@@ -40,7 +40,8 @@ export const shell: Messages<typeof en> = {
   "nav.projectsSection": "Proyek",
   "update.available": "Versi {version} tersedia — Anda memakai v{current}.",
   "update.pill": "Pembaruan v{version}",
-  "update.failed": "Tidak dapat membuka halaman unduhan. Periksa koneksi lalu coba lagi.",
+  "update.failed":
+    "Tidak dapat membuka halaman unduhan. Periksa koneksi lalu coba lagi.",
   "page.inventory.description":
     "Kelola stok gudang. Barang berkategori Material menjadi pilihan bahan gelang.",
   "page.soon.title": "Segera Hadir",

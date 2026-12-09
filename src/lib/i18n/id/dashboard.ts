@@ -8,13 +8,15 @@ export const dashboard: Messages<typeof en> = {
   "dashboard.sheets": "Lembar",
   "dashboard.sheetsNote": "Dihasilkan dalam 30 hari terakhir",
   "dashboard.readyQueue": "{count} siap dihasilkan",
-  "dashboard.readyQueueCodes": "{count} siap dihasilkan · {codes} kode diterbitkan",
+  "dashboard.readyQueueCodes":
+    "{count} siap dihasilkan · {codes} kode diterbitkan",
   "dashboard.chart.unavailable": "Chart tidak tersedia saat ini.",
   "dashboard.emptyCta": "Buat proyek pertama Anda",
   "dashboard.chart.title": "Gelang",
   "dashboard.chart.description": "Dihasilkan per hari",
   "dashboard.chart.perDay": "{range}, per hari",
-  "dashboard.chart.caption": "Dihasilkan per hari, {range}; hari tanpa gelang yang dihasilkan dihilangkan",
+  "dashboard.chart.caption":
+    "Dihasilkan per hari, {range}; hari tanpa gelang yang dihasilkan dihilangkan",
   "dashboard.chart.total": "{total} dihasilkan · puncak {peak} pada {day}",
   "dashboard.chart.timeRange": "Rentang waktu",
   "dashboard.chart.last90": "3 bulan terakhir",

@@ -57,7 +57,10 @@ export function ExportActivityChart({
   const chartConfig = useMemo(
     () =>
       ({
-        wristbands: { label: t("dashboard.wristbands"), color: "var(--chart-1)" },
+        wristbands: {
+          label: t("dashboard.wristbands"),
+          color: "var(--chart-1)",
+        },
       }) satisfies ChartConfig,
     [t]
   )

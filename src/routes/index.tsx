@@ -9,7 +9,12 @@ import {
   AlertTitle,
 } from "@kemxtri/ui/components/alert"
 import { Button } from "@kemxtri/ui/components/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@kemxtri/ui/components/card"
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@kemxtri/ui/components/card"
 import {
   Empty,
   EmptyDescription,

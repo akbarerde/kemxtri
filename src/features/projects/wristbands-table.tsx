@@ -79,9 +79,7 @@ const columnHelper = createColumnHelper<DataTableFeatures, WristbandDto>()
 const STATUS_ICONS: Record<WristbandStatusDto, React.ReactNode> = {
   in_progress: <IconLoader />,
   ready_to_export: <IconCircleCheck />,
-  exported: (
-    <IconCircleCheckFilled className="fill-chart-1" />
-  ),
+  exported: <IconCircleCheckFilled className="fill-chart-1" />,
 }
 
 interface RowHandlers {
@@ -339,7 +337,9 @@ export function WristbandsTable({
     setRowSelection(
       allReadySelected
         ? {}
-        : Object.fromEntries(readyVisible.map((wristband) => [wristband.id, true]))
+        : Object.fromEntries(
+            readyVisible.map((wristband) => [wristband.id, true])
+          )
     )
   }
 

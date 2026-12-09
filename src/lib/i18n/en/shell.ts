@@ -38,7 +38,8 @@ export const shell = {
   "nav.projectsSection": "Projects",
   "update.available": "Version {version} is available — you have v{current}.",
   "update.pill": "Update v{version}",
-  "update.failed": "Couldn't open the download page. Check your connection and try again.",
+  "update.failed":
+    "Couldn't open the download page. Check your connection and try again.",
   "page.inventory.description":
     "Track warehouse stock. The Material category supplies the wristband form.",
   "page.soon.title": "Soon",

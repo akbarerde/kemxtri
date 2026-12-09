@@ -11,8 +11,7 @@ import { cn } from "@kemxtri/ui/lib/utils"
 import { useT } from "@/lib/i18n"
 
 /** One, two or three columns by the width of the nearest `@container/main`. */
-const GRID =
-  "grid grid-cols-1 gap-4 @xl/main:grid-cols-2 @5xl/main:grid-cols-3"
+const GRID = "grid grid-cols-1 gap-4 @xl/main:grid-cols-2 @5xl/main:grid-cols-3"
 
 export interface StatCard {
   title: string
