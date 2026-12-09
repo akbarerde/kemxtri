@@ -14,6 +14,7 @@
     "core:window:allow-set-always-on-top",
     "core:window:allow-set-focus",
     "dialog:allow-open",
-    "dialog:allow-save"
+    "dialog:allow-save",
+    "opener:allow-open-url"
   ]
 }

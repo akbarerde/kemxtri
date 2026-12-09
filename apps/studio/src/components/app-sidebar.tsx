@@ -1,14 +1,15 @@
 import * as React from "react"
-import { Link } from "@tanstack/react-router"
-import { IconDashboard } from "@tabler/icons-react"
+import { Link, useLocation } from "@tanstack/react-router"
+import { IconDashboard, IconHelp, IconSettings } from "@tabler/icons-react"
 
 import { NavMain } from "@/components/nav-main"
 import { NavStudio } from "@/components/nav-studio"
-import { SidebarTabs, useSidebarTab } from "@/components/sidebar-tabs"
+import { UpdateAppButton } from "@/components/update-app-button"
 import { useT } from "@/lib/i18n"
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -26,20 +27,18 @@ const navMain = [
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { state, isMobile, setOpen } = useSidebar()
   const t = useT()
-  const tab = useSidebarTab()
+  const pathname = useLocation({ select: (location) => location.pathname })
   // A narrow window shows the sidebar as a full sheet, never as icons.
   const collapsed = !isMobile && state === "collapsed"
 
   return (
     <Sidebar collapsible="icon" {...props}>
       {/* A panel like the page (rounded, page color) on the app's frame
-          (the sidebar color), with the tab bar under it on the frame. */}
+          (the sidebar color). */}
       <div
         className={cn(
           "flex min-h-0 flex-1 flex-col rounded-xl bg-background shadow-sm",
-          isMobile && "m-2 mb-0",
-          // The active Studio tab hangs from this corner.
-          tab === "studio" && !collapsed && "rounded-bl-none"
+          isMobile && "m-2 mb-0"
         )}
       >
         {/* Drags the window too (the logo, mark and toggle stay clickable).
@@ -70,15 +69,37 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           {!collapsed && <SidebarTrigger className="size-8 cursor-pointer" />}
         </SidebarHeader>
         <SidebarContent>
-          {tab === "studio" && (
-            <>
-              <NavMain items={navMain} />
-              <NavStudio />
-            </>
-          )}
+          <NavMain items={navMain} />
+          <NavStudio />
         </SidebarContent>
+        <SidebarFooter>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                tooltip={t("nav.help")}
+                isActive={pathname.startsWith("/help")}
+                render={<Link to="/help" />}
+              >
+                <IconHelp />
+                <span>{t("nav.help")}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                tooltip={t("nav.settings")}
+                isActive={pathname.startsWith("/settings")}
+                render={<Link to="/settings" />}
+              >
+                <IconSettings />
+                <span>{t("nav.settings")}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <UpdateAppButton />
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
       </div>
-      <SidebarTabs active={tab} />
     </Sidebar>
   )
 }
