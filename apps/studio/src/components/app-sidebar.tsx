@@ -1,6 +1,6 @@
 import * as React from "react"
-import { Link, useLocation } from "@tanstack/react-router"
-import { IconDashboard, IconHelp, IconSettings } from "@tabler/icons-react"
+import { Link } from "@tanstack/react-router"
+import { IconDashboard } from "@tabler/icons-react"
 
 import { NavMain } from "@/components/nav-main"
 import { NavStudio } from "@/components/nav-studio"
@@ -10,7 +10,6 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -18,7 +17,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@kemxtri/ui/components/sidebar"
-import { KemxtriMark } from "@kemxtri/ui/brand/kemxtri"
+import { KemxtriLogo, KemxtriMark } from "@kemxtri/ui/brand/kemxtri"
 import { cn } from "@kemxtri/ui/lib/utils"
 
 const navMain = [
@@ -28,7 +27,6 @@ const navMain = [
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { state, isMobile, setOpen } = useSidebar()
   const t = useT()
-  const pathname = useLocation({ select: (location) => location.pathname })
   // A narrow window shows the sidebar as a full sheet, never as icons.
   const collapsed = !isMobile && state === "collapsed"
 
@@ -61,14 +59,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   <KemxtriMark aria-hidden className="h-4! w-auto!" />
                 </SidebarMenuButton>
               ) : (
-                <SidebarMenuButton
-                  className="cursor-pointer data-[slot=sidebar-menu-button]:p-1.5!"
-                  render={<Link to="/" />}
-                >
-                  <KemxtriMark className="size-5!" />
-                  <span className="text-base font-semibold">
-                    KEMXTRI Studio
-                  </span>
+                <SidebarMenuButton className="w-fit" render={<Link to="/" />}>
+                  <KemxtriLogo className="h-4! w-auto!" />
                 </SidebarMenuButton>
               )}
             </SidebarMenuItem>
@@ -78,30 +70,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <SidebarContent>
           <NavMain items={navMain} />
           <NavStudio />
-          <SidebarGroup className="mt-auto">
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  tooltip={t("nav.help")}
-                  isActive={pathname.startsWith("/help")}
-                  render={<Link to="/help" />}
-                >
-                  <IconHelp />
-                  <span>{t("nav.help")}</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  tooltip={t("nav.settings")}
-                  isActive={pathname.startsWith("/settings")}
-                  render={<Link to="/settings" />}
-                >
-                  <IconSettings />
-                  <span>{t("nav.settings")}</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroup>
         </SidebarContent>
         <SidebarFooter>
           <NavUser />
