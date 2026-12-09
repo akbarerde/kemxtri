@@ -10,6 +10,7 @@ export const dashboard: Messages<typeof en> = {
   "dashboard.sheetsNote": "Dihasilkan dalam 30 hari terakhir",
   "dashboard.stateSummary":
     "{projects} proyek aktif · {inProgress} dalam proses · {ready} siap dihasilkan · {codes} kode diterbitkan",
+  "dashboard.emptyCta": "Buat proyek pertama Anda",
   "dashboard.chart.title": "Gelang yang dihasilkan",
   "dashboard.chart.description": "Dihasilkan per hari",
   "dashboard.chart.perDay": "{range}, per hari",

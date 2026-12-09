@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { Link, createFileRoute } from "@tanstack/react-router"
 import {
   Alert,
   AlertAction,
@@ -102,6 +102,15 @@ function DashboardPage() {
                 showGenerate
                 defaultStatus="ready_to_export"
                 onTabChange={setTab}
+                emptyAction={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    render={<Link to="/projects" />}
+                  >
+                    {t("dashboard.emptyCta")}
+                  </Button>
+                }
               />
             )}
           </section>

@@ -8,6 +8,7 @@ export const dashboard = {
   "dashboard.sheetsNote": "Generated in the last 30 days",
   "dashboard.stateSummary":
     "{projects} active projects · {inProgress} in progress · {ready} ready to generate · {codes} codes issued",
+  "dashboard.emptyCta": "Create your first project",
   "dashboard.chart.title": "Generated wristbands",
   "dashboard.chart.description": "Generated per day",
   "dashboard.chart.perDay": "{range}, per day",

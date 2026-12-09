@@ -56,6 +56,7 @@ export const wristband = {
   "wristband.searchPlaceholder":
     "Search name, project, category or material…",
   "wristband.noSearchMatch": "No wristbands match your search.",
+  "wristband.clearSearch": "Clear search",
   "wristband.noStatusMatch": "No wristbands with this status.",
   "wristband.deleteOne": "Delete wristband",
   "wristband.deleteMany": "Delete wristbands",

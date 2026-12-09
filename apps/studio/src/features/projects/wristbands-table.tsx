@@ -431,9 +431,24 @@ export function WristbandsTable({
       <DataTable
         table={table}
         emptyMessage={
-          needle
-            ? t("wristband.noSearchMatch")
-            : t("wristband.noStatusMatch")
+          needle ? (
+            <span className="inline-flex items-center gap-2">
+              {t("wristband.noSearchMatch")}
+              <Button
+                variant="link"
+                size="sm"
+                className="h-auto p-0"
+                onClick={() => {
+                  setQuery("")
+                  table.setPageIndex(0)
+                }}
+              >
+                {t("wristband.clearSearch")}
+              </Button>
+            </span>
+          ) : (
+            t("wristband.noStatusMatch")
+          )
         }
       />
       <DataTablePagination table={table} />
