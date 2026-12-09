@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { IconChartAreaLine } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import { Link, createFileRoute } from "@tanstack/react-router"
 import {
@@ -8,6 +9,13 @@ import {
   AlertTitle,
 } from "@kemxtri/ui/components/alert"
 import { Button } from "@kemxtri/ui/components/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@kemxtri/ui/components/card"
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+} from "@kemxtri/ui/components/empty"
 import { Skeleton } from "@kemxtri/ui/components/skeleton"
 import { Spinner } from "@kemxtri/ui/components/spinner"
 
@@ -48,6 +56,31 @@ function DashboardPage() {
     : tab === "all"
       ? wristbands.data.length
       : wristbands.data.filter((wristband) => wristband.status === tab).length
+  // Each source contributes its own segment; a failed source drops out
+  // instead of taking the whole summary with it.
+  const summaryParts: Array<string> = []
+  if (overview.isSuccess) {
+    summaryParts.push(
+      t("dashboard.summaryProjects", {
+        count: t.count(overview.data.activeProjects),
+      }),
+      t("dashboard.summaryInProgress", {
+        count: t.count(overview.data.wristbandsInProgress),
+      })
+    )
+  }
+  if (wristbands.isSuccess) {
+    summaryParts.push(
+      t("dashboard.summaryReady", { count: t.count(readyCount) })
+    )
+  }
+  if (overview.isSuccess) {
+    summaryParts.push(
+      t("dashboard.summaryCodes", {
+        count: t.count(overview.data.codesIssued),
+      })
+    )
+  }
 
   return (
     <div className="flex flex-1 flex-col">
@@ -57,16 +90,11 @@ function DashboardPage() {
             <h1 className="font-heading text-2xl font-semibold tracking-tight">
               {t("nav.dashboard")}
             </h1>
-            {overview.isSuccess && wristbands.isSuccess ? (
+            {summaryParts.length > 0 ? (
               <p className="mt-1 text-sm text-muted-foreground">
-                {t("dashboard.stateSummary", {
-                  projects: t.count(overview.data.activeProjects),
-                  inProgress: t.count(overview.data.wristbandsInProgress),
-                  ready: t.count(readyCount),
-                  codes: t.count(overview.data.codesIssued),
-                })}
+                {summaryParts.join(" · ")}
               </p>
-            ) : overview.isPending ? (
+            ) : overview.isPending || wristbands.isPending ? (
               <Skeleton className="mt-2 h-4 w-72 max-w-full" />
             ) : null}
           </div>
@@ -120,11 +148,23 @@ function DashboardPage() {
             ) : overview.isSuccess ? (
               <ExportActivityChart data={overview.data.exportsPerDay} />
             ) : (
-              <LoadErrorCard
-                error={overview.error}
-                retrying={overview.isFetching}
-                onRetry={() => void overview.refetch()}
-              />
+              <Card>
+                <CardHeader>
+                  <CardTitle>{t("dashboard.chart.title")}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Empty className="h-[250px]">
+                    <EmptyHeader>
+                      <EmptyMedia variant="icon">
+                        <IconChartAreaLine />
+                      </EmptyMedia>
+                      <EmptyDescription>
+                        {t("dashboard.chart.unavailable")}
+                      </EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
+                </CardContent>
+              </Card>
             )}
           </div>
         </div>

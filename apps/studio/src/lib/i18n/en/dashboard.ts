@@ -6,8 +6,11 @@ export const dashboard = {
   "dashboard.wristbandsNote": "In progress, not yet exported",
   "dashboard.sheets": "Sheets",
   "dashboard.sheetsNote": "Generated in the last 30 days",
-  "dashboard.stateSummary":
-    "{projects} active projects · {inProgress} in progress · {ready} ready to generate · {codes} codes issued",
+  "dashboard.summaryProjects": "{count} active projects",
+  "dashboard.summaryInProgress": "{count} in progress",
+  "dashboard.summaryReady": "{count} ready to generate",
+  "dashboard.summaryCodes": "{count} codes issued",
+  "dashboard.chart.unavailable": "Chart unavailable right now.",
   "dashboard.emptyCta": "Create your first project",
   "dashboard.chart.title": "Generated wristbands",
   "dashboard.chart.description": "Generated per day",

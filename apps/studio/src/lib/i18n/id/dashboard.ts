@@ -8,8 +8,11 @@ export const dashboard: Messages<typeof en> = {
   "dashboard.wristbandsNote": "Dalam proses, belum diekspor",
   "dashboard.sheets": "Lembar",
   "dashboard.sheetsNote": "Dihasilkan dalam 30 hari terakhir",
-  "dashboard.stateSummary":
-    "{projects} proyek aktif · {inProgress} dalam proses · {ready} siap dihasilkan · {codes} kode diterbitkan",
+  "dashboard.summaryProjects": "{count} proyek aktif",
+  "dashboard.summaryInProgress": "{count} dalam proses",
+  "dashboard.summaryReady": "{count} siap dihasilkan",
+  "dashboard.summaryCodes": "{count} kode diterbitkan",
+  "dashboard.chart.unavailable": "Chart tidak tersedia saat ini.",
   "dashboard.emptyCta": "Buat proyek pertama Anda",
   "dashboard.chart.title": "Gelang yang dihasilkan",
   "dashboard.chart.description": "Dihasilkan per hari",
