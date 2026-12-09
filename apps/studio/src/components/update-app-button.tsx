@@ -95,9 +95,7 @@ export function UpdateAppButton() {
         current: info?.version ?? "",
       })}
       onClick={() =>
-        void openUrl(release.url).catch(() =>
-          toast.error(t("update.failed"))
-        )
+        void openUrl(release.url).catch(() => toast.error(t("update.failed")))
       }
     >
       <IconDownload data-icon="inline-start" />

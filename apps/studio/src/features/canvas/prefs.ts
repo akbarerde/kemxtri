@@ -57,7 +57,9 @@ export function loadGuides(wristbandId: string): Guides {
   const list = (v: unknown) =>
     Array.isArray(v)
       ? v
-          .filter((n): n is number => typeof n === "number" && Number.isFinite(n))
+          .filter(
+            (n): n is number => typeof n === "number" && Number.isFinite(n)
+          )
           .slice(0, MAX_GUIDES)
       : []
   return { x: list(saved.x), y: list(saved.y) }

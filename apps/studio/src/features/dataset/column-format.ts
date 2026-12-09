@@ -153,7 +153,8 @@ export function checkColumn(draft: ColumnDraft, rows: number): ColumnCheck {
       const digits = Number(draft.digits || "0")
       // Validate before building any padStart example: a landed digits value
       // far outside 1..=6 must not size an allocation on every render.
-      if (digits < 1 || digits > 6) return { error: MESSAGES.digits, example: "" }
+      if (digits < 1 || digits > 6)
+        return { error: MESSAGES.digits, example: "" }
       const start = draft.start === "" ? -1 : Number(draft.start)
       const pad = (n: number) =>
         `${lead(draft.prefix)}${String(n).padStart(Math.min(Math.max(digits, 1), 6), "0")}`

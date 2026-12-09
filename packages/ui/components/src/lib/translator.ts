@@ -94,11 +94,15 @@ export function makeTranslator<TKey extends string>(
     // Out-of-range stored timestamps render as missing instead of throwing
     // RangeError during render (JS Date range is ±8.64e15 ms).
     date: (ms: number | null) =>
-      ms === null || !Number.isFinite(ms) || Math.abs(ms) > 8_640_000_000_000_000
+      ms === null ||
+      !Number.isFinite(ms) ||
+      Math.abs(ms) > 8_640_000_000_000_000
         ? "—"
         : dateFormat.format(ms),
     dateTime: (ms: number | null) =>
-      ms === null || !Number.isFinite(ms) || Math.abs(ms) > 8_640_000_000_000_000
+      ms === null ||
+      !Number.isFinite(ms) ||
+      Math.abs(ms) > 8_640_000_000_000_000
         ? "—"
         : dateTimeFormat.format(ms),
     bytes: (bytes: number | null) => {
