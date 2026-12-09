@@ -1,8 +1,8 @@
 # KEMXTRI Studio
 
-**KEMXTRI Studio** (`apps/studio`) is a fully offline Windows desktop app for making wristbands: import artwork, generate or import QR codes and sequential numbers, lay them out on a sheet, and export print-ready PDFs. There is no sign-in and no server: projects, artwork, codes and backups all live on the PC in `%APPDATA%\KEMXTRI Studio`. It is built with [Tauri 2](https://tauri.app), a [TanStack Router](https://tanstack.com/router) frontend, and a Rust backend organized as module crates wired together by the `src-tauri` composition root, in a pnpm + Turborepo workspace.
+KEMXTRI Studio is a Windows desktop app for making wristbands. You import artwork, prepare the data (generated or imported QR codes and sequential numbers), lay elements out on the canvas, and Generate writes print-ready PDFs. The app is fully offline. There is no sign-in and no server. Projects, artwork, codes, and backups stay on the PC in `%APPDATA%\KEMXTRI Studio`.
 
-This repository is Studio-only. The former multi-app system (Console, the web apps, and the Core API/Worker) was removed; it remains in git history under the tag `archive/full-products-2026-12-09`.
+This repository holds only Studio. An earlier multi-app system was removed and remains in git history under the tag `archive/full-products-2026-12-09`.
 
 ![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?logo=tauri&logoColor=white)
 ![Rust](https://img.shields.io/badge/Rust-2024-000000?logo=rust&logoColor=white)
@@ -11,95 +11,79 @@ This repository is Studio-only. The former multi-app system (Console, the web ap
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![pnpm](https://img.shields.io/badge/pnpm-11-F69220?logo=pnpm&logoColor=white)
 
-The reference PDFs the sheet layout was measured from are in [docs/reference/](docs/reference/).
+## How it is built
 
-## Tech stack
+The shell is Tauri 2 on WebView2. The frontend is React 19 with TanStack Router (file-based routes) and TanStack Query, built with Vite 8 and styled with Tailwind CSS v4. The backend is Rust (edition 2024) in module crates under `crates/`, composed by the `src-tauri` crate. Data lives in SQLite through `rusqlite`.
 
-| Area          | Tools                                                                                                                                  |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Desktop shell | [Tauri 2](https://tauri.app) (WebView2 on Windows)                                                                                     |
-| Frontend      | [TanStack Router](https://tanstack.com/router) (file-based routing) and [TanStack Query](https://tanstack.com/query), React 19, Vite 8 |
-| Backend       | Rust (edition 2024): `kernel`, module crates, and the `src-tauri` composition root; SQLite via `rusqlite`                              |
-| Print engine  | `pdf-writer` and `hayro-write` (PDF output), `hayro` (preview raster), `skrifa` (glyph outlines), `qrcode`                             |
-| IPC           | [tauri-specta](https://github.com/specta-rs/tauri-specta) generates typed TypeScript bindings from Rust commands                       |
-| UI            | [shadcn/ui](https://ui.shadcn.com) (`base-nova` style) on [Base UI](https://base-ui.com); app shell from the `dashboard-01` block      |
-| Styling       | Tailwind CSS v4 (CSS-first config), `tw-animate-css`, `class-variance-authority`                                                       |
-| Icons & fonts | [Tabler Icons](https://tabler.io/icons); Geist, Geist Mono, and Bricolage Grotesque (self-hosted)                                      |
-| Tooling       | pnpm workspaces, Turborepo, TypeScript (strict), ESLint (TanStack config), Prettier, Clippy, rustfmt                                   |
+Print output uses `pdf-writer` and `hayro-write`. Previews rasterize with `hayro`, glyph outlines come from `skrifa`, and QR codes from `qrcode`. Commands cross between the frontend and Rust through typed bindings that tauri-specta generates from the command signatures. See `src/lib/ipc/bindings.ts`.
+
+The interface uses shadcn/ui (base-nova style) on Base UI, with Tabler icons and self-hosted Geist, Geist Mono, and Bricolage Grotesque fonts. The app shell follows the shadcn `dashboard-01` block. Vendored components live in `ui/` as the `@kemxtri/ui` package.
 
 ## Getting started
 
-### Prerequisites
+You need Windows 10 or 11 with WebView2 (preinstalled on Windows 11), Rust 1.100.0 with the MSVC toolchain and the Visual Studio C++ Build Tools, Node.js 22.13 or newer, and pnpm 11. The Rust version is pinned in `rust-toolchain.toml`, and rustup installs it on first use in this repo. The pnpm version is pinned through `packageManager` in `package.json`; run `corepack enable` to use it automatically.
 
-- **Windows 10/11** with **WebView2** (preinstalled on Windows 11)
-- **Rust** 1.100.0 with the MSVC toolchain (pinned in `rust-toolchain.toml`; rustup installs it on first use in this repo) and the Visual Studio C++ Build Tools
-- **Node.js** ≥ 22.13 (required by pnpm 11)
-- **pnpm** 11 (the exact version is pinned in `package.json` via `packageManager`; run `corepack enable` to use it automatically)
-
-### Install and run
+Install dependencies and start the app:
 
 ```bash
 pnpm install
-pnpm tauri:studio dev
+pnpm tauri dev
 ```
 
-`pnpm tauri:studio dev` starts Studio on port 3000. No database, server, or account is needed.
+The dev server runs on port 3000. No database, server, or account is needed.
 
-### Build the installer
+To build the installer, run `pnpm tauri build`. It writes `target\release\bundle\nsis\KEMXTRI Studio_<version>_x64-setup.exe`, where the version comes from the root `package.json`. The installer is unsigned. It installs for the current Windows user, adds a Start menu shortcut, and carries the WebView2 bootstrapper. Uninstalling keeps the data folder.
 
-```bash
-pnpm studio:build
-```
+Because the installer is unsigned and releases are promoted manually, run `.\scripts\release-checksums.ps1 -InstallerPath <exe>` after building. Upload the generated `<name>.exe.sha256` beside the installer on the release page, and verify downloads against it before installing.
 
-This writes `target\release\bundle\nsis\KEMXTRI Studio_<version>_x64-setup.exe`; the version is the root `package.json`'s. The installer is unsigned, installs for the current Windows user (no administrator rights), adds a Start menu shortcut, and carries the WebView2 bootstrapper. Uninstalling keeps the data folder. Because the installer is unsigned and promoted manually, run `.\scripts\release-checksums.ps1 -InstallerPath <exe>` after building and upload the generated `<name>.exe.sha256` digest beside the installer on the release page; verify downloads against it before installing.
-
-## Data, backups and logs
+## Data, backups, and logs
 
 Everything Studio stores is in `%APPDATA%\KEMXTRI Studio`:
 
-| Path           | Contents                                                                                                                                                                                    |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `kemxtri.db`   | The SQLite database. Each module migrates its own tables at startup.                                                                                                                        |
-| `assets\`      | Imported artwork (PDF, PNG or JPG, up to 5 MB). Each file is stored once, named by its SHA-256 and type, for example `<sha256>.pdf`. Files no artwork uses any more are deleted at startup. |
-| `backups\`     | `KEMXTRI backup YYYY-MM-DD.zip`: made once a day at startup when there is data. The newest 14 are kept. Restores also leave a `… before restore ….zip` here.                                |
-| `logs\`        | `kemxtri.log`: startup lines, failures and panics. Past 1 MB it moves to `kemxtri.old.log`.                                                                                                 |
-| `kemxtri.lock` | Held while the app runs: a second launch hands over to the open window and never touches the data.                                                                                          |
+| Path           | Contents                                                                                                                                                                                     |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kemxtri.db`   | The SQLite database. Each module migrates its own tables at startup.                                                                                                                         |
+| `assets\`      | Imported artwork (PDF, PNG, or JPG, up to 5 MB). Each file is stored once, named by its SHA-256 and type, for example `<sha256>.pdf`. Files no artwork uses any more are deleted at startup. |
+| `backups\`     | `KEMXTRI backup YYYY-MM-DD.zip`, made once a day at startup when there is data. The newest 14 are kept. Restores also leave a `… before restore ….zip` here.                                 |
+| `logs\`        | `kemxtri.log` with startup lines, failures, and panics. Past 1 MB it moves to `kemxtri.old.log`.                                                                                             |
+| `kemxtri.lock` | Held while the app runs. A second launch hands over to the open window and never touches the data.                                                                                           |
 
-A backup `.zip` holds `backup.json` (app version, time and schema version per module), a consistent snapshot of `kemxtri.db`, and `assets\`. Back up and restore from **Settings → Data & backups**, which shows the newest KEMXTRI backup in `backups\` (other zips there are ignored). A restore first backs up the current data, and refuses a file that isn't a KEMXTRI backup or one made by a newer version. A backup from an older version is migrated up.
+A backup `.zip` holds `backup.json` (app version, time, and schema version per module), a consistent snapshot of `kemxtri.db`, and the referenced `assets\` files. Back up and restore from Settings → Data & backups. The page shows the newest KEMXTRI backup in `backups\` and ignores other zips there. A restore first backs up the current data. It refuses files that are not KEMXTRI backups or that a newer version made. An older backup is migrated up before the swap, and codes, locks, and runs recorded after the backup was taken are preserved for wristbands the restored data still holds.
 
-Artwork JPGs are decoded in full at import, so a damaged file is refused there. A JPG whose EXIF orientation turns or mirrors it is refused too, because it would print other than Windows shows it. Generate writes the PDF and the data file only after it has recorded the run and locked the codes. If the app closes mid-publish, the staged files are finished at the next start.
+One project can also move on its own as a `.kemxtri` file. Use Export… on the project page and Import… on the Overview page. The file holds `project.json`, a `project.db` with only that project's rows (wristbands, artwork records, data, the code registry, lock, canvases, and export runs), and its artwork files. Each module lists its per-project tables in `portable_tables()`.
 
-**Reprints.** While a wristband is still locked from its last Generate, the Generate dialog offers **Reprint sheets** "PAGE. a" to "PAGE. b", exactly as printed: the latest "All rows" run and the "New rows only" runs after it decide which rows each PAGE holds. A reprint writes only the PDF, is logged as a run, and leaves the lock and "New rows only" as they are.
-
-One project can move on its own as a `.kemxtri` file. Use **Export…** on the project page, and **Import…** on the Overview page. The file holds `project.json`, a `project.db` with only that project's rows (wristbands, artwork records, data, the code registry, lock, canvases and export runs), and its artwork files. Each module lists its per-project tables in `portable_tables()`.
-
-An import keeps the project's IDs, so a reprint after an import is identical:
+An import keeps the project's IDs, so a reprint after an import is identical to the original print:
 
 - A project that is already on this PC is replaced only after you confirm.
 - The remains of a deleted project are replaced.
 - Codes shared with another project on this PC raise a warning.
-- The code registry is merged, never replaced: codes this PC issued after the file was made stay registered, retired.
+- The code registry is merged, never replaced. Codes this PC issued after the file was made stay registered, retired.
 - The rows go in within one transaction.
 
-The material on a wristband is a free-text label kept with the wristband; there is no inventory or stock tracking in Studio.
+The material on a wristband is a free-text label kept with the wristband. Studio has no inventory or stock tracking.
 
-If the app can't start, it shows the reason and the log path in a dialog. Data saved by a newer KEMXTRI Studio is refused rather than changed. Set `KEMXTRI_DATA_DIR` to use another data folder, for example to try something without touching the real data; the single-instance lock is per data folder, so such a run does not take over the normal one.
+If the app can't start, it shows the reason and the log path in a dialog. Data saved by a newer KEMXTRI Studio is refused rather than changed. Set `KEMXTRI_DATA_DIR` to use another data folder, for example to try something without touching the real data. The single-instance lock is per data folder, so such a run does not take over the normal one.
 
-**Language.** Settings → General switches the whole app between English (the default) and Bahasa Indonesia, including numbers and dates (10.000, 0,1 mm) and the backend's messages. The copy lives in `lib/i18n/{en,id}/` by area; `en` is the source of the keys and TypeScript checks that `id` has every one. The backend sends each message as a key into `lib/i18n/{en,id}/errors.ts` with the values of its slots, so **a new message in Rust needs its key in both catalogs**; a key the catalog lacks falls back to the backend's log text. Printed sheets, file names, data files and the log never depend on the language.
+Artwork JPGs are decoded in full at import, so a damaged file is refused there. A JPG whose EXIF orientation turns or mirrors it is refused too, because it would print other than Windows shows it. Generate writes the PDF and the data file only after it has recorded the run and locked the codes. If the app closes mid-publish, the staged files are finished at the next start.
+
+While a wristband is still locked from its last Generate, the Generate dialog offers Reprint sheets "PAGE. a" to "PAGE. b", exactly as printed. The latest "All rows" run and the "New rows only" runs after it decide which rows each PAGE holds. A reprint writes only the PDF, is logged as a run, and leaves the lock and "New rows only" as they are.
+
+## Language
+
+Settings → General switches the whole app between English (the default) and Bahasa Indonesia: numbers and dates (10.000, 0,1 mm) and backend messages included. Copy lives in `src/lib/i18n/{en,id}/` by area. English is the source of the keys, and TypeScript checks that Indonesian has every one. The backend sends each message as a key into `src/lib/i18n/{en,id}/errors.ts` with its slot values, so a new message in Rust needs its key in both catalogs. A key the catalog lacks falls back to the backend's log text. Printed sheets, file names, data files, and the log do not depend on the language.
 
 ## Scripts
 
-Run from the repository root. Turborepo runs the JavaScript tasks across all workspaces.
+Run from the repository root.
 
 | Command             | Description                                                       |
 | ------------------- | ----------------------------------------------------------------- |
-| `pnpm tauri`        | Shortcut for `pnpm tauri:studio` (`dev`, `build`)                 |
-| `pnpm tauri:studio` | The Tauri CLI for Studio (`dev`, `build`)                         |
-| `pnpm studio:build` | Build the release app and its NSIS installer                      |
 | `pnpm dev`          | Start the frontend dev server (Studio on port 3000)               |
-| `pnpm build`        | Build all workspaces for production                               |
-| `pnpm typecheck`    | Type-check all workspaces with `tsc --noEmit`                     |
-| `pnpm lint`         | Lint all workspaces with ESLint                                   |
+| `pnpm tauri dev`    | Start Studio with the Tauri shell                                 |
+| `pnpm tauri build`  | Build the release app and its NSIS installer                      |
+| `pnpm build`        | Build the frontend for production                                 |
+| `pnpm typecheck`    | Type-check with `tsc --noEmit`                                    |
+| `pnpm lint`         | Lint with ESLint                                                  |
 | `pnpm format`       | Format code and config files with Prettier                        |
 | `pnpm format:check` | Check Prettier formatting of code and config files                |
 | `pnpm rust:lint`    | Run Clippy with warnings as errors and check rustfmt              |
@@ -110,48 +94,54 @@ The [justfile](justfile) lists the common commands (`just install`, `just check`
 
 ### Typed IPC bindings
 
-`apps/studio/src/lib/ipc/bindings.ts` is generated from the Rust commands, their types and the constants they export (`CANVAS_LIMITS`: the canvas ranges, panel inset and element count, used by the editor and the backend checks). Never edit it by hand: after changing a command, a DTO or an exported constant, run `pnpm bindings` (or `pnpm tauri:studio dev`, whose debug build rewrites the file on startup) and commit the updated file.
+`src/lib/ipc/bindings.ts` is generated from the Rust commands, their types, and the constants they export (`CANVAS_LIMITS`: the canvas ranges, panel inset, and element count used by the editor and the backend checks). Never edit it by hand. After changing a command, a DTO, or an exported constant, run `pnpm bindings` (or `pnpm tauri dev`, whose debug build rewrites the file on startup) and commit the updated file.
 
 ## Project structure
 
 ```text
 kemxtri/
-├── apps/
-│   └── studio/                   # @kemxtri/native-studio: wristband app (Tauri, port 3000)
-│       ├── src/                  #   React frontend: routes/, features/, components/, lib/ (ipc, i18n)
-│       └── src-tauri/            #   crate kemxtri-studio: commands/, workflows/, SQLite store
-├── services/core/
-│   ├── shared-kernel/            # crate kemxtri-kernel: units, geometry, color, ids, clock, messages
-│   └── modules/                  # library crates kemxtri-<directory>
-│       └── production/ engine/ artwork/ dataset/ merge/ export/ projects/ project-file/
-│                                 # the Studio production toolkit the app is composed from
-├── packages/
-│   ├── ui/components/            # @kemxtri/ui: shadcn/ui components, brand, design tokens
-│   └── config/{eslint,typescript}/   # @kemxtri/eslint-config, @kemxtri/typescript-config
+├── src/                  # React frontend: routes/, features/, components/, lib/ (ipc, i18n)
+├── src-tauri/            # crate kemxtri-studio: commands/, workflows/, SQLite store
+├── crates/
+│   ├── kernel/           # crate kemxtri-kernel: units, geometry, color, ids, clock, messages
+│   ├── engine/           # print engine: PDF compose and inspect, raster, QR, glyphs
+│   ├── artwork/          # artwork files and their records
+│   ├── dataset/          # columns, rows, and the issued-code registry
+│   ├── merge/            # canvas layout elements and presets
+│   ├── projects/         # projects and their wristbands
+│   ├── export/           # generation runs and history queries
+│   ├── project-file/     # .kemxtri containers, row copy, and the migration framework
+│   └── production/       # numbering, QC, and shipping rules (library only, not wired into Studio)
+├── ui/                   # @kemxtri/ui: shadcn/ui components, brand, design tokens
 ├── docs/
-│   └── reference/                # sheet-layout reference PDFs the print engine was measured from
-├── .github/workflows/            # CI
-├── Cargo.toml  rust-toolchain.toml  rustfmt.toml  package.json  pnpm-workspace.yaml  turbo.json
+│   └── reference/        # sheet-layout reference PDFs the print engine was measured from
+├── scripts/              # release-checksums.ps1
+├── .github/workflows/    # CI
+├── Cargo.toml  rust-toolchain.toml  rustfmt.toml
+├── package.json  pnpm-lock.yaml  pnpm-workspace.yaml (settings only)
+├── tsconfig.json  eslint.config.js  vite.config.ts  components.json
 ├── justfile  .editorconfig
 └── README.md  SECURITY.md  LICENSE
 ```
 
 ### Architecture rules
 
-- `services/core/shared-kernel` (`kemxtri-kernel`) and each module's `domain` layer must stay pure: no IO, serialization, database, or framework crates, and no `kemxtri-engine`. Modules reach the engine through their `infrastructure` adapters (for example, the artwork module's PDF inspector).
-- Module crates never depend on each other; the composition root (`src-tauri`) wires them together. Cross-module read models and use cases (the dashboard overview, previews, canvas checks, Generate, the wristband status, dataset commands that change the quantity, and delete cascades) live in `src-tauri/src/workflows/`.
-- Each module owns its tables, prefixed with the module name (`projects_…`), and registers its migrations in `src-tauri/src/db.rs` (via `kemxtri-project-file`).
-- The frontend calls Tauri only through `src/lib/ipc/` (the generated bindings, plus `files.ts` for the file dialog and file drops and `window.ts` for the window buttons); ESLint rejects `@tauri-apps/api/core` imports elsewhere.
-- These rules are checked in code review.
+The kernel crate (`crates/kernel`) and each module's `domain` layer stay pure. They contain no IO, serialization, database, or framework code, and no `kemxtri-engine`. Modules reach the engine through their `infrastructure` adapters. One example is the artwork module's PDF inspector.
 
-Unit tests live next to the code they cover (`tests/` of a crate, workflow `#[cfg(test)]` modules).
+Module crates never depend on each other. The composition root in `src-tauri` wires them together, and cross-module use cases (the Dashboard overview, previews, canvas checks, Generate, dataset commands that change the quantity, and delete cascades) live in `src-tauri/src/workflows/`.
+
+Each module owns its tables, prefixed with the module name, and registers its migrations in `src-tauri/src/db.rs` through `kemxtri-project-file`.
+
+The frontend calls Tauri only through `src/lib/ipc/` (the generated bindings, plus `files.ts` for the file dialog and file drops and `window.ts` for the window buttons). ESLint rejects `@tauri-apps/api/core` imports elsewhere.
+
+Unit tests live next to the code they cover, in a crate's `tests/` folder or a workflow `#[cfg(test)]` module.
 
 ## Design system
 
-The UI is based on the shadcn/ui preset [`b3QwSmxns`](https://ui.shadcn.com/create?preset=b3QwSmxns): **Nova** style (compact), **Zinc** base with a **Lime** theme and charts, **Geist** font (Bricolage Grotesque for headings), **Tabler** icons, 10px base radius. `packages/ui/components` holds the components the app uses; add others with the CLI when a screen needs them:
+The UI follows the shadcn/ui preset [`b3QwSmxns`](https://ui.shadcn.com/create?preset=b3QwSmxns): Nova style (compact), Zinc base with a Lime theme and charts, Geist font (Bricolage Grotesque for headings), Tabler icons, and a 10px base radius. The package in `ui/` holds the components the app uses. Add others with the CLI when a screen needs them:
 
 ```bash
-pnpm dlx shadcn@latest add <component> -c packages/ui/components
+pnpm dlx shadcn@latest add <component> -c ui
 ```
 
 Import components, hooks, and utilities from the `@kemxtri/ui` package:
@@ -165,28 +155,27 @@ export function SaveButton({ className }: { className?: string }) {
 }
 ```
 
-The CLI writes dependency versions into `package.json`: move them to the `catalog:` in `pnpm-workspace.yaml` (ESLint's `pnpm/json-enforce-catalog` rejects anything else, and `--fix` moves it for you).
+The CLI writes dependency versions into `ui/package.json`. Keep versions as ranges consistent with the root `package.json`, since `ui/` is installed from the root lockfile.
 
 ## Code style
 
-- **Prettier:** no semicolons, double quotes, trailing commas (`es5`), 80-character lines. Tailwind classes are sorted automatically, including inside `cn()` and `cva()`.
-- **ESLint:** `@tanstack/eslint-config` and `eslint-plugin-pnpm`, shared through [packages/config/eslint](packages/config/eslint/index.js); a workspace's `eslint.config.js` only adds its own rules.
-- **TypeScript:** strict mode in every workspace.
-- **UI copy and documentation:** English.
+Prettier is configured with no semicolons, double quotes, trailing commas (`es5`), and 80-character lines. It sorts Tailwind classes automatically, including inside `cn()` and `cva()`.
+
+ESLint uses the TanStack config in the root `eslint.config.js`, plus the IPC boundary rule above. TypeScript runs in strict mode from the root `tsconfig.json`. UI copy and documentation are written in English.
 
 ## Contributing
 
 Contributions are limited to authorized team members and collaborators.
 
 1. Create a feature branch from the default branch.
-2. Run `pnpm check` before every commit and pull request: it runs typecheck, lint, build, format:check and rust:lint, and all of them must pass.
-3. Never edit a migration step once Studio could have applied it (including a dev build on real data); add a new step instead.
-4. Every dependency version lives once, in the `catalog:` of `pnpm-workspace.yaml`; `package.json` files say `"catalog:"`. TypeScript options live in `@kemxtri/typescript-config`, and each workspace's `tsconfig.json` extends it. Workspace crates and external crates are declared once in the root `Cargo.toml` (`[workspace.dependencies]`); crates say `.workspace = true`.
-5. Write commit messages using [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, …).
+2. Run `pnpm check` before every commit and pull request. It runs typecheck, lint, build, format:check, and rust:lint, and all of them must pass.
+3. Never edit a migration step once Studio could have applied it, including a dev build on real data. Add a new step instead.
+4. Dependency versions are declared once, in the root `package.json` and `ui/package.json`. Workspace crates and external crates are declared once in the root `Cargo.toml` (`[workspace.dependencies]`); member crates opt in with `.workspace = true`.
+5. Write commit messages using [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, and so on).
 
 ## Security
 
-Please don't report vulnerabilities in public issues. Use the repository's **Security** tab → **Report a vulnerability**, as described in [SECURITY.md](SECURITY.md).
+Please do not report vulnerabilities in public issues. Use the repository's Security tab → Report a vulnerability, as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

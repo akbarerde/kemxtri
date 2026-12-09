@@ -45,7 +45,7 @@ We practice coordinated disclosure. Please give us a reasonable amount of time t
 
 **In scope**
 
-- Source code in this repository (`apps/studio`, `services/core/`, `packages/ui/components`)
+- Source code in this repository (`src`, `src-tauri`, `crates/`, `ui/`)
 - Build and deployment configuration
 
 **Out of scope**

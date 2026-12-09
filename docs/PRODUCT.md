@@ -29,7 +29,7 @@ diulang di PC yang sama.
 
 Studio adalah satu-satunya alat produksi gelang yang seluruh
 rantainya berjalan offline di satu PC, tanpa sign-in, server, atau
-akun. Registry kode lokal menjamin setiap UID hanya diterbitkan
+akun. Registri Kode lokal menjamin setiap UID hanya diterbitkan
 sekali di PC ini — klaim yang tidak bisa dibuat alat berbasis
 server/cloud dengan cara yang sama.
 
@@ -55,7 +55,7 @@ server/cloud dengan cara yang sama.
 - **Dwibahasa penuh EN/ID**: seluruh UI, format angka/tanggal,
   dan pesan backend tersedia dalam kedua bahasa dengan paritas
   kunci yang diperiksa TypeScript.
-- Registry kode lokal: UID yang diterbitkan dicatat, kode yang
+- Registri Kode lokal: UID yang diterbitkan dicatat, kode yang
   bentrok antar-wristband menahan Generate sampai diganti.
 - Keputusan terbuka: code signing installer belum ada
   (peringatan SmartScreen masih mungkin muncul); mekanisme
@@ -71,8 +71,10 @@ server/cloud dengan cara yang sama.
 
 ## Evidence on Hand
 
-- PDF referensi layout sheet di `docs/reference/` (repo root) —
-  sumber pengukuran layout cetak.
+- PDF referensi layout sheet yang dulu menjadi sumber pengukuran
+  layout cetak sudah dihapus dari repo; aset turunannya (sheet
+  frame, profil ICC) ter-bundle di `crates/engine/assets/` dengan
+  checksum di README-nya.
 - Data produksi nyata tersimpan lokal di SQLite pengguna
   (proyek, wristband, export runs, registry kode); tidak ada
   data pengguna yang terpusat di repo.
