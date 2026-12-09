@@ -5,7 +5,6 @@ export const dashboard: Messages<typeof en> = {
   "dashboard.projects": "Proyek",
   "dashboard.projectsNote": "Dengan gelang yang belum dicetak",
   "dashboard.wristbands": "Gelang",
-  "dashboard.wristbandsNote": "Dalam proses, belum diekspor",
   "dashboard.sheets": "Lembar",
   "dashboard.sheetsNote": "Dihasilkan dalam 30 hari terakhir",
   "dashboard.readyQueue": "{count} siap dihasilkan",

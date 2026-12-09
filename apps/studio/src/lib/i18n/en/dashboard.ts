@@ -3,7 +3,6 @@ export const dashboard = {
   "dashboard.projects": "Projects",
   "dashboard.projectsNote": "With wristbands still to print",
   "dashboard.wristbands": "Wristbands",
-  "dashboard.wristbandsNote": "In progress, not yet exported",
   "dashboard.sheets": "Sheets",
   "dashboard.sheetsNote": "Generated in the last 30 days",
   "dashboard.readyQueue": "{count} ready to generate",

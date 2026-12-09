@@ -101,10 +101,7 @@ function DashboardPage() {
               />
             </div>
           ) : (
-            <SectionCards
-              overview={overview.data}
-              onSelectWristbands={() => focusTab("in_progress")}
-            />
+            <SectionCards overview={overview.data} />
           )}
           <div className="px-4 lg:px-6">
             {overview.isPending ? (
