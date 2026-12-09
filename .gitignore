@@ -7,15 +7,12 @@ dist-ssr
 .tanstack
 __unconfig*
 
-# turbo
-.turbo
-
 # typescript
 *.tsbuildinfo
 
 # rust
 /target/
-apps/studio/src-tauri/gen/schemas
+src-tauri/gen/schemas
 
 # Python bytecode from test helpers
 __pycache__/

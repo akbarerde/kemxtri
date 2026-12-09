@@ -1,4 +1,4 @@
-import * as React from "react"
+import type * as React from "react"
 import { Link } from "@tanstack/react-router"
 import { IconDashboard } from "@tabler/icons-react"
 

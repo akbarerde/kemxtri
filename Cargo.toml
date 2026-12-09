@@ -4,19 +4,19 @@ resolver = "3"
 # The full multi-app workspace (Console, web apps, Core API/Worker) is
 # archived under tag `archive/full-products-2026-12-09`.
 members = [
-    "services/core/modules/artwork",
-    "services/core/modules/dataset",
-    "services/core/modules/engine",
-    "services/core/modules/export",
-    "services/core/modules/merge",
-    "services/core/modules/production",
-    "services/core/modules/project-file",
-    "services/core/modules/projects",
-    "services/core/shared-kernel",
-    "apps/studio/src-tauri",
+    "crates/artwork",
+    "crates/dataset",
+    "crates/engine",
+    "crates/export",
+    "crates/merge",
+    "crates/production",
+    "crates/project-file",
+    "crates/projects",
+    "crates/kernel",
+    "src-tauri",
 ]
 default-members = [
-    "apps/studio/src-tauri",
+    "src-tauri",
 ]
 
 [workspace.package]
@@ -37,15 +37,15 @@ all = { level = "warn", priority = -1 }
 
 [workspace.dependencies]
 # Workspace crates
-kemxtri-kernel = { path = "services/core/shared-kernel" }
-kemxtri-engine = { path = "services/core/modules/engine" }
-kemxtri-production = { path = "services/core/modules/production" }
-kemxtri-project-file = { path = "services/core/modules/project-file" }
-kemxtri-artwork = { path = "services/core/modules/artwork" }
-kemxtri-dataset = { path = "services/core/modules/dataset" }
-kemxtri-export = { path = "services/core/modules/export" }
-kemxtri-merge = { path = "services/core/modules/merge" }
-kemxtri-projects = { path = "services/core/modules/projects" }
+kemxtri-kernel = { path = "crates/kernel" }
+kemxtri-engine = { path = "crates/engine" }
+kemxtri-production = { path = "crates/production" }
+kemxtri-project-file = { path = "crates/project-file" }
+kemxtri-artwork = { path = "crates/artwork" }
+kemxtri-dataset = { path = "crates/dataset" }
+kemxtri-export = { path = "crates/export" }
+kemxtri-merge = { path = "crates/merge" }
+kemxtri-projects = { path = "crates/projects" }
 
 # External crates
 thiserror = "2"

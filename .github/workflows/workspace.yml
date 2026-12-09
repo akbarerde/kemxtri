@@ -1,4 +1,4 @@
-name: Workspace build
+name: Build
 
 on: [push, pull_request, workflow_dispatch]
 
@@ -24,7 +24,7 @@ jobs:
         shell: pwsh
         run: |
           $generated = @(
-            'apps/studio/src/lib/ipc/bindings.ts'
+            'src/lib/ipc/bindings.ts'
           )
           $drift = git status --porcelain --untracked-files=all -- $generated
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -33,5 +33,5 @@ jobs:
             throw 'Generated API or IPC artifacts differ from the committed files.'
           }
       - run: pnpm check
-      - run: pnpm studio:build
+      - run: pnpm tauri build
 

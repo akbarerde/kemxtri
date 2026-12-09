@@ -5,8 +5,8 @@ node_modules/
 coverage/
 pnpm-lock.yaml
 target/
-apps/studio/src/routeTree.gen.ts
-apps/studio/src/lib/ipc/bindings.ts
-apps/studio/src-tauri/gen/
+src/routeTree.gen.ts
+src/lib/ipc/bindings.ts
+src-tauri/gen/
 # shadcn/ui primitives are kept identical to the registry
-packages/ui/components/src/components/
+ui/src/components/

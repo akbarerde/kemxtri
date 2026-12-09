@@ -22,4 +22,4 @@ generate:
 
 # Build the Studio Windows installer.
 installers:
-    pnpm studio:build
+    pnpm tauri build
