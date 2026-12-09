@@ -71,7 +71,7 @@ Artwork JPGs are decoded in full at import, so a damaged file is refused there. 
 
 **Reprints.** While a wristband is still locked from its last Generate, the Generate dialog offers **Reprint sheets** "PAGE. a" to "PAGE. b", exactly as printed: the latest "All rows" run and the "New rows only" runs after it decide which rows each PAGE holds. A reprint writes only the PDF, is logged as a run, and leaves the lock and "New rows only" as they are.
 
-One project can move on its own as a `.kemxtri` file. Use **Export…** on the project page, and **Import…** on the Projects page. The file holds `project.json`, a `project.db` with only that project's rows (wristbands, artwork records, data, the code registry, lock, canvases and export runs), and its artwork files. Each module lists its per-project tables in `portable_tables()`.
+One project can move on its own as a `.kemxtri` file. Use **Export…** on the project page, and **Import…** on the Overview page. The file holds `project.json`, a `project.db` with only that project's rows (wristbands, artwork records, data, the code registry, lock, canvases and export runs), and its artwork files. Each module lists its per-project tables in `portable_tables()`.
 
 An import keeps the project's IDs, so a reprint after an import is identical:
 

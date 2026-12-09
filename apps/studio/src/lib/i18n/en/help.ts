@@ -18,7 +18,7 @@ export const help = {
     "If the server was updated beyond this version of Studio, the app shows “Update KEMXTRI Studio” and sends nothing: your checked-out projects stay safe on this PC and are sent after you install the new version. The check runs at every start and every time the connection comes back.",
   "help.sharing.codes": "Use the code registry",
   "help.sharing.codesText":
-    "Connect to draw new UIDs or reserve a new sequential number range. Check in imported or manually entered codes to verify them. If the Data page lists clashing codes, replace them before generating print files. Registry search uses the local records while offline.",
+    "Connect to draw new UIDs or reserve a new sequential number range. Check in imported or manually entered codes to verify them. If the Data page lists clashing codes, replace them before generating print files. Code Registry search uses the local records while offline.",
   "help.description":
     "How KEMXTRI Studio turns artwork and data into print-ready wristband sheets.",
   "help.flow.title": "From project to print",
@@ -45,7 +45,7 @@ export const help = {
   "help.flow.generate": "Generate",
   "help.flow.generateText":
     "Choose Generate… at the bottom of the Canvas tab (pending edits are saved first) or from the wristband’s row menu on its project page. Select several wristbands to generate them in turn. KEMXTRI writes the print-ready PDF and data file (XLSX or CSV) in the folder you choose, then locks the wristband so a reprint is identical.",
-  "help.flow.openProjects": "Open Projects",
+  "help.flow.openProjects": "Open Overview",
   "help.after.title": "After printing",
   "help.after.description":
     "A printed wristband is locked, so every reprint matches the first.",
@@ -58,9 +58,9 @@ export const help = {
   "help.after.unlock": "Unlock",
   "help.after.unlockText":
     "Needed to change the artwork, data or canvas of a printed wristband. After that, prints start again with All rows.",
-  "help.after.historyRegistry": "History & Registry",
+  "help.after.historyRegistry": "History & Code Registry",
   "help.after.historyRegistryText":
-    "History lists every run; the Registry finds which wristband a UID belongs to.",
+    "History lists every run; the Code Registry finds which wristband a UID belongs to.",
   "help.sheet.title": "The printed sheet",
   "help.sheet.size": "Sheet size",
   "help.sheet.sizeValue": "455 × 315 mm, landscape",
@@ -112,7 +112,7 @@ export const help = {
     "A backup is made once a day at start-up; the newest 14 are kept.",
   "help.data.oneProject": "One project",
   "help.data.oneProjectText":
-    "Moves on its own as a .kemxtri file: Export… on the project page, Import… on the Projects page.",
+    "Moves on its own as a .kemxtri file: Export… on the project page, Import… on the Overview page.",
   "help.data.logFile": "Log file",
   "help.data.logFileText": "Problems are written here.",
   "help.data.backupRestore": "Back up or restore",

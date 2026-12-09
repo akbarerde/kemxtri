@@ -18,9 +18,9 @@ export const help: Messages<typeof en> = {
   "help.sharing.update": "Saat aplikasi meminta pembaruan",
   "help.sharing.updateText":
     "Jika server diperbarui melebihi versi Studio ini, aplikasi menampilkan “Perbarui KEMXTRI Studio” dan tidak mengirim apa pun: proyek yang Anda check-out tetap aman di PC ini dan dikirim setelah versi baru dipasang. Pengecekan berjalan setiap kali aplikasi dibuka dan setiap kali koneksi pulih.",
-  "help.sharing.codes": "Gunakan registri kode",
+  "help.sharing.codes": "Gunakan Registri Kode",
   "help.sharing.codesText":
-    "Sambungkan ke server untuk membuat UID baru atau mencadangkan rentang nomor urut. Kirim perubahan proyek untuk memeriksa kode impor atau manual. Jika halaman Data menampilkan kode yang bentrok, ganti kode tersebut sebelum membuat file cetak. Saat offline, pencarian registri menggunakan catatan lokal.",
+    "Sambungkan ke server untuk membuat UID baru atau mencadangkan rentang nomor urut. Kirim perubahan proyek untuk memeriksa kode impor atau manual. Jika halaman Data menampilkan kode yang bentrok, ganti kode tersebut sebelum membuat file cetak. Saat offline, pencarian Registri Kode menggunakan catatan lokal.",
   "help.description":
     "Cara KEMXTRI Studio mengubah desain dan data menjadi lembar gelang siap cetak.",
   "help.flow.title": "Dari proyek sampai cetak",
@@ -47,7 +47,7 @@ export const help: Messages<typeof en> = {
   "help.flow.generate": "Hasilkan",
   "help.flow.generateText":
     "Pilih Hasilkan… di bagian bawah tab Kanvas (perubahan yang belum tersimpan disimpan dulu) atau dari menu baris gelang di halaman proyek. Centang beberapa gelang untuk menghasilkannya bergantian. KEMXTRI menulis PDF siap cetak dan file data (XLSX atau CSV) di folder pilihan Anda, lalu mengunci gelang agar cetak ulang tetap identik.",
-  "help.flow.openProjects": "Buka Proyek",
+  "help.flow.openProjects": "Buka Ikhtisar",
   "help.after.title": "Setelah dicetak",
   "help.after.description":
     "Gelang yang sudah dicetak dikunci, jadi setiap cetak ulang sama dengan cetakan pertama.",
@@ -60,9 +60,9 @@ export const help: Messages<typeof en> = {
   "help.after.unlock": "Buka Kunci",
   "help.after.unlockText":
     "Diperlukan untuk mengubah desain, data, atau kanvas gelang yang sudah dicetak. Setelah itu, cetakan dimulai lagi dengan Semua baris.",
-  "help.after.historyRegistry": "Riwayat & Registri",
+  "help.after.historyRegistry": "Riwayat & Registri Kode",
   "help.after.historyRegistryText":
-    "Riwayat mencatat setiap proses; Registri menemukan gelang pemilik sebuah UID.",
+    "Riwayat mencatat setiap proses; Registri Kode menemukan gelang pemilik sebuah UID.",
   "help.sheet.title": "Lembar cetak",
   "help.sheet.size": "Ukuran lembar",
   "help.sheet.sizeValue": "455 × 315 mm, lanskap",
@@ -114,7 +114,7 @@ export const help: Messages<typeof en> = {
     "Cadangan dibuat sekali sehari saat aplikasi dibuka; 14 yang terbaru disimpan.",
   "help.data.oneProject": "Satu proyek",
   "help.data.oneProjectText":
-    "Bisa dipindahkan sendiri sebagai file .kemxtri: Ekspor… di halaman proyek, Impor… di halaman Proyek.",
+    "Bisa dipindahkan sendiri sebagai file .kemxtri: Ekspor… di halaman proyek, Impor… di halaman Ikhtisar.",
   "help.data.logFile": "File log",
   "help.data.logFileText": "Masalah dicatat di sini.",
   "help.data.backupRestore": "Cadangkan atau pulihkan",

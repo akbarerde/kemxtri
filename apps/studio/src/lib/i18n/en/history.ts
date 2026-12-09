@@ -1,4 +1,4 @@
-/** History (every Generate run) and the Registry (every issued UID). */
+/** History (every Generate run) and the Code Registry (every issued UID). */
 export const history = {
   "history.title": "History",
   "history.description":

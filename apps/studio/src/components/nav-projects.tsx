@@ -22,7 +22,7 @@ import { useT } from "@/lib/i18n"
 const RECENT_COUNT = 5
 
 /**
- * The Projects section's pages (Overview, Registry, History) and, under
+ * The Projects section's pages (Overview, Code Registry, History) and, under
  * them, the projects changed most recently.
  */
 export function NavProjects() {
